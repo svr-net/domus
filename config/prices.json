@@ -1,0 +1,40 @@
+{
+  "checked": "25 December 2026",
+  "currency": "EUR",
+  "vatIncluded": true,
+  "listed": {
+    "Plus RGBW PM": 30.9,
+    "Pro RGBWW PM": 68.9,
+    "1L Gen4": 33.9,
+    "i4 Gen4": 16.9,
+    "BLU Wall Switch 4": 17.9,
+    "XLG-75-24": 24.45
+  },
+  "estimated": {
+    "XLG-100-24": 32,
+    "XLG-150-24": 42,
+    "strip 19.9 IP20": 12,
+    "strip 19.9 IP44": 14,
+    "strip 19.9 IP65": 15,
+    "strip 14.4 IP65": 13,
+    "strip 14.4 IP67": 15,
+    "strip 14.4 IP44": 12,
+    "profile": 12,
+    "profile small": 5,
+    "box": 15,
+    "box IP65": 25,
+    "button gang": 12,
+    "access point": 110,
+    "ups": 80,
+    "app computer": 110,
+    "sundries": 200
+  },
+  "work": {
+    "hourly rate": 49.6,
+    "hours": { "survey": 4, "ceiling unit": 3, "other unit": 1.5, "wired switch position": 0.75, "battery switch position": 0.5, "set-up per Wi-Fi device": 0.25 },
+    "spot hole repair": 25,
+    "electrical certificate": 200
+  },
+  "contingency": 0.1,
+  "estimateMargin": 0.25
+}

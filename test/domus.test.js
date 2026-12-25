@@ -1,0 +1,232 @@
+import assert from 'node:assert/strict';
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+import http from 'node:http';
+import test from 'node:test';
+import { createApp } from '../server/app.js';
+import { Hub } from '../server/hub.js';
+import { isDue, localParts, startScheduler, sunTimes } from '../server/schedule.js';
+import { isLocalAddress, rpc } from '../server/shelly.js';
+import { Store } from '../server/store.js';
+
+const house = JSON.parse(fs.readFileSync(new URL('../config/house.json', import.meta.url)));
+const listen = (server) => new Promise((ok) => server.listen(0, '127.0.0.1', () => ok(server.address().port)));
+
+async function boot(t, { password, demo = true, ...options } = {}) {
+  const store = new Store();
+  const hub = new Hub(house, { demo, addresses: () => store.data.addresses, ...options });
+  await hub.refresh();
+  const { server, runAction } = createApp({ house, hub, store, password });
+  const port = await listen(server);
+  t.after(() => { server.closeAllConnections(); server.close(); });
+  const call = async (method, path, body, headers = {}) => {
+    const res = await fetch(`http://127.0.0.1:${port}${path}`, { method, redirect: 'manual', headers: { 'content-type': 'application/json', ...headers }, ...(body && { body: JSON.stringify(body) }) });
+    return { status: res.status, headers: res.headers, data: res.headers.get('content-type')?.includes('json') ? await res.json() : await res.text() };
+  };
+  return { store, hub, call, runAction };
+}
+
+test('house config is consistent with the drawing and the device ratings', () => {
+  const rooms = new Set(house.rooms.map((r) => r.id));
+  const devices = new Map(house.devices.map((d) => [d.id, d]));
+  const used = new Set();
+  const limits = { 'Pro RGBWW PM': [5, 6, 16], 'Plus RGBW PM': [4, 4, 10] };
+  const driver = { 'XLG-75-24': 74.4, 'XLG-100-24': 96, 'XLG-150-24': 150 };
+  for (const c of house.circuits) {
+    assert.ok(rooms.has(c.room) && devices.has(c.device), c.id);
+    const slot = `${c.device}/${c.channel}`;
+    assert.ok(!used.has(slot), `${slot} is used twice`);
+    used.add(slot);
+    if (c.kind === 'linear') {
+      const drawn = c.fixtures.flatMap((f) => f.slice(1).map((p, i) => Math.hypot(p[0] - f[i][0], p[1] - f[i][1]))).reduce((a, b) => a + b, 0) * house.plan.metresPerUnit;
+      assert.ok(Math.abs(drawn - c.length) < 0.2, `${c.id}: drawn ${drawn.toFixed(2)} m, listed ${c.length} m`);
+    }
+  }
+  for (const d of house.devices.filter((x) => x.driver)) {
+    const [channels, perChannel, total] = limits[d.model];
+    const watts = house.circuits.filter((c) => c.device === d.id).map((c) => { assert.ok(c.channel < channels); return c.length * c.wattsPerMetre; });
+    assert.ok(watts.every((w) => w / 24 <= perChannel), d.id);
+    const sum = watts.reduce((a, b) => a + b);
+    assert.ok(sum / 24 <= total && sum <= driver[d.driver] * 0.8, `${d.id}: ${sum} W`);
+  }
+  for (const r of house.rooms) {
+    assert.ok(house.circuits.some((c) => c.room === r.id), `${r.id} has no light`);
+    assert.ok(house.switchPoints.some((p) => p.room === r.id), `${r.id} has no switch`);
+  }
+  const wall = (id) => house.circuits.find((c) => c.id === id).kind === 'wall';
+  const wired = new Set(house.switchPoints.flatMap((p) => p.buttons.flat()));
+  assert.deepEqual([...wired].sort(), house.circuits.map((c) => c.id).sort());
+  for (const p of house.switchPoints) {
+    const lines = p.buttons.filter((b) => !wall(b[0])).length;
+    assert.ok(lines <= 4 && Boolean(lines) === Boolean(p.by), p.place);
+  }
+  assert.equal(house.switchPoints.filter((p) => !p.new).reduce((n, p) => n + p.buttons.length, 0), 43);
+  // Every new line must pass over the light point that feeds it.
+  for (const c of house.circuits.filter((x) => x.feed)) {
+    const [[x0, y0], [x1, y1]] = c.fixtures[0];
+    const [x, y] = c.feed;
+    assert.ok(x >= x0 && x <= x1 && y >= y0 && y <= y1, `${c.id} misses its feed`);
+  }
+  const total = (key) => house.circuits.reduce((n, c) => n + (c[key] ?? 0), 0);
+  const walls = house.circuits.filter((c) => c.kind === 'wall').reduce((n, c) => n + c.fixtures.length, 0);
+  assert.deepEqual([total('replacesSpots'), total('replacesCeiling'), walls], [26, 14, 6]);
+});
+
+test('only home network addresses are accepted', () => {
+  for (const ok of ['192.168.1.4', '10.0.0.2:80', '172.20.1.1', 'shellyplus-ab12.local']) assert.ok(isLocalAddress(ok), ok);
+  for (const no of ['8.8.8.8', '172.32.0.1', '127.0.0.1', 'example.com', '192.168.1.4/x', '192.168.1.4@evil.com', '10.0.0.1:99999', '']) assert.ok(!isLocalAddress(no), no);
+});
+
+test('rpc signs in to a password-protected Shelly', async (t) => {
+  const sha = (s) => crypto.createHash('sha256').update(s).digest('hex');
+  const device = http.createServer(async (req, res) => {
+    let body = '';
+    for await (const c of req) body += c;
+    const h = req.headers.authorization;
+    const get = (k) => h.match(new RegExp(`\\b${k}="?([^",]+)`))[1];
+    const expected = h && sha(`${sha('admin:shelly-1:secret')}:N0nce=:${get('nc')}:${get('cnonce')}:auth:${sha('POST:/rpc')}`);
+    if (!h || get('response') !== expected) {
+      res.writeHead(401, { 'www-authenticate': 'Digest qop="auth", realm="shelly-1", nonce="N0nce=", algorithm=SHA-256' });
+      return res.end();
+    }
+    const { method, params } = JSON.parse(body);
+    res.end(JSON.stringify(method === 'Bad' ? { error: { code: -1, message: 'nope' } } : { id: 1, result: { method, params } }));
+  });
+  const address = `127.0.0.1:${await listen(device)}`;
+  t.after(() => { device.closeAllConnections(); device.close(); });
+  assert.deepEqual(await rpc(address, 'Light.Set', { id: 0, on: true }, { password: 'secret' }), { method: 'Light.Set', params: { id: 0, on: true } });
+  await assert.rejects(rpc(address, 'X', null, { password: 'wrong' }), /refused the password/);
+  await assert.rejects(rpc(address, 'X'), /needs a password/);
+  await assert.rejects(rpc(address, 'Bad', null, { password: 'secret' }), /nope/);
+  await assert.rejects(rpc('127.0.0.1:1', 'X'), /cannot be reached/);
+});
+
+test('lights switch, dim and reject bad input', async (t) => {
+  const { call, hub } = await boot(t);
+  const on = await call('POST', '/api/circuits/55.4', { on: true, brightness: 50 });
+  assert.deepEqual(on.data, { on: true, brightness: 50, watts: 28.8, online: true });
+  assert.equal((await call('POST', '/api/circuits/52.4', { on: true })).data.on, true);
+  assert.equal((await call('POST', '/api/circuits/52.4', { brightness: 10 })).status, 400);
+  assert.equal((await call('POST', '/api/circuits/55.4', { brightness: 0 })).status, 400);
+  assert.equal((await call('POST', '/api/circuits/55.4', {})).status, 400);
+  assert.equal((await call('POST', '/api/circuits/99.9', { on: true })).status, 404);
+  await call('POST', '/api/off', { room: 'bath1' });
+  assert.equal(hub.state['55.4'].on, false);
+  assert.equal(hub.state['52.4'].on, true);
+  await call('POST', '/api/off', {});
+  assert.ok(Object.values(hub.state).every((s) => !s.on));
+});
+
+test('commands use the documented Shelly methods and one dead device does not block the rest', async (t) => {
+  const sent = [];
+  const rpcFake = async (address, method, params) => {
+    if (address === '10.0.0.9') throw new Error('Device did not answer');
+    if (method !== 'Shelly.GetStatus') sent.push([address, method, params]);
+    return { 'light:0': { output: true, brightness: 20, apower: 5 }, 'switch:0': { output: false } };
+  };
+  const { store, hub, call } = await boot(t, { demo: false, rpc: rpcFake });
+  store.data.addresses = { RL524: '10.0.0.2', CU522: '10.0.0.9', CU541: '10.0.0.1' };
+  await call('POST', '/api/off', { room: 'learning' }); // the wall light there has no address
+  const { data } = await call('POST', '/api/off', { room: 'living' });
+  assert.deepEqual(data.failed.map((f) => f.id).sort(), ['52.1', '52.2', '52.3']);
+  assert.deepEqual(sent.sort(), [['10.0.0.1', 'Light.Set', { id: 0, on: false }], ['10.0.0.2', 'Switch.Set', { id: 0, on: false }]]);
+  assert.equal(hub.state['54.1'].brightness, 20);
+  assert.equal(hub.state['52.2'].online, false);
+});
+
+test('a reading that started before a command does not overwrite its result', async () => {
+  let release;
+  let output = false;
+  const slow = new Promise((ok) => { release = ok; });
+  let first = true;
+  const hub = new Hub(house, {
+    addresses: () => ({ CU521: '10.0.0.1' }),
+    rpc: async (_, method, params) => {
+      if (method === 'Light.Set') { output = params.on; return null; }
+      const reading = { 'light:0': { output, brightness: 50 } };
+      if (first) { first = false; await slow; }
+      return reading;
+    },
+  });
+  const stale = hub.refreshDevice('CU521');
+  await hub.set('52.1', { on: true });
+  release();
+  await stale;
+  assert.equal(hub.state['52.1'].on, true);
+});
+
+test('scenes save the current lights and restore them', async (t) => {
+  const { call, hub } = await boot(t);
+  await call('POST', '/api/circuits/52.2', { on: true, brightness: 33 });
+  const { data } = await call('POST', '/api/scenes', { name: ' Dinner ', circuits: ['52.2', '52.4'] });
+  const scene = data.at(-1);
+  assert.equal(scene.name, 'Dinner');
+  await call('POST', '/api/circuits/52.4', { on: true });
+  await call('POST', '/api/circuits/52.2', { on: false, brightness: 90 });
+  assert.equal((await call('POST', `/api/scenes/${scene.id}/run`, {})).data.ok, true);
+  assert.deepEqual([hub.state['52.2'].on, hub.state['52.2'].brightness, hub.state['52.4'].on], [true, 33, false]);
+  assert.equal((await call('DELETE', '/api/scenes/evening')).status, 409);
+  assert.equal((await call('DELETE', `/api/scenes/${scene.id}`)).status, 200);
+});
+
+test('built-in scenes only use circuits that exist and dim only dimmable ones', () => {
+  const hub = new Hub(house, { demo: true });
+  for (const s of new Store().data.scenes) for (const [id, v] of Object.entries(s.settings)) assert.ok(hub.circuits.has(id) && (!v.brightness || hub.dimmable(id)), `${s.name} ${id}`);
+});
+
+test('schedules validate, run at local time and only once a minute', async (t) => {
+  const { call, store, hub, runAction } = await boot(t);
+  const body = { name: 'Bedtime', at: 'time', time: '23:30', days: [5], action: { allOff: true } };
+  assert.equal((await call('POST', '/api/schedules', { ...body, time: '25:00' })).status, 400);
+  assert.equal((await call('POST', '/api/schedules', { ...body, days: [] })).status, 400);
+  assert.equal((await call('POST', '/api/schedules', { ...body, action: { scene: 'none' } })).status, 400);
+  const { data } = await call('POST', '/api/schedules', body);
+  const s = store.data.schedules.at(-1);
+  assert.equal(data.at(-1).today, '23:30');
+  assert.ok(isDue(s, new Date('2026-07-03T20:30:20Z'), house)); // Friday, Athens summer time is UTC+3
+  assert.ok(isDue(s, new Date('2026-12-25T21:30:00Z'), house)); // Friday, winter time is UTC+2
+  assert.ok(!isDue(s, new Date('2026-12-24T21:30:00Z'), house)); // Thursday
+  assert.ok(!isDue({ ...s, enabled: false }, new Date('2026-12-25T21:30:00Z'), house));
+
+  await hub.set('55.4', { on: true });
+  let runs = 0;
+  const scheduler = startScheduler({ house, schedules: () => store.data.schedules, run: (x) => { runs++; return runAction(x.action); }, clock: () => new Date('2026-12-25T21:30:10Z') });
+  scheduler.check();
+  scheduler.check();
+  scheduler.stop();
+  assert.equal(runs, 1);
+});
+
+test('sunset is close to published times', () => {
+  // Reference: equinox and solstice day lengths at 35.3 N, 25.7 E.
+  const at = (y, m, d) => localParts(sunTimes(y, m, d, { lat: 35.3, lon: 25.7 }).sunset, 'Europe/Athens').time;
+  assert.match(at(2026, 6, 21), /^20:(3[5-9]|4[0-5])$/);
+  assert.match(at(2026, 12, 21), /^17:(0[5-9]|1[0-5])$/);
+});
+
+test('a password protects everything but the sign-in page', async (t) => {
+  const { call } = await boot(t, { password: 'olive tree' });
+  assert.equal((await call('GET', '/api/house')).status, 401);
+  assert.equal((await call('GET', '/api/events')).status, 401);
+  assert.equal((await call('POST', '/api/off', {})).status, 401);
+  assert.equal((await call('GET', '/')).status, 303);
+  assert.equal((await call('GET', '/login.js')).status, 200);
+  assert.equal((await call('POST', '/api/login', { password: 'no' })).status, 401);
+  const ok = await call('POST', '/api/login', { password: 'olive tree' });
+  const cookie = ok.headers.get('set-cookie').split(';')[0];
+  assert.equal((await call('GET', '/api/house', null, { cookie })).status, 200);
+  assert.equal((await call('POST', '/api/off', {}, { cookie, origin: 'http://evil.example' })).status, 403);
+  await call('POST', '/api/logout', {}, { cookie });
+  assert.equal((await call('GET', '/api/house', null, { cookie })).status, 401);
+  for (let i = 0; i < 9; i++) await call('POST', '/api/login', { password: 'no' });
+  assert.equal((await call('POST', '/api/login', { password: 'olive tree' })).status, 429);
+});
+
+test('files outside the public folder are not served and device addresses are checked', async (t) => {
+  const { call } = await boot(t);
+  assert.equal((await call('GET', '/..%2fpackage.json')).status, 404);
+  assert.equal((await call('GET', '/%2e%2e/package.json')).status, 404);
+  assert.equal((await call('PUT', '/api/devices/CU551', { address: '8.8.8.8' })).status, 400);
+  assert.equal((await call('PUT', '/api/devices/CU551', { address: '192.168.1.40' })).status, 200);
+  assert.equal((await call('PUT', '/api/devices/CU561', { address: '192.168.1.40' })).status, 409);
+});

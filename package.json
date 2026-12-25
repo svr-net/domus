@@ -1,0 +1,14 @@
+{
+  "name": "domus",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Local web app that controls the house lighting through Shelly devices over Wi-Fi",
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "start": "node server/index.js",
+    "demo": "DOMUS_DEMO=1 node server/index.js",
+    "test": "node --test test/*.test.js",
+    "spec": "node tools/build-spec.js"
+  }
+}
