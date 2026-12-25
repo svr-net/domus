@@ -3,7 +3,8 @@
 Needs Blender's Python module (pip install bpy). Run from the repository root:
     python tools/render-rooms.py [view ...] [--draft]
 Views: living kitchen bedroom bathroom box pool terrace deck
-Design study, not in the specification: dining living-evening dining-evening
+Design study, not in the specification: dining living-evening dining-evening pool-evening terrace-evening
+deck-evening
 
 Room, window, door and furniture positions are read off drawings HL02 and A2.1. The ceiling
 height is taken from the 3.10 m window openings. The size of the ceiling recesses, the roof
@@ -179,6 +180,8 @@ def lit(name, lumens_per_metre, width, dim, color=WARM):
 def line(circuit, dim):
     """Surface profile 30 x 22 mm on the ceiling with an opal face."""
     c = next(c for c in house['circuits'] if c['id'] == circuit)
+    if evening:
+        dim = min(dim, 0.15)
     if c.get('recess'):
         return ring(c, dim)
     m = lit('line' + circuit, c['wattsPerMetre'] * 70, 0.026, dim)
@@ -438,9 +441,9 @@ def cove(x0, y0, x1, y1, inner, dim):
     """Plaster shelf along one side of the recess, level with the ceiling. The strip lies on it behind a 55 mm lip."""
     ix, iy = inner
     m = lit('cove', 1248, 0.010, dim, WARMER)
-    d = 0.10 / U
+    d = 0.15 / U
     box(x0, y0, x1 + ix * d, y1 + iy * d, H, H + 0.010, ceil)
-    box(x0 + ix * (d - 0.5), y0 + iy * (d - 0.5), x1 + ix * d, y1 + iy * d, H, H + 0.055, ceil)
+    box(x0 + ix * (d - 0.5), y0 + iy * (d - 0.5), x1 + ix * d, y1 + iy * d, H + 0.010, H + 0.055, ceil)
     box(x0 + ix * 2.2, y0 + iy * 2.2, x1 + ix * (2.2 + 0.47), y1 + iy * (2.2 + 0.47), H + 0.010, H + 0.013, m)
 
 
@@ -483,7 +486,7 @@ def bulb(name, lumens, radius):
 def living_evening():
     """Redesign: hidden light on two sides, a lit wood wall, pendants over the table and light near the floor."""
     cove(870, 627, 1140, 627, (0, -1), 0.2)
-    cove(870, 461, 870, 627, (1, 0), 0.2)
+    cove(870, 461, 870, 627 - 0.15 / U, (1, 0), 0.2)
     fan('F4', 0.5)
     fan('F6', 0.2)
     for c, d in (('51.1', 0.12), ('53.1', 0.15)):
@@ -688,6 +691,71 @@ def simple_room(x0, x1, y1, win, circuit, fan_id):
     fan(fan_id, 0.4)
 
 
+def wall_lights(level):
+    for c in house['circuits']:
+        if c['kind'] == 'wall':
+            for x, _ in c['fixtures'] if c['room'] != 'utility' else ():
+                box(x - 2, 411, x + 2, 414, 2.0, 2.25, dark)
+                for z in (1.995, 2.25):
+                    box(x - 1.6, 411.4, x + 1.6, 413.6, z, z + 0.005, mat('walllight', WARM, emit=level))
+
+
+def outdoor_evening(plaster, pool):
+    """Redesign: the pool leads, the steps are faint, the veranda ceiling glows and the olive trees are lit."""
+    # Veranda: strip on a ledge behind the front beam, lighting the ceiling 20 cm above it
+    glow = lit('veranda', 1248, 0.010, 0.7, WARMER)
+    for x0, x1 in ((869, 1136), (505, 663)):
+        box(x0, 344, x1, 348.5, H, H + 0.010, plaster)
+        box(x0, 348, x1, 348.5, H + 0.010, H + 0.055, plaster)
+        for x in (x0, x1 - 0.5):
+            box(x, 344, x + 0.5, 348, H + 0.010, H + 0.1, plaster)
+        box(x0 + 3, 345.4, x1 - 3, 345.9, H + 0.010, H + 0.013, glow)
+    # Steps: the same strips, front edges only, just bright enough to walk by
+    steps = lit('steps', 350, 0.006, 0.04, WARMER)
+    for i in range(3):
+        a, b, y = 759 + (2 * i + 1) * 14.6, 1245 - (2 * i + 1) * 14.6, 216 + (2 * i + 1) * 20
+        z = DECK + 0.15 * (2 * i + 2) - 0.03
+        box(a, y - 0.3, b, y, z - 0.003, z, steps)
+        x = 420 + 15.5 * 2 * i
+        box(x, 80, x + 0.3, 288, -0.15 * (2 * i) - 0.033, -0.15 * (2 * i) - 0.03, steps)
+        z = DECK + 0.15 * (2 * i + 1) - 0.03
+        box(1604, 321.7 + 16 * i, 1660, 322 + 16 * i, z - 0.003, z, steps)
+    # Terrace wall: a trace of light under the cap
+    for x0, x1 in ((516, 752), (1250, 1592)):
+        box(x0, 292.6, x1, 293, -0.033, -0.03, steps)
+    # Pool: one straight line under a stone lip and the bench edge, tilted 45 degrees out into the water
+    line_mat = lit('pool', 480, 0.016, 1.0, (1.0, 0.86, 0.68))
+    for x0, x1, z in ((562, 835, -1.06), (835, 1181, -1.36), (1181, 1414, -1.06)):
+        box(x0, 60, x1, 63, z - 0.03, z, pool)
+        me = bpy.data.meshes.new('poolline')
+        me.from_pydata([tuple(P(*p)) for p in ((x0, 62.4, z - 0.043), (x1, 62.4, z - 0.043), (x1, 61.8, z - 0.031), (x0, 61.8, z - 0.031))], [], [(0, 1, 2, 3)])
+        me.materials.append(line_mat)
+        bpy.context.collection.objects.link(bpy.data.objects.new('poolline', me))
+    # Olive trees, each with two small spotlights (500 lm each, one position here) in the ground
+    for x, y, z, s in ((170, 5, -1.4, 1.35), (440, 5, -1.4, 1.35), (1800, 380, -2.0, 1.8), (-150, 480, -2.4, 1.8)):
+        at = P(x, y, z + 0.1) + Vector((0.5, 0.5, 0))
+        bpy.ops.object.light_add(type='SPOT', location=at)
+        o = bpy.context.object
+        o.rotation_euler = (P(x, y, z + 2.1 * s) - at).to_track_quat('-Z', 'Y').to_euler()
+        o.data.energy, o.data.color = 26, WARMER
+        o.data.spot_size, o.data.spot_blend, o.data.shadow_soft_size = math.radians(55), 0.8, 0.03
+    # Portable lanterns
+    for x, y, z in ((632, 172, DECK), (714, 178, DECK), (1330, 176, DECK), (985, 385, 0)):
+        lantern(x, y, z)
+    box(1660, 80, 1660.6, 239, 1.14, 1.18, plaster)
+    box(1662, 86, 1663, 228, 1.176, 1.18, lit('bbq', 840, 0.02, 0.2, WARMER))
+    wall_lights(0.4)
+
+
+def lantern(x, y, z):
+    cyl(P(x, y, z + 0.01), 0.09, 0.02, dark)
+    cyl(P(x, y, z + 0.16), 0.055, 0.22, mat('lantern', (0.95, 0.68, 0.40), emit=0.1))
+    cyl(P(x, y, z + 0.30), 0.09, 0.02, dark)
+    bpy.ops.object.light_add(type='POINT', location=P(x, y, z + 0.40))
+    k = bpy.context.object.data
+    k.energy, k.color, k.shadow_soft_size = 250 / 683, WARMER, 0.05
+
+
 def exterior(view):
     plaster = mat('plaster', (0.66, 0.62, 0.55), 0.9)
     pave = mat('paving', (0.52, 0.49, 0.43), 0.75, tex='tile')
@@ -765,15 +833,16 @@ def exterior(view):
         o = bpy.context.object
         o.scale = ((a[2] - a[0]) * U, (a[3] - a[1]) * U, 1)
         o.data.materials.append(w)
-    # Pool line: 16 mm silicone strip, about 15 cm under water on the walls nearest the house
-    line_mat = lit('pool', 480, 0.016, 0.8)
-    for run in next(c for c in house['circuits'] if c['id'] == 'E8')['fixtures']:
-        for (x0, y0), (x1, y1) in zip(run, run[1:]):
-            if y0 == y1:
-                box(x0, y0, x1, y0 + 1, -1.116, -1.10, line_mat)
-            else:
-                inner = 1 if x0 < 1000 else -1
-                box(x0, y0, x0 + inner * 0.4, y1, -1.116, -1.10, line_mat)
+    if not evening:
+        # Pool line: 16 mm silicone strip, about 15 cm under water on the walls nearest the house
+        line_mat = lit('pool', 480, 0.016, 0.8)
+        for run in next(c for c in house['circuits'] if c['id'] == 'E8')['fixtures']:
+            for (x0, y0), (x1, y1) in zip(run, run[1:]):
+                if y0 == y1:
+                    box(x0, y0, x1, y0 + 1, -1.116, -1.10, line_mat)
+                else:
+                    inner = 1 if x0 < 1000 else -1
+                    box(x0, y0, x0 + inner * 0.4, y1, -1.116, -1.10, line_mat)
     # Furniture on the deck
     for x in (582, 661, 739, 1254, 1357):
         box(x, 109, x + 30, 160, DECK + 0.25, DECK + 0.33, linen, 0.02)
@@ -802,6 +871,8 @@ def exterior(view):
     for i in range(6):
         olive(-150 - i * 170, 480 + (i % 3) * 90, -2.4, 1.8, 10 + i)
         olive(1800 + i * 150, 380 + (i % 3) * 110, -2.0, 1.8, 20 + i)
+    if evening:
+        return outdoor_evening(plaster, pool)
     # Lights: the outdoor proposal and the existing wall lights
     for i in ('E1', 'E2'):
         line(i, 0.6)
@@ -810,12 +881,7 @@ def exterior(view):
     edge_light('E5', lambda i: DECK + 0.15 * (2 * i + 1) - 0.03, 0.6, lambda *a: (0, -0.5))
     edge_light('E7', lambda i: -0.03, 0.5, lambda *a: (0, -2.4))
     box(1661, 86, 1662, 228, 1.165, 1.18, lit('bbq', 840, 0.02, 0.6))
-    for c in house['circuits']:
-        if c['kind'] == 'wall':
-            for x, _ in c['fixtures'] if c['room'] != 'utility' else ():
-                box(x - 2, 411, x + 2, 414, 2.0, 2.25, dark)
-                for z in (1.995, 2.25):
-                    box(x - 1.6, 411.4, x + 1.6, 413.6, z, z + 0.005, mat('walllight', WARM, emit=1.0))
+    wall_lights(1.0)
 
 
 def open_box():
@@ -875,8 +941,8 @@ CAMERAS = {  # position, target (plan units and metres), lens
 
 def setup(view):
     global outside, evening
-    outside = view in OUTSIDE
     scene, evening = view.removesuffix('-evening'), view.endswith('-evening')
+    outside = scene in OUTSIDE
     bpy.ops.wm.read_factory_settings(use_empty=True)
     mats.clear()
     materials()
@@ -892,8 +958,8 @@ def setup(view):
         sky, power = (0.9, 0.95, 1), 0.06
         sc.view_settings.exposure = 2.2
     else:
-        if view in OUTSIDE:
-            exterior(view)
+        if outside:
+            exterior(scene)
         elif scene in ('living', 'dining', 'kitchen'):
             living_kitchen()
         else:
@@ -912,7 +978,7 @@ def setup(view):
     sc.world = w
     if outside:
         dusk(w)
-        sc.view_settings.exposure = 3.3
+        sc.view_settings.exposure = 3.9 if evening else 3.3
     r = sc.render
     r.engine = 'CYCLES'
     sc.cycles.device = 'CPU'
