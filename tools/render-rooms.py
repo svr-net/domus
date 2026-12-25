@@ -3,6 +3,7 @@
 Needs Blender's Python module (pip install bpy). Run from the repository root:
     python tools/render-rooms.py [view ...] [--draft]
 Views: living kitchen bedroom bathroom box pool terrace deck
+Design study, not in the specification: dining living-evening dining-evening
 
 Room, window, door and furniture positions are read off drawings HL02 and A2.1. The ceiling
 height is taken from the 3.10 m window openings. The size of the ceiling recesses, the roof
@@ -21,9 +22,11 @@ draft = '--draft' in sys.argv
 views = [a for a in sys.argv[1:] if not a.startswith('--')] or ['living', 'kitchen', 'bedroom', 'bathroom', 'box', 'pool', 'terrace', 'deck']
 OUTSIDE = ('pool', 'terrace', 'deck')
 outside = False
+evening = False
 DECK = -0.90
 DEEP = house['ceiling']['recessDepth']
 WARM = (1.0, 0.80, 0.58)
+WARMER = (1.0, 0.74, 0.48)  # 2700 K
 mats = {}
 
 
@@ -169,8 +172,8 @@ def materials():
     green = mat('green', (0.06, 0.14, 0.05), 0.7)
 
 
-def lit(name, lumens_per_metre, width, dim):
-    return mat(f'{name}{dim}', WARM, emit=lumens_per_metre * dim / (width * math.pi * 683))
+def lit(name, lumens_per_metre, width, dim, color=WARM):
+    return mat(f'{name}{dim}', color, emit=lumens_per_metre * dim / (width * math.pi * 683))
 
 
 def line(circuit, dim):
@@ -423,10 +426,97 @@ def living_kitchen():
     plate(951, 760, 3, (0, -1))
     plate(1182, 655, 3, (0, -1))
     plate(942, 772, 4, (-1, 0))
+    if evening:
+        return living_evening()
     for c, d in (('52.1', 0.8), ('52.2', 0.8), ('52.3', 0.8), ('51.1', 0.8), ('53.1', 0.5)):
         line(c, d)
     for f, a in (('F4', 0.5), ('F5', 1.1), ('F6', 0.2)):
         fan(f, a)
+
+
+def cove(x0, y0, x1, y1, inner, dim):
+    """Plaster shelf along one side of the recess, level with the ceiling. The strip lies on it behind a 55 mm lip."""
+    ix, iy = inner
+    m = lit('cove', 1248, 0.010, dim, WARMER)
+    d = 0.10 / U
+    box(x0, y0, x1 + ix * d, y1 + iy * d, H, H + 0.010, ceil)
+    box(x0 + ix * (d - 0.5), y0 + iy * (d - 0.5), x1 + ix * d, y1 + iy * d, H, H + 0.055, ceil)
+    box(x0 + ix * 2.2, y0 + iy * 2.2, x1 + ix * (2.2 + 0.47), y1 + iy * (2.2 + 0.47), H + 0.010, H + 0.013, m)
+
+
+def curtain(x0, x1, y):
+    """Linen curtain, drawn back, from ceiling to floor."""
+    n = 160
+    pts = [P(x0 + (x1 - x0) * i / n, y + 1.6 * math.sin(i / n * (x1 - x0) * 1.5)) for i in range(n + 1)]
+    me = bpy.data.meshes.new('curtain')
+    me.from_pydata([(*p.xy, z) for p in pts for z in (0.01, H - 0.01)], [], [(2 * i, 2 * i + 2, 2 * i + 3, 2 * i + 1) for i in range(n)])
+    me.materials.append(linen)
+    for p in me.polygons:
+        p.use_smooth = True
+    bpy.context.collection.objects.link(bpy.data.objects.new('curtain', me))
+
+
+def dome(x, y, z, r, m, lamp):
+    """Pendant shade, open below, with the lamp inside."""
+    k, n = 12, 64
+    ring_at = [(r * math.sin(i / k * math.pi / 2), z + r * 0.72 * math.cos(i / k * math.pi / 2)) for i in range(1, k + 1)]
+    c = P(x, y)
+    verts = [(c.x + a * math.cos(j / n * 6.28319), c.y + a * math.sin(j / n * 6.28319), h) for a, h in ring_at for j in range(n)]
+    me = bpy.data.meshes.new('dome')
+    me.from_pydata(verts, [], [tuple(range(n))] + [(i * n + j, i * n + (j + 1) % n, (i + 1) * n + (j + 1) % n, (i + 1) * n + j) for i in range(k - 1) for j in range(n)])
+    me.materials.append(m)
+    for p in me.polygons:
+        p.use_smooth = True
+    o = bpy.data.objects.new('dome', me)
+    bpy.context.collection.objects.link(o)
+    s = o.modifiers.new('s', 'SOLIDIFY')
+    s.thickness = 0.006
+    bpy.ops.mesh.primitive_uv_sphere_add(radius=0.045, segments=24, ring_count=12, location=P(x, y, z + r * 0.36))
+    bpy.context.object.data.materials.append(lamp)
+    cyl(P(x, y, (z + r * 0.72 + H + DEEP) / 2), 0.003, H + DEEP - z - r * 0.72, dark)
+
+
+def bulb(name, lumens, radius):
+    return mat(name, WARMER, emit=lumens / (4 * math.pi * radius ** 2 * math.pi * 683))
+
+
+def living_evening():
+    """Redesign: hidden light on two sides, a lit wood wall, pendants over the table and light near the floor."""
+    cove(870, 627, 1140, 627, (0, -1), 0.2)
+    cove(870, 461, 870, 627, (1, 0), 0.2)
+    fan('F4', 0.5)
+    fan('F6', 0.2)
+    for c, d in (('51.1', 0.12), ('53.1', 0.15)):
+        line(c, d)
+    # Pendants take the place of the dining fan
+    clay = mat('clay', (0.20, 0.13, 0.10), 0.7)
+    for y in (521, 575):
+        dome(1082, y, 1.42, 0.24, clay, bulb('pendant', 1000, 0.045))
+    box(1078, 515, 1086, 581, H + DEEP - 0.03, H + DEEP, white, 0.004)
+    # Slatted oak on the dining end wall, lit from behind a pelmet
+    box(1166.8, 434, 1168, 531.5, 0, H, dark)
+    y = 434.2
+    while y < 531:
+        box(1165.4, y, 1166.8, y + 1.4, 0, H, oak)
+        y += 2.0
+    box(1159.6, 434, 1160.4, 531.5, H - 0.09, H, ceil)
+    box(1162.6, 434.5, 1163.1, 531, H - 0.006, H - 0.003, lit('graze', 1248, 0.010, 0.45, WARMER))
+    # Light under the window bench and the sideboard
+    low = lit('low', 600, 0.010, 0.5, WARMER)
+    box(844.6, 436, 845.1, 563, 0.113, 0.117, low)
+    box(1153.6, 436, 1154.1, 525, 0.113, 0.117, low)
+    # Lamps
+    shade = mat('shade', (0.9, 0.62, 0.36), emit=0.55 / 683 * 60)
+    cyl(P(866, 609, 1.42), 0.17, 0.26, shade)
+    cyl(P(866, 609, 0.66), 0.009, 1.3, dark)
+    cyl(P(866, 609, 0.01), 0.13, 0.02, dark)
+    bpy.ops.object.light_add(type='POINT', location=P(866, 609, 1.25))
+    k = bpy.context.object.data
+    k.energy, k.color, k.shadow_soft_size = 500 / 683, WARMER, 0.05
+    cyl(P(1159, 452, 0.98), 0.09, 0.2, shade)
+    cyl(P(1159, 452, 0.84), 0.035, 0.08, ceramic)
+    curtain(877, 902, 436)
+    curtain(1103, 1128, 436)
 
 
 def bed_bath(door_open):
@@ -773,6 +863,7 @@ def open_box():
 
 CAMERAS = {  # position, target (plan units and metres), lens
     'living': ((1160, 652, 1.55), (935, 455, 1.55), 17),
+    'dining': ((893, 642, 1.5), (1168, 492, 1.42), 20),
     'kitchen': ((862, 590, 1.6), (1095, 765, 1.45), 18),
     'bedroom': ((300, 650, 1.55), (165, 480, 1.62), 16),
     'bathroom': ((325, 764, 1.6), (178, 672, 1.42), 15),
@@ -783,8 +874,9 @@ CAMERAS = {  # position, target (plan units and metres), lens
 
 
 def setup(view):
-    global outside
+    global outside, evening
     outside = view in OUTSIDE
+    scene, evening = view.removesuffix('-evening'), view.endswith('-evening')
     bpy.ops.wm.read_factory_settings(use_empty=True)
     mats.clear()
     materials()
@@ -802,14 +894,14 @@ def setup(view):
     else:
         if view in OUTSIDE:
             exterior(view)
-        elif view in ('living', 'kitchen'):
+        elif scene in ('living', 'dining', 'kitchen'):
             living_kitchen()
         else:
             bed_bath(view == 'bedroom')
-        a, b, cam.lens = CAMERAS[view]
+        a, b, cam.lens = CAMERAS[scene]
         pos, aim = P(*a), P(*b)
         sky, power = (0.10, 0.20, 0.45), 0.018
-        sc.view_settings.exposure = 3.4 if view == 'bathroom' else 3.9
+        sc.view_settings.exposure = 3.4 if view == 'bathroom' else 4.4 if evening else 3.9
     cam.clip_start = 0.02
     co.location = pos
     co.rotation_euler = (aim - pos).to_track_quat('-Z', 'Y').to_euler()
