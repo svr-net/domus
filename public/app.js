@@ -1,4 +1,4 @@
-import { planSvg } from './plan.js';
+import { planSvg, circuitLabel } from './plan.js';
 
 const $ = (selector, root = document) => root.querySelector(selector);
 const main = $('#main');
@@ -84,7 +84,7 @@ function circuitRow(circuit) {
     slider.disabled = !s.online;
     row.classList.toggle('off', !s.on || !s.online);
     detail.className = s.online ? 'detail' : 'detail offline';
-    detail.textContent = s.online ? `A.${circuit.id}${s.on && s.watts !== null ? `, ${s.watts.toFixed(0)} W` : ''}` : 'Offline';
+    detail.textContent = s.online ? `${circuitLabel(circuit.id)}${s.on && s.watts !== null ? `, ${s.watts.toFixed(0)} W` : ''}` : 'Offline';
     if (!dragging.has(circuit.id)) {
       if (s.brightness !== null) slider.value = s.brightness;
       level.textContent = !s.online ? '' : !s.on ? 'Off' : s.brightness === null ? 'On' : `${Math.round(s.brightness)}%`;
@@ -119,7 +119,7 @@ function lightsView() {
     list.replaceChildren(
       el('div', { className: 'section-head' },
         el('h2', { textContent: room ? roomName(room) : 'Whole house' }),
-        room ? el('button', { className: 'quiet', textContent: 'Turn this room off', onclick: () => attempt(() => api('POST', 'off', { room })) }) : null),
+        room ? el('button', { className: 'quiet', textContent: 'Turn these lights off', onclick: () => attempt(() => api('POST', 'off', { room })) }) : null),
       el('div', { className: room ? '' : 'columns' }, ...groups));
     updateState();
   }
@@ -154,7 +154,7 @@ function scenesView() {
   const form = el('form', { className: 'card', onsubmit: async (e) => {
     e.preventDefault();
     const rooms = [...form.querySelectorAll('[name=room]:checked')].map((x) => x.value);
-    const circuits = house.circuits.filter((c) => rooms.includes(c.room)).map((c) => c.id);
+    const circuits = house.circuits.filter((c) => c.kind !== 'fan' && rooms.includes(c.room)).map((c) => c.id);
     const next = await attempt(() => api('POST', 'scenes', { name: form.elements.name.value, circuits }));
     if (next) { house.scenes = next; scenesView(); }
   } },
@@ -170,7 +170,7 @@ function scheduleSummary(s) {
   const days = s.days.length === 7 ? 'Every day' : DAYS.filter(([d]) => s.days.includes(d)).map(([, n]) => n).join(', ');
   const shift = s.offset ? ` ${Math.abs(s.offset)} min ${s.offset < 0 ? 'before' : 'after'} ${s.at}` : ` at ${s.at}`;
   const when = s.at === 'time' ? ` at ${s.time}` : `${shift} (${s.today} today)`;
-  const what = s.action.scene ? `turns on ${house.scenes.find((x) => x.id === s.action.scene)?.name ?? 'a deleted scene'}` : 'turns everything off';
+  const what = s.action.scene ? `turns on ${house.scenes.find((x) => x.id === s.action.scene)?.name ?? 'a deleted scene'}` : 'turns all lights off';
   return `${days}${when}, ${what}`;
 }
 
@@ -206,7 +206,7 @@ function schedulesView(editing = null) {
     el('label', {}, 'Name', el('input', { name: 'name', required: true, maxLength: 40, value: s.name })),
     el('label', {}, 'When', at), time, offset,
     el('fieldset', {}, el('legend', { textContent: 'Days' }), el('div', { className: 'checks' }, ...DAYS.map(([d, n]) => el('label', {}, el('input', { type: 'checkbox', name: 'day', value: d, checked: s.days.includes(d) }), n)))),
-    el('label', {}, 'What it does', el('select', { name: 'action' }, option('', 'Turn everything off', !s.action.scene), ...house.scenes.map((x) => option(x.id, `Turn on ${x.name}`, s.action.scene === x.id)))),
+    el('label', {}, 'What it does', el('select', { name: 'action' }, option('', 'Turn all lights off', !s.action.scene), ...house.scenes.map((x) => option(x.id, `Turn on ${x.name}`, s.action.scene === x.id)))),
     el('div', { className: 'checks' }, el('button', { className: 'primary', textContent: 'Save schedule' }), editing ? el('button', { type: 'button', className: 'quiet', textContent: 'Cancel', onclick: () => schedulesView() }) : null));
   sync();
   main.replaceChildren(el('div', { className: 'section-head' }, el('h2', { textContent: 'Schedules' })), list, form);

@@ -1,6 +1,6 @@
 # Domus
 
-Lighting for the house: a specification for replacing the spots and ceiling lights with linear LED, and a web app that controls every lighting circuit through Shelly devices on the home Wi-Fi.
+Lighting for the house: a specification for replacing the spots and ceiling lights with COB linear LED, with ceiling fans and a proposal for the veranda and pool area, and a web app that controls every light and fan through Shelly devices on the home Wi-Fi.
 
 - **Specification:** [`docs/lighting-spec.pdf`](docs/lighting-spec.pdf)
 - **App:** plan view, dimming, scenes, and schedules by time, sunrise or sunset. It talks to the Shelly devices directly, with no cloud account.
@@ -43,7 +43,7 @@ Wall buttons work without the app and without the internet, but the ones for LED
 
 ## Change the house
 
-`config/house.json` holds the rooms, circuits, devices and plan geometry. The app and the specification both use it. `config/prices.json` holds the prices and labour estimates for the cost page. The room renders come from `tools/render-rooms.py`, which needs Blender's Python module (`pip install bpy`). After a change:
+`config/house.json` holds the rooms, circuits, devices and plan geometry. The app and the specification both use it. `config/prices.json` holds the prices and labour estimates for the cost page. `tools/illuminance.js` calculates the light level in each room. The renders come from `tools/render-rooms.py`, which needs Blender's Python module (`pip install bpy`). After a change:
 
 ```bash
 npm test
