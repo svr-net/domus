@@ -9,11 +9,11 @@
     "i4 Gen4": 16.9,
     "BLU Wall Switch 4": 17.9,
     "1 Mini Gen4": 19.9,
-    "Pro 1": 59.9,
     "XLG-75-24": 24.45,
     "strip IP20": 9.98,
     "button module": 22.26,
-    "ceiling fan": 160
+    "ceiling fan": 160,
+    "pool strip": 43.5
   },
   "estimated": {
     "XLG-100-24": 32,
@@ -39,9 +39,9 @@
     "fan sundries": 15,
     "outdoor cabinet": 90,
     "outdoor cable": 7,
-    "pool light": 180,
-    "pool transformer": 150,
-    "outdoor breakers": 180
+    "outdoor breakers": 180,
+    "pool profile": 12,
+    "pool sundries": 250
   },
   "work": {
     "hourly rate": 49.6,
@@ -57,7 +57,7 @@
       "outdoor cabinet": 5,
       "outdoor strip metre": 0.35,
       "outdoor supply": 24,
-      "pool light": 1.5
+      "pool line": 12
     },
     "spot hole repair": 25,
     "electrical certificate": 200
