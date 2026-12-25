@@ -8,7 +8,7 @@ export function fixtureSvg(circuit) {
     const [x, y] = f;
     return circuit.kind === 'wall' ? `<path d="M${x - 8},${y} a8,8 0 0 1 16,0 z"/>` : `<circle cx="${x}" cy="${y}" r="8"/>`;
   };
-  return `<g class="light ${circuit.kind}${circuit.replacesSpots !== undefined && circuit.replacesSpots > 0 ? ' new' : ''}" data-circuit="${circuit.id}">${circuit.fixtures.map(shape).join('')}</g>`;
+  return `<g class="light ${circuit.kind}${circuit.replacesSpots > 0 || circuit.replacesCeiling > 0 ? ' new' : ''}" data-circuit="${circuit.id}">${circuit.fixtures.map(shape).join('')}</g>`;
 }
 
 export function planSvg(house, { interactive = false, labels = 'name', extra = '' } = {}) {

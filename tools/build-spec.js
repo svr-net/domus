@@ -15,14 +15,14 @@ const ROOM_FACTOR = 0.5 * 0.8; // utilisation x maintenance
 const CABLE_MM2 = 2.5;
 const OHM_PER_M_LOOP = (2 * 0.01851) / CABLE_MM2; // copper at about 30 C
 const VERTICAL_ALLOWANCE = 4; // metres of drops and slack per run
-const RATING = { 'Pro RGBWW PM': { ch: 6, total: 16 }, 'Plus RGBW PM': { ch: 4, total: 10 } };
-const DRIVER_W = { 'HLG-240H-24': 240, 'HLG-100H-24': 96 };
+const RATING = { 'Pro RGBWW PM': { ch: 6, total: 16 } };
+const DRIVER_W = { 'HLG-240H-24': 240, 'HLG-320H-24': 320 };
 
 const n = (v, d = 1) => v.toFixed(d);
 const sum = (list, f) => list.reduce((a, x) => a + f(x), 0);
 const room = (id) => rooms.find((r) => r.id === id);
 const linear = circuits.filter((c) => c.kind === 'linear');
-const added = linear.filter((c) => c.replacesSpots > 0);
+const added = linear.filter((c) => c.replacesSpots > 0 || c.replacesCeiling > 0);
 const watts = (c) => c.length * c.wattsPerMetre;
 const controllers = devices.filter((d) => d.driver);
 const count = (model) => devices.filter((d) => d.model === model).length;
@@ -36,19 +36,29 @@ function drop(c) {
   return { metres, percent: (metres * amps * OHM_PER_M_LOOP * 100) / 24 };
 }
 
+// Keeps a number and its unit on one line.
+const cell = (c) => String(c).replace(/(\d) (m|W|A|lm|lx)\b/g, '$1&nbsp;$2');
 const table = (head, rows, cls = '') =>
-  `<table class="${cls}"><thead><tr>${head.map((h) => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.map((r) => `<tr${r.total ? ' class="total"' : ''}>${(r.total ?? r).map((c) => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+  `<table class="${cls}"><thead><tr>${head.map((h) => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.map((r) => `<tr${r.total ? ' class="total"' : ''}>${(r.total ?? r).map((c) => `<td>${cell(c)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
 
-const suites = [
-  ['bath1', '2 lines beside the bath, 2.0 m each; 1 line over the showers, 2.0 m'],
-  ['wc1', '1 line across the room, 1.2 m'],
-  ['bath2', '2 lines beside the bath, 2.0 m each; 1 line over the showers, 2.0 m'],
-  ['wc2', '1 line across the room, 1.5 m'],
-  ['bath3', '1 line over the dry area, 1.4 m; 1 line in the shower, 1.2 m'],
-].map(([id, layout]) => {
-  const list = added.filter((c) => c.room === id);
+const outlineArea = ({ outline: p }) =>
+  (Math.abs(sum(p.map((a, i) => [a, p[(i + 1) % p.length]]), ([a, b]) => a[0] * b[1] - b[0] * a[1])) / 2) * house.plan.metresPerUnit ** 2;
+// The drawing gives one area for living space and kitchen together, so those two are measured.
+const measured = (r) => !r.area || r.id === 'living';
+const areaOf = (r) => (measured(r) ? outlineArea(r) : r.area);
+const plural = (k, word) => `${k} ${word}${k === 1 ? '' : 's'}`;
+const lineLength = (f) => Math.hypot(f[1][0] - f[0][0], f[1][1] - f[0][1]) * house.plan.metresPerUnit;
+
+const suites = rooms.map((r) => {
+  const list = added.filter((c) => c.room === r.id);
   const lumens = sum(list, watts) * SOURCE_LM_PER_W * DIFFUSER;
-  return { r: room(id), layout, list, spots: sum(list, (c) => c.replacesSpots), metres: sum(list, (c) => c.length), w: sum(list, watts), lumens, lux: (lumens * ROOM_FACTOR) / room(id).area };
+  const layout = list.map((c) => {
+    const lengths = c.fixtures.map((f) => n(lineLength(f)));
+    const same = new Set(lengths).size === 1;
+    return `${c.name}: ${same ? `${lengths.length > 1 ? `${lengths.length} × ` : ''}${lengths[0]} m` : `${lengths.join(' m + ')} m`}`;
+  }).join('; ');
+  const old = [sum(list, (c) => c.replacesSpots ?? 0) && plural(sum(list, (c) => c.replacesSpots ?? 0), 'spot'), sum(list, (c) => c.replacesCeiling ?? 0) && plural(sum(list, (c) => c.replacesCeiling ?? 0), 'ceiling light')].filter(Boolean).join(', ');
+  return { r, layout, list, old, metres: sum(list, (c) => c.length), w: sum(list, watts), lumens, lux: (lumens * ROOM_FACTOR) / areaOf(r) };
 });
 
 const buttons = (c) => c.switchPositions || 1;
@@ -57,43 +67,26 @@ const lvNew = linear.filter((c) => !c.switchPositions).length;
 const mains = circuits.filter((c) => c.kind !== 'linear');
 const mainsButtons = sum(mains, (c) => c.switchPositions);
 const metresOf = (w, ip) => sum(linear.filter((c) => c.wattsPerMetre === w && (!ip || c.ip === ip)), (c) => c.length);
-const metresIn = (kitchen, w) => sum(linear.filter((c) => (c.room === 'kitchen') === kitchen && c.wattsPerMetre === w), (c) => c.length);
 const order = (m) => Math.ceil(m * 1.1);
-
-// Proposed average light level, in lux, for rooms lit by 230 V fittings.
-const TARGET_LUX = { bed1: 100, bed2: 100, learning: 200, living: 100, kitchen: 100, corridor: 100, hall2: 100, pantry: 100, utility: 200 };
-
-const outlineArea = ({ outline: p }) =>
-  (Math.abs(sum(p.map((a, i) => [a, p[(i + 1) % p.length]]), ([a, b]) => a[0] * b[1] - b[0] * a[1])) / 2) * house.plan.metresPerUnit ** 2;
-// The drawing gives one area for living space and kitchen together, so those two are measured.
-const measured = (r) => !r.area || r.id === 'living';
-const areaOf = (r) => (measured(r) ? outlineArea(r) : r.area);
-const plural = (k, word) => `${k} ${word}${k === 1 ? '' : 's'}`;
 
 const roomRows = rooms.map((r) => {
   const list = circuits.filter((c) => c.room === r.id);
-  const spots = sum(list, (c) => c.replacesSpots ?? 0);
+  const suite = suites.find((s) => s.r.id === r.id);
   const points = (kind) => sum(list.filter((c) => c.kind === kind), (c) => c.fixtures.length);
   const strips = sum(list.filter((c) => c.kind === 'linear' && !added.includes(c)), (c) => c.length);
   const before = [
-    spots && plural(spots, 'spot'),
-    points('ceiling') && plural(points('ceiling'), 'ceiling light'),
+    suite.old,
     points('wall') && plural(points('wall'), 'outdoor wall light'),
     strips && `${n(strips, 2)} m of LED strip`,
   ].filter(Boolean);
   const after = list.map((c) => {
     const what = c.kind === 'linear'
-      ? `${c.replacesSpots > 0 ? '<strong>new</strong> ' : ''}${n(c.length, 2)} m, ${n(watts(c), 0)} W`
+      ? `${added.includes(c) ? '<strong>new</strong> ' : ''}${n(c.length, 2)} m, ${n(watts(c), 0)} W`
       : `${c.fixtures.length} × 230 V, ${devices.find((d) => d.id === c.device).component === 'light' ? 'dimmed' : 'on/off'}`;
     return `A.${c.id} ${c.name.toLowerCase()}: ${what} (${c.device})`;
   });
   const places = house.switchPoints.filter((p) => p.room === r.id).map((p) => `${p.place[0].toUpperCase()}${p.place.slice(1)}: ${p.circuits.join(', ')}${p.new ? ' (new)' : ''}`);
-  const suite = suites.find((s) => s.r.id === r.id);
-  const need = TARGET_LUX[r.id] && (TARGET_LUX[r.id] * areaOf(r)) / ROOM_FACTOR;
-  const light = suite
-    ? `About ${Math.round(suite.lux / 10) * 10} lx from the new lines`
-    : `${TARGET_LUX[r.id]} lx: choose ${points('ceiling') > 1 ? 'ceiling lights' : 'a ceiling light'} giving about ${Math.round(need / 100) * 100} lm${points('ceiling') > 1 ? ' in total' : ''}`;
-  return [`<strong>${r.name}</strong><br>${r.ref ? `${r.ref}, ` : ''}${n(areaOf(r), measured(r) ? 1 : 2)} m²${measured(r) ? '*' : ''}`, before.join('<br>'), after.join('<br>'), places.join('<br>'), light];
+  return [`<strong>${r.name}</strong><br>${r.ref ? `${r.ref}, ` : ''}${n(areaOf(r), measured(r) ? 1 : 2)} m²${measured(r) ? '*' : ''}`, before.join('<br>'), after.join('<br>'), places.join('<br>'), `About ${Math.round(suite.lux / 10) * 10} lx`];
 });
 
 const idLabels = circuits
@@ -102,7 +95,7 @@ const idLabels = circuits
     let [x, y] = c.kind === 'linear' ? [(f[0][0] + f[1][0]) / 2, (f[0][1] + f[1][1]) / 2] : f[0];
     const vertical = c.kind === 'linear' && f[0][0] === f[1][0];
     const [dx, dy, anchor] = vertical ? (c.id === '53.7' ? [-7, -18, 'end'] : [8, c.id === '53.8' ? -18 : 4, 'start']) : c.kind === 'wall' ? [0, -13, 'middle'] : c.kind === 'ceiling' ? [13, 4, 'start'] : [c.wattsPerMetre === 19.9 && c.id !== '51.2' ? 24 : 0, c.id === '51.2' ? -8 : 15, 'middle'];
-    return `<text class="cid${c.replacesSpots > 0 ? ' cnew' : ''}" x="${x + dx}" y="${y + dy}" style="text-anchor:${anchor}">${c.id}</text>`;
+    return `<text class="cid${added.includes(c) ? ' cnew' : ''}" x="${x + dx}" y="${y + dy}" style="text-anchor:${anchor}">${c.id}</text>`;
   })
   .join('');
 const enclosures = Object.entries(house.plan.enclosures)
@@ -111,7 +104,9 @@ const enclosures = Object.entries(house.plan.enclosures)
 const drawing = planSvg(house, { extra: idLabels + enclosures });
 
 const link = (href, text) => `<a href="${href}">${text}</a>`;
-const totalSpots = sum(suites, (s) => s.spots);
+const totalSpots = sum(linear, (c) => c.replacesSpots ?? 0);
+const totalCeiling = sum(linear, (c) => c.replacesCeiling ?? 0);
+const heat = (lp) => sum(controllers.filter((d) => d.location.endsWith(lp)), (d) => sum(linear.filter((c) => c.device === d.id), watts)) * 0.075;
 const html = `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Lighting specification: linear LED and Shelly control</title>
 <style>
@@ -143,52 +138,49 @@ a { color: #1d5f96; }
 <h2>What changes</h2>
 <ul>
 <li>The specification covers all ${rooms.length} spaces on the ground floor plan, listed room by room.</li>
-<li>All ${totalSpots} recessed spots on the drawing are removed. They are only in the three bathrooms and two toilets.</li>
+<li>All ${totalSpots} spots and all ${totalCeiling} ceiling lights on the drawing are removed.</li>
 <li>${sum(added, (c) => c.fixtures.length)} linear LED runs replace them, ${n(sum(suites, (s) => s.metres))} m in total, in recessed aluminium profiles with opal covers.</li>
 <li>The linear LEDs already on the drawing (mirrors, worktop and island) stay, and move to the same 24 V system.</li>
-<li>The ${sum(mains, (c) => c.fixtures.length)} ceiling and wall light points stay where they are and get Shelly dimmers or relays.</li>
+<li>The ${sum(mains, (c) => c.fixtures.length)} outdoor wall lights stay as 230 V fittings, switched by Shelly relays.</li>
 <li>All ${circuits.length} circuits work from wall buttons and from the Domus web app over the home Wi-Fi. No cloud account is needed.</li>
 </ul>
 <p class="note"><strong>Shelly does not appear to sell a 24 V LED power supply.</strong> In this specification the “driver” is therefore two parts: a fixed 24 V MEAN WELL HLG power supply, and a Shelly controller after it that does the dimming. Shelly recommends this arrangement for LED strip, rather than a mains dimmer in front of a dimmable driver.</p>
 ${table(['Function', 'Recommended product', 'Quantity'], [
-  ['Dimming, suites 1 and 2 and kitchen', 'Shelly Pro RGBWW PM, “light” profile (5 channels, 6 A each, 16 A total)', count('Pro RGBWW PM')],
-  ['Dimming, bathroom 3', 'Shelly Plus RGBW PM, “light” profile (4 channels, 4 A each, 10 A total)', count('Plus RGBW PM')],
-  ['24 V power', 'MEAN WELL HLG-240H-24 (240 W) and HLG-100H-24 (96 W)', `${drivers('HLG-240H-24')} + ${drivers('HLG-100H-24')}`],
-  ['Dimming, 230 V ceiling lights', 'Shelly Dimmer Gen4', count('Dimmer Gen4')],
-  ['Switching, 230 V lights', 'Shelly 1PM Gen4 and Shelly 2PM Gen4', `${count('1PM Gen4')} + ${count('2PM Gen4')}`],
+  ['Dimming, all linear LED', 'Shelly Pro RGBWW PM, “light” profile (5 channels, 6 A each, 16 A total)', count('Pro RGBWW PM')],
+  ['24 V power', 'MEAN WELL HLG-320H-24 (320 W) and HLG-240H-24 (240 W)', `${drivers('HLG-320H-24')} + ${drivers('HLG-240H-24')}`],
+  ['Switching, outdoor wall lights', 'Shelly 1PM Gen4', count('1PM Gen4')],
   ['Wall switches', 'Momentary push buttons in the chosen switch range, wired to the Shelly inputs', `${lvButtons + mainsButtons} gangs`],
 ])}
 
 <h2 class="page">Proposed layout</h2>
 ${drawing}
-<p class="key"><b style="background:#d9480f"></b>New linear LED replacing spots<b style="background:#3d7fb8"></b>Linear LED already on the drawing<b style="background:#5b6b7c"></b>Ceiling light (circle) or wall light (half circle)<b style="background:#1d2630"></b>LP1, LP2: enclosures for drivers and controllers</p>
-<p class="meta">Schematic, not for setting out. Numbers are circuit numbers without the “A.” prefix. 55.5, 55.6, 56.5, 56.6, 53.7 and 53.8 are new: they split the original bathroom circuits so each area dims separately.</p>
+<p class="key"><b style="background:#d9480f"></b>New linear LED<b style="background:#3d7fb8"></b>Linear LED already on the drawing<b style="background:#5b6b7c"></b>Outdoor wall light<b style="background:#1d2630"></b>LP1, LP2: enclosures for drivers and controllers</p>
+<p class="meta">Schematic, not for setting out. Numbers are circuit numbers without the “A.” prefix. 55.5, 55.6, 56.5, 56.6, 53.7 and 53.8 are new: they split the original bathroom circuits so each area dims separately. The new lines keep clear of the air conditioning units shown on the drawing.</p>
 
 <h2 class="page">Room by room</h2>
 <p>Every space on the drawing. Circuit numbers in the button column are without the “A.” prefix.</p>
 ${table(['Room', 'On the drawing', 'To install (Shelly device)', 'Wall buttons', 'Light level'], roomRows, 'rooms')}
-<p>* Measured from the plan. The drawing gives 55.92 m² (ΙΣ.07) for the living space, entrance and kitchen together, and no area for the corridor or the bedroom 2 hall. The light levels are proposals for general lighting, using the same rough estimate as the bathrooms. A bedroom with one ceiling light needs a bright fitting or extra lamps to reach its level. The kitchen figure leaves out the worktop and island strips, which add to it.</p>
+<p>* Measured from the plan. The drawing gives 55.92 m² (ΙΣ.07) for the living space, entrance and kitchen together, and no area for the corridor or the bedroom 2 hall. Light levels are rough averages at full power from the new lines only. Mirror, worktop and island strips add to them.</p>
 
-<h2 class="page">Spot replacement</h2>
-<p>Only these five rooms have spots on the drawing.</p>
+<h2 class="page">New linear LED</h2>
 ${table(['Room', 'Remove', 'Install', 'Circuits', 'Length', 'Load', 'Light output', 'Average level'], [
-  ...suites.map((s) => [`${s.r.name} (${s.r.ref})`, `${s.spots} spots`, s.layout, s.list.map((c) => `A.${c.id}`).join(', '), `${n(s.metres)} m`, `${n(s.w)} W`, `${Math.round(s.lumens / 10) * 10} lm`, `about ${Math.round(s.lux / 10) * 10} lx`]),
-  { total: ['Total', `${totalSpots} spots`, '', '', `${n(sum(suites, (s) => s.metres))} m`, `${n(sum(suites, (s) => s.w))} W`, `${Math.round(sum(suites, (s) => s.lumens) / 10) * 10} lm`, ''] },
+  ...suites.map((s) => [s.r.name, s.old, s.layout, s.list.map((c) => `A.${c.id}`).join(', '), `${n(s.metres)} m`, `${n(s.w)} W`, `${Math.round(s.lumens / 10) * 10} lm`, `about ${Math.round(s.lux / 10) * 10} lx`]),
+  { total: ['Total', `${totalSpots} spots, ${totalCeiling} ceiling lights`, '', '', `${n(sum(suites, (s) => s.metres))} m`, `${n(sum(suites, (s) => s.w))} W`, `${Math.round(sum(suites, (s) => s.lumens) / 10) * 10} lm`, ''] },
 ])}
-<p>Light output assumes ${SOURCE_LM_PER_W} lm/W strip and ${DIFFUSER * 100}% through the opal cover. Average level is a rough estimate at full power without the mirror strips. The drawing gives no wattage for the spots, so a like-for-like comparison is not possible. All runs dim from 1 to 100%.</p>
+<p>Light output assumes ${SOURCE_LM_PER_W} lm/W strip and ${DIFFUSER * 100}% through the opal cover. The drawing gives no wattage for the old lights, so a like-for-like comparison is not possible. All runs dim from 1 to 100%.</p>
 
-<h2>Strip and profile</h2>
+<h2 class="page">Strip and profile</h2>
 ${table(['Item', 'Requirement'], [
   ['Strip, ceiling lines and island', '24 V DC, single colour, 14.4 W/m, at least 1400 lm/m, no visible dots behind the cover'],
   ['Strip, mirrors and worktop', '24 V DC, single colour, 19.9 W/m as on the drawing'],
   ['Colour', '3000 K, CRI 90 or higher, R9 50 or higher, one production batch per room (3-step MacAdam)'],
-  ['Protection', 'IP67 in showers, IP65 in the rest of the bathrooms and toilets, IP44 or better in the kitchen'],
+  ['Protection', 'IP67 in showers, IP65 in the rest of the bathrooms and toilets, IP44 or better in the laundry and on the worktop and island, IP20 in the other rooms'],
   ['Profile', 'Recessed, trimless or thin flange, aluminium with opal cover. Full-length aluminium contact for cooling, sealed end caps in bathrooms'],
   ['Feeding', 'No strip section longer than 5 m from one feed point. Feed the 8.26 m island strip as two halves, each with its own cable'],
 ], 'two')}
 
 <h2 class="page">Drivers and Shelly controllers</h2>
-<p>LP1 is in the laundry and LP2 is in the pantry. Both are dry rooms next to the bathrooms they feed. Do not put controllers in the bathrooms: Shelly rates these controllers for 30 to 70% humidity and up to 40 °C.</p>
+<p>LP1 is in the laundry and LP2 is in the pantry. LP1 feeds the west side of the house and LP2 the east side. Do not put controllers in the bathrooms: Shelly rates these controllers for 30 to 70% humidity and up to 40 °C.</p>
 ${table(['Controller', 'Location', 'Supply from', 'Driver', 'Load', 'Driver used', 'Current', 'Controller limit'], controllers.map((d) => {
   const w = sum(linear.filter((c) => c.device === d.id), watts);
   return [`<strong>${d.id}</strong> Shelly ${d.model}`, d.location.replace(' enclosure', ','), `A.${linear.find((c) => c.device === d.id).id.split('.')[0]}`, d.driver, `${n(w)} W`, `${Math.round((w / DRIVER_W[d.driver]) * 100)}%`, `${n(w / 24)} A`, `${RATING[d.model].total} A`];
@@ -198,23 +190,21 @@ ${table(['Output', 'Circuit', 'Light', 'Length', 'Load', 'Current', 'Channel lim
   const { metres, percent } = drop(c);
   return [`${d.id} O${c.channel + 1}`, `A.${c.id}`, `${room(c.room).name}: ${c.name.toLowerCase()}`, `${n(c.length, 2)} m`, `${n(watts(c))} W`, `${n(watts(c) / 24, 2)} A`, `${RATING[d.model].ch} A`, `${n(metres, 0)} m${c.feeds ? ` × ${c.feeds}` : ''}`, `${n(percent)}%`];
 })))}
-<p>Voltage drop uses 2 × ${CABLE_MM2} mm² copper and cable lengths estimated from the plan plus ${VERTICAL_ALLOWANCE} m per run. Keep it under 3%. Outputs not listed are spare.</p>
+<p>Voltage drop uses 2 × ${CABLE_MM2} mm² copper and cable lengths estimated from the plan plus ${VERTICAL_ALLOWANCE} m per run. Keep it under 3%. “× 2” means one cable per line or half. Outputs not listed are spare. LC5 also feeds the bedroom 2 hall (A.53.2) and pantry (A.53.3), so these two now take their power from A.52. Update the panel schedule.</p>
 
 <h2 class="page">All lighting circuits</h2>
 ${table(['Circuit', 'Room', 'Light', 'Fixtures', 'Controlled by', 'Dimming', 'Button gangs'], circuits.map((c) => {
   const d = devices.find((x) => x.id === c.device);
   return [`A.${c.id}`, room(c.room).name, c.name, c.kind === 'linear' ? `${n(c.length, 2)} m strip` : `${c.fixtures.length} ${c.kind}`, `${d.id} (${d.model})`, d.component === 'light' ? 'Yes' : 'On/off', c.switchPositions || '1 new'];
 }))}
-<p>The 230 V dimmers need dimmable lamps, 200 W at most per dimmer. If a chosen ceiling fitting is not dimmable, replace its dimmer with a 1PM Gen4 and change the device in the app’s configuration file.</p>
-
 <h2>Wall switches</h2>
 <p>Keep every switch position on the drawing, but fit momentary push buttons instead of the single and two-way switches. A short press turns the light on or off, and holding it dims. Several buttons for one light are wired in parallel, so two-way wiring is no longer needed.</p>
 ${table(['Type', 'Gangs', 'Wiring'], [
-  ['24 V circuits (strips)', `${lvButtons}, of which ${lvNew} are new`, 'To inputs SW1 to SW5 on the Pro or I1 to I4 on the Plus, as in the Shelly wiring diagram. Extra-low voltage: use separate cable and a separate back box, never shared with 230 V'],
-  ['230 V circuits', String(mainsButtons), 'To the S or SW input of the Dimmer, 1PM or 2PM. These inputs are at mains voltage, so use 230 V rated buttons and cable'],
+  ['24 V circuits (strips)', `${lvButtons}, of which ${lvNew} are new`, 'To inputs SW1 to SW5 of the controller at LP1 or LP2, as in the Shelly wiring diagram. Extra-low voltage: use separate twisted-pair cable and a separate back box, never shared with 230 V'],
+  ['230 V circuits', String(mainsButtons), 'To the SW input of the 1PM. This input is at mains voltage, so use 230 V rated buttons and cable. These lights switch on and off only'],
   ['Optional, no cable', 'As wanted', 'Shelly BLU Wall Switch 4: four battery buttons over Bluetooth, for example at a bedside. A nearby Shelly must act as the Bluetooth receiver'],
 ])}
-<p>The buttons are wired to the controllers, so they keep working if the Wi-Fi or the app server is down.</p>
+<p>On the drawing most switches share a plate with 230 V sockets. The strip buttons now need their own boxes next to them. The buttons are wired to the Shelly devices, so they keep working if the Wi-Fi or the app server is down.</p>
 <p>The new buttons are for the three shower lines, the two toilets and the bathroom 3 mirror. If separate extra-low-voltage boxes are not possible, use a Shelly i4 Gen4 behind the 230 V plate. It sends commands over Wi-Fi, so those buttons stop working when the Wi-Fi is down.</p>
 
 <h2>Installation requirements</h2>
@@ -222,10 +212,10 @@ ${table(['Type', 'Gangs', 'Wiring'], [
 <li>A licensed electrician must install and certify the work to ELOT HD 60364, including part 7-701 for bathrooms. Isolate the supply before opening any box.</li>
 <li>The drivers, controllers and all 230 V parts stay outside the bathroom zones. Confirm that the supplied driver is certified as SELV before using it for the bathroom strips.</li>
 <li>Keep the drivers permanently powered. No wall switch may cut power to a driver or a Shelly.</li>
-<li>Protect each Shelly as its manual requires, with a 16 A breaker at most, type B or C. Check the breaker type against the driver’s inrush current: 75 A for the HLG-240H and 60 A for the HLG-100H, at 230 V.</li>
-<li>Earth the metal driver housings (class I). Leave access and ventilation, and check that LP1 and LP2 stay below 40 °C in summer. The laundry also holds the water heater and the inverter.</li>
-<li>The Pro accepts cable up to 2.5 mm² and the Plus up to 1 mm². Use DIN terminal blocks to split and step down cables.</li>
-<li>Bring a neutral to every dimmer, relay and i4. The Dimmer Gen4 can run without one only above 20 W.</li>
+<li>Protect each Shelly as its manual requires, with a 16 A breaker at most, type B or C. Check the breaker type against the driver’s inrush current: 70 A for the HLG-320H and 75 A for the HLG-240H, at 230 V.</li>
+<li>Earth the metal driver housings (class I). At full load the drivers give off about ${Math.round(heat('LP1') / 5) * 5} W of heat at LP1 and ${Math.round(heat('LP2') / 5) * 5} W at LP2. Leave access and ventilation, and check that both stay below 40 °C in summer. The laundry also holds the water heater and the inverter.</li>
+<li>The controller accepts cable up to 2.5 mm². Use DIN terminal blocks to split and step down cables.</li>
+<li>Bring a neutral to every relay and i4.</li>
 <li>Do not feed the strips through a mains dimmer.</li>
 </ul>
 
@@ -233,7 +223,7 @@ ${table(['Type', 'Gangs', 'Wiring'], [
 <ul>
 <li>${devices.length} Shelly devices join the home network on 2.4 GHz Wi-Fi. Check for a good signal at LP1, LP2 and every wall box before closing the ceilings. The Pro controllers can also use an Ethernet cable, which is better if one can be run.</li>
 <li>Give each device a fixed address in the router, update its firmware and set a password. Use the same password on all of them.</li>
-<li>Set the RGBWW and RGBW controllers to the “light” profile before connecting the strips.</li>
+<li>Set the RGBWW controllers to the “light” profile before connecting the strips.</li>
 <li>Run the Domus app on a small computer that stays on, such as a Raspberry Pi. Enter each address on the Devices page, using the codes in this document.</li>
 </ul>
 
@@ -249,20 +239,14 @@ ${table(['Type', 'Gangs', 'Wiring'], [
 
 <h2 class="page">Bill of materials</h2>
 ${table(['Item', 'Quantity', 'Note'], [
-  ['Shelly Pro RGBWW PM', count('Pro RGBWW PM'), 'LC1, LC2, LC4'],
-  ['Shelly Plus RGBW PM', count('Plus RGBW PM'), 'LC3'],
-  ['Shelly Dimmer Gen4', count('Dimmer Gen4'), 'Indoor 230 V ceiling lights'],
-  ['Shelly 1PM Gen4', count('1PM Gen4'), 'Terrace wall lights and pantry'],
-  ['Shelly 2PM Gen4', count('2PM Gen4'), 'Laundry ceiling and back door lights'],
-  ['MEAN WELL HLG-240H-24', drivers('HLG-240H-24'), '24 V, 10 A'],
-  ['MEAN WELL HLG-100H-24', drivers('HLG-100H-24'), '24 V, 4 A'],
-  ['LED strip 14.4 W/m, IP67', `${order(metresOf(14.4, 'IP67'))} m`, `Showers, ${n(metresOf(14.4, 'IP67'))} m net`],
-  ['LED strip 14.4 W/m, IP65', `${order(metresOf(14.4, 'IP65'))} m`, `Bathrooms and toilets, ${n(metresOf(14.4, 'IP65'))} m net`],
-  ['LED strip 14.4 W/m, IP44 or better', `${order(metresIn(true, 14.4))} m`, `Island, ${n(metresIn(true, 14.4), 2)} m net`],
-  ['LED strip 19.9 W/m, IP65', `${order(metresIn(false, 19.9))} m`, `Mirrors, ${n(metresIn(false, 19.9), 2)} m net`],
-  ['LED strip 19.9 W/m, IP44 or better', `${order(metresIn(true, 19.9))} m`, `Worktop, ${n(metresIn(true, 19.9), 2)} m net`],
+  ['Shelly Pro RGBWW PM', count('Pro RGBWW PM'), controllers.map((d) => d.id).join(', ')],
+  ['Shelly 1PM Gen4', count('1PM Gen4'), 'Outdoor wall lights'],
+  ['MEAN WELL HLG-320H-24', drivers('HLG-320H-24'), `24 V, 13.34 A. ${controllers.filter((d) => d.driver === 'HLG-320H-24').map((d) => d.id).join(', ')}`],
+  ['MEAN WELL HLG-240H-24', drivers('HLG-240H-24'), `24 V, 10 A. ${controllers.filter((d) => d.driver === 'HLG-240H-24').map((d) => d.id).join(', ')}`],
+  ...[[14.4, 'IP67', 'Showers'], [14.4, 'IP65', 'Bathrooms and toilets'], [14.4, 'IP44', 'Island and laundry'], [14.4, 'IP20', 'Other ceiling lines'], [19.9, 'IP65', 'Mirrors'], [19.9, 'IP44', 'Worktop']]
+    .map(([w, ip, where]) => [`LED strip ${w} W/m, ${ip}`, `${order(metresOf(w, ip))} m`, `${where}, ${n(metresOf(w, ip), 2)} m net`]),
   ['Recessed profile with opal cover', `${order(sum(added, (c) => c.length))} m`, `New ceiling lines, ${n(sum(added, (c) => c.length))} m net, plus ${sum(added, (c) => c.fixtures.length) * 2} end caps`],
-  ['Profile for mirrors, worktop and island', `${order(sum(linear.filter((c) => !c.replacesSpots), (c) => c.length))} m`, 'Type depends on the joinery'],
+  ['Profile for mirrors, worktop and island', `${order(sum(linear.filter((c) => !added.includes(c)), (c) => c.length))} m`, 'Type depends on the joinery'],
   ['Push button gangs, extra-low voltage', lvButtons, 'In separate back boxes'],
   ['Push button gangs, 230 V', mainsButtons, 'In the chosen switch range'],
   ['Ventilated enclosure with DIN rail and terminal blocks', 2, 'LP1 and LP2. The HLG drivers mount on a backplate, not on the rail'],
@@ -273,11 +257,11 @@ ${table(['Item', 'Quantity', 'Note'], [
 
 <h2>Confirm before ordering</h2>
 <ol>
-<li><strong>Construction stage.</strong> This assumes the ceilings are open. If they are closed, the old spot holes need repair, and cable routes to LP1 and LP2 must be found.</li>
+<li><strong>Construction stage.</strong> This assumes the ceilings are open. If they are closed, the old spot holes and ceiling light points need repair, and cable routes to LP1 and LP2 must be found.</li>
 <li><strong>Lengths.</strong> The mirror, worktop and island lengths were measured from the drawing. Measure them on site.</li>
 <li><strong>Island strip.</strong> The drawing shows it around the whole island (8.26 m) but not whether it is under the worktop or at the plinth. This decides the profile and the protection rating.</li>
 <li><strong>Colour.</strong> 3000 K is a proposal. Tunable white is possible, but uses two channels per zone, so it needs more controllers.</li>
-<li><strong>Ceiling void.</strong> Check the depth for the profiles, and that the lines clear the skylights and structure.</li>
+<li><strong>Ceiling void.</strong> Check the depth for the profiles, and that the lines clear the skylights, structure and air conditioning.</li>
 <li><strong>Room for LP1 and LP2.</strong> Agree the exact positions in the laundry and pantry.</li>
 <li><strong>Sensors.</strong> The legend lists motion and light sensors, but none are placed on the plan, so none are included.</li>
 <li><strong>Scope.</strong> Shutters, skylights and towel radiators are not part of this specification. Outdoor and pool lighting is not on this drawing.</li>
@@ -286,9 +270,9 @@ ${table(['Item', 'Quantity', 'Note'], [
 <h2>Sources</h2>
 <p>Checked on 25 December 2026. Check current versions and availability when ordering.</p>
 <ul>
-<li>Shelly: ${[['Pro RGBWW PM', 'shelly-pro-rgbww-pm'], ['Plus RGBW PM', 'shelly-plus-rgbw-pm'], ['Dimmer Gen4', 'shelly-dimmer-gen4'], ['1PM Gen4', 'shelly-1pm-gen4'], ['2PM Gen4', 'shelly-2pm-gen4'], ['i4 Gen4', 'shelly-i4-gen4'], ['BLU Wall Switch 4', 'shelly-blu-wall-switch-4']].map(([t, u]) => link(`https://www.shelly.com/blogs/documentation/${u}`, t)).join(', ')}</li>
+<li>Shelly: ${[['Pro RGBWW PM', 'shelly-pro-rgbww-pm'], ['1PM Gen4', 'shelly-1pm-gen4'], ['i4 Gen4', 'shelly-i4-gen4'], ['BLU Wall Switch 4', 'shelly-blu-wall-switch-4']].map(([t, u]) => link(`https://www.shelly.com/blogs/documentation/${u}`, t)).join(', ')}</li>
 <li>Shelly application guide: ${link('https://shelly.guide/en/application-guide/led-strip-control/', 'LED strip control')}</li>
-<li>MEAN WELL data sheets: ${link('https://www.meanwell.com/Upload/PDF/HLG-240H/HLG-240H-spec.pdf', 'HLG-240H')}, ${link('https://www.meanwell.com/Upload/PDF/HLG-100H/HLG-100H-spec.pdf', 'HLG-100H')}</li>
+<li>MEAN WELL data sheets: ${link('https://www.meanwell.com/Upload/PDF/HLG-240H/HLG-240H-spec.pdf', 'HLG-240H')}, ${link('https://www.meanwell.com/Upload/PDF/HLG-320H/HLG-320H-spec.pdf', 'HLG-320H')}</li>
 </ul>
 </body></html>`;
 

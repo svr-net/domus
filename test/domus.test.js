@@ -30,8 +30,8 @@ test('house config is consistent with the drawing and the device ratings', () =>
   const rooms = new Set(house.rooms.map((r) => r.id));
   const devices = new Map(house.devices.map((d) => [d.id, d]));
   const used = new Set();
-  const limits = { 'Pro RGBWW PM': [5, 6, 16], 'Plus RGBW PM': [4, 4, 10] };
-  const driver = { 'HLG-240H-24': 240, 'HLG-100H-24': 96 };
+  const limits = { 'Pro RGBWW PM': [5, 6, 16] };
+  const driver = { 'HLG-240H-24': 240, 'HLG-320H-24': 320 };
   for (const c of house.circuits) {
     assert.ok(rooms.has(c.room) && devices.has(c.device), c.id);
     const slot = `${c.device}/${c.channel}`;
@@ -57,9 +57,9 @@ test('house config is consistent with the drawing and the device ratings', () =>
     const gangs = (isNew) => house.switchPoints.filter((p) => Boolean(p.new) === isNew && p.circuits.includes(c.id)).length;
     assert.deepEqual([gangs(false), gangs(true)], [c.switchPositions, c.switchPositions ? 0 : 1], `${c.id} buttons`);
   }
-  const spots = house.circuits.reduce((n, c) => n + (c.replacesSpots ?? 0), 0);
-  const points = house.circuits.filter((c) => c.kind !== 'linear').reduce((n, c) => n + c.fixtures.length, 0);
-  assert.deepEqual([spots, points], [26, 20]);
+  const total = (key) => house.circuits.reduce((n, c) => n + (c[key] ?? 0), 0);
+  const walls = house.circuits.filter((c) => c.kind === 'wall').reduce((n, c) => n + c.fixtures.length, 0);
+  assert.deepEqual([total('replacesSpots'), total('replacesCeiling'), walls], [26, 14, 6]);
 });
 
 test('only home network addresses are accepted', () => {
@@ -115,11 +115,12 @@ test('commands use the documented Shelly methods and one dead device does not bl
     return { 'light:0': { output: true, brightness: 20, apower: 5 }, 'switch:0': { output: false } };
   };
   const { store, hub, call } = await boot(t, { demo: false, rpc: rpcFake });
-  store.data.addresses = { DM521: '10.0.0.1', RL524: '10.0.0.2', DM522: '10.0.0.9' };
+  store.data.addresses = { RL524: '10.0.0.2', LC5: '10.0.0.9', LC6: '10.0.0.1' };
+  await call('POST', '/api/off', { room: 'learning' }); // the wall light there has no address
   const { data } = await call('POST', '/api/off', { room: 'living' });
-  assert.deepEqual(data.failed.map((f) => f.id).sort(), ['52.2', '52.3']);
+  assert.deepEqual(data.failed.map((f) => f.id).sort(), ['52.1', '52.2', '52.3']);
   assert.deepEqual(sent.sort(), [['10.0.0.1', 'Light.Set', { id: 0, on: false }], ['10.0.0.2', 'Switch.Set', { id: 0, on: false }]]);
-  assert.equal(hub.state['52.1'].brightness, 20);
+  assert.equal(hub.state['54.1'].brightness, 20);
   assert.equal(hub.state['52.2'].online, false);
 });
 
@@ -129,7 +130,7 @@ test('a reading that started before a command does not overwrite its result', as
   const slow = new Promise((ok) => { release = ok; });
   let first = true;
   const hub = new Hub(house, {
-    addresses: () => ({ DM521: '10.0.0.1' }),
+    addresses: () => ({ LC5: '10.0.0.1' }),
     rpc: async (_, method, params) => {
       if (method === 'Light.Set') { output = params.on; return null; }
       const reading = { 'light:0': { output, brightness: 50 } };
@@ -137,7 +138,7 @@ test('a reading that started before a command does not overwrite its result', as
       return reading;
     },
   });
-  const stale = hub.refreshDevice('DM521');
+  const stale = hub.refreshDevice('LC5');
   await hub.set('52.1', { on: true });
   release();
   await stale;

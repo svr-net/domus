@@ -1,6 +1,6 @@
 # Domus
 
-Lighting for the house: a specification for replacing the recessed spots with linear LED, and a web app that controls every lighting circuit through Shelly devices on the home Wi-Fi.
+Lighting for the house: a specification for replacing the spots and ceiling lights with linear LED, and a web app that controls every lighting circuit through Shelly devices on the home Wi-Fi.
 
 - **Specification:** [`docs/lighting-spec.pdf`](docs/lighting-spec.pdf)
 - **App:** plan view, dimming, scenes, and schedules by time, sunrise or sunset. It talks to the Shelly devices directly, with no cloud account.
@@ -19,7 +19,7 @@ Open http://localhost:8080. The lights are simulated.
 
 Use a small computer that stays on, such as a Raspberry Pi. Set its time from the internet, because schedules depend on it.
 
-1. Install the Shelly devices as in the specification. Set the RGBWW and RGBW controllers to the `light` profile.
+1. Install the Shelly devices as in the specification. Set the RGBWW controllers to the `light` profile.
 2. Reserve a fixed address for each device in the router, and set the same password on every device.
 3. Start the app:
 
