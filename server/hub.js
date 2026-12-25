@@ -14,11 +14,13 @@ export function createSimulator(house) {
   for (const d of house.devices) devices.set(d.id, {});
   for (const c of house.circuits) {
     const { component } = house.devices.find((d) => d.id === c.device);
-    devices.get(c.device)[`${component}:${c.channel}`] = {
-      output: false,
-      ...(component === 'light' && { brightness: 70 }),
-      full: c.kind === 'linear' ? c.wattsPerMetre * c.length : 10 * c.fixtures.length,
-    };
+    for (const channel of c.channels) {
+      devices.get(c.device)[`${component}:${channel}`] = {
+        output: false,
+        ...(component === 'light' && { brightness: 70 }),
+        full: c.kind === 'linear' ? (c.wattsPerMetre * c.length) / c.channels.length : (c.kind === 'fan' ? 30 : 10) * c.fixtures.length,
+      };
+    }
   }
   return async (deviceId, method, params) => {
     const parts = devices.get(deviceId);
@@ -106,18 +108,20 @@ export class Hub extends EventEmitter {
     device.online = !error;
     device.error = error;
     for (const c of this.house.circuits.filter((x) => x.device === id)) {
-      const part = status?.[`${device.component}:${c.channel}`];
+      // A long strip is split over two outputs that always act together.
+      const parts = c.channels.map((channel) => status?.[`${device.component}:${channel}`]);
       const state = this.state[c.id];
-      if (!part) {
+      const missing = parts.findIndex((p) => !p);
+      if (missing >= 0) {
         state.online = false;
         state.watts = null;
-        if (status) device.error = `Output ${c.channel + 1} is missing: check the model and its profile`;
+        if (status) device.error = `Output ${c.channels[missing] + 1} is missing: check the model and its profile`;
         continue;
       }
       this.state[c.id] = {
-        on: Boolean(part.output),
-        brightness: part.brightness ?? null,
-        watts: part.apower ?? null,
+        on: parts.some((p) => p.output),
+        brightness: parts[0].brightness ?? null,
+        watts: parts.some((p) => p.apower == null) ? null : Math.round(parts.reduce((a, p) => a + p.apower, 0) * 10) / 10,
         online: true,
       };
     }
@@ -144,11 +148,11 @@ export class Hub extends EventEmitter {
     const run = device.queue.then(async () => {
       device.revision++;
       try {
-        await this.call(circuit.device, dimmable ? 'Light.Set' : 'Switch.Set', {
-          id: circuit.channel,
+        await Promise.all(circuit.channels.map((id) => this.call(circuit.device, dimmable ? 'Light.Set' : 'Switch.Set', {
+          id,
           ...(on !== undefined && { on }),
           ...(brightness !== undefined && { brightness }),
-        });
+        })));
       } catch (err) {
         throw new HttpError(502, `${circuit.name}: ${err.message}`);
       } finally {

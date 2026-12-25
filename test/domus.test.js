@@ -8,6 +8,7 @@ import { Hub } from '../server/hub.js';
 import { isDue, localParts, startScheduler, sunTimes } from '../server/schedule.js';
 import { isLocalAddress, rpc } from '../server/shelly.js';
 import { Store } from '../server/store.js';
+import { illuminance } from '../tools/illuminance.js';
 
 const house = JSON.parse(fs.readFileSync(new URL('../config/house.json', import.meta.url)));
 const listen = (server) => new Promise((ok) => server.listen(0, '127.0.0.1', () => ok(server.address().port)));
@@ -31,12 +32,14 @@ test('house config is consistent with the drawing and the device ratings', () =>
   const devices = new Map(house.devices.map((d) => [d.id, d]));
   const used = new Set();
   const limits = { 'Pro RGBWW PM': [5, 6, 16], 'Plus RGBW PM': [4, 4, 10] };
-  const driver = { 'XLG-75-24': 74.4, 'XLG-100-24': 96, 'XLG-150-24': 150 };
+  const driver = { 'XLG-75-24': 74.4, 'XLG-100-24': 96, 'XLG-150-24': 150, 'XLG-200-24': 199.2, 'HLG-480H-24': 480 };
   for (const c of house.circuits) {
     assert.ok(rooms.has(c.room) && devices.has(c.device), c.id);
-    const slot = `${c.device}/${c.channel}`;
-    assert.ok(!used.has(slot), `${slot} is used twice`);
-    used.add(slot);
+    for (const channel of c.channels) {
+      const slot = `${c.device}/${channel}`;
+      assert.ok(!used.has(slot), `${slot} is used twice`);
+      used.add(slot);
+    }
     if (c.kind === 'linear') {
       const drawn = c.fixtures.flatMap((f) => f.slice(1).map((p, i) => Math.hypot(p[0] - f[i][0], p[1] - f[i][1]))).reduce((a, b) => a + b, 0) * house.plan.metresPerUnit;
       assert.ok(Math.abs(drawn - c.length) < 0.2, `${c.id}: drawn ${drawn.toFixed(2)} m, listed ${c.length} m`);
@@ -44,32 +47,50 @@ test('house config is consistent with the drawing and the device ratings', () =>
   }
   for (const d of house.devices.filter((x) => x.driver)) {
     const [channels, perChannel, total] = limits[d.model];
-    const watts = house.circuits.filter((c) => c.device === d.id).map((c) => { assert.ok(c.channel < channels); return c.length * c.wattsPerMetre; });
-    assert.ok(watts.every((w) => w / 24 <= perChannel), d.id);
+    const watts = house.circuits.filter((c) => c.device === d.id).map((c) => {
+      const w = c.length * c.wattsPerMetre;
+      assert.ok(c.channels.every((x) => x < channels) && w / c.channels.length / 24 <= perChannel, c.id);
+      return w;
+    });
     const sum = watts.reduce((a, b) => a + b);
     assert.ok(sum / 24 <= total && sum <= driver[d.driver] * 0.8, `${d.id}: ${sum} W`);
   }
   for (const r of house.rooms) {
     assert.ok(house.circuits.some((c) => c.room === r.id), `${r.id} has no light`);
-    assert.ok(house.switchPoints.some((p) => p.room === r.id), `${r.id} has no switch`);
+    assert.ok(r.outdoor || house.switchPoints.some((p) => p.room === r.id), `${r.id} has no switch`);
   }
   const wall = (id) => house.circuits.find((c) => c.id === id).kind === 'wall';
-  const wired = new Set(house.switchPoints.flatMap((p) => p.buttons.flat()));
+  const wired = new Set(house.switchPoints.flatMap((p) => [...p.buttons.flat(), ...(p.hold ?? [])]));
   assert.deepEqual([...wired].sort(), house.circuits.map((c) => c.id).sort());
   for (const p of house.switchPoints) {
     const lines = p.buttons.filter((b) => !wall(b[0])).length;
     assert.ok(lines <= 4 && Boolean(lines) === Boolean(p.by), p.place);
   }
-  assert.equal(house.switchPoints.filter((p) => !p.new).reduce((n, p) => n + p.buttons.length, 0), 43);
-  // Every new line must pass over the light point that feeds it.
+  assert.equal(house.switchPoints.filter((p) => !p.new).reduce((n, p) => n + p.buttons.length, 0), 39);
+  // Every new line must pass over the light point that feeds it. A recess must contain it.
   for (const c of house.circuits.filter((x) => x.feed)) {
-    const [[x0, y0], [x1, y1]] = c.fixtures[0];
     const [x, y] = c.feed;
+    const { recess } = house.rooms.find((r) => r.id === c.room);
+    const [[x0, y0], [x1, y1]] = c.recess ? [recess[0], recess[2]] : c.fixtures[0];
     assert.ok(x >= x0 && x <= x1 && y >= y0 && y <= y1, `${c.id} misses its feed`);
   }
   const total = (key) => house.circuits.reduce((n, c) => n + (c[key] ?? 0), 0);
   const walls = house.circuits.filter((c) => c.kind === 'wall').reduce((n, c) => n + c.fixtures.length, 0);
   assert.deepEqual([total('replacesSpots'), total('replacesCeiling'), walls], [26, 14, 6]);
+});
+
+test('every room is bright enough and every fan hangs inside its ceiling recess', () => {
+  const general = illuminance(house);
+  const all = illuminance(house, () => true);
+  for (const r of house.rooms.filter((x) => !x.outdoor)) {
+    assert.ok(general[r.id].lux >= r.target * 0.85 && all[r.id].lux >= r.target * 0.9, `${r.id}: ${general[r.id].lux.toFixed(0)} lx`);
+  }
+  for (const f of house.circuits.filter((c) => c.kind === 'fan')) {
+    const { recess } = house.rooms.find((r) => r.id === f.room);
+    const [x, y] = f.fixtures[0];
+    const gap = Math.min(x - recess[0][0], recess[2][0] - x, y - recess[0][1], recess[2][1] - y) * house.plan.metresPerUnit;
+    assert.ok(gap >= 0.66 + 0.3, `${f.id}: ${gap.toFixed(2)} m from the edge`);
+  }
 });
 
 test('only home network addresses are accepted', () => {
@@ -113,8 +134,12 @@ test('lights switch, dim and reject bad input', async (t) => {
   await call('POST', '/api/off', { room: 'bath1' });
   assert.equal(hub.state['55.4'].on, false);
   assert.equal(hub.state['52.4'].on, true);
+  await call('POST', '/api/circuits/F1', { on: true });
+  assert.equal((await call('POST', '/api/circuits/F1', { brightness: 50 })).status, 400);
+  await call('POST', '/api/circuits/55.1', { on: true, brightness: 50 });
+  assert.equal(hub.state['55.1'].watts, 79.2, 'both halves of a recess light count');
   await call('POST', '/api/off', {});
-  assert.ok(Object.values(hub.state).every((s) => !s.on));
+  assert.ok(Object.entries(hub.state).every(([id, s]) => s.on === (id === 'F1')), 'only the fan keeps running');
 });
 
 test('commands use the documented Shelly methods and one dead device does not block the rest', async (t) => {
@@ -122,15 +147,16 @@ test('commands use the documented Shelly methods and one dead device does not bl
   const rpcFake = async (address, method, params) => {
     if (address === '10.0.0.9') throw new Error('Device did not answer');
     if (method !== 'Shelly.GetStatus') sent.push([address, method, params]);
-    return { 'light:0': { output: true, brightness: 20, apower: 5 }, 'switch:0': { output: false } };
+    return { 'light:0': { output: true, brightness: 20, apower: 5 }, 'light:1': { output: true, brightness: 20, apower: 5 }, 'switch:0': { output: false } };
   };
   const { store, hub, call } = await boot(t, { demo: false, rpc: rpcFake });
   store.data.addresses = { RL524: '10.0.0.2', CU522: '10.0.0.9', CU541: '10.0.0.1' };
   await call('POST', '/api/off', { room: 'learning' }); // the wall light there has no address
   const { data } = await call('POST', '/api/off', { room: 'living' });
   assert.deepEqual(data.failed.map((f) => f.id).sort(), ['52.1', '52.2', '52.3']);
-  assert.deepEqual(sent.sort(), [['10.0.0.1', 'Light.Set', { id: 0, on: false }], ['10.0.0.2', 'Switch.Set', { id: 0, on: false }]]);
+  assert.deepEqual(sent.sort(), [['10.0.0.1', 'Light.Set', { id: 0, on: false }], ['10.0.0.1', 'Light.Set', { id: 1, on: false }], ['10.0.0.2', 'Switch.Set', { id: 0, on: false }]]);
   assert.equal(hub.state['54.1'].brightness, 20);
+  assert.equal(hub.state['54.1'].watts, 10);
   assert.equal(hub.state['52.2'].online, false);
 });
 

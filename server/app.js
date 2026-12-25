@@ -57,7 +57,8 @@ export function createApp({ house, hub, store, password }) {
     return { ok: true };
   }
 
-  const allOff = (room) => hub.apply(Object.fromEntries(house.circuits.filter((c) => !room || c.room === room).map((c) => [c.id, { on: false }])));
+  // Lights only: a fan may need to run all night.
+  const allOff = (room) => hub.apply(Object.fromEntries(house.circuits.filter((c) => c.kind !== 'fan' && (!room || c.room === room)).map((c) => [c.id, { on: false }])));
 
   function runScene(id) {
     const scene = store.data.scenes.find((s) => s.id === id);
@@ -97,7 +98,7 @@ export function createApp({ house, hub, store, password }) {
 
   const routes = [
     ['GET', /^\/api\/house$/, () => ({ ...house, needsLogin: Boolean(password), state: hub.snapshot(), scenes: store.data.scenes, schedules: schedules(), addresses: store.data.addresses })],
-    ['POST', /^\/api\/circuits\/([\d.]+)$/, async ([id], body) => {
+    ['POST', /^\/api\/circuits\/([\w.]+)$/, async ([id], body) => {
       await hub.set(id, { on: body.on, brightness: body.brightness });
       return hub.state[id];
     }],
