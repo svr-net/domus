@@ -30,8 +30,8 @@ test('house config is consistent with the drawing and the device ratings', () =>
   const rooms = new Set(house.rooms.map((r) => r.id));
   const devices = new Map(house.devices.map((d) => [d.id, d]));
   const used = new Set();
-  const limits = { 'Pro RGBWW PM': [5, 6, 16] };
-  const driver = { 'HLG-240H-24': 240, 'HLG-320H-24': 320 };
+  const limits = { 'Pro RGBWW PM': [5, 6, 16], 'Plus RGBW PM': [4, 4, 10] };
+  const driver = { 'XLG-75-24': 74.4, 'XLG-100-24': 96, 'XLG-150-24': 150 };
   for (const c of house.circuits) {
     assert.ok(rooms.has(c.room) && devices.has(c.device), c.id);
     const slot = `${c.device}/${c.channel}`;
@@ -53,9 +53,19 @@ test('house config is consistent with the drawing and the device ratings', () =>
     assert.ok(house.circuits.some((c) => c.room === r.id), `${r.id} has no light`);
     assert.ok(house.switchPoints.some((p) => p.room === r.id), `${r.id} has no switch`);
   }
-  for (const c of house.circuits) {
-    const gangs = (isNew) => house.switchPoints.filter((p) => Boolean(p.new) === isNew && p.circuits.includes(c.id)).length;
-    assert.deepEqual([gangs(false), gangs(true)], [c.switchPositions, c.switchPositions ? 0 : 1], `${c.id} buttons`);
+  const wall = (id) => house.circuits.find((c) => c.id === id).kind === 'wall';
+  const wired = new Set(house.switchPoints.flatMap((p) => p.buttons.flat()));
+  assert.deepEqual([...wired].sort(), house.circuits.map((c) => c.id).sort());
+  for (const p of house.switchPoints) {
+    const lines = p.buttons.filter((b) => !wall(b[0])).length;
+    assert.ok(lines <= 4 && Boolean(lines) === Boolean(p.by), p.place);
+  }
+  assert.equal(house.switchPoints.filter((p) => !p.new).reduce((n, p) => n + p.buttons.length, 0), 43);
+  // Every new line must pass over the light point that feeds it.
+  for (const c of house.circuits.filter((x) => x.feed)) {
+    const [[x0, y0], [x1, y1]] = c.fixtures[0];
+    const [x, y] = c.feed;
+    assert.ok(x >= x0 && x <= x1 && y >= y0 && y <= y1, `${c.id} misses its feed`);
   }
   const total = (key) => house.circuits.reduce((n, c) => n + (c[key] ?? 0), 0);
   const walls = house.circuits.filter((c) => c.kind === 'wall').reduce((n, c) => n + c.fixtures.length, 0);
@@ -115,7 +125,7 @@ test('commands use the documented Shelly methods and one dead device does not bl
     return { 'light:0': { output: true, brightness: 20, apower: 5 }, 'switch:0': { output: false } };
   };
   const { store, hub, call } = await boot(t, { demo: false, rpc: rpcFake });
-  store.data.addresses = { RL524: '10.0.0.2', LC5: '10.0.0.9', LC6: '10.0.0.1' };
+  store.data.addresses = { RL524: '10.0.0.2', CU522: '10.0.0.9', CU541: '10.0.0.1' };
   await call('POST', '/api/off', { room: 'learning' }); // the wall light there has no address
   const { data } = await call('POST', '/api/off', { room: 'living' });
   assert.deepEqual(data.failed.map((f) => f.id).sort(), ['52.1', '52.2', '52.3']);
@@ -130,7 +140,7 @@ test('a reading that started before a command does not overwrite its result', as
   const slow = new Promise((ok) => { release = ok; });
   let first = true;
   const hub = new Hub(house, {
-    addresses: () => ({ LC5: '10.0.0.1' }),
+    addresses: () => ({ CU521: '10.0.0.1' }),
     rpc: async (_, method, params) => {
       if (method === 'Light.Set') { output = params.on; return null; }
       const reading = { 'light:0': { output, brightness: 50 } };
@@ -138,7 +148,7 @@ test('a reading that started before a command does not overwrite its result', as
       return reading;
     },
   });
-  const stale = hub.refreshDevice('LC5');
+  const stale = hub.refreshDevice('CU521');
   await hub.set('52.1', { on: true });
   release();
   await stale;
@@ -216,7 +226,7 @@ test('files outside the public folder are not served and device addresses are ch
   const { call } = await boot(t);
   assert.equal((await call('GET', '/..%2fpackage.json')).status, 404);
   assert.equal((await call('GET', '/%2e%2e/package.json')).status, 404);
-  assert.equal((await call('PUT', '/api/devices/LC1', { address: '8.8.8.8' })).status, 400);
-  assert.equal((await call('PUT', '/api/devices/LC1', { address: '192.168.1.40' })).status, 200);
-  assert.equal((await call('PUT', '/api/devices/LC2', { address: '192.168.1.40' })).status, 409);
+  assert.equal((await call('PUT', '/api/devices/CU551', { address: '8.8.8.8' })).status, 400);
+  assert.equal((await call('PUT', '/api/devices/CU551', { address: '192.168.1.40' })).status, 200);
+  assert.equal((await call('PUT', '/api/devices/CU561', { address: '192.168.1.40' })).status, 409);
 });

@@ -19,7 +19,7 @@ Open http://localhost:8080. The lights are simulated.
 
 Use a small computer that stays on, such as a Raspberry Pi. Set its time from the internet, because schedules depend on it.
 
-1. Install the Shelly devices as in the specification. Set the RGBWW controllers to the `light` profile.
+1. Install the Shelly devices as in the specification. Set the RGBW and RGBWW controllers to the `light` profile.
 2. Reserve a fixed address for each device in the router, and set the same password on every device.
 3. Start the app:
 
@@ -39,11 +39,11 @@ Use a small computer that stays on, such as a Raspberry Pi. Set its time from th
 
 The app uses plain HTTP, so keep it on the home network. Do not forward its port on the router. Use a VPN for access from outside.
 
-Wall buttons are wired to the Shelly devices and work without the app. Schedules need the app to be running, and one missed while it is off is not run later.
+Wall buttons work without the app and without the internet, but the ones for LED lines need the home Wi-Fi. Schedules need the app to be running, and one missed while it is off is not run later.
 
 ## Change the house
 
-`config/house.json` holds the rooms, circuits, devices and plan geometry. The app and the specification both use it. After a change:
+`config/house.json` holds the rooms, circuits, devices and plan geometry. The app and the specification both use it. `config/prices.json` holds the prices and labour estimates for the cost page. After a change:
 
 ```bash
 npm test
