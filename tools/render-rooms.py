@@ -675,8 +675,15 @@ def exterior(view):
         o = bpy.context.object
         o.scale = ((a[2] - a[0]) * U, (a[3] - a[1]) * U, 1)
         o.data.materials.append(w)
-    for x, _ in next(c for c in house['circuits'] if c['id'] == 'E8')['fixtures']:
-        cyl(P(x, 62.4, -1.75), 0.09, 0.03, mat('poollight', (0.85, 0.95, 1.0), emit=3.0), 'Y')
+    # Pool line: 16 mm silicone strip, about 15 cm under water on the walls nearest the house
+    line_mat = lit('pool', 480, 0.016, 0.8)
+    for run in next(c for c in house['circuits'] if c['id'] == 'E8')['fixtures']:
+        for (x0, y0), (x1, y1) in zip(run, run[1:]):
+            if y0 == y1:
+                box(x0, y0, x1, y0 + 1, -1.116, -1.10, line_mat)
+            else:
+                inner = 1 if x0 < 1000 else -1
+                box(x0, y0, x0 + inner * 0.4, y1, -1.116, -1.10, line_mat)
     # Furniture on the deck
     for x in (582, 661, 739, 1254, 1357):
         box(x, 109, x + 30, 160, DECK + 0.25, DECK + 0.33, linen, 0.02)

@@ -90,7 +90,7 @@ const roomRows = rooms.map((r) => {
 });
 
 // Nudges for labels that would sit on top of something: [dx, dy, anchor].
-const NUDGE = { '51.2': [0, 13, 'middle'], '53.8': [8, 38, 'start'], '55.3': [-18, 15, 'middle'], '55.7': [14, 15, 'middle'], '56.3': [-18, 15, 'middle'], '56.7': [16, 15, 'middle'], '51.3': [0, -6, 'middle'], F6: [14, -9, 'start'], E1: [0, 18, 'middle'], E2: [0, 18, 'middle'], E3: [0, -28, 'middle'], E7: [0, -8, 'middle'], E6: [-8, 4, 'end'], E8: [0, -16, 'middle'], E4: [-34, 4, 'end'], E5: [-36, 24, 'end'] };
+const NUDGE = { '51.2': [0, 13, 'middle'], '53.8': [8, 38, 'start'], '55.3': [-18, 15, 'middle'], '55.7': [14, 15, 'middle'], '56.3': [-18, 15, 'middle'], '56.7': [16, 15, 'middle'], '51.3': [0, -6, 'middle'], F6: [14, -9, 'start'], E1: [0, 18, 'middle'], E2: [0, 18, 'middle'], E3: [0, -28, 'middle'], E7: [0, -8, 'middle'], E6: [-8, 4, 'end'], E8: [0, -10, 'middle'], E4: [-34, 4, 'end'], E5: [-36, 24, 'end'] };
 const idLabels = (list) => list
   .map((c) => {
     const f = c.kind === 'linear' ? c.fixtures[0] : c.fixtures;
@@ -149,22 +149,22 @@ const fanItems = priced([
 ]);
 const strips5 = outside.filter((c) => c.wattsPerMetre === 5);
 const strips12 = outside.filter((c) => c.wattsPerMetre === 12);
-const poolLights = outside.find((c) => c.kind === 'pool').fixtures.length;
+const pool = outside.find((c) => c.id === 'E8');
 const outMetres = sum([...strips5, ...strips12], (c) => c.length);
 const outdoorItems = priced([
-  ['Shelly Pro RGBWW PM', 2, '', 'Pro RGBWW PM', 'One per cabinet'],
-  ['Shelly Pro 1', 1, '', 'Pro 1', 'Pool lights'],
+  ['Shelly Pro RGBWW PM', 3, '', 'Pro RGBWW PM', 'One per cabinet'],
   ['Shelly BLU Wall Switch 4', 1, '', 'BLU Wall Switch 4', ''],
-  ['MEAN WELL HLG-480H-24', 1, '', 'HLG-480H-24', 'Veranda cabinet'],
+  ['MEAN WELL HLG-480H-24', 2, '', 'HLG-480H-24', 'Veranda and pool cabinets'],
   ['MEAN WELL XLG-150-24', 1, '', 'XLG-150-24', 'BBQ cabinet'],
   ['COB strip 12 W/m, IP67', order(sum(strips12, (c) => c.length)), 'm', 'strip IP67', 'Veranda and BBQ'],
   ['COB strip 5 W/m, IP67', order(sum(strips5, (c) => c.length)), 'm', 'strip steps', 'Steps and terrace wall'],
   ['Outdoor profile, opal cover', order(outMetres), 'm', 'profile outdoor', ''],
-  ['Outdoor cabinets, IP65', 2, '', 'outdoor cabinet', ''],
+  ['Outdoor cabinets, IP65', 3, '', 'outdoor cabinet', ''],
   ['Cable and duct', 100, 'm', 'outdoor cable', 'Length assumed'],
   ['Breakers, 30 mA RCD, surge protection', 1, 'set', 'outdoor breakers', ''],
-  ['Pool lights, 12 V', poolLights, '', 'pool light', 'Chosen with the pool contractor'],
-  ['12 V safety transformer', 1, '', 'pool transformer', ''],
+  ['Pool strip 15 W/m, IP68, warm white', Math.ceil(pool.length), 'm', 'pool strip', 'XPRO POOL L Series, price taken as per metre'],
+  ['Aluminium mounting profile for the pool strip', Math.ceil(pool.length), 'm', 'pool profile', ''],
+  ['Underwater connectors, wall seals, 4 mm² cable', 1, 'set', 'pool sundries', ''],
 ]);
 
 const { hours } = prices.work;
@@ -182,9 +182,9 @@ const lightTasks = work([
 const fanTasks = work([['Fix, wire and set up the fans', fans.length, hours.fan]]);
 const outdoorTasks = work([
   ['New supply, ducts and cables', 1, hours['outdoor supply']],
-  ['Fit and wire the cabinets', 2, hours['outdoor cabinet']],
+  ['Fit and wire the cabinets', 3, hours['outdoor cabinet']],
   ['Fit strip and profile, per metre', round(outMetres, 1), hours['outdoor strip metre']],
-  ['Fit the pool lights', poolLights, hours['pool light']],
+  ['Fit the pool line, with the pool empty', 1, hours['pool line']],
 ]);
 const budget = (items, tasks, extras) => {
   const b = { materials: sum(items, (x) => x.total), listed: sum(items.filter((x) => x.listed), (x) => x.total), labour: sum(tasks, (x) => x.total), extras };
@@ -242,7 +242,7 @@ const RENDERS = [
 ];
 const OUTDOOR_RENDERS = [
   ['terrace', 'Living veranda and main steps', 'The veranda line (E1) sits under the front beam. Strips under every second step edge (E3) mark the steps down to the pool deck.'],
-  ['pool', 'House from the pool', 'Veranda lines (E1 and E2), step lights (E3 and E4), the terrace wall line (E7) and the pool lights (E8), with the rooms lit behind.'],
+  ['pool', 'House from the pool', 'Veranda lines (E1 and E2), step lights (E3 and E4), the terrace wall line (E7) and the line under the edge of the pool (E8), with the rooms lit behind.'],
   ['deck', 'Pool deck from the west terrace', 'The terrace wall line (E7) at the right, the main steps (E3) beyond it, and the BBQ worktop light (E6) at the far end.'],
 ];
 const figures = (list, first, note) => list.map(([file, name, text], i) => `<h2 class="page">${i ? '' : first}${i ? name : name.toLowerCase()}</h2>
@@ -279,7 +279,7 @@ const OUTDOOR_TEXT = {
   E5: 'Under the edge of alternate steps at the east end',
   E6: 'Under the shelf above the BBQ worktop',
   E7: 'Under the cap of the terrace wall, washing the wall and the deck',
-  E8: 'In the pool wall nearest the house, shining away from it',
+  E8: 'Under water, along the pool walls nearest the house and around the bench',
 };
 // Largest differences from the independent ray-tracing check, in percent.
 const CHECK = [1, 15];
@@ -310,7 +310,7 @@ th, td { padding: 2.5pt 8pt 2.5pt 0; } td { border-bottom: .5pt solid #c9d1d9; v
 .tight { font-size: 9pt; } .tight th, .tight td { padding-top: 1.6pt; padding-bottom: 1.6pt; } .rooms th:last-child { width: 10%; }
 .page { break-before: page; }
 .plan { width: 100%; display: block; } .plan polygon { fill: #f7f8f9; stroke: #8a97a5; stroke-width: 1.5; } .plan .patio { fill: #e2ecdf; stroke: none; }
-.light { fill: none; stroke: #5b6b7c; stroke-width: 2; } .light.linear { stroke: #3d7fb8; stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; } .light.linear.new { stroke: #d9480f; } .light.fan { stroke: #7a3e9d; stroke-width: 3; stroke-linecap: round; } .light.pool { fill: #d9480f; stroke: #fff; } .plan [data-circuit^=E].linear { stroke: #d9480f; stroke-width: 4; }
+.light { fill: none; stroke: #5b6b7c; stroke-width: 2; } .light.linear { stroke: #3d7fb8; stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; } .light.linear.new { stroke: #d9480f; } .light.fan { stroke: #7a3e9d; stroke-width: 3; stroke-linecap: round; } .plan [data-circuit^=E].linear { stroke: #d9480f; stroke-width: 4; } .plan [data-circuit=E8].linear { stroke: #0b7285; }
 .plan .water { fill: #bcdde6; stroke: #5f98a8; } .plan .column { fill: #55616d; stroke: none; } .plan .step { fill: none; stroke: #aab4be; stroke-width: 1; } .plan .outside polygon { fill: #fbfaf6; stroke: #c9cfd5; }
 .plan .room text { font-size: 11px; fill: #6b7885; text-anchor: middle; } .plan .cid { font-size: 12px; fill: #1d2630; } .plan .cnew { fill: #b83a08; font-weight: 700; }
 .plan.large .cid { font-size: 19px; } .plan.large .room text { font-size: 17px; }
@@ -449,21 +449,36 @@ ${driverTable(controllers, linear)}
 
 <h2 class="page">Outdoor proposal: layout</h2>
 ${outdoorDrawing}
-<p class="key"><b style="background:#d9480f"></b>New COB strip, IP67<b class="dot" style="background:#d9480f"></b>New pool light</p>
+<p class="key"><b style="background:#d9480f"></b>New COB strip, IP67<b style="background:#0b7285"></b>Underwater pool strip, IP68</p>
 <p class="meta">Schematic. The proposal is optional and priced separately. The existing terrace wall lights stay. The pool deck is 0.90 m below the veranda.</p>
 
 ${figures(OUTDOOR_RENDERS, 'Outdoor render: ', 'Levels, steps, pool and columns follow plan A2.1. The roof thickness, planting and finishes are invented.')}
 
 <h2 class="page">Outdoor proposal: equipment</h2>
-${table(['Light', 'What it does', 'Length', 'Load'], outside.map((c) => [`<strong>${c.id}</strong> ${c.name}`, OUTDOOR_TEXT[c.id], c.kind === 'pool' ? `${poolLights} lights` : `${n(c.length)} m`, c.kind === 'pool' ? 'By the pool contractor' : `${n(watts(c), 0)} W`]), 'tight')}
+${table(['Light', 'What it does', 'Length', 'Load'], outside.map((c) => [`<strong>${c.id}</strong> ${c.name}`, OUTDOOR_TEXT[c.id], `${n(c.length)} m`, `${n(watts(c), 0)} W`]), 'tight')}
 ${driverTable(outdoorDevices.filter((d) => d.driver), outside.filter((c) => c.kind === 'linear'))}
 <ul>
 <li><strong>Control:</strong> one new Shelly BLU Wall Switch 4 indoors, beside the terrace window. Its four buttons switch the veranda (E1 and E2), steps and wall (E3, E4, E5 and E7), BBQ (E6) and pool (E8). The app also has an “Evening outside” scene.</li>
 <li><strong>Supply:</strong> a new circuit with its own 30 mA RCD and surge protection. The cables run in ducts along the walls and under the paving. <strong>If the paving is not finished, lay the ducts first.</strong></li>
-<li><strong>Cabinets:</strong> IP65, plastic, in the shade, one near the living veranda and one behind the BBQ wall. Check the Wi-Fi signal inside both.</li>
-<li><strong>Cable:</strong> 2.5 mm² for the 24 V side, with runs of at most 15 m from cabinet to strip.</li>
-<li><strong>Pool:</strong> 12 V safety supply (SELV), designed and certified with the pool contractor to ELOT HD 60364-7-702. Keep the transformer, relay and cabinets outside the pool zones, and have the electrical engineer confirm the zone distances for the strips on the steps.</li>
+<li><strong>Cabinets:</strong> IP65, plastic, in the shade: one near the living veranda, one behind the BBQ wall and one in the pool plant room. Check the Wi-Fi signal inside each.</li>
+<li><strong>Cable:</strong> 2.5 mm² for the 24 V side, with runs of at most 15 m from cabinet to strip. The pool line has its own rule on the next page.</li>
+<li><strong>West steps:</strong> the edge of E4 nearest the pool is about 1.4 m from the water, so treat that strip as inside the pool zones too.</li>
 </ul>
+
+<h2 class="page">Outdoor proposal: linear light in the pool</h2>
+<div class="boxed"><figure class="plain"><img src="images/product-pool-strip.jpg" alt="White silicone LED strip for swimming pools"><figcaption class="meta">Example: XPRO POOL PROLINE L Series, 16 × 16 mm, 24 V DC, 15 W/m, 480 lm/m in warm white, CRI 90, €43.50. The shop page does not state the unit, so it is taken as one metre here. Photo: XPRO POOL.</figcaption></figure><div>
+<p>One line of light (E8), ${n(pool.length)} m long, runs under water along the pool walls nearest the house and around the bench. It shines away from the house and dims from the app.</p>
+${table(['Item', 'Requirement'], [
+  ['Strip', '24 V DC silicone strip made for pools: IP68 for permanent use under water at the fitted depth, resistant to chlorine and salt. Ordinary IP67 or IP68 strip is not suitable'],
+  ['Proof', 'Ask the supplier for a declaration to EN 60598-2-18, the standard for pool lights. The example’s web page does not mention it'],
+  ['Position', 'About 15 cm below the water, under the pool edge, in an aluminium mounting profile. If the pool is not tiled yet, form a groove about 20 × 20 mm so that the strip sits flush'],
+  ['Pieces', 'Three runs of about 6.8 m, 7.3 m and 6.0 m, made to length with sealed ends. The strip cannot turn a sharp corner (minimum radius 200 mm), so split runs at the bench corners or round the groove'],
+  ['Controller', 'Shelly Pro RGBWW PM (OC3), one output per run, 3.7 to 4.6 A each against a limit of 6 A. The three outputs dim together'],
+  ['Driver', '24 V DC, 480 W, in the plant room. <strong>It must be certified as a safety supply (SELV).</strong> The data sheet of the HLG-480H-24 does not say so, so get this in writing or choose another 24 V DC safety supply'],
+  ['Cable', 'At least 4 mm² from the plant room, with runs of at most 20 m. Joints above water in sealed boxes, outside the pool'],
+], 'tight')}
+</div></div>
+<p class="note"><strong>The pool contractor and electrical engineer must approve this design</strong> to ELOT HD 60364-7-702. Published summaries of the standard give a limit of 30 V DC inside the pool, with the power supply outside all pool zones. The current text was not checked. Every hole through the pool’s waterproof layer needs the contractor’s own sealing detail, and the line must be fitted with the pool empty.</p>
 
 <h2 class="page">Installation requirements</h2>
 <ul>
@@ -523,7 +538,7 @@ ${table(['Summary', 'Indoor lighting', 'Fans', 'Outdoor proposal', 'Basis'], [
 <ul class="tight">
 <li>This is a budget, not a quote. “Shop price” is a price seen online on ${prices.checked}, VAT included, without delivery. Everything marked “Estimate” is an assumption to replace with real quotes. The electrician rate starts from a published Greek rate of about €40 with 24% VAT added.</li>
 <li>If the mirror, worktop and island strips are already installed and can stay, materials cost about ${hundred(existingSaving)} less.</li>
-<li>Strip and profile quantities include 10% waste. Repainting whole ceilings, lifting paving, builder’s work for fan fixings, design fees and hidden problems are not included.</li>
+<li>Strip and profile quantities include 10% waste, except the pool strip, which is made to length. Repainting whole ceilings, lifting paving, emptying or retiling the pool, builder’s work for fan fixings, design fees and hidden problems are not included.</li>
 </ul>
 
 <h2 class="page">Confirm before ordering</h2>
@@ -531,7 +546,7 @@ ${table(['Summary', 'Indoor lighting', 'Fans', 'Outdoor proposal', 'Basis'], [
 <li><strong>Ceiling recesses.</strong> The size and depth of each, and whether they are in exactly these rooms: both bedrooms, learning space, living space and kitchen.</li>
 <li><strong>Fan fixings.</strong> What is above the middle of each recess, and whether it can carry a fan.</li>
 <li><strong>What is installed.</strong> This assumes the lights, cables and switches were built as on the 2022 electrical drawing. The 2026 plan shows no electrical points, so check them on site, especially in the bedrooms, where the furniture has moved.</li>
-<li><strong>Outdoor work.</strong> Whether the paving, steps and pool are built, and where a new outdoor supply can start.</li>
+<li><strong>Outdoor work.</strong> Whether the paving, steps and pool are built and tiled, and where a new outdoor supply can start.</li>
 <li><strong>Mirror, worktop and island strips.</strong> If they are already installed, check their voltage and condition. Keep them if they are 24 V, and replace only the driver.</li>
 <li><strong>Appearance.</strong> Boxes, trunking and surface profiles are visible. Approve one bedroom before ordering the rest.</li>
 <li><strong>Bathroom 3.</strong> Its two lines cross above the shower screen, so the screen must stop below the ceiling.</li>
@@ -547,6 +562,7 @@ ${table(['Summary', 'Indoor lighting', 'Fans', 'Outdoor proposal', 'Basis'], [
 <li>Strip and profiles: ${link('https://ledtek.fi/en/product/cri90-cob-led-nauha-3000k-12w-24v-luxus-2/', 'Ledtek COB strip')}, ${link('https://simplelighting.co.uk/corner-aluminium-led-profile-angled-45-degree', 'Simple Lighting corner profile')}, ${link('https://toled.gr/shop/led-strip-mounting-kit-with-diffuser-surface-20001510mm-v-tac-24296vt/', 'toLED surface profile')}</li>
 <li>Push buttons: ${link('https://www.elektro-wandelt.de/GIRA-315500-Wipptaster-Wechsler-2f-Einsatz.html', 'Gira 315500 insert')}, ${link('https://www.elektro-wandelt.de/GIRA-329503-Wippe-2f-System-55-Reinweiss.html', 'Gira 329503 rocker')}. Fan: ${link('https://www.meidanis.gr/', 'Meidanis, code 205.0200317')}</li>
 <li>Drivers: ${['XLG-75', 'XLG-150', 'XLG-200', 'HLG-480H'].map((w) => link(`https://www.meanwell.com/Upload/PDF/${w}/${w}-SPEC.PDF`, w)).join(', ')}, ${link('https://www.longlife-led.de/Mean-Well-XLG-75-24-A-LED-Netzteil-74.4W-24V-3.1A-IP67-Schaltnetzteil-CV/4336', 'XLG-75-24-A price')}</li>
+<li>Pool strip: ${link('https://www.xpropool.com/en/neon-swimming-pool-strip/proline-ip68-l-series-24v-neon-led-strip-for-swimming-pools', 'XPRO POOL PROLINE L Series')}. Pool rules: ${link('https://standards.iteh.ai/catalog/standards/iec/cfce5465-be96-4923-8e6b-807179069cd1/iec-60364-7-702-1997', 'summary of IEC 60364-7-702, 1997 edition')}</li>
 <li>Electrician rates: ${link('https://electrologos365.gr/ilektrologikes-ergasies-times/', 'Electrologos365')}</li>
 </ul>
 </body></html>`;

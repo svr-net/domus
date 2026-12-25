@@ -9,7 +9,7 @@ export const defaults = {
     { id: 'evening', name: 'Evening', settings: { 52.2: { on: true, brightness: 60 }, 52.3: { on: true, brightness: 40 }, 51.3: { on: true, brightness: 35 }, 53.1: { on: true, brightness: 30 }, 53.9: { on: true, brightness: 30 } } },
     { id: 'cooking', name: 'Cooking', settings: { 51.1: { on: true, brightness: 100 }, 51.2: { on: true, brightness: 100 }, 51.3: { on: true, brightness: 70 } } },
     { id: 'night-path', name: 'Night path', settings: { 53.1: { on: true, brightness: 8 }, 53.9: { on: true, brightness: 8 }, 53.2: { on: true, brightness: 8 }, 55.6: { on: true, brightness: 10 }, 56.6: { on: true, brightness: 10 } } },
-    { id: 'evening-outside', name: 'Evening outside', settings: { E1: { on: true, brightness: 40 }, E2: { on: true, brightness: 25 }, E3: { on: true, brightness: 20 }, E4: { on: true, brightness: 20 }, E5: { on: true, brightness: 20 }, E7: { on: true, brightness: 15 }, E8: { on: true } } },
+    { id: 'evening-outside', name: 'Evening outside', settings: { E1: { on: true, brightness: 40 }, E2: { on: true, brightness: 25 }, E3: { on: true, brightness: 20 }, E4: { on: true, brightness: 20 }, E5: { on: true, brightness: 20 }, E7: { on: true, brightness: 15 }, E8: { on: true, brightness: 50 } } },
   ],
   schedules: [{ id: 'dusk', name: 'Lights at dusk', enabled: false, at: 'sunset', time: null, offset: 0, days: all, action: { scene: 'evening' } }],
 };
