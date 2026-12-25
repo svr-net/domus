@@ -151,6 +151,32 @@ const range = `${hundred(cost.total - margin)} to ${hundred(cost.total + margin)
 const existingSaving = sum(items.filter((x) => /mirrors, worktop|IP65$/.test(x.item) && /Reuse|Mirrors/.test(x.note)), (x) => x.total)
   + metresOf(14.4, 'IP44') * 1.1 * prices.estimated['strip 14.4 IP44'] + circuits.find((c) => c.id === '51.2').length * 1.1 * prices.estimated['strip 19.9 IP44'];
 
+// Photos, renders (tools/render-rooms.py) and the numbered parts of the ceiling box.
+const PRODUCTS = [
+  ['plus-rgbw-pm', 'Shelly Plus RGBW PM', () => `Dims the lines and strips. ${count('Plus RGBW PM')} pieces, 42 × 37 × 12 mm`],
+  ['pro-rgbww-pm', 'Shelly Pro RGBWW PM', () => `Dims the island strip. ${count('Pro RGBWW PM')} piece`],
+  ['xlg-75-24', 'MEAN WELL XLG-75-24', () => `24 V driver, 140 × 63 × 32 mm. ${drivers('XLG-75-24')} pieces, plus ${drivers('XLG-100-24')} XLG-100-24 (same size) and ${drivers('XLG-150-24')} XLG-150-24 (180 mm long)`],
+  ['1l-gen4', 'Shelly 1L Gen4', () => `Switches the outdoor wall lights. ${count('1L Gen4')} pieces`],
+  ['i4-gen4', 'Shelly i4 Gen4', () => `Goes behind the wall buttons. ${i4.length} pieces`],
+  ['blu-wall-switch-4', 'Shelly BLU Wall Switch 4', () => `Battery wall switch with four buttons. ${blu.length} pieces`],
+  ['strip-example', 'LED strip, 24 V', () => 'Example of the type: 3000 K, 19.2 W/m. Final product to be chosen to the requirements in this document'],
+  ['profile-example', 'Surface profile, opal cover', () => 'Example of the type. This one is 15 × 10 mm. Choose a larger one, rated for 20 W/m'],
+];
+const RENDERS = [
+  ['living', 'Living and dining', 'The dining line (A.52.2) runs along the table and the lounge line (A.52.3) crosses the seating area. The entrance line (A.52.1) is at the left. Each has its driver box beside it.'],
+  ['kitchen', 'Kitchen', 'The ceiling line (A.51.1) runs between the island and the worktop. The worktop strip (A.51.2) and island strip (A.51.3) are the ones on the drawing.'],
+  ['bedroom', 'Bedroom 1', 'One line (A.55.1) crosses the room over the foot of the bed. The opening behind the bed is the bathroom door. Bedroom 2 is similar.'],
+  ['bathroom', 'Bathroom 1', 'A ceiling line (A.55.4) on each side replaces the spots, and the mirrors keep their strips (A.55.3 and A.55.7). The shower line (A.55.5) is behind the screen.'],
+];
+const BOX_PARTS = [
+  ['Existing light point', 'The 230 V cable comes out of the ceiling here'],
+  ['Driver', 'MEAN WELL XLG, 230 V to 24 V'],
+  ['Controller', 'Shelly Plus RGBW PM'],
+  ['LED line', 'Fed with 24 V from the controller, through the side of the box'],
+];
+const BOX_POINTS = [[0.748, 0.24], [0.52, 0.455], [0.245, 0.482], [0.812, 0.69]];
+const boxPicture = `<svg class="box" viewBox="0 0 144 90" role="img" aria-label="Open ceiling box seen from below, with numbered parts"><image href="images/render-box.jpg" width="144" height="90"/>${BOX_POINTS.map(([x, y], i) => `<circle cx="${x * 144}" cy="${y * 90}" r="4.2"/><text x="${x * 144}" y="${y * 90 + 1.7}">${i + 1}</text>`).join('')}</svg>`;
+
 const html = `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Lighting specification: linear LED and Shelly control</title>
 <style>
@@ -176,6 +202,11 @@ th, td { padding: 2.5pt 8pt 2.5pt 0; } td { border-bottom: .5pt solid #c9d1d9; v
 .feed { fill: #1d2630; stroke: #fff; stroke-width: 1.5; }
 .key { max-width: none; } .key b { display: inline-block; width: 18pt; height: 4pt; border-radius: 2pt; vertical-align: middle; margin: 0 4pt 0 14pt; } .key b:first-child { margin-left: 0; } .key b.dot { width: 7pt; height: 7pt; border-radius: 50%; }
 a { color: #1d5f96; }
+.products { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7mm 8mm; } .products figure, .render { margin: 0; break-inside: avoid; }
+.products img { display: block; width: 100%; height: 50mm; object-fit: contain; } .products figcaption { font-size: 9pt; margin-top: 4pt; } .products strong { display: block; font-size: 10pt; }
+.render img { display: block; width: 100%; max-width: 228mm; } .render figcaption { margin-top: 5pt; max-width: 228mm; }
+.boxed { display: grid; grid-template-columns: 118mm 1fr; gap: 9mm; align-items: start; break-inside: avoid; } .boxed h3 { margin-top: 0; }
+.box { width: 100%; display: block; } .box circle { fill: #1d2630; stroke: #fff; stroke-width: .6; } .box text { fill: #fff; font-size: 5px; font-weight: 600; text-anchor: middle; }
 </style></head><body>
 <h1>Lighting specification: linear LED and Shelly control</h1>
 <p class="meta">Ground floor, for finished ceilings and walls. Based on electrical drawing ΗΛ02, scale 1:50, October 2022. For pricing and for review by the electrical engineer before installation.</p>
@@ -205,6 +236,13 @@ ${drawing}
 <p class="key"><b style="background:#d9480f"></b>New linear LED<b style="background:#3d7fb8"></b>Linear LED already on the drawing<b class="dot" style="background:#1d2630"></b>Existing light point that feeds the line<b style="background:#5b6b7c"></b>Outdoor wall light</p>
 <p class="meta">Schematic, not for setting out. Numbers are circuit numbers without the “A.” prefix. 53.8, 53.9, 55.5, 55.6, 55.7, 56.5, 56.6 and 56.7 are new names for parts of the original circuits, so that each part can be controlled separately. They need no new breaker.</p>
 
+${RENDERS.map(([file, name, text], i) => `<h2 class="page">${i ? '' : 'How it could look: '}${i ? name : name.toLowerCase()}</h2>
+<figure class="render"><img src="images/render-${file}.jpg" alt="Computer render of the ${name.toLowerCase()} in the evening with the new linear lights on"><figcaption>${text}${i ? '' : ' <span class="meta">These are computer renders, not photos. Rooms, windows, light positions and furniture layout follow the drawing. Finishes and furniture styles are invented, the 3.10 m ceiling height is taken from the window openings, and brightness is approximate.</span>'}</figcaption></figure>`).join('\n')}
+
+<h2 class="page">Recommended products</h2>
+<div class="products">${PRODUCTS.map(([file, name, text]) => `<figure><img src="images/product-${file}.jpg" alt="${name}"><figcaption><strong>${name}</strong>${text()}</figcaption></figure>`).join('')}</div>
+<p class="meta" style="margin-top:6mm">Photos: Shelly, LongLife LED, LED24 and toLED. Not to the same scale.</p>
+
 <h2 class="page">Room by room</h2>
 <p>Every space on the drawing. Circuit numbers in the button column are without the “A.” prefix.</p>
 ${table(['Room', 'On the drawing', 'To install (Shelly device)', 'Wall buttons', 'Light level'], roomRows, 'rooms')}
@@ -227,6 +265,7 @@ ${table(['Item', 'Requirement'], [
   ['Feeding', 'No strip section longer than 5 m from one feed point. Feed the 8.26 m island strip as two halves'],
   ['Ceiling box', 'Surface-mounted, white, at least 260 × 110 × 60 mm, fixed over the existing light point at the profile. Plastic, so that the Wi-Fi signal gets out. It must open for service. Sealed IP65 in bathrooms and toilets. A linear luminaire with a built-in driver space is an alternative if the Wi-Fi is tested first'],
 ])}
+<div class="boxed">${boxPicture}<div><h3>Inside a ceiling box (render, seen from below, cover off)</h3><ol>${BOX_PARTS.map(([a, b]) => `<li><strong>${a}.</strong> ${b}</li>`).join('')}</ol></div></div>
 
 <h2 class="page">Drivers and Shelly controllers</h2>
 <p>The driver, controller and strip are close together, so voltage drop in the 24 V wiring is negligible. Two lines on one unit are joined by a short 24 V cable. In the bathrooms and toilets, pull it through the old spot holes before closing them.</p>
@@ -321,6 +360,7 @@ ${table(['Summary', 'Cost', 'Basis'], [
 <li>Shelly prices: ${link('https://www.shelly.com/', 'Shelly Europe store')}. MEAN WELL XLG-75-24-A price: ${link('https://www.longlife-led.de/Mean-Well-XLG-75-24-A-LED-Netzteil-74.4W-24V-3.1A-IP67-Schaltnetzteil-CV/4336', 'LongLife LED')}</li>
 <li>Guides for the estimates: ${link('https://www.led24.ee/en/lr01922', 'LED24, 19.2 W/m strip')}, ${link('https://electrologos365.gr/ilektrologikes-ergasies-times/', 'Electrologos365, electrician rates')}</li>
 <li>Shelly guides: ${link('https://shelly.guide/en/application-guide/led-strip-control/', 'LED strip control')}, ${link('https://shelly-api-docs.shelly.cloud/gen2/ComponentsAndServices/HTTP', 'passwords in addresses')}</li>
+<li>Example photos: ${link('https://www.led24.ee/en/lr01922', 'LED24 strip')}, ${link('https://toled.gr/shop/led-strip-mounting-kit-with-diffuser-surface-20001510mm-v-tac-24296vt/', 'toLED profile')}</li>
 <li>MEAN WELL data sheets: ${['75', '100', '150'].map((w) => link(`https://www.meanwell.com/Upload/PDF/XLG-${w}/XLG-${w}-SPEC.PDF`, `XLG-${w}`)).join(', ')}</li>
 </ul>
 </body></html>`;

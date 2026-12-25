@@ -43,7 +43,7 @@ Wall buttons work without the app and without the internet, but the ones for LED
 
 ## Change the house
 
-`config/house.json` holds the rooms, circuits, devices and plan geometry. The app and the specification both use it. `config/prices.json` holds the prices and labour estimates for the cost page. After a change:
+`config/house.json` holds the rooms, circuits, devices and plan geometry. The app and the specification both use it. `config/prices.json` holds the prices and labour estimates for the cost page. The room renders come from `tools/render-rooms.py`, which needs Blender's Python module (`pip install bpy`). After a change:
 
 ```bash
 npm test
