@@ -1,1 +1,56 @@
-# domus
+# Domus
+
+Lighting for the house: a specification for replacing the recessed spots with linear LED, and a web app that controls every lighting circuit through Shelly devices on the home Wi-Fi.
+
+- **Specification:** [`docs/lighting-spec.pdf`](docs/lighting-spec.pdf)
+- **App:** plan view, dimming, scenes, and schedules by time, sunrise or sunset. It talks to the Shelly devices directly, with no cloud account.
+
+## Try it without any hardware
+
+Needs Node.js 22 or newer. There is nothing to install.
+
+```bash
+npm run demo
+```
+
+Open http://localhost:8080. The lights are simulated.
+
+## Run it in the house
+
+Use a small computer that stays on, such as a Raspberry Pi. Set its time from the internet, because schedules depend on it.
+
+1. Install the Shelly devices as in the specification. Set the RGBWW and RGBW controllers to the `light` profile.
+2. Reserve a fixed address for each device in the router, and set the same password on every device.
+3. Start the app:
+
+   ```bash
+   DOMUS_PASSWORD='choose-one' SHELLY_PASSWORD='device-password' npm start
+   ```
+
+4. On a phone on the same Wi-Fi, open `http://<computer address>:8080` and sign in.
+5. On the **Devices** page, enter the address of each Shelly.
+
+| Variable | Purpose |
+| --- | --- |
+| `DOMUS_PASSWORD` | Password for the app. Without it, the app only opens on the computer it runs on |
+| `SHELLY_PASSWORD` | Password set on the Shelly devices |
+| `PORT` | Default `8080` |
+| `DOMUS_DATA` | File for addresses, scenes and schedules. Default `data/domus.json` |
+
+The app uses plain HTTP, so keep it on the home network. Do not forward its port on the router. Use a VPN for access from outside.
+
+Wall buttons are wired to the Shelly devices and work without the app. Schedules need the app to be running, and one missed while it is off is not run later.
+
+## Change the house
+
+`config/house.json` holds the rooms, circuits, devices and plan geometry. The app and the specification both use it. After a change:
+
+```bash
+npm test
+```
+
+```bash
+npm run spec
+```
+
+`npm run spec` rebuilds the specification. The PDF also needs Playwright. Without it, only the HTML file is updated.

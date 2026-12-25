@@ -1,0 +1,172 @@
+import { EventEmitter } from 'node:events';
+import { rpc as realRpc } from './shelly.js';
+
+export class HttpError extends Error {
+  constructor(status, message) {
+    super(message);
+    this.status = status;
+  }
+}
+
+/** Stands in for real devices in demo mode, answering the same RPC calls. */
+export function createSimulator(house) {
+  const devices = new Map();
+  for (const d of house.devices) devices.set(d.id, {});
+  for (const c of house.circuits) {
+    const { component } = house.devices.find((d) => d.id === c.device);
+    devices.get(c.device)[`${component}:${c.channel}`] = {
+      output: false,
+      ...(component === 'light' && { brightness: 70 }),
+      full: c.kind === 'linear' ? c.wattsPerMetre * c.length : 10 * c.fixtures.length,
+    };
+  }
+  return async (deviceId, method, params) => {
+    const parts = devices.get(deviceId);
+    if (method === 'Shelly.GetStatus') {
+      return Object.fromEntries(
+        Object.entries(parts).map(([key, { full, ...s }]) => [
+          key,
+          { ...s, apower: s.output ? (full * (s.brightness ?? 100)) / 100 : 0 },
+        ]),
+      );
+    }
+    const part = parts[`${method.split('.')[0].toLowerCase()}:${params.id}`];
+    if (params.on !== undefined) part.output = params.on;
+    if (params.brightness !== undefined) part.brightness = params.brightness;
+    return null;
+  };
+}
+
+/** Keeps the last known state of every circuit and sends commands to the devices. */
+export class Hub extends EventEmitter {
+  constructor(house, { addresses = () => ({}), password, demo = false, rpc = realRpc, pollMs = 3000 } = {}) {
+    super();
+    this.setMaxListeners(0);
+    this.house = house;
+    this.addresses = addresses;
+    this.demo = demo;
+    this.pollMs = pollMs;
+    this.devices = new Map(house.devices.map((d) => [d.id, { ...d, online: false, error: null, revision: 0, queue: Promise.resolve() }]));
+    this.circuits = new Map(house.circuits.map((c) => [c.id, c]));
+    this.state = Object.fromEntries(house.circuits.map((c) => [c.id, { on: false, brightness: null, watts: null, online: false }]));
+    const simulate = demo && createSimulator(house);
+    this.call = async (deviceId, method, params) => {
+      if (simulate) return simulate(deviceId, method, params);
+      const address = this.addresses()[deviceId];
+      if (!address) throw new Error('No address set for this device');
+      return rpc(address, method, params, { password });
+    };
+  }
+
+  start() {
+    const tick = async () => {
+      await this.refresh();
+      if (!this.stopped) this.timer = setTimeout(tick, this.pollMs);
+    };
+    return tick();
+  }
+
+  stop() {
+    this.stopped = true;
+    clearTimeout(this.timer);
+  }
+
+  snapshot() {
+    return {
+      demo: this.demo,
+      circuits: this.state,
+      devices: Object.fromEntries([...this.devices].map(([id, d]) => [id, { online: d.online, error: d.error }])),
+    };
+  }
+
+  #changed() {
+    const next = JSON.stringify(this.snapshot());
+    if (next !== this.last) {
+      this.last = next;
+      this.emit('change', this.snapshot());
+    }
+  }
+
+  async refresh() {
+    await Promise.all([...this.devices.keys()].map((id) => this.refreshDevice(id)));
+  }
+
+  async refreshDevice(id) {
+    const device = this.devices.get(id);
+    const { revision } = device;
+    let status = null;
+    let error = null;
+    try {
+      status = await this.call(id, 'Shelly.GetStatus');
+    } catch (err) {
+      error = err.message;
+    }
+    // A command was sent while this reading was in flight, so the reading is stale.
+    if (revision !== device.revision) return;
+    device.online = !error;
+    device.error = error;
+    for (const c of this.house.circuits.filter((x) => x.device === id)) {
+      const part = status?.[`${device.component}:${c.channel}`];
+      const state = this.state[c.id];
+      if (!part) {
+        state.online = false;
+        state.watts = null;
+        if (status) device.error = `Output ${c.channel + 1} is missing: check the model and its profile`;
+        continue;
+      }
+      this.state[c.id] = {
+        on: Boolean(part.output),
+        brightness: part.brightness ?? null,
+        watts: part.apower ?? null,
+        online: true,
+      };
+    }
+    this.#changed();
+  }
+
+  dimmable(circuitId) {
+    return this.devices.get(this.circuits.get(circuitId).device).component === 'light';
+  }
+
+  /** Sets one circuit. Commands to the same device run one after another. */
+  async set(circuitId, { on, brightness }) {
+    const circuit = this.circuits.get(circuitId);
+    if (!circuit) throw new HttpError(404, 'Unknown circuit');
+    if (on !== undefined && typeof on !== 'boolean') throw new HttpError(400, '"on" must be true or false');
+    if (brightness !== undefined && !(Number.isInteger(brightness) && brightness >= 1 && brightness <= 100)) {
+      throw new HttpError(400, '"brightness" must be a whole number from 1 to 100');
+    }
+    if (on === undefined && brightness === undefined) throw new HttpError(400, 'Nothing to change');
+    const dimmable = this.dimmable(circuitId);
+    if (brightness !== undefined && !dimmable) throw new HttpError(400, 'This circuit cannot be dimmed');
+
+    const device = this.devices.get(circuit.device);
+    const run = device.queue.then(async () => {
+      device.revision++;
+      try {
+        await this.call(circuit.device, dimmable ? 'Light.Set' : 'Switch.Set', {
+          id: circuit.channel,
+          ...(on !== undefined && { on }),
+          ...(brightness !== undefined && { brightness }),
+        });
+      } catch (err) {
+        throw new HttpError(502, `${circuit.name}: ${err.message}`);
+      } finally {
+        device.revision++;
+      }
+      await this.refreshDevice(circuit.device);
+    });
+    device.queue = run.catch(() => {});
+    return run;
+  }
+
+  /** Applies many settings and reports the circuits that failed instead of stopping at the first. */
+  async apply(settings) {
+    const entries = Object.entries(settings);
+    const results = await Promise.allSettled(
+      entries.map(([id, s]) => this.set(id, s.on ? { on: true, ...(s.brightness && this.dimmable(id) && { brightness: s.brightness }) } : { on: false })),
+    );
+    const failed = entries.flatMap(([id], i) => (results[i].status === 'rejected' ? [{ id, error: results[i].reason.message }] : []));
+    return { ok: failed.length === 0, failed };
+  }
+}

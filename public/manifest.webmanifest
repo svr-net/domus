@@ -1,0 +1,1 @@
+{ "name": "Domus lighting", "short_name": "Domus", "start_url": "/", "display": "standalone", "background_color": "#141b24", "theme_color": "#141b24", "icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml" }] }
