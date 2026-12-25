@@ -49,6 +49,14 @@ test('house config is consistent with the drawing and the device ratings', () =>
     const sum = watts.reduce((a, b) => a + b);
     assert.ok(sum / 24 <= total && sum <= driver[d.driver] * 0.8, `${d.id}: ${sum} W`);
   }
+  for (const r of house.rooms) {
+    assert.ok(house.circuits.some((c) => c.room === r.id), `${r.id} has no light`);
+    assert.ok(house.switchPoints.some((p) => p.room === r.id), `${r.id} has no switch`);
+  }
+  for (const c of house.circuits) {
+    const gangs = (isNew) => house.switchPoints.filter((p) => Boolean(p.new) === isNew && p.circuits.includes(c.id)).length;
+    assert.deepEqual([gangs(false), gangs(true)], [c.switchPositions, c.switchPositions ? 0 : 1], `${c.id} buttons`);
+  }
   const spots = house.circuits.reduce((n, c) => n + (c.replacesSpots ?? 0), 0);
   const points = house.circuits.filter((c) => c.kind !== 'linear').reduce((n, c) => n + c.fixtures.length, 0);
   assert.deepEqual([spots, points], [26, 20]);

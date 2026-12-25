@@ -60,6 +60,42 @@ const metresOf = (w, ip) => sum(linear.filter((c) => c.wattsPerMetre === w && (!
 const metresIn = (kitchen, w) => sum(linear.filter((c) => (c.room === 'kitchen') === kitchen && c.wattsPerMetre === w), (c) => c.length);
 const order = (m) => Math.ceil(m * 1.1);
 
+// Proposed average light level, in lux, for rooms lit by 230 V fittings.
+const TARGET_LUX = { bed1: 100, bed2: 100, learning: 200, living: 100, kitchen: 100, corridor: 100, hall2: 100, pantry: 100, utility: 200 };
+
+const outlineArea = ({ outline: p }) =>
+  (Math.abs(sum(p.map((a, i) => [a, p[(i + 1) % p.length]]), ([a, b]) => a[0] * b[1] - b[0] * a[1])) / 2) * house.plan.metresPerUnit ** 2;
+// The drawing gives one area for living space and kitchen together, so those two are measured.
+const measured = (r) => !r.area || r.id === 'living';
+const areaOf = (r) => (measured(r) ? outlineArea(r) : r.area);
+const plural = (k, word) => `${k} ${word}${k === 1 ? '' : 's'}`;
+
+const roomRows = rooms.map((r) => {
+  const list = circuits.filter((c) => c.room === r.id);
+  const spots = sum(list, (c) => c.replacesSpots ?? 0);
+  const points = (kind) => sum(list.filter((c) => c.kind === kind), (c) => c.fixtures.length);
+  const strips = sum(list.filter((c) => c.kind === 'linear' && !added.includes(c)), (c) => c.length);
+  const before = [
+    spots && plural(spots, 'spot'),
+    points('ceiling') && plural(points('ceiling'), 'ceiling light'),
+    points('wall') && plural(points('wall'), 'outdoor wall light'),
+    strips && `${n(strips, 2)} m of LED strip`,
+  ].filter(Boolean);
+  const after = list.map((c) => {
+    const what = c.kind === 'linear'
+      ? `${c.replacesSpots > 0 ? '<strong>new</strong> ' : ''}${n(c.length, 2)} m, ${n(watts(c), 0)} W`
+      : `${c.fixtures.length} × 230 V, ${devices.find((d) => d.id === c.device).component === 'light' ? 'dimmed' : 'on/off'}`;
+    return `A.${c.id} ${c.name.toLowerCase()}: ${what} (${c.device})`;
+  });
+  const places = house.switchPoints.filter((p) => p.room === r.id).map((p) => `${p.place[0].toUpperCase()}${p.place.slice(1)}: ${p.circuits.join(', ')}${p.new ? ' (new)' : ''}`);
+  const suite = suites.find((s) => s.r.id === r.id);
+  const need = TARGET_LUX[r.id] && (TARGET_LUX[r.id] * areaOf(r)) / ROOM_FACTOR;
+  const light = suite
+    ? `About ${Math.round(suite.lux / 10) * 10} lx from the new lines`
+    : `${TARGET_LUX[r.id]} lx: choose ${points('ceiling') > 1 ? 'ceiling lights' : 'a ceiling light'} giving about ${Math.round(need / 100) * 100} lm${points('ceiling') > 1 ? ' in total' : ''}`;
+  return [`<strong>${r.name}</strong><br>${r.ref ? `${r.ref}, ` : ''}${n(areaOf(r), measured(r) ? 1 : 2)} m²${measured(r) ? '*' : ''}`, before.join('<br>'), after.join('<br>'), places.join('<br>'), light];
+});
+
 const idLabels = circuits
   .map((c) => {
     const f = c.kind === 'linear' ? c.fixtures[0] : c.fixtures;
@@ -72,7 +108,7 @@ const idLabels = circuits
 const enclosures = Object.entries(house.plan.enclosures)
   .map(([k, [x, y]]) => `<g class="lp"><rect x="${x - 11}" y="${y - 8}" width="22" height="16"/><text x="${x}" y="${y + 4}">${k}</text></g>`)
   .join('');
-const drawing = planSvg(house, { labels: 'none', extra: idLabels + enclosures });
+const drawing = planSvg(house, { extra: idLabels + enclosures });
 
 const link = (href, text) => `<a href="${href}">${text}</a>`;
 const totalSpots = sum(suites, (s) => s.spots);
@@ -92,10 +128,11 @@ th { text-align: left; font-weight: 600; border-bottom: 1.2pt solid #1d2630; ver
 th, td { padding: 2.5pt 8pt 2.5pt 0; } td { border-bottom: .5pt solid #c9d1d9; vertical-align: top; }
 .keep { break-inside: avoid; } tr { break-inside: avoid; } thead { display: table-header-group; } .total td { font-weight: 600; border-bottom: 0; }
 .note { background: #fff3dc; padding: 8pt 11pt; max-width: none; border-radius: 3pt; }
+.rooms td:first-child { white-space: nowrap; } .rooms th:nth-child(2) { width: 15%; } .rooms th:nth-child(5) { width: 17%; }
 .page { break-before: page; }
 .plan { width: 100%; display: block; } .plan polygon { fill: #f7f8f9; stroke: #8a97a5; stroke-width: 1.5; } .plan .patio { fill: #e2ecdf; stroke: none; }
 .light { fill: none; stroke: #5b6b7c; stroke-width: 2; } .light.linear { stroke: #3d7fb8; stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; } .light.linear.new { stroke: #d9480f; }
-.plan .cid { font-size: 12px; fill: #1d2630; } .plan .cnew { fill: #b83a08; font-weight: 700; }
+.plan .room text { font-size: 11px; fill: #6b7885; text-anchor: middle; } .plan .cid { font-size: 12px; fill: #1d2630; } .plan .cnew { fill: #b83a08; font-weight: 700; }
 .lp rect { fill: #1d2630; } .lp text { fill: #fff; font-size: 10px; text-anchor: middle; }
 .key { max-width: none; } .key b { display: inline-block; width: 18pt; height: 4pt; border-radius: 2pt; vertical-align: middle; margin: 0 4pt 0 14pt; } .key b:first-child { margin-left: 0; }
 a { color: #1d5f96; }
@@ -105,6 +142,7 @@ a { color: #1d5f96; }
 
 <h2>What changes</h2>
 <ul>
+<li>The specification covers all ${rooms.length} spaces on the ground floor plan, listed room by room.</li>
 <li>All ${totalSpots} recessed spots on the drawing are removed. They are only in the three bathrooms and two toilets.</li>
 <li>${sum(added, (c) => c.fixtures.length)} linear LED runs replace them, ${n(sum(suites, (s) => s.metres))} m in total, in recessed aluminium profiles with opal covers.</li>
 <li>The linear LEDs already on the drawing (mirrors, worktop and island) stay, and move to the same 24 V system.</li>
@@ -126,7 +164,13 @@ ${drawing}
 <p class="key"><b style="background:#d9480f"></b>New linear LED replacing spots<b style="background:#3d7fb8"></b>Linear LED already on the drawing<b style="background:#5b6b7c"></b>Ceiling light (circle) or wall light (half circle)<b style="background:#1d2630"></b>LP1, LP2: enclosures for drivers and controllers</p>
 <p class="meta">Schematic, not for setting out. Numbers are circuit numbers without the “A.” prefix. 55.5, 55.6, 56.5, 56.6, 53.7 and 53.8 are new: they split the original bathroom circuits so each area dims separately.</p>
 
+<h2 class="page">Room by room</h2>
+<p>Every space on the drawing. Circuit numbers in the button column are without the “A.” prefix.</p>
+${table(['Room', 'On the drawing', 'To install (Shelly device)', 'Wall buttons', 'Light level'], roomRows, 'rooms')}
+<p>* Measured from the plan. The drawing gives 55.92 m² (ΙΣ.07) for the living space, entrance and kitchen together, and no area for the corridor or the bedroom 2 hall. The light levels are proposals for general lighting, using the same rough estimate as the bathrooms. A bedroom with one ceiling light needs a bright fitting or extra lamps to reach its level. The kitchen figure leaves out the worktop and island strips, which add to it.</p>
+
 <h2 class="page">Spot replacement</h2>
+<p>Only these five rooms have spots on the drawing.</p>
 ${table(['Room', 'Remove', 'Install', 'Circuits', 'Length', 'Load', 'Light output', 'Average level'], [
   ...suites.map((s) => [`${s.r.name} (${s.r.ref})`, `${s.spots} spots`, s.layout, s.list.map((c) => `A.${c.id}`).join(', '), `${n(s.metres)} m`, `${n(s.w)} W`, `${Math.round(s.lumens / 10) * 10} lm`, `about ${Math.round(s.lux / 10) * 10} lx`]),
   { total: ['Total', `${totalSpots} spots`, '', '', `${n(sum(suites, (s) => s.metres))} m`, `${n(sum(suites, (s) => s.w))} W`, `${Math.round(sum(suites, (s) => s.lumens) / 10) * 10} lm`, ''] },
