@@ -73,14 +73,14 @@ const totals = (s) => s.sections.flatMap((x) => [...x.html.matchAll(/<tr class="
 const lightTotals = need(totals(light).find((t) => t.length === 4), 'the lighting totals');
 const tileTotals = need(totals(tiling).find((t) => t.length === 3), 'the tiling totals');
 const solarTotals = totals(solar).flat();
-if (solarTotals.length !== 3) throw new Error('Expected 3 solar totals');
+if (solarTotals.length !== 4) throw new Error('Expected 4 solar totals');
 const plantTotals = totals(plantRoom).flat();
 if (plantTotals.length !== 1) throw new Error('Expected 1 plant room total');
 const costs = [
   ...['Indoor lighting', 'Pendants, lamp and plasterwork', 'Ceiling fans', 'Outdoor and pool lighting'].map((name, i) => [name, lightTotals[i], '']),
   ...['Tiles indoors', 'Tiles on the terraces', 'Tiles in the pool'].map((name, i) => [name, tileTotals[i], 'tile']),
   ['Pool plant room', plantTotals[0], 'plant'],
-  ...['Solar panels and battery', 'Air conditioning control', 'Pool heating and cover'].map((name, i) => [name, solarTotals[i], 'sun']),
+  ...['Solar panels and battery', 'Air conditioning control', 'Pool heating and cover', 'Car charging point'].map((name, i) => [name, solarTotals[i], 'sun']),
 ];
 const most = Math.max(...costs.map((c) => c[1]));
 const saving = need(read('docs/solar-extension.html').match(/save about (€[\d,]+) a year/), 'the yearly saving')[1];
@@ -89,7 +89,7 @@ const view = ({ intro, sections }) => `${screen(intro)}<div class="spec"><nav cl
 const hundreds = (v) => euro(Math.round(v / 100) * 100);
 const fill = {
   SVGCSS: [...new Set([...drawingCss(light.css), ...drawingCss(tiling.css), ...drawingCss(solar.css), ...drawingCss(plantRoom.css)])].join('\n'),
-  INTRO: 'New linear lighting for the house, veranda and pool, the tiling, the pool plant room, and solar power and a heated pool as options.',
+  INTRO: 'New linear lighting for the house, veranda and pool, the tiling, the pool plant room, and solar power, car charging and a heated pool as options.',
   TOTAL: hundreds(costs.reduce((sum, c) => sum + c[1], 0)),
   SAVING: saving,
   BARS: costs.map(([name, value, cls]) => `<span>${name}</span><b>${hundreds(value)}</b><i class="${cls}" style="width:${((value / most) * 100).toFixed(1)}%"></i>`).join(''),

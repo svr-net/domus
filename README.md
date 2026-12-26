@@ -5,7 +5,7 @@ Lighting for the house: a specification for replacing the spots and ceiling ligh
 - **Specification:** [`docs/lighting-spec.pdf`](docs/lighting-spec.pdf)
 - **Tiling:** [`docs/tiling-spec.pdf`](docs/tiling-spec.pdf)
 - **Pool plant room:** [`docs/pool-plant-room.pdf`](docs/pool-plant-room.pdf), with the pump, filter, salt unit, balance tank, safety contacts and cost. The app's Pool page runs it.
-- **Optional solar extension:** [`docs/solar-extension.pdf`](docs/solar-extension.pdf), with panels, a battery, pool heating and control of the existing air conditioning. The app gets an Energy page that can run the heat pumps on spare solar power. The lighting does not depend on it.
+- **Optional solar extension:** [`docs/solar-extension.pdf`](docs/solar-extension.pdf), with panels, a battery, a car charging point, pool heating and control of the existing air conditioning. The app gets an Energy page that can run the heat pumps on spare solar power. The lighting does not depend on it.
 - **App:** plan view, dimming, scenes, and schedules by time, sunrise or sunset. It talks to the Shelly devices directly, with no cloud account.
 
 ## Try it without any hardware

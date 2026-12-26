@@ -62,12 +62,15 @@ export class Loads {
     }
   }
 
-  /** Spare power in watts. The battery keeps what it needs until it reaches its reserve. */
-  spare({ grid, battery, level }) {
+  /**
+   * Spare power in watts. The battery keeps what it needs until it reaches its reserve.
+   * What the car takes counts as spare: its charger follows the sun by itself and gives way to the heat pumps.
+   */
+  spare({ grid, battery, level, car }) {
     if (grid === null) return null;
     const flow = battery ?? 0;
     const shared = flow > 0 || level === null || level >= this.control.batteryFirst;
-    return -grid - (shared ? flow : 0);
+    return (car ?? 0) - grid - (shared ? flow : 0);
   }
 
   /** Called after every reading. Makes at most one change, then waits for the readings to settle. */
