@@ -10,11 +10,13 @@ import { isLocalAddress, rpc } from '../server/shelly.js';
 import { Store } from '../server/store.js';
 import { illuminance } from '../tools/illuminance.js';
 import { Loads } from '../server/loads.js';
+import { Pool } from '../server/pool.js';
 import { airconUse, poolHeat } from '../tools/heat.js';
 import { DAYS, monthlyYield, simulateYear } from '../tools/solar.js';
 
 const house = JSON.parse(fs.readFileSync(new URL('../config/house.json', import.meta.url)));
 const solar = JSON.parse(fs.readFileSync(new URL('../config/solar.json', import.meta.url)));
+const poolConfig = JSON.parse(fs.readFileSync(new URL('../config/pool.json', import.meta.url)));
 const listen = (server) => new Promise((ok) => server.listen(0, '127.0.0.1', () => ok(server.address().port)));
 
 async function boot(t, { password, demo = true, ...options } = {}) {
@@ -379,4 +381,128 @@ test('heat pump modes are saved and checked', async (t) => {
   assert.equal(store.data.heatPumps.POOL, 'on');
   assert.equal((await call('POST', '/api/heat-pumps/POOL', { mode: 'max' })).status, 400);
   assert.equal((await call('POST', '/api/heat-pumps/X', { mode: 'on' })).status, 404);
+});
+
+/** A plant room whose contacts the test can change. Records every command in order. */
+function plantRoom(settings, options = {}) {
+  const outputs = { PP1: [false, false], PP2: [false, false] };
+  const contacts = { flow: null, tankFilled: true, tankBelowTop: true, floorDry: true };
+  const log = [];
+  const dead = new Set();
+  let now = Date.UTC(2026, 5, 15, 0, 15); // 03:15 in Athens
+  const rpc = async (id, method, params) => {
+    if (dead.has(id)) throw new Error('Device cannot be reached');
+    if (method === 'Switch.Set') { outputs[id][params.id] = params.on; log.push(`${id}.${params.id} ${params.on ? 'on' : 'off'}`); return null; }
+    if (id !== 'PP3') return Object.fromEntries(outputs[id].map((output, i) => [`switch:${i}`, { output, apower: 0 }]));
+    const flow = contacts.flow ?? outputs.PP1.some(Boolean);
+    return { 'input:0': { state: flow }, 'input:1': { state: contacts.tankFilled }, 'input:2': { state: contacts.tankBelowTop }, 'input:3': { state: contacts.floorDry }, 'temperature:100': { tC: 26 }, 'temperature:101': { tC: null } };
+  };
+  const pool = new Pool(poolConfig, { addresses: () => ({ PP1: 'PP1', PP2: 'PP2', PP3: 'PP3' }), rpc, timeZone: 'Europe/Athens', settings: () => settings, clock: () => new Date(now), ...options });
+  const run = async (minutes) => {
+    for (const end = now + minutes * 60_000; now < end; now += 10_000) await pool.refresh();
+    return pool.snapshot();
+  };
+  return { pool, run, contacts, outputs, log, dead, settings };
+}
+
+test('the pool pump follows its hours, with the salt unit after it and before it', async () => {
+  const { run, log } = plantRoom({ pump: 'auto' });
+  assert.equal((await run(60)).speed, 'off');
+  assert.ok(!log.some((x) => x.startsWith('PP1') || x.startsWith('PP2.0')));
+  const day = await run(5 * 60);
+  assert.deepEqual([day.speed, day.salt.on, day.fan.on, day.alerts], ['filter', true, true, []]);
+  assert.equal((await run(8.75 * 60)).speed, 'off');
+  assert.equal((await run(2 * 60)).speed, 'overflow');
+  assert.equal((await run(4 * 60)).speed, 'off');
+  const order = log.filter((x) => !x.startsWith('PP2.1'));
+  assert.deepEqual(order, ['PP1.0 on', 'PP2.0 on', 'PP2.0 off', 'PP1.0 off', 'PP1.1 on', 'PP2.0 on', 'PP2.0 off', 'PP1.1 off']);
+});
+
+test('the pump never has two speeds at once', async () => {
+  const { run, outputs, log, settings } = plantRoom({ pump: 'filter' });
+  await run(5);
+  settings.pump = 'overflow';
+  log.length = 0;
+  await run(1);
+  assert.deepEqual(log.filter((x) => x.startsWith('PP1')), ['PP1.0 off', 'PP1.1 on']);
+  outputs.PP1 = [true, true];
+  assert.equal((await run(1)).speed, 'overflow');
+  assert.deepEqual(outputs.PP1, [false, true]);
+});
+
+test('no flow or water on the floor stops the pool until someone restarts it', async () => {
+  const { pool, run, contacts, outputs } = plantRoom({ pump: 'filter' });
+  await run(5);
+  contacts.flow = false;
+  const waiting = await run(1);
+  assert.deepEqual([waiting.speed, waiting.salt.on, waiting.fault], ['filter', false, null]);
+  assert.equal((await run(4)).fault, 'flow');
+  assert.deepEqual(outputs.PP1, [false, false]);
+  contacts.flow = null;
+  assert.equal((await run(10)).speed, 'off');
+  pool.change({ reset: true });
+  assert.equal((await run(1)).speed, 'filter');
+  contacts.floorDry = false;
+  assert.equal((await run(1)).fault, 'leak');
+  pool.change({ reset: true });
+  assert.equal((await run(1)).fault, 'leak', 'it cannot be restarted while the floor is wet');
+  assert.deepEqual(outputs.PP1, [false, false]);
+});
+
+test('a low balance tank pauses the pump, and lost sensors stop the chlorine', async () => {
+  const { run, contacts, dead, outputs } = plantRoom({ pump: 'filter' });
+  assert.equal((await run(5)).salt.on, true);
+  contacts.tankFilled = false;
+  const low = await run(1);
+  assert.deepEqual([low.speed, low.salt.on, low.fault], ['off', false, null]);
+  assert.match(low.alerts[0], /tank is low/);
+  contacts.tankFilled = true;
+  assert.equal((await run(5)).salt.on, true);
+  dead.add('PP3');
+  const blind = await run(1);
+  assert.deepEqual([blind.speed, blind.salt.on, blind.flow], ['filter', false, null]);
+  assert.match(blind.alerts[0], /PP3: Device cannot be reached/);
+  assert.deepEqual(outputs.PP1, [true, false]);
+});
+
+test('the heat pump stops before the circulation pump and waits for its water', async () => {
+  let heating = true;
+  const stops = [];
+  const { run, settings } = plantRoom({ pump: 'filter' }, { heating: () => heating, stopHeating: async () => { stops.push('heat'); heating = false; } });
+  await run(5);
+  settings.pump = 'off';
+  const stopping = await run(1);
+  assert.deepEqual([stopping.speed, stopping.stopping, stopping.salt.on, stops], ['filter', true, false, ['heat']]);
+  assert.equal((await run(2)).speed, 'off');
+  assert.deepEqual(stops, ['heat']);
+});
+
+test('pool settings are saved and checked, and the pool heat pump needs the pump', async (t) => {
+  const data = { pool: {} };
+  const { call, store, hub } = await boot(t, { solar, pool: poolConfig, poolSettings: () => (data.store ?? { data }).data.pool });
+  data.store = store;
+  const house = (await call('GET', '/api/house')).data;
+  assert.deepEqual(house.poolDevices.map((d) => d.id), ['PP1', 'PP2', 'PP3']);
+  assert.equal(house.state.pool.speed, 'off');
+  await call('POST', '/api/heat-pumps/POOL', { mode: 'on' });
+  const waiting = hub.snapshot().energy.loads.POOL;
+  assert.deepEqual([waiting.running, waiting.waiting], [false, 'Waiting for the circulation pump']);
+  assert.equal((await call('POST', '/api/pool', { pump: 'filter' })).data.pool.speed, 'filter');
+  await hub.refresh();
+  await hub.refresh();
+  assert.equal(hub.snapshot().energy.loads.POOL.level, 'Full');
+  assert.equal(store.data.pool.pump, 'filter');
+  await call('POST', '/api/off');
+  assert.equal(hub.snapshot().pool.speed, 'filter', 'turning the lights off leaves the pool alone');
+  for (const body of [{}, { pump: 'max' }, { chlorine: 'yes' }, { fan: 'off' }, { hours: { filter: ['9', '17:00'], overflow: ['19:00', '22:00'] } }, { hours: { filter: ['09:00', '09:00'], overflow: ['19:00', '22:00'] } }, { hours: null }, { reset: false }]) {
+    assert.equal((await call('POST', '/api/pool', body)).status, 400, JSON.stringify(body));
+  }
+  assert.deepEqual((await call('POST', '/api/pool', { hours: { filter: ['08:00', '16:00'], overflow: ['20:00', '00:30'] } })).data.pool.hours.overflow, ['20:00', '00:30']);
+});
+
+test('the pool is left out when it is not set up', async (t) => {
+  const { call } = await boot(t);
+  const house = (await call('GET', '/api/house')).data;
+  assert.deepEqual([house.poolDevices, house.state.pool], [[], undefined]);
+  assert.equal((await call('POST', '/api/pool', { pump: 'auto' })).status, 404);
 });

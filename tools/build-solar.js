@@ -2,7 +2,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { planSvg } from '../public/plan.js';
-import { STYLE, euro, link, publish, table } from './page.js';
+import { STYLE, WIRING, euro, link, publish, table } from './page.js';
 import { airconUse, poolHeat } from './heat.js';
 import { DAYS, monthlyYield, simulateYear, yearlySaving } from './solar.js';
 
@@ -132,8 +132,7 @@ const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>
 .roof { width: 100%; display: block; } .roof .wall { fill: #d9d6cc; stroke: #1d2630; stroke-width: 2; } .roof .gravel { fill: #f7f6f2; stroke: #8a97a5; } .roof .void { fill: #e2ecdf; stroke: #8a97a5; } .roof .sky { fill: #55616d; stroke: #1d2630; } .roof .lab text { font-size: 15px; fill: #1d2630; text-anchor: middle; }
 .compass circle { fill: #fff; stroke: #1d2630; stroke-width: 2; } .compass path { stroke: #c92a2a; stroke-width: 6; } .compass .thin { stroke: #8a97a5; stroke-width: 1.5; } .compass text { font-size: 16px; text-anchor: middle; }
 .chart { width: 100%; display: block; } .chart text { font-size: 10px; fill: #566372; } .chart .grid { stroke: #d5dade; stroke-width: .6; }
-.wiring { width: 100%; display: block; } .wiring rect { fill: #f7f8f9; stroke: #8a97a5; } .wiring .strong rect { stroke: #1d2630; stroke-width: 1.6; } .wiring .app rect { fill: #fff3dc; stroke: #d9a441; } .wiring text { font-size: 10.5px; fill: #1d2630; } .wiring .t { font-weight: 600; font-size: 11.5px; }
-.wiring path { fill: none; stroke-width: 2; } .wiring .dc { stroke: #d9480f; } .wiring .ac { stroke: #1d2630; } .wiring .data { stroke: #257de0; stroke-width: 1.4; stroke-dasharray: 4 3; }
+${WIRING}
 </style></head><body>
 <h1>Solar extension: panels, battery and pool heating</h1>
 <p class="meta">Optional. An addition to the lighting specification, which does not depend on it. For pricing, and for review by the electrical and structural engineers before anything is ordered.</p>
@@ -233,7 +232,7 @@ ${table(['Item', 'Requirement'], [
   ['Heat pump', 'Norsup ProX 26T or equal: inverter type, 400 V three-phase, made for 75 to 130 m³. It gives up to 25 kW of heat at 27 °C outside and 18.5 kW at 15 °C. For each kWh of electricity it moves about 5 to 8 kWh of heat in spring and autumn'],
   ['Solar input', 'Two plain contacts, called SW1 and SW2 in the manual, set to “Dual Contact PV control” (EM02 = 2). They select off, 50%, 75% or full power. At full power it also heats the water 3 °C above the target, which stores spare sun. Set this to 2 °C or less if the pool gets too warm'],
   ['Position', 'Outdoors only, with free air around it, on a concrete base. It contains propane (R290), so keep it out of the underground plant room and its sunken entrance, where leaking gas would collect, and away from openings, drains, pits and anything that can spark, at the distances in its manual. Up to 51 dB at 1 m, so not beside a bedroom or the veranda'],
-  ['Pipes', 'After the filter and before the chlorine or salt unit, with a bypass and three valves. Water flow about 10.7 m³ an hour, so check the circulation pump'],
+  ['Pipes', 'After the filter and before the chlorine or salt unit, with a bypass and three valves. Water flow about 10.7 m³ an hour, which the plant room’s circulation pump gives at its quiet speed'],
   ['Electrical', 'Own circuit with the breaker and RCD given in the manual, at least 14.25 A per phase. Outside the pool’s electrical zones, with the metal parts bonded, to ELOT HD 60364-7-702'],
   ['Cover', 'Insulating bubble cover, 500 micron, on a roller. An automatic slatted cover looks better and is safer, but costs far more. The pool has an overflow edge, so stop the overflow at night: falling water loses heat quickly. The cover does not reach the overflow channel, about 12 m² more water. Neither type replaces a safety fence'],
 ], 'tight')}
@@ -268,6 +267,7 @@ ${table(['Pool setting', 'PH1 (SW1)', 'PH2 (SW2)', 'Takes about'], solar.loads.f
 <li><strong>What it is worth.</strong> In this calculation, following the sun saves about ${euro(Math.round((saving - yearlySaving(plainTimer, tariff)) / 10) * 10)} a year compared with fixed hours. The battery already catches most of the difference. The gain is larger without a battery.</li>
 <li><strong>If the app stops.</strong> An air conditioner started by Solar turns off within 15 minutes. The pool heat pump stays at its last setting, or runs at low power if its relays lose power, so also set its own timer to ${use.poolHeat.hours[0]}:00 to ${use.poolHeat.hours[1]}:00.</li>
 <li><strong>Peak power.</strong> The app does not protect the supply from overload. The electrical engineer must size the supply for the air conditioning, pool, kitchen and lights together.</li>
+<li><strong>With the pool plant room in the app,</strong> the pool heat pump waits until the circulation pump moves water, and stops two minutes before it.</li>
 <li>The power figures for each setting are estimates. Correct them in <code>config/solar.json</code> after the first week.</li>
 </ul>
 
@@ -366,7 +366,7 @@ ${costTable(costs.pool)}
 <li><strong>Roof.</strong> What it can carry, the waterproofing and drains, and whether ${system.panels} panels need a change to the permit, which shows 10.</li>
 <li><strong>Shade.</strong> From trees and hills, mainly in the morning and in winter.</li>
 <li><strong>Air conditioning.</strong> How many units there are, in which rooms, and the brand and model of each. Also how the house and hot water are heated.</li>
-<li><strong>Pool.</strong> The circulation pump’s flow, a place for the heat pump, and which cover you would accept.</li>
+<li><strong>Pool.</strong> The circulation pump, which has its own plant room specification, a place for the heat pump, and which cover you would accept.</li>
 <li><strong>Battery place.</strong> Agreed with the engineer and the insurer.</li>
 <li><strong>Power cuts.</strong> Whether you want the switchover.</li>
 <li><strong>Three quotes</strong> from installers who work in Crete, with the same panel count and battery size.</li>

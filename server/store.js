@@ -6,6 +6,7 @@ const all = [0, 1, 2, 3, 4, 5, 6];
 export const defaults = {
   addresses: {},
   heatPumps: {},
+  pool: {},
   scenes: [
     { id: 'evening', name: 'Evening', settings: { 52.2: { on: true, brightness: 25 }, 52.3: { on: true, brightness: 25 }, 52.6: { on: true, brightness: 35 }, 52.7: { on: true, brightness: 40 }, 52.8: { on: true, brightness: 40 }, L1: { on: true }, 51.1: { on: true, brightness: 12 }, 51.3: { on: true, brightness: 30 }, 51.4: { on: true, brightness: 40 }, 53.1: { on: true, brightness: 15 }, 53.9: { on: true, brightness: 15 } } },
     { id: 'cooking', name: 'Cooking', settings: { 51.1: { on: true, brightness: 100 }, 51.2: { on: true, brightness: 100 }, 51.3: { on: true, brightness: 70 }, 51.4: { on: true, brightness: 100 }, 51.5: { on: true, brightness: 100 } } },

@@ -1,4 +1,4 @@
-// Builds one web page with the renders, both specifications and a working demo of the app: dist/domus.html.
+// Builds one web page with the renders, the specifications and a working demo of the app: dist/domus.html.
 // Everything is inside the one file, so it also opens without a server.
 // Run "npm run spec" first, because the specifications come from docs/.
 import fs from 'node:fs';
@@ -41,6 +41,7 @@ const drawingCss = (css) => [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter(([
 
 const light = spec('docs/lighting-spec.html', 'light');
 const solar = spec('docs/solar-extension.html', 'solar');
+const plantRoom = spec('docs/pool-plant-room.html', 'plant');
 
 // The renders move to the overview.
 const RENDER = /<figure class="render"><img[^>]*src="([^"]+)" alt="([^"]*)"><figcaption>([\s\S]*?)<\/figcaption><\/figure>/;
@@ -65,9 +66,12 @@ const lightTotals = need(totals(light).find((t) => t.length === 4), 'the lightin
 const tileTotals = need(totals(light).find((t) => t.length === 3), 'the tiling totals');
 const solarTotals = totals(solar).flat();
 if (solarTotals.length !== 3) throw new Error('Expected 3 solar totals');
+const plantTotals = totals(plantRoom).flat();
+if (plantTotals.length !== 1) throw new Error('Expected 1 plant room total');
 const costs = [
   ...['Indoor lighting', 'Pendants, lamp and plasterwork', 'Ceiling fans', 'Outdoor and pool lighting'].map((name, i) => [name, lightTotals[i], '']),
   ...['Tiles indoors', 'Tiles on the terraces', 'Tiles in the pool'].map((name, i) => [name, tileTotals[i], 'tile']),
+  ['Pool plant room', plantTotals[0], 'plant'],
   ...['Solar panels and battery', 'Air conditioning control', 'Pool heating and cover'].map((name, i) => [name, solarTotals[i], 'sun']),
 ];
 const most = Math.max(...costs.map((c) => c[1]));
@@ -76,8 +80,8 @@ const saving = need(read('docs/solar-extension.html').match(/save about (€[\d,
 const view = ({ intro, sections }) => `${screen(intro)}<div class="spec"><nav class="toc" aria-label="Sections">${sections.map((s) => `<a href="#${s.id}">${s.title}</a>`).join('')}</nav><div>${sections.map((s) => `<section id="${s.id}"><h2>${s.title}</h2>${s.html}</section>`).join('\n')}</div></div>`;
 const hundreds = (v) => euro(Math.round(v / 100) * 100);
 const fill = {
-  SVGCSS: [...new Set([...drawingCss(light.css), ...drawingCss(solar.css)])].join('\n'),
-  INTRO: 'New linear lighting for the house, veranda and pool, the tiling, and solar power and a heated pool as options.',
+  SVGCSS: [...new Set([...drawingCss(light.css), ...drawingCss(solar.css), ...drawingCss(plantRoom.css)])].join('\n'),
+  INTRO: 'New linear lighting for the house, veranda and pool, the tiling, the pool plant room, and solar power and a heated pool as options.',
   TOTAL: hundreds(costs.reduce((sum, c) => sum + c[1], 0)),
   SAVING: saving,
   BARS: costs.map(([name, value, cls]) => `<span>${name}</span><b>${hundreds(value)}</b><i class="${cls}" style="width:${((value / most) * 100).toFixed(1)}%"></i>`).join(''),
@@ -85,10 +89,11 @@ const fill = {
   RENDERNOTE: need(renderNote, 'the note about the renders'),
   LIGHT: view(light),
   SOLAR: view(solar),
+  PLANT: view(plantRoom),
 };
 // The demo runs the same server and app files as the house does, joined into one script.
 const NODE = { 'node:crypto': 'node', 'node:events': 'events', 'node:fs': 'node', 'node:http': 'http', 'node:net': 'node', 'node:path': 'node' };
-const ORDER = ['page/app/shim/node.js', 'page/app/shim/events.js', 'page/app/shim/http.js', 'server/error.js', 'server/shelly.js', 'server/schedule.js', 'server/loads.js', 'server/energy.js', 'server/hub.js', 'server/store.js', 'server/app.js', 'public/plan.js', 'public/app.js', 'page/app/boot.js'];
+const ORDER = ['page/app/shim/node.js', 'page/app/shim/events.js', 'page/app/shim/http.js', 'server/error.js', 'server/shelly.js', 'server/schedule.js', 'server/loads.js', 'server/energy.js', 'server/pool.js', 'server/hub.js', 'server/store.js', 'server/app.js', 'public/plan.js', 'public/app.js', 'page/app/boot.js'];
 const nameOf = (file) => (file.startsWith('public/') ? 'public_' : '') + path.basename(file, '.js');
 const seen = new Set(['config']);
 
@@ -112,7 +117,8 @@ function module(file) {
 }
 
 const { devices, loads, control } = JSON.parse(read('config/solar.json'));
-const script = `(async () => {\nconst M = { config: { house: ${JSON.stringify(JSON.parse(read('config/house.json')))}, solar: ${JSON.stringify({ devices, loads, control })} } };\n${ORDER.map(module).join('\n')}\n})();`;
+const { costs: _, ...plant } = JSON.parse(read('config/pool.json'));
+const script = `(async () => {\nconst M = { config: { house: ${JSON.stringify(JSON.parse(read('config/house.json')))}, solar: ${JSON.stringify({ devices, loads, control })}, pool: ${JSON.stringify(plant)} } };\n${ORDER.map(module).join('\n')}\n})();`;
 if (script.includes('</script')) throw new Error('The demo script would end early');
 const shell = read('public/index.html');
 const demoParts = { CSS: read('public/app.css'), BODY: shell.slice(shell.indexOf('<body>') + 6, shell.indexOf('</body>')).trim(), SCRIPT: script };

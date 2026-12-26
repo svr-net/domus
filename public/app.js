@@ -214,32 +214,122 @@ function schedulesView(editing = null) {
 
 const power = (w) => (w === null ? 'No reading' : w < 1000 ? `${Math.round(w)} W` : `${(w / 1000).toFixed(1)} kW`);
 
-const MODE_NAMES = [['off', 'Off'], ['solar', 'Solar'], ['on', 'On']];
-function heatPumpRow({ id, name }) {
-  const status = el('p', { className: 'detail' });
-  const buttons = MODE_NAMES.map(([mode, label]) => el('button', { textContent: label, ariaLabel: `${name}: ${label}`, onclick: async () => {
-    const energy = await attempt(() => api('POST', `heat-pumps/${id}`, { mode }));
-    if (energy) { house.state.energy = energy; updateState(); }
-  } }));
-  const row = el('li', {}, el('div', {}, el('h3', { textContent: name }), status), el('div', { className: 'modes', role: 'group', ariaLabel: `${name} mode` }, ...buttons));
+/** A name, a status line and a group of buttons, one of which is chosen. */
+function choiceRow(name, choices, { choose, chosen, status }) {
+  const line = el('p', { className: 'detail' });
+  const buttons = choices.map(([value, label]) => el('button', { textContent: label, ariaLabel: `${name}: ${label}`, onclick: () => choose(value) }));
+  const row = el('li', {}, el('div', {}, el('h3', { textContent: name }), line), el('div', { className: 'modes', role: 'group', ariaLabel: `${name} mode` }, ...buttons));
   row.update = () => {
-    const s = house.state.energy.loads[id];
-    MODE_NAMES.forEach(([mode], i) => buttons[i].setAttribute('aria-pressed', s.mode === mode));
-    status.className = s.error ? 'detail bad' : 'detail';
-    status.textContent = s.error ?? (!s.running ? (s.mode === 'solar' ? 'Waiting for spare sun' : 'Off') : s.level === 'On' ? 'Running' : `Running, ${s.level.toLowerCase()} power`);
+    choices.forEach(([value], i) => buttons[i].setAttribute('aria-pressed', chosen() === value));
+    const { text, bad = false } = status();
+    line.className = bad ? 'detail bad' : 'detail';
+    line.textContent = text;
   };
   return row;
 }
 
+function infoTile(name, read) {
+  const value = el('p', { className: 'figure' });
+  const note = el('p', { className: 'detail' });
+  const node = el('div', { className: 'tile' }, el('h3', { textContent: name }), value, note);
+  node.update = () => { [value.textContent, note.textContent] = read(); };
+  return node;
+}
+
+const MODE_NAMES = [['off', 'Off'], ['solar', 'Solar'], ['on', 'On']];
+function heatPumpRow({ id, name }) {
+  const state = () => house.state.energy.loads[id];
+  return choiceRow(name, MODE_NAMES, {
+    choose: async (mode) => {
+      const energy = await attempt(() => api('POST', `heat-pumps/${id}`, { mode }));
+      if (energy) { house.state.energy = energy; updateState(); }
+    },
+    chosen: () => state().mode,
+    status: () => {
+      const s = state();
+      if (s.error) return { text: s.error, bad: true };
+      if (s.running) return { text: s.level === 'On' ? 'Running' : `Running, ${s.level.toLowerCase()} power` };
+      return { text: s.mode === 'off' ? 'Off' : s.waiting ?? (s.mode === 'solar' ? 'Waiting for spare sun' : 'Off') };
+    },
+  });
+}
+
+/** The pool plant room: circulation pump, salt unit, fan and alarms. */
+function poolView() {
+  const now = () => house.state.pool;
+  const send = async (change) => {
+    const state = await attempt(() => api('POST', 'pool', change));
+    if (state) { house.state = state; updateState(); }
+    return state;
+  };
+  const degrees = (t) => (t === null ? 'No reading' : `${t.toFixed(1)} °C`);
+  const alarm = el('div', { className: 'alarm', role: 'alert' });
+  const messages = el('div');
+  const restart = el('button', { textContent: 'It is fixed, start again', onclick: () => send({ reset: true }) });
+  alarm.append(messages, restart);
+  alarm.update = () => {
+    const { alerts, fault } = now();
+    alarm.hidden = !alerts.length;
+    restart.hidden = !fault;
+    if (messages.dataset.shown === alerts.join('|')) return;
+    messages.dataset.shown = alerts.join('|');
+    messages.replaceChildren(...alerts.map((text) => el('p', { textContent: text })));
+  };
+  const SPEEDS = { off: 'Off', filter: 'Filter', overflow: 'Overflow', both: 'Changing' };
+  const pump = choiceRow('Circulation pump', [['off', 'Off'], ['auto', 'Auto'], ['filter', 'Filter'], ['overflow', 'Overflow']], {
+    choose: (mode) => send({ pump: mode }),
+    chosen: () => now().pump,
+    status: () => {
+      const s = now();
+      if (s.fault) return { text: 'Stopped by an alarm', bad: true };
+      if (s.speed === null) return { text: 'No reading', bad: true };
+      if (s.stopping) return { text: 'Stopping, after the heat pump has cooled down' };
+      if (s.speed === 'off') return { text: s.pump === 'off' ? 'Off. The water is not being cleaned' : s.pump === 'auto' && s.wanted === 'off' ? 'Off until the next start time' : 'Waiting to start' };
+      return { text: s.speed === 'filter' ? 'Filtering at the quiet speed' : 'Full flow over the pool edge' };
+    },
+  });
+  const salt = choiceRow('Chlorine from salt', [[false, 'Off'], [true, 'On']], {
+    choose: (chlorine) => send({ chlorine }),
+    chosen: () => now().chlorine,
+    status: () => {
+      const s = now();
+      if (s.salt === null) return { text: 'No reading', bad: true };
+      return { text: s.salt.on ? `Working${s.salt.watts === null ? '' : `, ${Math.round(s.salt.watts)} W`}` : s.chlorine ? 'Waiting for water flow' : 'Off' };
+    },
+  });
+  const fan = choiceRow('Plant room fan', [['auto', 'Auto'], ['on', 'On']], {
+    choose: (mode) => send({ fan: mode }),
+    chosen: () => now().fanMode,
+    status: () => (now().fan === null ? { text: 'No reading', bad: true } : { text: now().fan.on ? 'Running' : 'Off. Runs for 10 minutes each hour' }),
+  });
+  const heating = house.heatPumps.filter((x) => x.kind === 'pool').map(heatPumpRow);
+  const time = (speed, i, label) => el('label', {}, label, el('input', { type: 'time', name: `${speed}${i}`, value: now().hours[speed][i], required: true }));
+  const form = el('form', { className: 'card', onsubmit: async (e) => {
+    e.preventDefault();
+    const range = (speed) => [0, 1].map((i) => form.elements[`${speed}${i}`].value);
+    if (await send({ hours: { filter: range('filter'), overflow: range('overflow') } })) toast('Hours saved');
+  } },
+    el('h2', { textContent: 'Hours for Auto' }),
+    el('p', { className: 'hint', textContent: 'Filtering in the day uses the sun. When the two overlap, Overflow wins.' }),
+    el('div', { className: 'hours' }, time('filter', 0, 'Filter from'), time('filter', 1, 'Filter until'), time('overflow', 0, 'Overflow from'), time('overflow', 1, 'Overflow until')),
+    el('button', { className: 'primary', textContent: 'Save hours' }));
+  main.replaceChildren(
+    el('div', { className: 'section-head' }, el('h2', { textContent: 'Pool' })),
+    alarm,
+    el('div', { className: 'tiles' },
+      infoTile('Water', () => [degrees(now().water), now().water === null ? '' : now().speed === 'off' ? 'In the pipe, pump off' : 'In the pipe']),
+      infoTile('Pump', () => [now().speed === null ? 'No reading' : SPEEDS[now().speed], now().flow === null ? '' : now().flow ? 'Water is moving' : 'No water moving']),
+      infoTile('Balance tank', () => (now().tankFilled === null ? ['No reading', ''] : !now().tankFilled ? ['Low', 'Filling'] : !now().tankBelowTop ? ['Too full', 'Check the filling valve'] : ['Good', 'Fills by itself'])),
+      infoTile('Plant room', () => (now().floorDry === null ? ['No reading', ''] : [now().floorDry ? 'Dry' : 'Water!', now().room === null ? '' : `${degrees(now().room)} inside`]))),
+    el('ul', { className: 'list' }, pump, salt, fan, ...heating),
+    el('p', { className: 'hint', textContent: 'The salt unit and the heat pump run only while water is moving. To clean the filter, set the pump to Off here first, then follow the card in the plant room.' }),
+    form);
+  updateState();
+}
+
 /** The optional solar extension: what the panels, battery, grid and house are doing now. */
 function energyView() {
-  const tile = (name, read) => {
-    const value = el('p', { className: 'figure' });
-    const note = el('p', { className: 'detail' });
-    const node = el('div', { className: 'tile' }, el('h3', { textContent: name }), value, note);
-    node.update = () => { [value.textContent, note.textContent] = read(house.state.energy); };
-    return node;
-  };
+  const tile = (name, read) => infoTile(name, () => read(house.state.energy));
   // Readings wobble around zero, so small flows count as none.
   const flow = (w, on, off, idle) => (w === null ? ['No reading', ''] : Math.abs(w) < 30 ? ['0 W', idle] : [power(Math.abs(w)), w > 0 ? on : off]);
   const kwh = (wh) => `${Math.round(wh / 1000).toLocaleString('en-GB')} kWh`;
@@ -263,7 +353,7 @@ function energyView() {
 }
 
 function devicesView() {
-  const items = [...house.devices, ...house.energyDevices].map((d) => {
+  const items = [...house.devices, ...house.energyDevices, ...house.poolDevices].map((d) => {
     const status = el('p', { className: 'detail' });
     const feeds = house.circuits.filter((c) => c.device === d.id).map((c) => `${roomName(c.room)}: ${c.name.toLowerCase()}`).join('; ');
     const form = el('form', { className: 'address', onsubmit: async (e) => {
@@ -275,7 +365,7 @@ function devicesView() {
       house.state.devices[d.id] = result;
       updateState();
     } }, el('input', { name: 'address', value: house.addresses[d.id] ?? '', placeholder: '192.168.1.40', ariaLabel: `${d.id} address`, autocapitalize: 'off', spellcheck: false }), el('button', { textContent: 'Save', ariaLabel: `Save ${d.id} address` }));
-    const item = el('li', {}, el('div', {}, el('h3', { textContent: `${d.id}, ${d.brand ?? 'Shelly'} ${d.model}` }), el('p', { className: 'detail', textContent: `${d.location}. ${d.role === 'meter' ? 'Measures the grid supply' : d.role === 'inverter' ? 'Solar panels and battery' : d.role === 'relay' ? 'Switches a heat pump' : feeds}` }), status), form);
+    const item = el('li', {}, el('div', {}, el('h3', { textContent: `${d.id}, ${d.brand ?? 'Shelly'} ${d.model}` }), el('p', { className: 'detail', textContent: `${d.location}. ${d.purpose ? d.purpose : d.role === 'meter' ? 'Measures the grid supply' : d.role === 'inverter' ? 'Solar panels and battery' : d.role === 'relay' ? 'Switches a heat pump' : feeds}` }), status), form);
     item.update = () => {
       const s = house.state.devices[d.id];
       status.className = s.error ? 'detail bad' : 'detail';
@@ -299,11 +389,12 @@ function updateState() {
   const parts = [on.length ? `${on.length} of ${states.length} circuits on, ${watts.toFixed(0)} W` : 'All lights are off'];
   if (offline) parts[0] = on.length ? parts[0] : 'No lights on';
   if (offline) parts.push(`${offline} offline`);
+  if (house.state.pool?.alerts.length) parts.push('the pool needs attention');
   $('#summary').textContent = parts.join(', ');
   const banner = $('#banner');
   banner.hidden = connected && !house.state.demo;
-  banner.textContent = !connected ? 'Connection to the house server was lost. Reconnecting…' : 'Demo: these are simulated lights. Nothing in the house will change.';
-  for (const node of main.querySelectorAll('.row, .list li, .tile')) node.update?.();
+  banner.textContent = !connected ? 'Connection to the house server was lost. Reconnecting…' : 'Demo: these are simulated devices. Nothing in the house will change.';
+  for (const node of main.querySelectorAll('.row, .list li, .tile, .alarm')) node.update?.();
   for (const g of main.querySelectorAll('[data-circuit]')) {
     const s = stateOf(g.dataset.circuit);
     const lit = s.on && s.online;
@@ -312,7 +403,7 @@ function updateState() {
   }
 }
 
-const views = { lights: lightsView, scenes: scenesView, schedules: () => schedulesView(), energy: energyView, devices: devicesView };
+const views = { lights: lightsView, scenes: scenesView, schedules: () => schedulesView(), pool: poolView, energy: energyView, devices: devicesView };
 for (const button of document.querySelectorAll('nav button')) {
   button.addEventListener('click', () => {
     view = button.dataset.view;
@@ -326,6 +417,7 @@ $('#all-off').addEventListener('click', () => attempt(() => api('POST', 'off')))
 try {
   house = await api('GET', 'house');
   connected = true;
+  $('[data-view=pool]').hidden = !house.poolDevices.length;
   $('[data-view=energy]').hidden = !house.energyDevices.length;
   views[view]();
   updateState();

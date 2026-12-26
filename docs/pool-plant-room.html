@@ -1,0 +1,165 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Pool plant room</title><style>@page { size: A4 landscape; margin: 11mm 15mm 11mm; }
+body { font: 10.5pt/1.45 "Helvetica Neue", Arial, sans-serif; color: #1d2630; max-width: 267mm; margin: 0 auto; }
+@media screen { body { padding: 24px; } }
+h1 { font-size: 21pt; line-height: 1.15; margin: 0 0 4pt; font-weight: 600; }
+h2 { font-size: 14pt; margin: 18pt 0 6pt; break-after: avoid; font-weight: 600; }
+h3 { font-size: 11pt; margin: 12pt 0 3pt; break-after: avoid; }
+p, ul, ol { margin: 0 0 7pt; max-width: 190mm; } li { margin-bottom: 3pt; }
+.meta { color: #566372; }
+table { border-collapse: collapse; width: 100%; margin: 6pt 0 10pt; font-size: 9.5pt; font-variant-numeric: tabular-nums; }
+th { text-align: left; font-weight: 600; border-bottom: 1.2pt solid #1d2630; vertical-align: bottom; }
+th, td { padding: 2.5pt 8pt 2.5pt 0; } td { border-bottom: .5pt solid #c9d1d9; vertical-align: top; }
+.keep, tr { break-inside: avoid; } thead { display: table-header-group; } .total td { font-weight: 600; border-bottom: 0; }
+.note { break-inside: avoid; background: #fff3dc; padding: 8pt 11pt; max-width: none; border-radius: 3pt; }
+.rooms td:first-child { white-space: nowrap; } .rooms th:nth-child(2) { width: 15%; }
+.tight { font-size: 9pt; } .tight th, .tight td { padding-top: 1.6pt; padding-bottom: 1.6pt; } .rooms th:last-child { width: 10%; }
+.page { break-before: page; }
+.plan { width: 100%; display: block; } .plan polygon { fill: #f7f8f9; stroke: #8a97a5; stroke-width: 1.5; } .plan .patio { fill: #e2ecdf; stroke: none; }
+.light { fill: none; stroke: #5b6b7c; stroke-width: 2; } .light.linear { stroke: #3d7fb8; stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; } .light.linear.new { stroke: #d9480f; } .light.lamp { stroke: #fff; fill: #d9480f; } .light.fan { stroke: #7a3e9d; stroke-width: 3; stroke-linecap: round; } .plan [data-circuit^=E].linear { stroke: #d9480f; stroke-width: 4; } .plan [data-circuit=E8].linear { stroke: #0b7285; }
+.plan .water { fill: #bcdde6; stroke: #5f98a8; } .plan .column { fill: #55616d; stroke: none; } .plan .step { fill: none; stroke: #aab4be; stroke-width: 1; } .plan .outside polygon { fill: #fbfaf6; stroke: #c9cfd5; }
+.plan .room text { font-size: 11px; fill: #6b7885; text-anchor: middle; } .plan .cid { font-size: 12px; fill: #1d2630; } .plan .cnew { fill: #b83a08; font-weight: 700; }
+.plan.large .cid { font-size: 19px; } .plan.large .room text { font-size: 17px; }
+.feed { fill: #1d2630; stroke: #fff; stroke-width: 1.5; }
+.key { max-width: none; } .key b { display: inline-block; width: 18pt; height: 4pt; border-radius: 2pt; vertical-align: middle; margin: 0 4pt 0 14pt; } .key b:first-child { margin-left: 0; } .key b.dot { width: 7pt; height: 7pt; border-radius: 50%; }
+a { color: #1d5f96; } .dense { font-size: 8.3pt; line-height: 1.22; margin: 0 0 6pt; } .dense th, .dense td { padding-top: .9pt; padding-bottom: .9pt; } ul.tight li { margin-bottom: 1.5pt; }
+.cols { display: grid; grid-template-columns: 1fr 1fr; gap: 10mm; break-inside: avoid; } .plain { margin: 0; } .plain img { width: 100%; }
+.section { width: 100%; display: block; } .section .slab { fill: #d5dade; } .section .board { fill: #8a97a5; } .section .lamp { fill: #d9480f; } .section .glow { fill: #ffb45e; opacity: .22; } .section .boxy { fill: #1d2630; } .section .wire, .section .rod { fill: none; stroke: #1d2630; stroke-width: 1.2; } .section .hub { fill: #7a3e9d; } .section .blade { fill: #7a3e9d; } .section .lab path { fill: none; stroke: #566372; stroke-width: .6; } .section text { font-size: 7px; fill: #1d2630; } .section .plaster { fill: #aab4be; } .section .big text { font-size: 12px; } .section .big path { stroke-width: 1; }
+.products { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7mm 8mm; } .products figure, .render { margin: 0; break-inside: avoid; }
+.products img { display: block; width: 100%; height: 50mm; object-fit: contain; } .products figcaption { font-size: 9pt; margin-top: 4pt; } .products strong { font-size: 10pt; } .products figcaption > strong:first-child { display: block; } .products.five { grid-template-columns: repeat(5, 1fr); gap: 6mm; } .five img { height: 42mm; }
+.render img { display: block; width: 100%; max-width: 228mm; } .render figcaption { margin-top: 5pt; max-width: 228mm; }
+.boxed { display: grid; grid-template-columns: 118mm 1fr; gap: 9mm; align-items: start; break-inside: avoid; } .boxed h3 { margin-top: 0; }
+.box { width: 100%; display: block; } .box circle { fill: #1d2630; stroke: #fff; stroke-width: .6; } .box text { fill: #fff; font-size: 5px; font-weight: 600; text-anchor: middle; }
+
+.wiring { width: 100%; display: block; } .wiring rect { fill: #f7f8f9; stroke: #8a97a5; } .wiring .strong rect { stroke: #1d2630; stroke-width: 1.6; } .wiring .app rect { fill: #fff3dc; stroke: #d9a441; } .wiring text { font-size: 10.5px; fill: #1d2630; } .wiring .t { font-weight: 600; font-size: 11.5px; }
+.wiring path { fill: none; stroke-width: 2; } .wiring .dc { stroke: #d9480f; } .wiring .ac { stroke: #1d2630; } .wiring .data { stroke: #257de0; stroke-width: 1.4; stroke-dasharray: 4 3; }
+.wiring .pipe { stroke: #0b7285; stroke-width: 4; }
+</style></head><body>
+<h1>Pool plant room: equipment, control and cost</h1>
+<p class="meta">Equipment that keeps the pool clean, and how the Domus app runs it. For pricing by a pool contractor, and for review by the electrical engineer before anything is ordered.</p>
+
+<h2>What it includes</h2>
+<ul class="tight">
+<li><strong>A complete new set of equipment.</strong> The drawings show the plant room but list no equipment. If some is already installed, keep what is good and take it off the cost.</li>
+<li><strong>One quiet variable-speed pump</strong> with two settings: Filter for the day, and Overflow for a full sheet of water over the pool edge in the evening.</li>
+<li><strong>Chlorine made from salt,</strong> with automatic pH, so there is no chlorine to store or pour.</li>
+<li><strong>Control and alarms in the app:</strong> pump, hours, chlorine, fan, water temperature, tank level, and water on the floor.</li>
+<li><strong>Safety without the app.</strong> Contacts in the plant room stop the pump if the tank is low, stop the chlorine if the water stops, and start the drain pump.</li>
+</ul>
+<table class="tight"><thead><tr><th>Part</th><th>Proposal</th><th>Quantity</th></tr></thead><tbody><tr><td>Circulation pump</td><td>Speck BADU Delta Eco VS, 230&nbsp;V, up to about 28&nbsp;m³ an hour, with inputs for outside control</td><td>1</td></tr><tr><td>Filter</td><td>W’eau SPO-900, 90 cm wide, 32&nbsp;m³ an hour, filled with 400 kg of filter glass</td><td>1</td></tr><tr><td>Chlorine and pH</td><td>Innowater SMC 30 salt unit, rated for 150&nbsp;m³, with a pH and redox controller</td><td>1 + 1</td></tr><tr><td>Balance tank</td><td>Level controller, filling valve, low-water stop</td><td>1</td></tr><tr><td>Room</td><td>Extractor fan, drain pump, control panel</td><td>1 of each</td></tr><tr><td>App control</td><td>Shelly Pro 2, Pro 2PM, and Plus i4 DC with Plus Add-on</td><td>1 of each</td></tr></tbody></table>
+<p class="note"><strong>Budget: about €12,700 including VAT and installation.</strong> Likely range €10,200 to €15,900. It is separate from pool heating, the cover, the pool light and the tiles.</p>
+
+<h2 class="page">Water circuit and control</h2>
+<svg class="wiring" viewBox="0 0 960 372" role="img" aria-label="Water circuit and control of the pool plant room">
+<path class="pipe" d="M140 41 H178 M318 41 H356 M496 41 H534 M674 41 H712 M852 41 H930 V8 H70 V14"/>
+<path class="data" d="M426 170 V66 M248 170 V66 M782 170 V66 M604 284 V236 M604 170 V66"/>
+<path class="ac" d="M318 192 H356"/>
+<g class="strong"><rect x="0" y="14" width="140" height="52" rx="4"/><text class="t" x="9" y="31">Pool</text><text x="9" y="46">About 105 m³</text><text x="9" y="60">Water runs over the edge</text></g>
+<g class="strong"><rect x="178" y="14" width="140" height="52" rx="4"/><text class="t" x="187" y="31">Balance tank</text><text x="187" y="46">Catches the overflow</text><text x="187" y="60">Fills by itself</text></g>
+<g class="strong"><rect x="356" y="14" width="140" height="52" rx="4"/><text class="t" x="365" y="31">Circulation pump</text><text x="365" y="46">12 or 24 m³ an hour</text><text x="365" y="60">Strainer in front</text></g>
+<g class="strong"><rect x="534" y="14" width="140" height="52" rx="4"/><text class="t" x="543" y="31">Filter</text><text x="543" y="46">90 cm, glass</text><text x="543" y="60">6-way valve, by hand</text></g>
+<g class="strong"><rect x="712" y="14" width="140" height="52" rx="4"/><text class="t" x="721" y="31">Heating, then salt</text><text x="721" y="46">Heat pump on a bypass</text><text x="721" y="60">Salt unit, then pH dosing</text></g>
+<g class=""><rect x="178" y="170" width="140" height="66" rx="4"/><text class="t" x="187" y="187">Level controller</text><text x="187" y="202">Probes in the tank</text><text x="187" y="216">Opens the filling valve</text><text x="187" y="230">Stops the pump if low</text></g>
+<g class=""><rect x="356" y="170" width="140" height="66" rx="4"/><text class="t" x="365" y="187">PP1: Shelly Pro 2</text><text x="365" y="202">Contact 1: Filter</text><text x="365" y="216">Contact 2: Overflow</text><text x="365" y="230">No voltage on them</text></g>
+<g class=""><rect x="534" y="170" width="140" height="66" rx="4"/><text class="t" x="543" y="187">Flow switch</text><text x="543" y="202">After the filter</text><text x="543" y="216">Closed when water</text><text x="543" y="230">is moving</text></g>
+<g class=""><rect x="712" y="170" width="140" height="66" rx="4"/><text class="t" x="721" y="187">PP2: Shelly Pro 2PM</text><text x="721" y="202">Output 1: salt unit</text><text x="721" y="216">Output 2: room fan</text><text x="721" y="230">230 V</text></g>
+<g class=""><rect x="480" y="284" width="248" height="52" rx="4"/><text class="t" x="489" y="301">PP3: Shelly Plus i4 DC with Plus Add-on</text><text x="489" y="316">Flow, tank low, tank too full, wet floor</text><text x="489" y="330">Water and room temperature</text></g>
+<g class="app"><rect x="178" y="290" width="248" height="52" rx="4"/><text class="t" x="187" y="307">Domus app</text><text x="187" y="322">Reads and controls PP1, PP2 and PP3</text><text x="187" y="336">over the home network</text></g>
+<path class="data" d="M426 319 H480"/>
+</svg>
+<p class="key"><b style="background:#0b7285"></b>Pool water<b style="background:#1d2630"></b>Fixed safety wiring<b style="background:#257de0"></b>Control and sensors</p>
+<div class="cols"><div>
+<h3>Size</h3>
+<table class="tight"><thead><tr><th>Setting</th><th>Flow</th><th>Hours in Auto</th><th>Water a day</th><th>Pump power</th></tr></thead><tbody><tr><td>Filter</td><td>12&nbsp;m³/h</td><td>09:00 to 17:00</td><td>96&nbsp;m³</td><td>about 350&nbsp;W</td></tr><tr><td>Overflow</td><td>24&nbsp;m³/h</td><td>19:00 to 22:00</td><td>72&nbsp;m³</td><td>about 1200&nbsp;W</td></tr></tbody></table>
+<p>Together that is 168 m³ a day, about 1.6 times the pool, for about 6 kWh. At the Overflow setting the whole pool passes the filter in about 4.4 hours. The power figures are estimates to correct after the first week. Use shorter hours in winter.</p>
+</div><div>
+<h3>What the edge needs</h3>
+<p>Any flow runs over the edge, and it stops when the pump stops. A narrow slot edge needs about 1.5 m³ an hour for each metre, and a thin falling sheet about 3.6 m³. So 24 m³ an hour covers about 16 m of slot, or 6.7 m of falling sheet. <strong>Measure the edge first.</strong> A longer one needs a second pump just for the edge.</p>
+</div></div>
+
+<h2 class="page">Equipment requirements</h2>
+<table class="tight"><thead><tr><th>Part</th><th>Requirement</th></tr></thead><tbody><tr><td>Pump</td><td>Variable speed, for 24-hour use, with dry contact inputs for at least two fixed speeds. Set “External control” to digital inputs, with no stop contact. The pump then runs at speed 1 or 2 while that contact is closed, and stops when both are open or when the common wire is cut. Set the two speeds on site with a flow meter. Shut-off valves on both sides and a non-return valve, because it sits below the water level</td></tr><tr><td>Filter</td><td>90 cm, side valve, at least 30&nbsp;m³ an hour. It cleans well at 12 to 24&nbsp;m³ an hour. Rinsing it takes about 28&nbsp;m³ an hour for 4 minutes, which is about 1.9&nbsp;m³ of water</td></tr><tr><td>Balance tank</td><td>The drawing shows 4.35&nbsp;m² of floor. One rinse lowers it by about 43 cm, so keep at least that much above the low-water probe, plus room for the water that swimmers push out. The level controller needs a contact for the pump and one for the filling valve</td></tr><tr><td>Filling</td><td>Through an air gap above the highest water level, so pool water can never flow back into the drinking water. A strainer and a hand-operated bypass. The rainwater tank next door is not used, because its water is untreated</td></tr><tr><td>Salt unit</td><td>At least 25 g of chlorine an hour. Its own flow protection must stop it when the water stops, because it also makes hydrogen gas. Last in line after the filter and heat pump</td></tr><tr><td>pH and redox controller</td><td>Measures before the salt unit and doses after it. Only while water is flowing, with a limit on the daily dose. The app does not change any dose</td></tr><tr><td>Heat pump</td><td>From the solar extension, if ordered. After the filter, with a bypass. It must have its own flow switch</td></tr><tr><td>Pool light</td><td>The cabinet of the pool light line (E8) from the lighting specification also goes in this room. Keep it away from the salt unit and chemicals. Confirm that the strip accepts salt water</td></tr></tbody></table>
+
+<h2 class="page">In the app</h2>
+<div class="boxed"><figure class="plain"><img src="images/app-pool.png" alt="The Pool page of the Domus app"><figcaption class="meta">The Pool page with simulated readings.</figcaption></figure><div>
+<ul class="tight">
+<li><strong>Circulation pump:</strong> Off, Auto, Filter or Overflow. Auto follows the hours you set. It starts as Off.</li>
+<li><strong>Chlorine from salt:</strong> Off or On. It starts 60 seconds after the water moves and stops before the pump does.</li>
+<li><strong>Fan:</strong> Auto runs with the pump and for 10 minutes each hour. There is no Off.</li>
+<li><strong>Pool heating</strong> appears here too, if installed. It waits for the pump, and the pump runs 2 minutes longer to cool it.</li>
+<li>“Turn all lights off” does not touch the pool.</li>
+</ul>
+<table class="tight"><thead><tr><th>The app sees</th><th>What it does</th></tr></thead><tbody><tr><td>Water on the floor</td><td>Stops everything. Someone must restart it</td></tr><tr><td>Pump on, no flow for 3 minutes</td><td>Stops everything. Someone must restart it</td></tr><tr><td>Balance tank low</td><td>Pauses, and goes on when the tank has filled</td></tr><tr><td>Balance tank too full</td><td>Shows a warning</td></tr><tr><td>A sensor or Shelly that does not answer</td><td>Shows a warning. Without a flow reading, chlorine and heating stop</td></tr></tbody></table>
+</div></div>
+<p class="note"><strong>The app is not the safety system.</strong> If it stops, the pump and salt unit stay as they were, and the contacts in the plant room still protect them. Warnings show inside the app only, and it sends no messages to your phone, so open it once a day while you are at the house. When the house is empty, ask someone to look.</p>
+
+<h2 class="page">Wiring for the electrician</h2>
+<table class="tight"><thead><tr><th>Unit</th><th>Terminal</th><th>Connect to</th><th>Note</th></tr></thead><tbody><tr><td>PP1, Pro 2</td><td>Output 1 and 2, dry contacts</td><td>Pump control cable: brown (DI1) and green (DI2)</td><td>Low voltage only. Nothing at 230&nbsp;V on these contacts. Colours from the Delta Eco VS manual of August 2025</td></tr><tr><td>Level controller</td><td>Low-water contact</td><td>In series with the pump’s black common wire (GND)</td><td>Open when the tank is low. This stops the pump without the app</td></tr><tr><td>Stop button</td><td>Second contact in series</td><td>The same black wire, and the supply of the salt unit</td><td>By the plant room door</td></tr><tr><td>PP2, Pro 2PM</td><td>Output 1</td><td>Supply of the salt unit and dosing controller, 230&nbsp;V</td><td>Check in its manual that it may be switched with the pump</td></tr><tr><td>PP2, Pro 2PM</td><td>Output 2</td><td>Extractor fan, 230&nbsp;V</td><td>Add a wall switch at the door that also turns it on</td></tr><tr><td>PP3, i4 DC</td><td>Input 1</td><td>Flow switch</td><td>Closed when water is moving</td></tr><tr><td>PP3, i4 DC</td><td>Input 2</td><td>Spare contact of the level controller</td><td>Closed when there is enough water</td></tr><tr><td>PP3, i4 DC</td><td>Input 3</td><td>Float switch at the top of the tank</td><td>Closed below the top</td></tr><tr><td>PP3, i4 DC</td><td>Input 4</td><td>Float switch on the floor</td><td>Closed when dry</td></tr><tr><td>PP3, Add-on</td><td>Two DS18B20 sensors</td><td>Water pipe before the heat pump, and room air</td><td>Component numbers 100 and 101</td></tr></tbody></table>
+<ul class="tight">
+<li>All four sensor contacts are closed when all is well, so a broken wire shows as a problem. Set the inputs of PP3 to the “switch” type.</li>
+<li>Set the outputs of PP1 and PP2 to “off” after a power cut. The app then starts the pump again.</li>
+<li>PP1 and PP2 can use a network cable, which is better in an underground room. PP3 needs Wi-Fi, so check the signal or add an access point.</li>
+<li>Switch the pump only through its control contacts. Cut its supply only at the breaker.</li>
+</ul>
+
+<h2 class="page">Installation requirements</h2>
+<ul class="tight">
+<li><strong>Approval.</strong> The pool contractor and electrical engineer must approve the design. Electrical work to ELOT HD 60364, including part 7-702 for pools, by a licensed electrician who certifies it.</li>
+<li><strong>Electrical.</strong> A separate breaker and RCD for the pump, of the type its manual gives, and for the salt unit. Bond all metal parts. Panel and devices IP65, or in a sealed box, above any possible water level.</li>
+<li><strong>Air.</strong> The room is underground, 19.88 m² and 2.05 to 2.40 m high. Salt units make a little hydrogen, and pool chemicals give off fumes. Exhaust from the ceiling to the open air, and fresh air at floor level. About 10 air changes an hour is proposed, about 450 m³ an hour, to be confirmed by the engineer.</li>
+<li><strong>Chemicals.</strong> Keep pH reducer in a spill tray, away from metal and electrics. <strong>Never let acid touch any chlorine product</strong>, because this makes toxic gas. Gloves, eye protection and eyewash by the door.</li>
+<li><strong>Water in the room.</strong> The pool is higher than the floor, so a broken pipe can flood it. The drain pump works by its own float. Everyone who uses the room must know the main shut-off valves.</li>
+<li><strong>Heat pump.</strong> It contains propane, so it must never stand in this room or by its sunken stairs.</li>
+<li><strong>Suction.</strong> Water comes from the balance tank. If the pool also has a floor drain, it needs an anti-trap cover, or two drains, to EN 13451-3.</li>
+<li><strong>Rinse water.</strong> It is salty and contains chlorine. Agree with the engineer where it may go. Not to the garden or the rainwater tank.</li>
+</ul>
+<div class="cols"><div>
+<h3>Card for the wall: cleaning the filter</h3>
+<ol class="tight">
+<li>Set the pump to Off in the app.</li>
+<li>When it has stopped, turn the filter valve to Backwash. Never turn it while the pump runs.</li>
+<li>Run the pump from its own panel at speed 3 for 4 minutes, until the glass is clear.</li>
+<li>Stop, turn to Rinse, and run for 30 seconds.</li>
+<li>Stop, turn to Filter, give control back to the inputs, and set the pump to Auto in the app.</li>
+</ol>
+</div><div>
+<h3>Acceptance checks</h3>
+<ol class="tight">
+<li>Each app setting gives the right flow on the flow meter.</li>
+<li>With the app off, lifting the low-water probe out of the tank stops the pump.</li>
+<li>Closing a valve stops the salt unit at once, and the pump within 3 minutes.</li>
+<li>Lifting the floor float stops the pump and shows the warning. Water in the drain pit starts the drain pump.</li>
+<li>The tank fills to its mark and stops. The overflow drain works.</li>
+<li>After a power cut the plant restarts by itself.</li>
+<li>pH 7.2 to 7.6 and free chlorine as the salt unit’s maker advises, checked with a hand test.</li>
+</ol>
+</div></div>
+
+<h2 class="page">Cost of the plant room</h2>
+<table class="dense"><thead><tr><th>Item</th><th>Number</th><th>Each</th><th>Cost</th><th>Basis</th><th>Note</th></tr></thead><tbody><tr><td>Circulation pump, Speck BADU Delta Eco VS, 230&nbsp;V</td><td>1</td><td>€1389.00</td><td>€1,389</td><td>Shop&nbsp;price</td><td>For pools up to 125&nbsp;m³ and filters up to 900 mm</td></tr><tr><td>Filter, W’eau SPO-900, 90 cm, side valve</td><td>1</td><td>€849.00</td><td>€849</td><td>Shop&nbsp;price</td><td>32&nbsp;m³ an hour, 6-way valve included. Out of stock when checked</td></tr><tr><td>Filter glass, 20 kg</td><td>20</td><td>€22.95</td><td>€459</td><td>Shop&nbsp;price</td><td>The filter holds 400 kg</td></tr><tr><td>Pipes, valves, unions and non-return valves, 63 mm PVC</td><td>1</td><td>€900.00</td><td>€900</td><td>Estimate</td><td>Inside the plant room only</td></tr><tr><td>Balance tank level controller with probes</td><td>1</td><td>€300.00</td><td>€300</td><td>Estimate</td><td>Fills the tank, and stops the pump when the tank is low</td></tr><tr><td>Filling valve, strainer, bypass and air gap</td><td>1</td><td>€150.00</td><td>€150</td><td>Estimate</td><td></td></tr><tr><td><strong>Water circuit</strong></td><td></td><td></td><td><strong>€4,047</strong></td><td></td><td></td></tr><tr><td>Salt unit, Innowater SMC 30, 30 g an hour</td><td>1</td><td>€1890.00</td><td>€1,890</td><td>Shop&nbsp;price</td><td>Rated for 150&nbsp;m³. Has its own flow protection, to be confirmed</td></tr><tr><td>pH and redox controller with dosing pump, Microdos MP2-HT</td><td>1</td><td>€530.00</td><td>€530</td><td>Shop&nbsp;price</td><td>Also stops the salt unit in time. Regular price, before discount</td></tr><tr><td>Pool salt, 25 kg</td><td>17</td><td>€26.00</td><td>€442</td><td>Shop&nbsp;price</td><td>First fill, 4 g per litre</td></tr><tr><td>Spill trays, chemical store, eyewash and gloves</td><td>1</td><td>€150.00</td><td>€150</td><td>Estimate</td><td></td></tr><tr><td><strong>Water treatment</strong></td><td></td><td></td><td><strong>€3,012</strong></td><td></td><td></td></tr><tr><td>Extractor fan, duct and grilles</td><td>1</td><td>€350.00</td><td>€350</td><td>Estimate</td><td>Fresh air low, exhaust to the open air</td></tr><tr><td>Drain pump with float switch</td><td>1</td><td>€90.00</td><td>€90</td><td>Estimate</td><td>Works by itself, without the app</td></tr><tr><td>Control panel, IP65, with breakers, RCDs and stop button</td><td>1</td><td>€650.00</td><td>€650</td><td>Estimate</td><td></td></tr><tr><td><strong>Room and panel</strong></td><td></td><td></td><td><strong>€1,090</strong></td><td></td><td></td></tr><tr><td>Shelly Pro 2 (PP1)</td><td>1</td><td>€70.90</td><td>€71</td><td>Shop&nbsp;price</td><td>Out of stock when checked</td></tr><tr><td>Shelly Pro 2PM (PP2)</td><td>1</td><td>€99.90</td><td>€100</td><td>Shop&nbsp;price</td><td></td></tr><tr><td>Shelly Plus i4 DC (PP3)</td><td>1</td><td>€18.90</td><td>€19</td><td>Shop&nbsp;price</td><td>Discounted, last one in that shop</td></tr><tr><td>Shelly Plus Add-on</td><td>1</td><td>€17.90</td><td>€18</td><td>Shop&nbsp;price</td><td>Out of stock in that shop when checked</td></tr><tr><td>Temperature sensor DS18B20, waterproof</td><td>2</td><td>€8.00</td><td>€16</td><td>Estimate</td><td>Water pipe and room</td></tr><tr><td>Flow switch</td><td>1</td><td>€34.00</td><td>€34</td><td>Shop&nbsp;price</td><td>Discounted. For the app, apart from the salt unit’s own</td></tr><tr><td>Float switches for the floor and the top of the tank</td><td>2</td><td>€25.00</td><td>€50</td><td>Estimate</td><td></td></tr><tr><td>24&nbsp;V DC supply for the sensors</td><td>1</td><td>€25.00</td><td>€25</td><td>Estimate</td><td></td></tr><tr><td><strong>App control</strong></td><td></td><td></td><td><strong>€333</strong></td><td></td><td></td></tr><tr><td>Pool technician, hours</td><td>40</td><td>€49.60</td><td>€1,984</td><td>Estimate</td><td>Fit, connect, fill, test and set the water</td></tr><tr><td>Electrician, hours</td><td>18</td><td>€49.60</td><td>€893</td><td>Estimate</td><td>Panel, wiring, bonding and app setup</td></tr><tr><td>Electrical certificate</td><td>1</td><td>€200.00</td><td>€200</td><td>Estimate</td><td>For the plant room</td></tr><tr><td><strong>Labour</strong></td><td></td><td></td><td><strong>€3,077</strong></td><td></td><td></td></tr><tr><td>Contingency, 10%</td><td></td><td></td><td>€1,156</td><td></td><td></td></tr><tr class="total"><td>Total, VAT included</td><td></td><td></td><td>€12,714</td><td></td><td></td></tr></tbody></table>
+<ul class="tight">
+<li>This is a budget, not a quote. Likely range €10,200 to €15,900. “Shop price” was seen online on 26 December 2026, mostly at shops in other EU countries, without delivery. The rest are assumptions to replace with quotes.</li>
+<li>Not included: pipes and channels between the pool, tank and plant room, building work, waterproofing the tank, the power cable to the room, a second pump for a long edge, UV treatment, automatic filter rinsing, heating and yearly service.</li>
+</ul>
+
+<h2 class="page">Confirm before ordering</h2>
+<ol class="tight">
+<li><strong>What is there now.</strong> Send photos of the plant room, or the contractor’s equipment list. This is the biggest open point in the cost.</li>
+<li><strong>The overflow edge.</strong> Its length, and whether it is a slot or a falling sheet.</li>
+<li><strong>Pipes.</strong> Their sizes and routes, and whether they carry 24 m³ an hour. The drawings do not show them.</li>
+<li><strong>Balance tank.</strong> Its depth and useful volume, its overflow drain, and whether it is waterproofed.</li>
+<li><strong>Salt water.</strong> Whether the tiles, grout, metal parts and pool light accept it. The alternative is a chlorine dosing pump, but then chlorine is stored in the room.</li>
+<li><strong>Air and drain.</strong> A route for the air duct, and where drain and rinse water may go.</li>
+<li><strong>Signal.</strong> Wi-Fi or a network cable in the underground room.</li>
+<li><strong>Two or three quotes</strong> from pool contractors who work in Crete.</li>
+</ol>
+
+<h2>Sources</h2>
+<p>Checked on 26 December 2026. Items marked * were read only as a search summary, so check them before relying on them.</p>
+<ul class="tight">
+<li>Pump: <a href="https://poolriese.de/shop/mediafiles/Pooltechnik/Pumpen/2025-11293_Poolriese_BADU_Delta_Eco_VS_Betriebsanleitung.pdf">Delta Eco VS manual</a>, <a href="https://www.pooldigital.de/filterpumpen/filterpumpen-speck-badu/67/speck-badu-delta-eco-vs-1349">price</a>, <a href="https://poolstark.de/en/products/badu-prime-eco-vs">flow compared with the smaller model</a></li>
+<li>Filter: <a href="https://www.pool.shop/p/weau-spo-900-polyester-side-mount-sand-filter/">W’eau SPO-900</a>, <a href="https://www.pool.shop/product/filter-glass-fine-20kg/">filter glass</a></li>
+<li>Treatment: <a href="https://poolbros.gr/shop/eksoplismos-pisinas/automatismoi-pisinas/innowater-smc-30-30gr-h-150m3/">Innowater SMC 30*</a>, <a href="https://poolbros.gr/shop/eksoplismos-pisinas/automatismoi-pisinas/microdos-mp2-ht-ph-redox/">Microdos MP2-HT*</a>, <a href="https://www.piscinarium.com/en/swimming-pool-water-treatment/1412-salt-for-swimming-pools-25-kg-bag-gre-90365-8427370903656.html">salt*</a></li>
+<li>Overflow and balance tank: <a href="https://buildahottub.com/infinity-pool-design-considerations/">flow over the edge</a>, <a href="https://www.artemispool.com/blog/en/pool/balance-tank-what-is.aspx">balance tank size*</a></li>
+<li>Shelly: <a href="https://www.shelly.com/products/shelly-pro-2">Pro 2*</a>, <a href="https://www.shelly.com/products/shelly-pro-2pm">Pro 2PM*</a>, <a href="https://www.galaxus.de/en/s4/product/shelly-plus-i4-dc-actuator-24119748">Plus i4 DC price*</a>, <a href="https://shelly-api-docs.shelly.cloud/gen2/Addons/ShellySensorAddon">Plus Add-on and the devices that accept it</a>, <a href="https://arvutitark.ee/en/smart-devices/smart-home/home-shelly-accessories-plus-add-on-zubehor-plus-relais-1255992">its price*</a>, <a href="https://poolcomet.com/en/swimming-pool-salt-chlorinators/">flow switch*</a></li>
+</ul>
+</body></html>
