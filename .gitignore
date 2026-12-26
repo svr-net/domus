@@ -69,3 +69,6 @@ Testing/
 
 # Domus: device addresses, scenes and schedules
 data/
+
+# The web page made by "npm run page"
+dist/

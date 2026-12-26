@@ -57,6 +57,9 @@ npm test
 
 ```bash
 npm run spec
+npm run page
 ```
 
 `npm run spec` rebuilds the specification and the solar extension. The PDF also needs Playwright. Without it, only the HTML file is updated.
+
+`npm run page` then puts the renders, both specifications and a working demo of the app into one web page, in `dist/page`. The demo runs the real app and server files in the browser with simulated devices.
