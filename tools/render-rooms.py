@@ -4,10 +4,11 @@ Needs Blender's Python module (pip install bpy). Run from the repository root:
     python tools/render-rooms.py [view ...] [--draft]
 Views: living dining kitchen bedroom bathroom box pool terrace deck
 
-Room, window, door and furniture positions are read off drawings HL02 and A2.1. The ceiling
-height is taken from the 3.10 m window openings. The size of the ceiling recesses, the roof
-thickness, finishes and furniture styles are assumed.
-Coordinates are plan units, as in house.json, with y pointing down the drawing.
+Room, window, door and furniture positions are read off plan A2.1, heights off sections A2.4,
+outside finishes off elevations A2.5, the terrace beams off roof plan A2.2 and the pool off
+drawing G1. The size of the ceiling recesses, interior finishes, planting and furniture styles
+are assumed. Coordinates are plan units, as in house.json, with y pointing down the drawing.
+Heights are in metres above the finished ground floor, which is 0.15 m above level 0.00.
 """
 import json, math, os, random, sys
 import bpy
@@ -16,13 +17,16 @@ from mathutils import Vector
 
 house = json.load(open('config/house.json'))
 U = house['plan']['metresPerUnit']
-H = 3.10
+H = house['ceiling']['height']
+BEAM, SOFFIT, TOP = 3.26, 3.30, 3.95  # front beam, veranda ceiling, top of the roof walls
+OPENING, HEAD = 2.75, 2.95  # top of the glass, and of the roller shutter box above it
 draft = '--draft' in sys.argv
 views = [a for a in sys.argv[1:] if not a.startswith('--')] or ['living', 'dining', 'kitchen', 'bedroom', 'bathroom', 'box', 'pool', 'terrace', 'deck']
 OUTSIDE = ('pool', 'terrace', 'deck')
 outside = False
 evening = False  # house lights dimmed for the evening
 DECK = -0.90
+WATER, BENCH, POOL = DECK - 0.15, DECK - 0.40, DECK - 1.55
 DEEP = house['ceiling']['recessDepth']
 WARM = (1.0, 0.80, 0.58)
 WARMER = (1.0, 0.74, 0.48)  # 2700 K
@@ -76,6 +80,45 @@ def mat(name, color, rough=0.6, metal=0.0, emit=0.0, tex=None):
         if tex in ('tile', 'plank'):
             nt.links.new(t.outputs['Color'], b.inputs['Base Color'])
     mats[name] = m
+    return m
+
+
+def cladding():
+    """Split local stone in uneven courses, for walls facing either way."""
+    if 'cladding' in mats:
+        return mats['cladding']
+    m = mat('cladding', (0.36, 0.32, 0.26), 0.95)
+    nt = m.node_tree
+    new = nt.nodes.new
+    co, sep, add, uv = new('ShaderNodeTexCoord'), new('ShaderNodeSeparateXYZ'), new('ShaderNodeMath'), new('ShaderNodeCombineXYZ')
+    warp, mixv, brick, bump, tone = new('ShaderNodeTexNoise'), new('ShaderNodeVectorMath'), new('ShaderNodeTexBrick'), new('ShaderNodeBump'), new('ShaderNodeTexNoise')
+    scale = new('ShaderNodeVectorMath')
+    nt.links.new(co.outputs['Object'], sep.inputs[0])
+    nt.links.new(sep.outputs['X'], add.inputs[0])
+    nt.links.new(sep.outputs['Y'], add.inputs[1])
+    nt.links.new(add.outputs[0], uv.inputs['X'])
+    nt.links.new(sep.outputs['Z'], uv.inputs['Y'])
+    warp.inputs['Scale'].default_value = 3.5
+    nt.links.new(uv.outputs[0], warp.inputs['Vector'])
+    scale.operation = 'SCALE'
+    scale.inputs['Scale'].default_value = 0.07
+    nt.links.new(warp.outputs['Color'], scale.inputs[0])
+    nt.links.new(uv.outputs[0], mixv.inputs[0])
+    nt.links.new(scale.outputs[0], mixv.inputs[1])
+    brick.offset, brick.squash, brick.squash_frequency = 0.37, 1.7, 3
+    for k, v in (('Scale', 1), ('Brick Width', 0.34), ('Row Height', 0.115), ('Mortar Size', 0.007), ('Mortar Smooth', 0.3), ('Bias', -0.1)):
+        brick.inputs[k].default_value = v
+    brick.inputs['Color1'].default_value = (0.42, 0.36, 0.28, 1)
+    brick.inputs['Color2'].default_value = (0.21, 0.19, 0.17, 1)
+    brick.inputs['Mortar'].default_value = (0.09, 0.08, 0.07, 1)
+    nt.links.new(mixv.outputs[0], brick.inputs['Vector'])
+    b = nt.nodes['Principled BSDF']
+    nt.links.new(brick.outputs['Color'], b.inputs['Base Color'])
+    bump.inputs['Strength'].default_value, bump.inputs['Distance'].default_value = 1.0, 0.03
+    bump.invert = True
+    nt.links.new(brick.outputs['Fac'], bump.inputs['Height'])
+    nt.links.new(bump.outputs[0], b.inputs['Normal'])
+    nt.nodes.remove(tone)
     return m
 
 
@@ -247,24 +290,38 @@ def fan(circuit, turn=0.3):
         bpy.context.collection.objects.link(bpy.data.objects.new('blade', me))
 
 
-def window(x0, y0, x1, y1, z0=0.0, z1=H, panes=1):
-    """Frame and glass in the plane of the wall. The long side gives the direction."""
+def window(x0, y0, x1, y1, z0=0.0, z1=OPENING, panes=1, door=()):
+    """Frame and glass in the plane of the wall. The long side gives the direction.
+
+    panes is a number of equal panes or a list of their edges from 0 to 1. Panes listed in door are solid.
+    """
     flat = abs(x1 - x0) > abs(y1 - y0)
     t = 1.6
-    for i in range(panes):
-        def at(k):
-            return (x0 + (x1 - x0) * k, y0) if flat else (x0, y0 + (y1 - y0) * k)
-        a, b = at(i / panes), at((i + 1) / panes)
-        w, d = (2.6, t) if flat else (t, 2.6)
+    edges = [i / panes for i in range(panes + 1)] if isinstance(panes, int) else panes
+
+    def at(k):
+        return (x0 + (x1 - x0) * k, y0) if flat else (x0, y0 + (y1 - y0) * k)
+    for i, (k0, k1) in enumerate(zip(edges, edges[1:])):
+        a, b = at(k0), at(k1)
         for p, s in ((a, 1), (b, -1)):
-            box(p[0], p[1], p[0] + (w * s if flat else d), p[1] + (d if flat else w * s) if not flat else p[1] + t, z0, z1, dark)
+            if flat:
+                box(p[0], p[1], p[0] + 2.6 * s, p[1] + t, z0, z1, dark)
+            else:
+                box(p[0], p[1], p[0] + t, p[1] + 2.6 * s, z0, z1, dark)
         for z, h in ((z0, 0.055), (z1 - 0.055, 0.055)):
             box(a[0], a[1], b[0] if flat else a[0] + t, b[1] if not flat else a[1] + t, z, z + h, dark)
-        g = 0.8
+        g, w, m = (0.2, 1.2, dark) if i in door else (0.8, 0.05, glass())
         if flat:
-            box(a[0], a[1] + g, b[0], a[1] + g + 0.05, z0, z1, glass())
+            box(a[0], a[1] + g, b[0], a[1] + g + w, z0, z1, m)
         else:
-            box(a[0] + g, a[1], a[0] + g + 0.05, b[1], z0, z1, glass())
+            box(a[0] + g, a[1], a[0] + g + w, b[1], z0, z1, m)
+    # Roller shutter box, and the strip of wall above it
+    a, b = at(0), at(1)
+    for lo, hi, m in ((z1, HEAD, dark), (HEAD, H, wall)):
+        if flat:
+            box(a[0], a[1], b[0], a[1] + 6.5, lo, hi, m)
+        else:
+            box(a[0], a[1], a[0] + 6, b[1], lo, hi, m)
 
 
 def plate(x, y, gangs, face, z=1.1):
@@ -320,13 +377,22 @@ def shell(x0, y0, x1, y1, fl):
     box(x0 - 14, y0 - 14, x1 + 14, y1 + 14, -0.05, 0, fl)
     holes = [r['recess'] for r in house['rooms'] if 'recess' in r and x0 <= r['recess'][0][0] <= x1 and y0 <= r['recess'][0][1] <= y1]
     holes = [(h[0][0], h[0][1], h[2][0], h[2][1]) for h in holes]
-    xs = sorted({x0 - 14, x1 + 14, *(v for h in holes for v in (h[0], h[2]))})
-    ys = sorted({y0 - 14, y1 + 14, *(v for h in holes for v in (h[1], h[3]))})
+    # Skylight over the bath, 1.0 x 1.0 m
+    sky = [s for s in ((207.5, 711, 253.7, 757),) if x0 <= s[0] <= x1]
+    xs = sorted({x0 - 14, x1 + 14, *(v for h in holes for v in (h[0], h[2])), *(v for h in sky for v in (h[0], h[2]))})
+    ys = sorted({y0 - 14, y1 + 14, *(v for h in holes for v in (h[1], h[3])), *(v for h in sky for v in (h[1], h[3]))})
     for a, b in zip(xs, xs[1:]):
         for c, d in zip(ys, ys[1:]):
-            if not any(h[0] <= a and b <= h[2] and h[1] <= c and d <= h[3] for h in holes):
+            if not any(h[0] <= a and b <= h[2] and h[1] <= c and d <= h[3] for h in holes + sky):
                 box(a, c, b, d, H, H + DEEP, ceil)
-    box(x0 - 14, y0 - 14, x1 + 14, y1 + 14, H + DEEP, H + DEEP + 0.1, ceil)
+    if not sky:
+        box(x0 - 14, y0 - 14, x1 + 14, y1 + 14, H + DEEP, H + DEEP + 0.1, ceil)
+    for a, c, b, d in sky:
+        for e in ((x0 - 14, y0 - 14, x1 + 14, c), (x0 - 14, d, x1 + 14, y1 + 14), (x0 - 14, c, a, d), (b, c, x1 + 14, d)):
+            box(*e, H + DEEP, TOP - 0.02, ceil)
+        box(a, c, b, d, TOP - 0.06, TOP - 0.05, glass())
+        for e in ((a, c, a + 2, d), (b - 2, c, b, d), (a, c, b, c + 2), (a, d - 2, b, d)):
+            box(*e, TOP - 0.08, TOP - 0.02, dark)
     if outside:
         return
     box(x0 - 900, y0 - 900, x1 + 900, y1 + 900, -0.4, -0.12, mat('ground', (0.10, 0.11, 0.08), 1))
@@ -338,30 +404,33 @@ def living_kitchen():
     # North wall with the 5.35 m opening
     box(820, 433 - T, 876, 433, 0, H, wall)
     box(1129, 433 - T, 1176, 433, 0, H, wall)
-    window(876, 426, 1129, 426, panes=2)
+    window(876, 426, 1129, 426, panes=4)
     # West: picture window, wall, corridor opening, cabinet
     box(835 - T, 520, 835, 547, 0, H, wall)
-    window(829, 433, 829, 520)
+    box(835 - T, 433, 835, 520, 0, 0.6, wall)
+    window(829, 433, 829, 520, 0.6)
     box(835 - T, 655, 838, 662, 0, H, wall)
     box(810, 662, 838, 746, 0, H, oak)
     box(835 - T, 746, 835, 796, 0, H, wall)
-    box(700, 547, 835, 547 + 2, 0, H, wall)
+    # The door to the entrance patio
+    box(700, 540, 724, 547, 0, H, wall)
+    box(809, 540, 835, 547, 0, H, wall)
+    window(724, 540, 809, 540, door=(0,))
+    box(730, 547, 731.2, 549, 0.75, 2.0, steel, 0.004)
     box(700, 655, 835, 657, 0, H, wall)
     box(698, 547, 700, 657, 0, H, wall)
     box(700, 540, 835, 660, -0.05, 0, floor)
     box(700, 540, 835, 660, H, H + 0.1, ceil)
     # South: entrance glazing, column, kitchen wall with window over the worktop
-    window(835, 788, 942, 788, panes=2)
+    window(835, 788, 942, 788, panes=[0, 0.26, 0.79, 1], door=(1,))
+    box(911, 786, 912.5, 788, 0.75, 2.2, steel, 0.004)
     box(942, 760, 959, 820, 0, H, wall)
     box(959, 812, 1017, 820, 0, H, wall)
     box(1112, 812, 1205, 820, 0, H, wall)
-    box(1017, 812, 1112, 820, 0, 1.38, wall)
-    box(1017, 812, 1112, 820, 2.35, H, wall)
-    window(1017, 814, 1112, 814, 1.38, 2.35, panes=2)
+    box(1017, 812, 1112, 820, 0, 1.15, wall)
+    window(1017, 814, 1112, 814, 1.15, panes=[0, 0.26, 0.74, 1])
     # East
-    box(1168, 433, 1176, 532, 0, H, wall)
-    box(1168, 570, 1176, 606, 0, H, wall)
-    window(1172, 532, 1172, 570)
+    box(1168, 433, 1176, 606, 0, H, wall)
     box(1168, 655, 1205, 672, 0, H, wall)
     box(1197, 672, 1205, 820, 0, H, wall)
     box(1255, 600, 1262, 660, 0, H, wall)
@@ -378,13 +447,15 @@ def living_kitchen():
         box(987 + i * w + 0.12, 785.5, 987 + (i + 1) * w - 0.12, 812, 0.1, 0.87, oak, 0.002)
     box(987, 788, 1168.5, 812, 0, 0.87, dark)
     box(987, 784.5, 1168.5, 812, 0.88, 0.91, stone, 0.002)
-    box(987, 811.4, 1168.5, 812, 0.91, 1.36, stone)
-    box(987, 805.5, 1121, 812, 1.36, 1.39, oak)
-    box(986.9, 807, 1120.1, 808, 1.352, 1.36, lit('worktop', 840, 0.021, 0.8))
+    box(987, 811.4, 1121, 812, 0.91, 1.12, stone)
+    box(1121, 811.4, 1168.5, 812, 0.91, 1.39, stone)
+    # Shelf at window sill level, with the worktop strip under it
+    box(987, 805.5, 1121, 814, 1.12, 1.15, oak)
+    box(986.9, 807, 1120.1, 808, 1.112, 1.12, lit('worktop', 840, 0.021, 0.8))
     for i in range(2):
         box(1121 + i * 23.9 + 0.1, 795, 1121 + (i + 1) * 23.9 - 0.1, 812, 1.39, 2.35, oak, 0.002)
-    cable([P(1066, 806, 0.91), P(1066, 806, 1.25), P(1066, 801, 1.30), P(1066, 797, 1.24), P(1066, 797, 1.18)], 0.011, steel)
-    box(1048, 788, 1084, 803, 0.9, 0.913, steel, 0.003)
+    cable([P(1066, 803, 0.91), P(1066, 803, 1.25), P(1066, 799, 1.30), P(1066, 795, 1.24), P(1066, 795, 1.18)], 0.011, steel)
+    box(1048, 788, 1084, 801, 0.9, 0.913, steel, 0.003)
     # Island: 3.0 x 1.3 m, strip under the top on all sides
     box(1000, 681, 1128, 727, 0, 0.86, oak, 0.003)
     box(994.7, 670, 1133, 730, 0.88, 0.92, stone, 0.004)
@@ -564,29 +635,30 @@ def bed_bath(door_open):
     box(134, 662, 333, 822, 0, 0.004, bathfloor)
     box(127, 656, 134, 697, 0, H, wall)
     box(127, 726, 134, 829, 0, H, wall)
-    window(130, 697, 130, 726)
+    box(127, 697, 134, 726, 0, 0.45, wall)
+    window(130, 697, 130, 726, 0.45)
     tile = mat('walltile', (0.60, 0.56, 0.50), 0.3, tex='tile')
     box(134, 822, 160, 829, 0, H, wall)
     box(179, 822, 289, 829, 0, H, tile)
     box(306, 822, 334, 829, 0, H, wall)
-    window(160, 824, 179, 824)
-    window(289, 824, 306, 824)
+    for a, b in ((160, 179), (289, 306)):
+        box(a, 822, b, 829, 0, 0.45, wall)
+        window(a, 824, b, 824, 0.45)
     for a, b in ((134, 151), (316, 333)):
-        box(a, 770, b, 775, 0, H, wall)
-        box(a if a == 134 else a + 1, 775, b if a != 134 else b - 1, 821, 0.05, H - 0.1, oak, 0.003)
-    box(189, 772, 279, 772.6, 0.0, 2.1, glass())
-    box(189, 771.7, 279, 772.9, 2.09, 2.11, dark)
+        box(a, 817, b, 822, 0, H, wall)
+    box(186, 760.5, 274, 761.1, 0.0, 2.1, glass())
+    box(186, 760.2, 274, 761.4, 2.09, 2.11, dark)
     for x in (235,):
         cable([P(x, 822, 2.15), P(x, 805, 2.17)], 0.011, steel)
         cyl(P(x, 804, 2.14), 0.12, 0.012, steel)
         box(x - 4, 819, x + 4, 822, 1.05, 1.09, steel, 0.006)
     # Bath: outer block with the inside cut out
-    tub = box(194, 735, 274, 770, 0, 0.58, ceramic, 0.02)
-    cut = box(197, 738, 271, 767, 0.16, 0.9, ceramic, 0.05)
+    tub = box(191, 724, 269, 758, 0, 0.58, ceramic, 0.02)
+    cut = box(194, 727, 266, 755, 0.16, 0.9, ceramic, 0.05)
     mod = tub.modifiers.new('c', 'BOOLEAN')
     mod.object, mod.operation = cut, 'DIFFERENCE'
     cut.hide_render = True
-    cable([P(234, 770.5, 0.58), P(234, 770.5, 0.85), P(234, 766, 0.9), P(234, 760, 0.84)], 0.012, steel)
+    cable([P(230, 759, 0.58), P(230, 759, 0.85), P(230, 754, 0.9), P(230, 748, 0.84)], 0.012, steel)
     for c, x0, x1 in (('55.3', 144, 200), ('55.7', 267, 323)):
         box(x0, 663, x1, 684, 0.45, 0.85, oak, 0.004)
         box(x0, 663, x1, 684.5, 0.85, 0.88, stone, 0.002)
@@ -661,6 +733,67 @@ def olive(x, y, z, size=1.0, seed=1):
     bpy.context.collection.objects.link(bpy.data.objects.new('leaves', me))
 
 
+def leaves(centres, radius, size, count, material, seed, flat=0.8):
+    """Loose balls of small leaves."""
+    rnd = random.Random(seed)
+    verts, faces = [], []
+    for c in centres:
+        for _ in range(count):
+            d = Vector([rnd.gauss(0, 1) for _ in range(3)]).normalized() * rnd.uniform(0.35, 1) * radius
+            d.z *= flat
+            u = Vector([rnd.gauss(0, 1) for _ in range(3)]).normalized()
+            v = u.orthogonal().normalized()
+            p, k = c + d, len(verts)
+            verts += [tuple(p - u * size), tuple(p + v * size * 0.4), tuple(p + u * size), tuple(p - v * size * 0.4)]
+            faces.append((k, k + 1, k + 2, k + 3))
+    me = bpy.data.meshes.new('leaves')
+    me.from_pydata(verts, [], faces)
+    me.materials.append(material)
+    bpy.context.collection.objects.link(bpy.data.objects.new('leaves', me))
+
+
+def bush(x, y, z, r, seed):
+    rnd = random.Random(seed)
+    at = [P(x + rnd.uniform(-14, 14), y + rnd.uniform(-10, 10), z + r * rnd.uniform(0.5, 0.9)) for _ in range(4)]
+    leaves(at, r, 0.05, 1500, mat('bush', (0.10, 0.15, 0.06), 0.8), seed)
+
+
+def flowers(x0, x1, y, z):
+    """Low planting along a bed, with some flowers."""
+    rnd = random.Random(int(x0))
+    at = [P(x, y + rnd.uniform(-2, 2), z + 0.12) for x in [x0 + i * 11 for i in range(int((x1 - x0) / 11) + 1)]]
+    for c in at:
+        c.z += rnd.uniform(-0.04, 0.08)
+    leaves(at, 0.19, 0.035, 700, mat('bush', (0.10, 0.15, 0.06), 0.8), 7)
+    for i, colour in enumerate(((0.45, 0.06, 0.20), (0.24, 0.13, 0.42))):
+        leaves(at[i::2], 0.21, 0.018, 160, mat(f'petal{i}', colour, 0.8), 8 + i)
+
+
+def arch(x0, x1, y0, y1, m):
+    """White wall between two columns with the wide, flat arch of elevation A2.5."""
+    w = (x1 - x0) * U
+    pts = []
+    n, spring, shoulder, crown, s = 10, 2.32, 2.76, BEAM - 0.05, 0.36
+    for i in range(n + 1):  # tight curve at each side
+        k = i / n * math.pi / 2
+        pts.append((s * (1 - math.cos(k)), spring + (shoulder - spring) * math.sin(k) ** 1.25))
+    for i in range(1, 2 * n):  # flat curve across
+        k = i / (2 * n)
+        pts.append((s + (w - 2 * s) * k, shoulder + (crown - shoulder) * (1 - (2 * k - 1) ** 2)))
+    pts += [(w - a, z) for a, z in reversed(pts[:n + 1])]
+    a, b = P(x0, y0), P(x0, y1)
+    top, k = TOP, len(pts)
+    verts = [(p.x + d, p.y, h) for p in (a, b) for d, z in pts for h in (z, top)]
+    faces = []
+    for j in range(k - 1):
+        f, g = 2 * j, 2 * j + 2 * k
+        faces += [(f, f + 2, f + 3, f + 1), (g, g + 1, g + 3, g + 2), (f, g, g + 2, f + 2)]
+    me = bpy.data.meshes.new('arch')
+    me.from_pydata(verts, [], faces)
+    me.materials.append(m)
+    bpy.context.collection.objects.link(bpy.data.objects.new('arch', me))
+
+
 def simple_room(x0, x1, y1, win, circuit, fan_id):
     """A room seen only through its window."""
     shell(x0, 433, x1, y1, plank)
@@ -685,14 +818,16 @@ def wall_lights(level):
 
 def outdoor_lights(plaster, pool):
     """The pool leads, the steps are faint, the veranda ceiling glows and the olive trees are lit."""
-    # Veranda: strip on a ledge behind the front beam, lighting the ceiling 20 cm above it
+    # Veranda: strip on a ledge behind the front beam, lighting the ceiling 14 cm above it
     glow = lit('veranda', 1248, 0.010, 0.7, WARMER)
     for x0, x1 in ((869, 1136), (505, 663)):
-        box(x0, 344, x1, 348.5, H, H + 0.010, plaster)
-        box(x0, 348, x1, 348.5, H + 0.010, H + 0.055, plaster)
+        z = SOFFIT - 0.15
+        box(x0, 343, x1, 343.5, z, BEAM, plaster)
+        box(x0, 343, x1, 348.5, z, z + 0.010, plaster)
+        box(x0, 348, x1, 348.5, z + 0.010, z + 0.045, plaster)
         for x in (x0, x1 - 0.5):
-            box(x, 344, x + 0.5, 348, H + 0.010, H + 0.1, plaster)
-        box(x0 + 3, 345.4, x1 - 3, 345.9, H + 0.010, H + 0.013, glow)
+            box(x, 343, x + 0.5, 348, z + 0.010, BEAM, plaster)
+        box(x0 + 3, 345.4, x1 - 3, 345.9, z + 0.010, z + 0.013, glow)
     # Steps: the same strips, front edges only, just bright enough to walk by
     steps = lit('steps', 350, 0.006, 0.04, WARMER)
     for i in range(3):
@@ -704,18 +839,18 @@ def outdoor_lights(plaster, pool):
         z = DECK + 0.15 * (2 * i + 1) - 0.03
         box(1604, 321.7 + 16 * i, 1660, 322 + 16 * i, z - 0.003, z, steps)
     # Terrace wall: a trace of light under the cap
-    for x0, x1 in ((516, 752), (1250, 1592)):
+    for x0, x1 in ((516, 755), (1250, 1592)):
         box(x0, 292.6, x1, 293, -0.033, -0.03, steps)
     # Pool: one straight line under a stone lip and the bench edge, tilted 45 degrees out into the water
     line_mat = lit('pool', 480, 0.016, 1.0, (1.0, 0.86, 0.68))
-    for x0, x1, z in ((562, 835, -1.06), (835, 1181, -1.36), (1181, 1414, -1.06)):
+    for x0, x1, z in ((562, 835, WATER - 0.15), (835, 1181, BENCH), (1181, 1414, WATER - 0.15)):
         box(x0, 60, x1, 63, z - 0.03, z, pool)
         me = bpy.data.meshes.new('poolline')
         me.from_pydata([tuple(P(*p)) for p in ((x0, 62.4, z - 0.043), (x1, 62.4, z - 0.043), (x1, 61.8, z - 0.031), (x0, 61.8, z - 0.031))], [], [(0, 1, 2, 3)])
         me.materials.append(line_mat)
         bpy.context.collection.objects.link(bpy.data.objects.new('poolline', me))
     # Two olive trees in the planter, each with two small spotlights (500 lm each, one position here) in the ground
-    for x, y, z, s in ((170, 5, -1.4, 1.35), (440, 5, -1.4, 1.35)):
+    for x, y, z, s in ((186, 5, -1.4, 1.35), (456, 5, -1.4, 1.35)):
         at = P(x, y, z + 0.1) + Vector((0.5, 0.5, 0))
         bpy.ops.object.light_add(type='SPOT', location=at)
         o = bpy.context.object
@@ -740,8 +875,9 @@ def lantern(x, y, z):
 
 
 def exterior(view):
-    plaster = mat('plaster', (0.66, 0.62, 0.55), 0.9)
-    pave = mat('paving', (0.52, 0.49, 0.43), 0.75, tex='tile')
+    plaster = mat('plaster', (0.62, 0.56, 0.46), 0.95)  # earth-coloured render
+    lime = mat('lime', (0.80, 0.79, 0.75), 0.95)  # white render
+    pave = mat('paving', (0.52, 0.48, 0.41), 0.75, tex='tile')
     timber = mat('timber', (0.40, 0.25, 0.14), 0.6, tex='upright')
     pool = mat('pooltile', (0.10, 0.33, 0.38), 0.4)
     soil = mat('soil', (0.07, 0.09, 0.05), 1)
@@ -753,40 +889,67 @@ def exterior(view):
     simple_room(1307, 1533, 656, (1342, 1487), '56.1', 'F2')
     box(1433, 465, 1532, 558, 0.1, 0.6, linen, 0.05)
     blocks = ((100, 341), (458, 709), (822, 1182), (1295, 1540))
-    top = H + 0.5
     for (a, b), (w0, w1) in zip(blocks, ((153, 297), (497, 664), (876, 1129), (1342, 1487))):
-        box(a, 414, w0, 424, 0, H, plaster)
-        box(w1, 414, b, 424, 0, H, plaster)
-        box(a, 414, b, 424, H, top, plaster)
+        box(a, 414, w0, 424, 0, H, lime)
+        box(w1, 414, b, 424, 0, H, lime)
+        box(w0, 414, w1, 424, OPENING, H, lime)
+        box(a, 414, b, 424, H, TOP, lime)
         for x in (a, b - 6):
-            box(x, 424, x + 6, 600, 0, top, plaster)
-        box(a, 424, b, 830, H + 0.25, top, plaster)
-    box(100, 600, 1540, 830, H + 0.25, top, plaster)
-    for a, b in ((341, 458), (709, 822), (1182, 1295)):
-        box(a, 592, b, 600, 0, top, plaster)
-    # Veranda floor, front beam, columns and the parts between the bays
+            box(x, 424, x + 6, 432, 0, TOP, lime)
+            box(x, 432, x + 6, 521, 0, 0.6, lime) if x in (703, 822) else box(x, 432, x + 6, 521, 0, TOP, lime)
+            box(x, 432, x + 6, 521, HEAD, TOP, lime)
+            box(x, 521, x + 6, 600, 0, TOP, lime)
+        box(a, 424, b, 830, H + 0.25, TOP, plaster)
+    window(698, 433, 698, 520, 0.6)
+    box(100, 600, 1540, 830, H + 0.25, TOP, plaster)
+    # Back walls of the patios: picture windows left and right, the entrance door in the middle
+    for a, b, w0, w1 in ((341, 458, 352, 435), (1182, 1295, 1207, 1290)):
+        for e in ((a, 582, w0, 592, 0, TOP), (w1, 582, b, 592, 0, TOP), (w0, 582, w1, 592, 0, 0.6), (w0, 582, w1, 592, OPENING, TOP)):
+            box(*e, lime)
+        window(w0, 585, w1, 585, 0.6)
+        box(a, 660, b, 664, 0, H, wall)
+        box(a, 592, b, 664, H, H + 0.05, ceil)
+        box(a, 592, b, 664, -0.05, 0, floor)
+        line_glow = P((a + b) / 2, 630, H - 0.15)
+        bpy.ops.object.light_add(type='AREA', location=line_glow)
+        g = bpy.context.object.data
+        g.energy, g.color, g.size = 1.2, WARM, 0.8
+    for e in ((709, 530, 724, 540, 0, TOP), (809, 530, 822, 540, 0, TOP), (709, 530, 822, 540, HEAD, TOP)):
+        box(*e, lime)
+    # Stone end walls with a lower cap
+    for x0, x1, d in ((84, 100, 122), (1540, 1556, 1518)):
+        box(x0, 406, x1, 679, 0, 3.21, cladding())
+        box(min(x0, d), 406, max(x1, d), 414, 0, 3.21, cladding())
+        box(min(x0, d) - 0.5, 405.5, max(x1, d) + 0.5, 679.5, BEAM, 3.44, plaster)
+        box(min(x0, d), 406, max(x1, d), 679, 3.21, BEAM, stone)
+    # Veranda floor, front beam and columns
     box(85, 316, 1602, 600, -0.2, -0.005, pave)
     box(1602, 362, 1662, 600, -0.2, -0.005, pave)
     box(-200, 77, 418, 316, -0.2, -0.005, pave)
     box(-200, 77, 418, 290, -2.4, -0.2, plaster)
     for col in house['plan']['columns']:
         (x0, y0), (x1, y1) = col[0], col[2]
-        box(x0, y0, x1, y1, 0, H, plaster)
-        box(x0, y1, x1, 414, H, top, plaster)
-    box(123.6, 316, 1518, 344, H, top, plaster)
+        box(x0, y0, x1, y1, 0, BEAM, plaster)
+        for z in (0, BEAM - 0.05):
+            box(x0 - 2, y0 - 2, x1 + 2, y1 + 2, z, z + 0.05, stone)
+        box(x0, y1, x1, 414, BEAM, TOP, plaster)
+    box(123.6, 316, 1518, 344, BEAM, TOP, plaster)
+    # Roof over the middle of the two verandas, with an open slot at each side
     for x0, x1 in ((471, 697), (835, 1170)):
-        box(x0 + 34, 344, x1 - 34, 414, H + 0.2, top, plaster)
-        for a in (x0, x1 - 2):
-            box(a, 344, a + 2, 414, H + 0.2, top, plaster)
-    for x0, x1 in ((136, 334), (1308, 1506)):
-        for i in range(11):
-            x = x0 + (i + 0.5) * (x1 - x0) / 11
-            box(x - 2, 344, x + 2, 414, H + 0.15, H + 0.4, timber)
-    # Retaining walls, planting strip and steps
+        box(x0 + 34, 344, x1 - 34, 414, SOFFIT, TOP, lime)
+        box(x0, 406, x1, 414, SOFFIT, TOP, lime)
+    # Bedroom terraces: seven timber beams, and an arch in front of the window
+    for x0, x1 in ((136, 333.8), (1307.8, 1505.6)):
+        for i in range(7):
+            x = (x0 + x1) / 2 + (i - 3) * 24.8
+            box(x - 2.4, 344, x + 2.4, 402, BEAM + 0.25, BEAM + 0.45, timber)
+        arch(x0, x1, 402, 414, lime)
+    # Retaining walls, flower beds and steps
     box(418, 291, 513, 316, DECK, -0.01, plaster)
-    for a, b in ((513, 818), (1186, 1602)):
-        box(a, 293, b, 316, DECK, -0.03, plaster)
-        box(a, 291.5, b, 316, -0.03, 0, stone)
+    for a, b in ((513, 757), (1247, 1602)):
+        box(a, 293, b, 316, DECK, -0.12, plaster)
+        box(a, 291.5, b, 297, -0.12, 0, stone)
+        flowers(a + 8, b - 8, 307, -0.12)
     tiers = [(759 + i * 14.6, 1245 - i * 14.6, 216 + i * 20) for i in range(6)]
     for i, (a, b, y) in enumerate(tiers):
         z = DECK + 0.15 * (i + 1)
@@ -798,24 +961,39 @@ def exterior(view):
         box(418, 77, x + 0.9, 291, -0.15 * k - 0.03, -0.15 * k, stone)
         box(1602, 322 + k * 8, 1662, 400, DECK, DECK + 0.15 * (k + 1) - 0.03, plaster)
         box(1602, 321.1 + k * 8, 1662, 400, DECK + 0.15 * (k + 1) - 0.03, DECK + 0.15 * (k + 1), stone)
-    # Pool deck and pool
-    for a in ((513, 112, 1414, 316), (513, 63, 835, 112), (1181, 63, 1414, 112), (513, -140, 562, 63), (1414, -140, 1662, 330)):
+    # Pool deck, with a stone coping around the water
+    for a in ((513, 123, 1426, 316), (513, 75, 824, 123), (1192, 75, 1426, 123), (1426, -128, 1662, 330)):
         box(*a, DECK - 0.12, DECK, pave)
-    box(552, -142, 1424, -126, -3, DECK - 0.04, stone)
-    box(562, -126, 1414, 112, -2.55, -2.45, pool)
-    box(560, -126, 562, 63, -2.5, DECK, pool)
-    box(1414, -126, 1416, 63, -2.5, DECK, pool)
-    box(562, 63, 1414, 65, -2.5, -1.36, pool)
-    box(562, 63, 835, 65, -1.36, DECK, pool)
-    box(1181, 63, 1414, 65, -1.36, DECK, pool)
-    box(835, 63, 1181, 112, -1.40, -1.36, pool)
-    box(835, 112, 1181, 113, -1.4, DECK, pool)
+    for a in ((550.5, 63, 835, 75), (1181, 63, 1426, 75), (824, 75, 835, 123), (1181, 75, 1192, 123), (835, 112, 1181, 123), (1414, -136, 1426, 63)):
+        box(*a, DECK - 0.15, DECK + 0.002, stone)
+    box(513, 63, 550.5, 75, DECK - 0.12, DECK, pave)
+    # Pool: 1.40 m of water, with a bench and steps on the house side
+    box(562, -126, 1414, 112, POOL - 0.1, POOL, pool)
+    box(1414, -126, 1416, 63, POOL, DECK - 0.15, pool)
+    box(562, 63, 835, 65, POOL, DECK - 0.15, pool)
+    box(1181, 63, 1414, 65, POOL, DECK - 0.15, pool)
+    box(835, 63, 1181, 112, POOL, BENCH, pool)
+    box(835, 112, 1181, 113, BENCH, DECK - 0.15, pool)
+    for x in (833, 1181):
+        box(x, 63, x + 2, 112, BENCH, DECK - 0.15, pool)
+    for i, (a, b, y) in enumerate(((821, 1194.5, 47), (807.7, 1208, 34), (793, 1222.7, 20))):
+        box(a, y, b, 63, POOL, BENCH - (i + 1) * (BENCH - POOL) / 4, pool)
+    # Overflow edge on the far side and the planter end, with its channel
+    box(550.5, -136, 1414, -126, -3.5, WATER - 0.004, pool)
+    box(550.5, -136, 562, 63, -3.5, WATER - 0.004, pool)
+    box(514, -175, 1426, -164, -3.5, DECK - 0.65, stone)
+    box(514, -175, 525, 63, -3.5, DECK - 0.65, stone)
+    box(525, -164, 1426, -136, -2.4, -2.3, pool)
+    box(525, -164, 550.5, 63, -2.4, -2.3, pool)
     w = water()
-    for a in ((562, -126, 1414, 63), (835, 63, 1181, 112)):
-        bpy.ops.mesh.primitive_plane_add(size=1, location=P((a[0] + a[2]) / 2, (a[1] + a[3]) / 2, DECK - 0.05))
+    for a, z in (((562, -126, 1414, 63), WATER), ((835, 63, 1181, 112), WATER), ((525, -164, 1426, -136), -2.0), ((525, -136, 550.5, 63), -2.0)):
+        bpy.ops.mesh.primitive_plane_add(size=1, location=P((a[0] + a[2]) / 2, (a[1] + a[3]) / 2, z))
         o = bpy.context.object
         o.scale = ((a[2] - a[0]) * U, (a[3] - a[1]) * U, 1)
         o.data.materials.append(w)
+    # Glass railings
+    box(-200, 70, 418, 70.6, 0, 0.9, glass())
+    box(1428, -133, 1660, -132.4, DECK, DECK + 0.95, glass())
     # Furniture on the deck
     for x in (582, 661, 739, 1254, 1357):
         box(x, 109, x + 30, 160, DECK + 0.25, DECK + 0.33, linen, 0.02)
@@ -835,11 +1013,16 @@ def exterior(view):
     box(1660, 80, 1690, 239, 1.18, 1.3, plaster)
     box(1690, -70, 1702, 10, DECK, 1.3, plaster)
     # Planters and trees
-    box(-200, -49, 514, 64, -1.9, -1.4, soil)
-    box(-200, 64, 514, 77, -2.4, 0, plaster)
-    box(505, -140, 514, 77, -2.4, DECK, plaster)
-    for i, x in enumerate((170, 300, 440)):
+    box(-200, -49, 505, 64, -3.4, -1.4, soil)
+    box(-200, 64, 514, 77, -3.4, 0, plaster)
+    box(505, -140, 514, 77, -3.4, DECK, plaster)
+    box(-200, -59, 505, -49, -3.4, -1.3, plaster)
+    box(198, -128, 505, -59, -3.4, -2.2, soil)
+    box(198, -138, 505, -128, -3.4, -2.05, plaster)
+    for i, x in enumerate((186, 456)):
         olive(x, 5, -1.4, 1.35, i)
+    for i, (x, y, z) in enumerate(((52, 5, -1.4), (120, 18, -1.4), (250, 8, -1.4), (319, 5, -1.4), (385, 14, -1.4), (240, -93, -2.2), (308, -93, -2.2), (380, -93, -2.2), (450, -93, -2.2))):
+        bush(x, y, z, 0.45, 40 + i)
     box(-6000, -9000, 9000, 9000, -3.6, -3.4, soil)
     for i in range(6):
         olive(-150 - i * 170, 480 + (i % 3) * 90, -2.4, 1.8, 10 + i)
@@ -896,7 +1079,7 @@ CAMERAS = {  # position, target (plan units and metres), lens
     'kitchen': ((890, 575, 1.6), (1095, 765, 1.45), 18),
     'bedroom': ((300, 650, 1.55), (165, 480, 1.62), 16),
     'bathroom': ((325, 764, 1.6), (178, 672, 1.42), 15),
-    'pool': ((1500, -150, 0.95), (930, 330, 0.35), 21),
+    'pool': ((1010, -335, 1.45), (838, 330, 0.75), 15.5),
     'terrace': ((1290, 100, 0.65), (930, 400, 0.75), 22),
     'deck': ((372, 215, 1.65), (1000, 205, -0.55), 20),
 }
