@@ -58,9 +58,9 @@ const LAYER = { tile: '#c9b08a', epoxy: '#d9774a', cement: '#b9b2a6', glue: '#8f
 const stack = (title, layers) => `<div class="tile-stack"><strong>${title}</strong>${layers.map(([kind, name, note]) => `<div class="tile-layer" style="background:${LAYER[kind]}"><b>${name}</b><br>${note}</div>`).join('')}</div>`;
 const stacks = [
   stack('Dry floors', [['cement', 'Fugabella Color', 'Cement grout, 2 to 3 mm joints'], ['tile', 'Tile', 'Wood look or pale stone'], ['glue', 'H40 Gel', 'About 5 mm, on floor and tile'], ['level', 'Planogel Rheo', 'Only where the floor is not flat'], ['base', 'Screed', 'Dry and cured']]),
-  stack('Bathroom floors and showers', [['epoxy', 'Fugalite Color', 'Epoxy grout, 2 to 3 mm joints'], ['tile', 'Tile', 'Ivory stone, patterned in showers'], ['glue', 'H40 Gel', 'About 5 mm, 4 mm on walls'], ['membrane', 'Aquastop Nanoflex', 'Two coats, tape in corners'], ['level', 'Planogel Rheo', '5 mm or more over the heating'], ['base', 'Screed or cement plaster', 'With the fall to the drain']]),
+  stack('Bathroom floors and showers', [['epoxy', 'Fugalite Color', 'Epoxy grout, 2 to 3 mm joints'], ['tile', 'Tile', 'Ivory stone, patterned in showers'], ['glue', 'H40 Gel', 'About 5 mm, 4 mm on walls'], ['level', 'Planogel Rheo', 'Only over new heating, not in showers'], ['membrane', 'Existing waterproofing', 'Already done, check before tiling'], ['base', 'Screed or cement plaster', 'With the fall to the drain']]),
   stack('Terraces and steps', [['cement', 'Fugabella Color', 'Cement grout, 5 mm joints'], ['tile', 'Tile', 'Beige or pale stone'], ['glue', 'H40 Gel', 'About 6 mm, no gaps'], ['membrane', 'Aquastop Nanoflex', 'Two coats, tape at walls and joints'], ['level', 'Keralevel', 'Outdoor type, up to 10 mm'], ['base', 'Concrete or screed', 'With a fall of 1.5 to 2%']]),
-  stack('Pool, coping and bench', [['epoxy', 'Fugalite Color', 'Epoxy grout, 4 to 5 mm joints'], ['tile', 'Tile', 'Grey floor, pale walls'], ['fast', 'H40 Advanced', 'About 6 mm, no gaps'], ['membrane', 'Aquastop Nanoflex', 'Two coats, tape in corners'], ['level', 'Geolite', 'Repair and levelling mortar'], ['base', 'Concrete shell', 'Water-tested first']]),
+  stack('Pool, coping and bench', [['epoxy', 'Fugalite Color', 'Epoxy grout, 4 to 5 mm joints'], ['tile', 'Tile', 'Grey floor, pale walls'], ['fast', 'H40 Advanced', 'About 6 mm, no gaps'], ['membrane', 'Existing waterproofing', 'Already done, water-test it first'], ['base', 'Concrete shell', 'Already prepared']]),
 ];
 
 // Each category is a part of the house, and each colour a collection. The code of a tile is its place in this list.
@@ -172,10 +172,10 @@ ${table(['Code', 'Place', 'Tile', 'Finish', 'Pattern', 'Area'], TILE_GROUPS.flat
 <p class="meta">Areas are measured from the SketchUp model, without waste. Skirting outside the bathrooms, the garden stairs and the side path have no tiles in the model and are not counted.</p>
 
 <h2 class="page">Adhesive, grout and levelling</h2>
-<p>These are chosen to last: every tile is on flexible adhesive, wet areas are waterproofed under the tiles, and showers and pool have epoxy grout. All products are from one maker, Kerakoll, so that the layers work together. Another maker is fine if the whole system changes and each class stays the same.</p>
+<p>These are chosen to last: every tile is on flexible adhesive, and bathroom floors, showers and pool have epoxy grout. The pool, bathroom floors and showers are already waterproofed, so only the terraces get new waterproofing. All products are from one maker, Kerakoll, so that the layers work together. Another maker is fine if the whole system changes and each class stays the same.</p>
 <div class="tile-stacks">${stacks.join('\n')}</div>
-<p class="meta">Layers from top to bottom, not to scale. The bathroom levelling goes on the floor only.</p>
-${table(['Area', 'Adhesive', 'Grout', 'Under the tiles', 'Net area'], Object.entries(systems).map(([key, s]) => [s.name, `${s.adhesive[0]}, ${products[s.adhesive[0]].class}`, `${s.grout[0]}, ${products[s.grout[0]].class}`, `${s.level ? 'Levelling' : 'Levelling if needed'}${s.membrane ? ', then waterproofing' : ''}`, `${n(areaOf(key))} m²`]), 'tight')}
+<p class="meta">Layers from top to bottom, not to scale.</p>
+${table(['Area', 'Adhesive', 'Grout', 'Under the tiles', 'Net area'], Object.entries(systems).map(([key, s]) => [s.name, `${s.adhesive[0]}, ${products[s.adhesive[0]].class}`, `${s.grout[0]}, ${products[s.grout[0]].class}`, `${s.waterproofed ? `Existing waterproofing${s.level ? ', leveller over new heating' : ''}` : `Levelling if needed${s.membrane ? ', then waterproofing' : ''}`}`, `${n(areaOf(key))} m²`]), 'tight')}
 <p class="meta">C2 is the strong adhesive class, F sets fast, T does not slip, E stays open longer and S1 is flexible. CG2 WA is improved cement grout with low water absorption. RG is resin grout.</p>
 
 <h2 class="page">Rules for the tiler</h2>
@@ -191,10 +191,15 @@ ${table(['Area', 'Adhesive', 'Grout', 'Under the tiles', 'Net area'], Object.ent
 <h3>Indoors</h3>
 <ul class="tight">
 <li>Soft joint at least every 8 m in the long hall and living floor. Place it at a doorway or tile joint.</li>
-<li>Electric heating: at least 5 mm of leveller over the system. Test the heating before and after covering it, and keep it off until the heating maker’s waiting time is over.</li>
-<li>Tape and waterproof all shower corners and the drain. Carry the waterproofing over the full bathroom floor.</li>
+<li>Electric heating: if it is not yet under the waterproofing, ask the maker of the waterproofing how to lay it on top. Cover it with at least 5 mm of leveller, and keep both out of the showers. Test the heating before and after covering it, and keep it off until the heating maker’s waiting time is over.</li>
 <li>Try epoxy grout on one ribbed and one patterned tile first. It must be washed off while fresh.</li>
 </ul></div><div>
+<h3>Existing waterproofing: pool, bathroom floors and showers</h3>
+<ul class="tight">
+<li><strong>Ask which product it is.</strong> These adhesives suit a cement-based coating made for tiles (EN 14891, class CM). A resin coating (class RM) needs a resin adhesive. Plastic sheet or bitumen needs a screed on top first.</li>
+<li><strong>Test before tiling.</strong> Fill the pool and flood the shower floors, and look for leaks. Let them dry again.</li>
+<li><strong>Do not drill, cut or grind it.</strong> Repair any damage with the same product, and check corners, drains, lights and inlets.</li>
+</ul>
 <h3>Terraces and steps</h3>
 <ul class="tight">
 <li>Soft joint about every 3 × 3 m (10 m²), and at the house wall and pool edge.</li>
@@ -203,11 +208,9 @@ ${table(['Area', 'Adhesive', 'Grout', 'Under the tiles', 'Net area'], Object.ent
 </ul>
 <h3>Pool</h3>
 <ul class="tight">
-<li>Fill the bare shell and check for leaks before waterproofing. Make good with Geolite, not gypsum or soft plaster.</li>
-<li>Seal lights, inlets and the drain with Aquastop Nanosil between the two waterproofing coats.</li>
 <li>Use H40 Advanced. Kerakoll suggests it for porcelain with sides over 30 cm in pools. It sets fast, so mix small amounts: about 40 minutes for grey and 30 for white.</li>
 <li>Use Silicone Color for soft joints. It is made for permanent contact with water. Let it cure fully first, at about 2 mm a day.</li>
-<li>Wait at least 14 days after waterproofing and 7 days after the last tile before filling, at about 23 °C. Wait longer when it is colder.</li>
+<li>Wait at least 7 days after the last tile before filling, at about 23 °C. Wait longer when it is colder.</li>
 </ul>
 <h3>Do not mix</h3>
 <ul class="tight">
@@ -216,10 +219,10 @@ ${table(['Area', 'Adhesive', 'Grout', 'Under the tiles', 'Net area'], Object.ent
 
 <h2 class="page">Adhesive and grout to order</h2>
 ${table(['Product', 'Use', 'Class', 'Quantity', 'Pack price', 'Price basis'], Object.entries(products).map(([name, x]) => [name, x.what, x.class, `${Math.ceil(amounts[name] / x.pack)} ${x.unit}s of ${x.pack} kg`, unitEuro(x.price), x.listed ? 'Shop prices' : 'Estimate']), 'tight')}
-<p class="meta">With ${tiling['product waste'] * 100}% waste. Keralevel, Geolite, primer, tape, clips and sealant depend on the site, so the tiler should count them. Planogel Rheo is only for the bathroom and toilet floors, 8 mm on average.</p>
+<p class="meta">With ${tiling['product waste'] * 100}% waste. Keralevel, primer, tape, clips and sealant depend on the site, so the tiler should count them. Planogel Rheo is only for covering new floor heating in the bathrooms and toilets, 8 mm on average. Aquastop Nanoflex is only for the terraces.</p>
 ${table(['Area', 'Adhesive', 'Grout', 'Clips and sealant', 'Material per m²'], Object.values(systems).map((s) => [s.name, `${s.adhesive[1]} kg/m²`, `${s.grout[1]} kg/m²`, unitEuro(s.extras), unitEuro(fixing(s))]), 'tight')}
 <p><strong>If a floor is not flat,</strong> allow about €2 per m² of leveller for each millimetre indoors, plus labour and primer. This is not in the budget, because the floors have not been measured.</p>
-<p class="note"><strong>Before ordering for the pool:</strong> ask Kerakoll to confirm the whole pool system in writing for a salt-water pool with about 4 g of salt per litre. The data sheets cover swimming pools but do not mention salt.</p>
+<p class="note"><strong>Before ordering for the pool:</strong> ask Kerakoll to confirm in writing that the adhesive and grout suit your existing waterproofing and a salt-water pool with about 4 g of salt per litre. The data sheets cover swimming pools but do not mention salt.</p>
 
 <h2 class="page">Tiling prices</h2>
 ${TILE_GROUPS.map(([group, name]) => `<h3>${name}</h3>\n${priceTable(tileCost[group].items.map((x) => ({ ...x, item: `${badge(x.item)} ${x.item}` })), tileCost[group])}`).join('\n')}
@@ -237,8 +240,8 @@ ${table(['Summary', 'Indoor', 'Terraces', 'Pool', 'Basis'], [
 <li>Together about <strong>${hundred(tileTotal)}</strong>, likely between ${hundred(tileTotal - tileMargin)} and ${hundred(tileTotal + tileMargin)}. This is a budget, not a quote.</li>
 <li>Tile prices are from one Italian online shop on 26 December 2026, with Italian VAT. Delivery to the house is not included, and the load is heavy, so ask a Greek dealer for a delivered price.</li>
 <li>Laying rates are assumptions based on published Greek prices. No published price was found for tiling a pool, so that rate is the least certain.</li>
-<li>Waterproofing under the terrace and pool tiles is included, at an estimated ${unitEuro(tiling.membrane.price)} per m². If the builder already waterproofs them with a layer that suits these adhesives, take it off.</li>
-<li>Removing old tiles, new screed, levelling outside the bathrooms and toilets, repair of the pool shell, skirting outside the bathrooms, step edges, trims and mosaics are not included.</li>
+<li>The pool, bathroom floors and showers are already waterproofed, so that is not included. New waterproofing under the terrace tiles is included, at an estimated ${unitEuro(tiling.membrane.price)} per m². If the terraces are waterproofed too, take it off. Take off the bathroom levelling if the floor heating is already covered.</li>
+<li>Removing old tiles, new screed, levelling outside the bathrooms and toilets, repair of the existing waterproofing, skirting outside the bathrooms, step edges, trims and mosaics are not included.</li>
 </ul>
 
 <h2 class="page">Confirm before ordering</h2>
@@ -254,7 +257,7 @@ ${table(['Summary', 'Indoor', 'Terraces', 'Pool', 'Basis'], [
 <ul class="tight">
 <li>Tiles: ${[['limestone', 'Limestone'], ['cortina-stone', 'Cortina Stone'], ['skyline', 'Skyline'], ['universal', 'Universal']].map(([q, t]) => link(`https://tuscaniagres.it/en/collezioni/${q}/`, t)).join(', ')}</li>
 <li>Prices: ${[['limestone', 'Limestone'], ['cortina', 'Cortina Stone'], ['skyline', 'Skyline'], ['universal', 'Universal']].map(([q, t]) => link(`https://www.grexpo.it/?s=${q}+tuscania`, `Grexpo, ${t}`)).join(', ')}</li>
-<li>Kerakoll data sheets: ${[['UK_Nordics_NL/KK_UK/Tiling_system/3_Posa_Ceramica/H40%20Gel_UK-EN_2026.pdf', 'H40 Gel'], ['International/3_Posa_ceramica/H40%20Advanced_2025_en.pdf', 'H40 Advanced'], ['International/3_Posa_ceramica/H40%20Extreme_2026_en.pdf', 'H40 Extreme'], ['International/3_Posa_ceramica/Fugabella%20Color_2026_en.pdf', 'Fugabella Color'], ['Apac/KK_India/3_Posa_Ceramica/Fugalite%20Color_IN_2026.pdf', 'Fugalite Color'], ['International/3_Posa_ceramica/Silicone%20Color_2026_en.pdf', 'Silicone Color'], ['International/2_Impermeabilizzazione/Aquastop%20Nanoflex_0922_II_en.pdf', 'Aquastop Nanoflex'], ['International/2_Impermeabilizzazione/Aquastop%20Nanosil_2026_EN.pdf', 'Aquastop Nanosil'], ['International/1_Preparazione_Fondi_di_posa/Planogel%20Rheo_2026_en.pdf', 'Planogel Rheo'], ['International/1_Preparazione_Fondi_di_posa/Keralevel_2026_en.pdf', 'Keralevel'], ['International/5_Ripristino/Geolite_2026_en.pdf', 'Geolite']].map(([q, t]) => link(`https://media.kerakoll.com/Sito_Web/techSheet/${q}`, t)).join(', ')}, and the ${link('https://media.kerakoll.com/Sito_Web/techSiteGuide/International/Guida_Posa_2025_EN-pw.pdf', 'laying guide')}</li>
+<li>Kerakoll data sheets: ${[['UK_Nordics_NL/KK_UK/Tiling_system/3_Posa_Ceramica/H40%20Gel_UK-EN_2026.pdf', 'H40 Gel'], ['International/3_Posa_ceramica/H40%20Advanced_2025_en.pdf', 'H40 Advanced'], ['International/3_Posa_ceramica/H40%20Extreme_2026_en.pdf', 'H40 Extreme'], ['International/3_Posa_ceramica/Fugabella%20Color_2026_en.pdf', 'Fugabella Color'], ['Apac/KK_India/3_Posa_Ceramica/Fugalite%20Color_IN_2026.pdf', 'Fugalite Color'], ['International/3_Posa_ceramica/Silicone%20Color_2026_en.pdf', 'Silicone Color'], ['International/2_Impermeabilizzazione/Aquastop%20Nanoflex_0922_II_en.pdf', 'Aquastop Nanoflex'], ['International/1_Preparazione_Fondi_di_posa/Planogel%20Rheo_2026_en.pdf', 'Planogel Rheo'], ['International/1_Preparazione_Fondi_di_posa/Keralevel_2026_en.pdf', 'Keralevel']].map(([q, t]) => link(`https://media.kerakoll.com/Sito_Web/techSheet/${q}`, t)).join(', ')}, and the ${link('https://media.kerakoll.com/Sito_Web/techSiteGuide/International/Guida_Posa_2025_EN-pw.pdf', 'laying guide')}</li>
 <li>Material prices: ${[['https://www.psaradellis.gr/%CE%B4%CE%B1%CF%80%CE%B5%CE%B4%CE%BF/%CE%BA%CE%BF%CE%BB%CE%BB%CE%B5%CF%83-%CF%80%CE%BB%CE%B1%CE%BA%CE%B9%CE%B4%CE%B9%CF%89%CE%BD/kerakoll-h40%C2%AE-gel-25kg.html', 'H40 Gel'], ['https://www.skroutz.gr/s/58701707/Kerakoll-fugalite-Armostokos-Epoxeidikos-Nerou-Elastomeris-Gri-3kg-KK71.html', 'Fugalite Color'], ['https://www.iaggelakis.gr/p/614/monwtiko-aquastop-nanoflex-kerakoll-20kg.html', 'Aquastop Nanoflex'], ['https://www.comedilgrazioli.it/malte-pronte-sabbie/9054-kerakoll-planogel-rheo-25-kg-gel-autolivellante.html', 'Planogel Rheo (Italy)']].map(([q, t]) => link(q, t)).join(', ')}. Rounded from several shops.</li>
 <li>Outdoor joint width: ${link('https://www.gomila-ceramica.com/en/porcelanico/laying-porcelain-floor-tiles-guide/', 'Gomila')}</li>
 </ul>

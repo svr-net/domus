@@ -35,10 +35,10 @@
   "systems": {
     "dry floor": { "name": "Dry floors", "adhesive": ["H40 Gel", 6.3], "grout": ["Fugabella Color", 0.3], "extras": 1.7 },
     "dry wall": { "name": "Bathroom and toilet walls outside the showers", "adhesive": ["H40 Gel", 5], "grout": ["Fugabella Color", 0.3], "extras": 1.1 },
-    "wet floor": { "name": "Bathroom and toilet floors, showers included", "adhesive": ["H40 Gel", 6.3], "grout": ["Fugalite Color", 0.3], "extras": 2.2, "membrane": true, "level": true },
-    "wet wall": { "name": "Shower walls", "adhesive": ["H40 Gel", 5], "grout": ["Fugalite Color", 0.3], "extras": 1.8, "membrane": true },
+    "wet floor": { "name": "Bathroom and toilet floors, showers included", "adhesive": ["H40 Gel", 6.3], "grout": ["Fugalite Color", 0.3], "extras": 2.2, "waterproofed": true, "level": true },
+    "wet wall": { "name": "Shower walls", "adhesive": ["H40 Gel", 5], "grout": ["Fugalite Color", 0.3], "extras": 1.8, "waterproofed": true },
     "terrace": { "name": "Terraces, porch, steps and risers", "adhesive": ["H40 Gel", 7.5], "grout": ["Fugabella Color", 0.35], "extras": 3.2, "membrane": true },
-    "pool": { "name": "Pool, coping and bench", "adhesive": ["H40 Advanced", 7.5], "grout": ["Fugalite Color", 0.3], "extras": 2.5, "membrane": true }
+    "pool": { "name": "Pool, coping and bench", "adhesive": ["H40 Advanced", 7.5], "grout": ["Fugalite Color", 0.3], "extras": 2.5, "waterproofed": true }
   },
   "membrane": { "product": "Aquastop Nanoflex", "kg": 2.9, "price": 22 },
   "level": { "product": "Planogel Rheo", "kg": 12.8, "price": 22 },
