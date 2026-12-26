@@ -22,12 +22,13 @@ from mathutils.geometry import tessellate_polygon
 house = json.load(open('config/house.json'))
 U = house['plan']['metresPerUnit']
 tiling = json.load(open('config/tiles.json'))
+samples = {t['image']: t['sample'] for t in json.load(open('config/tiling.json'))['tiles'].values() if 'sample' in t}
 H = house['ceiling']['height']
 BEAM, SOFFIT, TOP = 3.42, 3.42, 3.72  # front beam, veranda ceiling, top of the roof walls
 OPENING = HEAD = 2.49  # top of the terrace windows
 SILL, PATIO = 0.50, 2.30  # windows to the patios
 draft = '--draft' in sys.argv
-views = [a for a in sys.argv[1:] if not a.startswith('--')] or ['living', 'dining', 'kitchen', 'bedroom', 'bathroom', 'learning', 'bathroom3', 'box', 'pool', 'terrace', 'deck', 'west']
+views = [a for a in sys.argv[1:] if not a.startswith('--')] or ['living', 'dining', 'kitchen', 'bedroom', 'bathroom', 'learning', 'bathroom3', 'box', 'pool', 'terrace', 'deck', 'west', *samples]
 OUTSIDE = ('pool', 'terrace', 'deck', 'west')
 outside = False
 evening = False  # house lights dimmed for the evening
@@ -36,6 +37,7 @@ WATER, BENCH, POOL = DECK - 0.15, DECK - 0.40, DECK - 1.55
 DEEP = house['ceiling']['recessDepth']
 WARM = (1.0, 0.80, 0.58)
 WARMER = (1.0, 0.74, 0.48)  # 2700 K
+LIGHT = {2700: WARMER, 3000: WARM, 4000: (1.0, 0.90, 0.78)}
 mats = {}
 
 
@@ -242,26 +244,31 @@ def line(circuit, dim):
     c = next(c for c in house['circuits'] if c['id'] == circuit)
     if evening:
         dim = min(dim, 0.15)
-    if c.get('recess'):
-        return ring(c, dim)
-    m = lit('line' + circuit, c['wattsPerMetre'] * 70, 0.026, dim)
-    for (x0, y0), (x1, y1) in c['fixtures']:
-        a, b = P(x0, y0, H), P(x1, y1, H)
-        side = Vector((0, 1, 0)) if y0 == y1 else Vector((1, 0, 0))
-        mesh_box(a - side * 0.015, b + side * 0.015 - Vector((0, 0, 0.018)), white)
-        mesh_box(a - side * 0.013 - Vector((0, 0, 0.018)), b + side * 0.013 - Vector((0, 0, 0.023)), m)
+    if c.get('mount') == 'corner':
+        return edge(c, dim)
+    m = lit('line' + circuit, c['wattsPerMetre'] * 70, 0.026, dim, LIGHT[c['kelvin']])
+    for path in c['fixtures']:
+        for (x0, y0), (x1, y1) in zip(path, path[1:]):
+            a, b = P(x0, y0, H), P(x1, y1, H)
+            along = (b - a).normalized() * (0.015 if len(path) > 2 else 0)  # so that the corners of a frame close
+            side = Vector((0, 1, 0)) if y0 == y1 else Vector((1, 0, 0))
+            mesh_box(a - along - side * 0.015, b + along + side * 0.015 - Vector((0, 0, 0.018)), white)
+            mesh_box(a - along * 0.8 - side * 0.013 - Vector((0, 0, 0.018)), b + along * 0.8 + side * 0.013 - Vector((0, 0, 0.023)), m)
     if 'feed' in c:
-        (x0, y0), (x1, y1) = c['fixtures'][0]
-        f = P(*c['feed'], H)
+        fx, fy = c['feed']
+        (x0, y0), (x1, y1) = next(q for f in c['fixtures'] for q in zip(f, f[1:]) if min(q[0][0], q[1][0]) - 0.1 <= fx <= max(q[0][0], q[1][0]) + 0.1 and min(q[0][1], q[1][1]) - 0.1 <= fy <= max(q[0][1], q[1][1]) + 0.1)
+        f = P(fx, fy, H)
         along, across = (Vector((1, 0, 0)), Vector((0, 1, 0))) if y0 == y1 else (Vector((0, 1, 0)), Vector((1, 0, 0)))
+        if len(c['fixtures'][0]) > 2 and (P(*c['fixtures'][0][0], H) + P(*c['fixtures'][0][2], H) - 2 * f).dot(across) > 0:
+            across = -across  # the box stands outside the frame
         mesh_box(f - along * 0.13 + across * 0.016, f + along * 0.13 + across * 0.126 - Vector((0, 0, 0.06)), white, 0.004)
 
 
-def ring(c, dim):
-    """45 degree corner profile in the top corner of the recess, with the driver box at its edge."""
-    s, z = 0.024, H + DEEP
-    m = lit('line' + c['id'], c['wattsPerMetre'] * 70, s * 1.3, dim)
-    pts = [P(*p, z) for p in c['fixtures'][0]]
+def edge(c, dim):
+    """45 degree corner profile where the ceiling meets the walls. Its cable runs hidden in the ceiling."""
+    s = 0.024
+    m = lit('line' + c['id'], c['wattsPerMetre'] * 70, s * 1.3, dim, LIGHT[c['kelvin']])
+    pts = [P(*p, H) for p in c['fixtures'][0]]
     mid = sum(pts, Vector()) / len(pts)
     for a, b in zip(pts, pts[1:]):
         t = (b - a).normalized()
@@ -275,39 +282,45 @@ def ring(c, dim):
             me.materials.append(material)
             bpy.context.collection.objects.link(bpy.data.objects.new('profile', me))
     x, y = c['feed']
-    ys = [p[1] for p in c['fixtures'][0]]
-    top = y - min(ys) < max(ys) - y
-    edge = min(ys) + 2.5 if top else max(ys) - 2.5
-    d = 1 if top else -1
-    box(x - 7.5, edge, x + 7.5, edge + d * 4.6, z - 0.055, z, white, 0.004)
-    # One straight run from the box past the light point, then across to the fan
-    # The kitchen has pendants in place of a fan
-    hung = next(f for f in house['circuits'] if f['room'] == c['room'] and (f['kind'] == 'fan' or f.get('mount') == 'pendant'))
-    fx, fy = hung['fixtures'][len(hung['fixtures']) // 2]
-    box(x - 0.4, edge, x + 0.4, fy, z - 0.01, z, white)
-    box(x, fy - 0.4, fx, fy + 0.4, z - 0.01, z, white)
+    wall_y = c['fixtures'][0][1][1]
+    box(x - 6.2, wall_y + 2, x + 6.2, wall_y + 7.2, H - 0.055, H, white, 0.004)
 
 
 def fan(circuit, turn=0.3):
-    """Three-blade fan, 132 cm across, blades 2.85 m above the floor."""
+    """White three-blade fan by Lucci Air. Londo sits close under a flat ceiling. Whitehaven, in the recess, has a short neck."""
     c = next(c for c in house['circuits'] if c['id'] == circuit)
-    p, z = P(*c['fixtures'][0]), 2.85
-    blade = mat('blade', (0.52, 0.34, 0.18), 0.45, tex='grain')
-    cyl(p + Vector((0, 0, H + DEEP - 0.035)), 0.065, 0.07, white)
-    cyl(p + Vector((0, 0, (z + H + DEEP) / 2)), 0.011, H + DEEP - z, white)
-    cyl(p + Vector((0, 0, z + 0.05)), 0.07, 0.11, white)
-    cyl(p + Vector((0, 0, z - 0.012)), 0.075, 0.02, blade)
-    shape = [(0.03, 0.045), (0.16, 0.040), (0.30, 0.062), (0.48, 0.066), (0.60, 0.055), (0.65, 0.030), (0.66, 0.0)]
-    outline = shape + [(r, -w * 0.8) for r, w in reversed(shape[:-1])]
+    top = H + (DEEP if any('recess' in r for r in house['rooms'] if r['id'] == c['room']) else 0)
+    p, big = P(*c['fixtures'][0]), c['diameter'] / 2
+    gloss = mat('fan', (0.84, 0.84, 0.83), 0.3)
+    if top > H:
+        z = top - 0.27
+        turned(p + Vector((0, 0, top - 0.07)), [(0, 0), (0.065, 0), (0.078, 0.02), (0.085, 0.07)], gloss)
+        cyl(p + Vector((0, 0, top - 0.08)), 0.013, 0.08, gloss)
+        turned(p + Vector((0, 0, z + 0.01)), [(0.105, 0), (0.105, 0.07), (0.06, 0.145), (0, 0.155)], gloss)
+    else:
+        z = top - 0.20
+        turned(p + Vector((0, 0, z + 0.015)), [(0.07, 0), (0.07, 0.185)], gloss)
+    turned(p + Vector((0, 0, z - 0.03)), [(0, 0), (0.06, 0.002), (0.082, 0.018), (0.085, 0.04), (0, 0.045)], gloss)
+    # Half widths before and behind the middle line, from the hub to the tip, and the height of the middle line
+    shape = [(0.0, 0.060, 0.060, 0.0), (0.10, 0.052, 0.060, 0.002), (0.2, 0.046, 0.066, 0.006), (0.35, 0.050, 0.088, 0.010), (0.5, 0.058, 0.100, 0.012), (0.65, 0.060, 0.098, 0.016), (0.8, 0.056, 0.080, 0.024), (0.9, 0.046, 0.060, 0.032), (0.97, 0.028, 0.034, 0.039), (1.0, 0.006, 0.008, 0.043)]
     for i in range(3):
-        a = turn + i * 2.0944
+        a = turn + i * math.tau / 3
         u, v = Vector((math.cos(a), math.sin(a), 0)), Vector((-math.sin(a), math.cos(a), 0))
-        verts = [tuple(p + u * r + v * w + Vector((0, 0, z + w * 0.22 + dz))) for dz in (0.006, -0.006) for r, w in outline]
-        k = len(outline)
+        verts, across = [], 7
+        for k, lead, trail, up in shape:
+            for j in range(across):
+                w = lead - (lead + trail) * j / (across - 1)
+                pitch = 0.30 * (1 - 0.55 * k)
+                camber = 0.012 * (1 - (2 * j / (across - 1) - 1) ** 2)
+                verts.append(tuple(p + u * (0.06 + (big - 0.06) * k) + v * w + Vector((0, 0, z - 0.005 + up + w * pitch + camber))))
         me = bpy.data.meshes.new('blade')
-        me.from_pydata(verts, [], [tuple(range(k)), tuple(range(2 * k - 1, k - 1, -1))] + [(j, j + k, (j + 1) % k + k, (j + 1) % k) for j in range(k)])
-        me.materials.append(blade)
-        bpy.context.collection.objects.link(bpy.data.objects.new('blade', me))
+        me.from_pydata(verts, [], [(r * across + j, r * across + j + 1, (r + 1) * across + j + 1, (r + 1) * across + j) for r in range(len(shape) - 1) for j in range(across - 1)])
+        me.polygons.foreach_set('use_smooth', [True] * len(me.polygons))
+        me.materials.append(gloss)
+        o = bpy.data.objects.new('blade', me)
+        bpy.context.collection.objects.link(o)
+        o.modifiers.new('smooth', 'SUBSURF').render_levels = 2
+        o.modifiers.new('thick', 'SOLIDIFY').thickness = 0.006
 
 
 def window(x0, y0, x1, y1, z0=0.0, z1=OPENING, panes=1, door=()):
@@ -1010,7 +1023,7 @@ def kitchen():
         shaker('x', 1016 + i * 24, 1040 + i * 24, 690, -1, 0.09, 0.85)
     box(994.7, 670, 1133, 730, 0.88, 0.92, black, 0.004)
     box(998, 673, 1130, 727.2, 0.86, 0.88, dark)
-    m = lit('island', 840, 0.02, 0.45)
+    m = lit('island', 840, 0.02, 0.45, WARMER)
     for a in ((996.5, 671.6, 1131.2, 672.6), (996.5, 727.4, 1131.2, 728.4), (996.5, 671.6, 997.5, 728.4), (1130.2, 671.6, 1131.2, 728.4)):
         box(*a, 0.868, 0.879, m)
     box(1044, 703, 1084, 725, 0.92, 0.924, dark, 0.002)
@@ -1114,7 +1127,6 @@ def learning():
             bpy.context.object.data.materials.append(mat(f'toy{i % 4}', ((0.6, 0.03, 0.03), (0.75, 0.45, 0.03), (0.05, 0.30, 0.28), (0.6, 0.03, 0.03))[i % 4], 0.35))
     cage()
     line('54.1', 0.8)
-    fan('F3', 0.4)
 
 
 def parrot(at):
@@ -1353,9 +1365,9 @@ def living_lights():
         turned(at + Vector((0, 0, z)), [(0.095, 0), (0.105, 0.05), (0.085, 0.16), (0.045, 0.27), (0.024, 0.36), (0.018, 0.44), (0.001, 0.45)], ceramic, thick=0.004)
         bpy.ops.mesh.primitive_uv_sphere_add(radius=0.035, segments=24, ring_count=12, location=at + Vector((0, 0, z + 0.06)))
         bpy.context.object.data.materials.append(glow)
-        cyl(at + Vector((0, 0, (z + 0.45 + H + DEEP) / 2)), 0.002, H + DEEP - z - 0.45, dark)
-        cyl(at + Vector((0, 0, H + DEEP - 0.012)), 0.05, 0.024, steel)
-    box(n[0][0], n[0][1] - 0.4, n[-1][0], n[0][1] + 0.4, H + DEEP - 0.01, H + DEEP, white)
+        cyl(at + Vector((0, 0, (z + 0.45 + H) / 2)), 0.002, H - z - 0.45, dark)
+        cyl(at + Vector((0, 0, H - 0.012)), 0.05, 0.024, steel)
+    box(n[0][0], n[0][1] - 0.4, n[-1][0], n[0][1] + 0.4, H - 0.01, H, white)
     # The green wall is lit from behind a pelmet
     box(1159.6, 433, 1160.4, 598, H - 0.09, H, ceil)
     box(1162.6, 435, 1163.1, 596, H - 0.006, H - 0.003, lit('graze', 1248, 0.010, 0.35, WARMER))
@@ -1772,11 +1784,53 @@ def open_box():
     }
 
 
+def sample(name):
+    """One tile, laid. With 'at' it is a piece of the model itself, otherwise a plain grid on a floor or wall."""
+    t = samples[name]
+    kind = t['kinds'][0]
+    if 'at' in t:
+        x, y = t['at']
+        w = 3.4 / U
+        lay(x - w, y - w, x + w, y + w, (2,), t['kinds'], loose=True)
+        z = t.get('z', 0)
+        box(x - 2 * w, y - 2 * w, x + 2 * w, y + 2 * w, z - 0.02, z - 0.004, grout(kind))
+        return P(x, y, z)
+    w, h = t['size']
+    m = tile_mat(kind)
+    if t.get('ribs'):
+        nt = m.node_tree
+        wave, bump, co = (nt.nodes.new(f'ShaderNode{k}') for k in ('TexWave', 'Bump', 'TexCoord'))
+        wave.wave_profile, wave.inputs['Scale'].default_value = 'SIN', 1 / 0.02 / 3.2  # one rib about every 2 cm
+        nt.links.new(co.outputs['Object'], wave.inputs['Vector'])
+        nt.links.new(wave.outputs['Fac'], bump.inputs['Height'])
+        bump.inputs['Strength'].default_value, bump.inputs['Distance'].default_value = 1.0, 0.004
+        nt.links.new(bump.outputs[0], nt.nodes['Principled BSDF'].inputs['Normal'])
+    stand = (lambda a, c: (a, 0, c)) if t.get('wall') else (lambda a, c: (a, c, 0))
+    pic = tiling['kinds'][kind]['size']
+    for i in range(-8, 9):
+        for k in range(-8, 9):
+            a, c, e = i * w, k * h, 0.0012
+            vs = [stand(a + e, c + e), stand(a + w - e, c + e), stand(a + w - e, c + h - e), stand(a + e, c + h - e)]
+            long = max(w, h) / min(w, h) / (pic[0] / pic[1])  # below 1, the tile shows only part of the picture
+            uv = [(0, 0), (min(long, 1), 0), (min(long, 1), 1), (0, 1)]
+            if w < h:
+                uv = uv[3:] + uv[:3]
+            if (i * 3 + k * 5) % 2:
+                uv = [(1 - q, 1 - r) for q, r in uv]
+            me = bpy.data.meshes.new('tile')
+            me.from_pydata(vs, [], [(0, 1, 2, 3)])
+            me.uv_layers.new().data.foreach_set('uv', [q for one in uv for q in one])
+            me.materials.append(m)
+            bpy.context.collection.objects.link(bpy.data.objects.new('tile', me))
+    mesh_box(*(((-20, 0.004, -20), (20, 0.02, 20)) if t.get('wall') else ((-20, -20, -0.02), (20, 20, -0.004))), grout(kind))
+    return Vector((0.2, 0, 0.3)) if t.get('wall') else Vector((0.3, 0.3, 0))
+
+
 CAMERAS = {  # position, target (plan units and metres), lens
     'living': ((896, 652, 1.6), (1062, 470, 1.4), 17),
     'dining': ((1135, 560, 1.6), (872, 618, 1.38), 18),
     'kitchen': ((972, 592, 1.62), (1088, 765, 1.4), 15),
-    'bedroom': ((1342, 578, 1.55), (1515, 535, 1.42), 15),
+    'bedroom': ((1338, 596, 1.45), (1500, 515, 1.72), 14),
     'bathroom': ((1320, 757, 1.62), (1464, 722, 1.2), 14),
     'learning': ((674, 586, 1.55), (545, 466, 1.42), 14),
     'bathroom3': ((707, 698, 1.62), (806, 708, 1.15), 14),
@@ -1800,7 +1854,15 @@ def setup(view):
     co = bpy.data.objects.new('cam', cam)
     sc.collection.objects.link(co)
     sc.camera = co
-    if view == 'box':
+    if view in samples:
+        aim = sample(view)
+        wall_view = samples[view].get('wall')
+        pos = aim + (Vector((-1.5, -2.5, 0.35)) if wall_view else Vector((-1.0, -2.4, 2.3)))
+        cam.lens = 38 if wall_view else 46 if 'at' in samples[view] else 34
+        sky, power = (0.95, 0.97, 1.0), 0.75
+        bpy.ops.object.light_add(type='SUN', rotation=(math.radians(62), 0, math.radians(-68)) if wall_view else (math.radians(58), 0, math.radians(40)))
+        bpy.context.object.data.energy, bpy.context.object.data.angle = 1.6, 0.05
+    elif view == 'box':
         points = open_box()
         pos, aim, cam.lens = Vector((-0.03, 0.20, -0.52)), Vector((-0.005, -0.018, -0.02)), 48
         sky, power = (0.9, 0.95, 1), 0.06
@@ -1834,6 +1896,8 @@ def setup(view):
     if outside:
         dusk(w)
         sc.view_settings.exposure = 3.9
+    if view in samples:
+        sc.view_settings.exposure = 0
     r = sc.render
     r.engine = 'CYCLES'
     sc.cycles.device = 'CPU'
@@ -1841,12 +1905,13 @@ def setup(view):
     sc.cycles.use_denoising = True
     sc.cycles.max_bounces = 8
     sc.cycles.caustics_reflective = sc.cycles.caustics_refractive = False
-    sc.view_settings.view_transform = 'AgX'
-    sc.view_settings.look = 'AgX - Medium High Contrast'
-    r.resolution_x, r.resolution_y = (640, 400) if draft else (1440, 900)
+    sc.view_settings.view_transform = 'Standard' if view in samples else 'AgX'
+    if view not in samples:
+        sc.view_settings.look = 'AgX - Medium High Contrast'
+    r.resolution_x, r.resolution_y = (640, 400) if draft or view in samples else (1440, 900)
     r.image_settings.file_format = 'JPEG'
     r.image_settings.quality = 88
-    r.filepath = f'/tmp/draft-{view}.jpg' if draft else os.path.abspath(f'docs/images/render-{view}.jpg')
+    r.filepath = f'/tmp/draft-{view}.jpg' if draft else os.path.abspath(f'docs/images/{view}.jpg' if view in samples else f'docs/images/render-{view}.jpg')
     bpy.context.view_layer.update()
     if points:
         spots = {k: [round(v, 4) for v in (lambda c: (c.x, 1 - c.y))(world_to_camera_view(sc, co, Vector(p)))] for k, p in points.items()}

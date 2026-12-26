@@ -73,31 +73,40 @@ test('house config is consistent with the drawing and the device ratings', () =>
     assert.ok(lines <= 4 && Boolean(lines) === Boolean(p.by), p.place);
   }
   assert.equal(house.switchPoints.filter((p) => !p.new).reduce((n, p) => n + p.buttons.length, 0), 39);
-  // Every new line must pass over the light point that feeds it. A recess must contain it.
+  // Every new line must pass over the light point that feeds it, or state the length of its cable hidden in the ceiling.
   for (const c of house.circuits.filter((x) => x.feed)) {
     const [x, y] = c.feed;
-    const { recess } = house.rooms.find((r) => r.id === c.room);
-    const [[x0, y0], [x1, y1]] = c.recess ? [recess[0], recess[2]] : c.fixtures[0];
-    assert.ok(x >= x0 && x <= x1 && y >= y0 && y <= y1, `${c.id} misses its feed`);
+    const gap = Math.min(...c.fixtures.flatMap((f) => f.slice(1).map(([bx, by], i) => {
+      const [ax, ay] = f[i];
+      const k = Math.max(0, Math.min(1, ((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / ((bx - ax) ** 2 + (by - ay) ** 2)));
+      return Math.hypot(ax + k * (bx - ax) - x, ay + k * (by - ay) - y);
+    }))) * house.plan.metresPerUnit;
+    assert.ok(Math.abs(gap - (c.hiddenCable ?? 0)) < 0.15, `${c.id} is ${gap.toFixed(2)} m from its feed`);
   }
   const total = (key) => house.circuits.reduce((n, c) => n + (c[key] ?? 0), 0);
   const walls = house.circuits.filter((c) => c.kind === 'wall').reduce((n, c) => n + c.fixtures.length, 0);
   assert.deepEqual([total('replacesSpots'), total('replacesCeiling'), walls], [26, 14, 6]);
 });
 
-test('every room is bright enough and every fan hangs inside its ceiling recess', () => {
+test('every room is bright enough, and recess and fans are only where they belong', () => {
   const general = illuminance(house);
   const all = illuminance(house, () => true);
   for (const r of house.rooms.filter((x) => !x.outdoor)) {
     assert.ok(general[r.id].lux >= r.target * 0.85 && all[r.id].lux >= r.target * 0.9, `${r.id}: ${general[r.id].lux.toFixed(0)} lx`);
   }
+  assert.deepEqual(house.rooms.filter((r) => r.recess).map((r) => r.id), ['living']);
+  assert.deepEqual(house.circuits.filter((c) => c.kind === 'fan').map((c) => c.room), ['bed1', 'bed2', 'living']);
+  // One light colour for each purpose, and one for lights that are seen together.
+  for (const c of house.circuits) assert.equal(Boolean(c.kelvin), ['linear', 'lamp'].includes(c.kind), c.id);
   const hanging = house.circuits.filter((c) => c.mount === 'pendant').flatMap((c) => c.fixtures);
   for (const f of house.circuits.filter((c) => c.kind === 'fan')) {
     for (const p of hanging) assert.ok(Math.hypot(p[0] - f.fixtures[0][0], p[1] - f.fixtures[0][1]) * house.plan.metresPerUnit > 1.2, `${f.id} is too close to a pendant`);
-    const { recess } = house.rooms.find((r) => r.id === f.room);
+    // Lucci Air asks for at least 0.3 m between the blades and any wall. This keeps 0.6 m.
+    const { outline } = house.rooms.find((r) => r.id === f.room);
     const [x, y] = f.fixtures[0];
-    const gap = Math.min(x - recess[0][0], recess[2][0] - x, y - recess[0][1], recess[2][1] - y) * house.plan.metresPerUnit;
-    assert.ok(gap >= 0.66 + 0.3, `${f.id}: ${gap.toFixed(2)} m from the edge`);
+    const [xs, ys] = [0, 1].map((k) => outline.map((p) => p[k]));
+    const gap = Math.min(x - Math.min(...xs), Math.max(...xs) - x, y - Math.min(...ys), Math.max(...ys) - y) * house.plan.metresPerUnit - f.diameter / 2;
+    assert.ok(gap >= 0.6, `${f.id}: ${gap.toFixed(2)} m from the wall`);
   }
 });
 
@@ -145,7 +154,7 @@ test('lights switch, dim and reject bad input', async (t) => {
   await call('POST', '/api/circuits/F1', { on: true });
   assert.equal((await call('POST', '/api/circuits/F1', { brightness: 50 })).status, 400);
   await call('POST', '/api/circuits/55.1', { on: true, brightness: 50 });
-  assert.equal(hub.state['55.1'].watts, 79.2, 'both halves of a recess light count');
+  assert.equal(hub.state['55.1'].watts, 54, 'both halves of an edge light count');
   await call('POST', '/api/off', {});
   assert.ok(Object.entries(hub.state).every(([id, s]) => s.on === (id === 'F1')), 'only the fan keeps running');
 });

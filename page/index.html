@@ -5,11 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Domus house plan</title>
 <meta name="robots" content="noindex">
-<meta name="claude:search" content="A house project page with computer renders, a full lighting and tiling specification, a pool plant room specification, an optional solar, battery and pool heating specification, costs, and a working demo of the lighting, pool and energy app. Tabs switch between the overview, the app, the lighting, pool plant and solar pages. Dusk blue and pool teal, led by an evening render of the house and pool.">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#10172e">
+<meta name="claude:search" content="A house project page with computer renders, a full lighting specification, a tiling specification with a picture of each tile, a pool plant room specification, an optional solar, battery and pool heating specification, costs, and a working demo of the lighting, pool and energy app. Tabs switch between the overview, the app, the lighting, tiling, pool plant and solar pages. Dark only: dusk blue and pool teal, led by an evening render of the house and pool.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@500;600&family=Instrument+Sans:wght@400;600&display=swap">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fff,#10172e);--ink:light-dark(#1a2240,#e9ecf6);--soft:light-dark(#545d7c,#aab3cf);--line:light-dark(#d5d9e6,#33406a);--deep:#26345f;--teal:light-dark(#0a7078,#62cdd2);--sand:light-dark(#fbe6d6,#3a3150);--raise:light-dark(#eef0f7,#1a2443)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root{color-scheme:dark;--bg:#10172e;--ink:#e9ecf6;--soft:#aab3cf;--line:#33406a;--deep:#26345f;--teal:#62cdd2;--sand:#3a3150;--raise:#1a2443}
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
 html{scroll-padding-top:76px}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Instrument Sans",system-ui,sans-serif;overflow-x:clip}
@@ -30,11 +31,10 @@ code{overflow-wrap:anywhere}p,ul,ol{margin:0 0 14px;max-width:68ch}li{margin-bot
 .shots button{padding:0;border:0;background:none;cursor:zoom-in;width:100%;display:block}
 figcaption{margin-top:8px;font-size:15px;color:var(--soft)}figcaption strong{display:block;color:var(--ink)}
 .cost{display:grid;grid-template-columns:minmax(150px,1.1fr) 76px 3fr;gap:9px 14px;align-items:center;margin:0 0 18px}
-.cost i{display:block;height:26px;background:var(--teal)}.cost i.sun{background:light-dark(#e08a55,#f0a878)}.cost i.plant{background:light-dark(#4f7fae,#8db4dc)}.cost i.tile{background:light-dark(#8a7f6d,#b8ac97)}.cost b{text-align:right;font-variant-numeric:tabular-nums}
+.cost i{display:block;height:26px;background:var(--teal)}.cost i.sun{background:#f0a878}.cost i.plant{background:#8db4dc}.cost i.tile{background:#b8ac97}.cost b{text-align:right;font-variant-numeric:tabular-nums}
 .sand{background:var(--sand)}.raise{background:var(--raise)}
 .go{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}.go h3{margin-top:0}
-.btn{display:inline-block;background:var(--deep);color:#fff;text-decoration:none;padding:11px 18px;border-radius:4px}
-:root[data-theme=dark] .btn{background:#40508a}
+.btn{display:inline-block;background:#40508a;color:#fff;text-decoration:none;padding:11px 18px;border-radius:4px}
 iframe{display:block;width:100%;height:min(82vh,980px);min-height:560px;border:0;border-radius:10px;background:#141b24}
 .spec{display:grid;grid-template-columns:230px minmax(0,1fr);gap:48px;align-items:start}
 .toc{position:sticky;top:76px;max-height:calc(100vh - 96px);overflow-y:auto;font-size:14px}.toc a{display:block;padding:5px 8px;color:var(--soft);text-decoration:none}.toc a:hover{color:var(--teal);text-decoration:underline}
@@ -44,9 +44,9 @@ th{text-align:start;vertical-align:bottom;border-bottom:2px solid var(--ink)}th,
 .wide{min-width:760px}.meta{color:var(--soft);font-size:15px}
 .note{background:var(--sand);padding:14px 16px;max-width:none;border-radius:4px;margin:0 0 18px}
 .cols,.boxed{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:32px;align-items:start;margin-bottom:18px}
-.products{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:24px;margin-bottom:18px}.products img{width:100%;height:170px;object-fit:contain;background:#fff;border-radius:4px;padding:6px}
-main svg{background:#fff;border-radius:4px;color:#1d2630}.draw{overflow-x:auto;margin-bottom:12px}.draw svg{min-width:680px;padding:8px}
-main .key{max-width:none;font-size:14.5px;background:#fff;color:#1d2630;border-radius:4px;padding:8px 12px}
+.products{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:24px;margin-bottom:18px}.products img{width:100%;height:170px;object-fit:contain;background:#fff;filter:brightness(.92);border-radius:4px;padding:6px}
+main svg{background:#141c38;border-radius:4px;color:#e6ebf5}main svg text{fill:#e6ebf5}.draw{overflow-x:auto;margin-bottom:12px}.draw svg{min-width:680px;padding:8px}
+main .key{max-width:none;font-size:14.5px;background:#141c38;border-radius:4px;padding:8px 12px}
 dialog{border:0;padding:0;background:#0c1226;color:#fff;width:100vw;height:100vh;max-width:none;max-height:none}dialog::backdrop{background:#0c1226}
 dialog[open]{display:grid;grid-template-rows:minmax(0,1fr) auto}dialog img{width:100%;height:100%;object-fit:contain}dialog div{display:flex;gap:10px;align-items:center;padding:12px 16px}dialog p{flex:1;margin:0;font-size:15px;max-width:none}
 dialog button{min-height:44px;padding:0 16px;font:inherit;color:#fff;background:#33436f;border:0;border-radius:4px;cursor:pointer}
@@ -54,12 +54,14 @@ dialog button{min-height:44px;padding:0 16px;font:inherit;color:#fff;background:
 @media(max-width:700px){.shots,.cols,.boxed,.go{grid-template-columns:minmax(0,1fr)}.cost{grid-template-columns:minmax(0,1fr) auto}.cost i{grid-column:1/-1;height:16px;margin-bottom:8px}.tabs a{padding-inline:9px}.hero img{object-position:62% 80%;min-height:46vh}
 table{font-size:13.5px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0 3px 8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--soft)}.stack td:empty{display:none}
 .wide .name{position:sticky;inset-inline-start:0;width:34vw;background:var(--bg)}dialog div{flex-wrap:wrap}dialog p{flex-basis:100%}}
-/* Drawings, from the printed specifications */
+/* Drawings and tile cards, from the printed specifications */
 @@SVGCSS@@
+.tile-card figcaption{color:var(--ink);font-size:14px}.tile-card img{height:auto;aspect-ratio:16/8}.tile-cards{grid-template-columns:repeat(auto-fill,minmax(220px,1fr));margin-bottom:18px}.tile-shape{background:none!important}.key b.dot{outline:0!important}
+@media(max-width:560px){.tile-cards{grid-template-columns:minmax(0,1fr)}}
 </style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
-<nav class="tabs" aria-label="Pages"><div class="w"><a href="#overview">Overview</a><a href="#app">App</a><a href="#lighting">Lighting</a><a href="#plant">Pool plant</a><a href="#solar">Solar and heating</a></div></nav>
+<nav class="tabs" aria-label="Pages"><div class="w"><a href="#overview">Overview</a><a href="#app">App</a><a href="#lighting">Lighting</a><a href="#tiling">Tiling</a><a href="#plant">Pool plant</a><a href="#solar">Solar and heating</a></div></nav>
 <main>
 <div data-view="overview" id="overview">
 <div class="hero"><div class="w t"><h1>Light, sun and water, run from one app</h1><p>@@INTRO@@</p></div><img src="images/render-pool.jpg" alt="Computer render of the house at dusk, with lit steps and a lit pool"></div>
@@ -70,21 +72,23 @@ table{font-size:13.5px}.stack thead{display:none}.stack tr{display:grid;padding-
 <p class="meta" style="margin-top:24px">@@RENDERNOTE@@</p></div></div>
 <div class="band"><div class="w go">
 <div><h3>Try the app</h3><p>Switch lights on the floor plan, run scenes, and watch the heat pumps follow the sun.</p><a class="btn" href="#app">Open the app</a></div>
-<div><h3>Read the lighting and tiling specification</h3><p>Every room and the outside: light levels, products, wiring, switches, tiles, prices and sources.</p><a class="btn" href="#lighting">Open lighting</a></div>
+<div><h3>Read the lighting specification</h3><p>Every room and the outside: light for each purpose, products, wiring, switches, fans, prices and sources.</p><a class="btn" href="#lighting">Open lighting</a></div>
+<div><h3>See the tiles</h3><p>Pictures of all 13 tiles by room, coloured plans of where each goes, areas and prices.</p><a class="btn" href="#tiling">Open tiling</a></div>
 <div><h3>Read the pool plant room specification</h3><p>Circulation pump, filter, salt unit, balance tank and safety contacts, all visible in the app.</p><a class="btn" href="#plant">Open pool plant</a></div>
 <div><h3>Read the solar specification</h3><p>Panels, battery, pool heating and control of the air conditioning you already have.</p><a class="btn" href="#solar">Open solar and heating</a></div>
 </div></div>
 <div class="band sand"><div class="w"><h2>Check these first</h2><ul>
-<li>Size and depth of the ceiling recesses, and whether they can carry a fan. <a href="#light-confirm-before-ordering">All lighting checks</a></li>
+<li>That all ceilings except the living room are flat, and that the three fan positions can carry 30 kg. <a href="#light-confirm-before-ordering">All lighting checks</a></li>
 <li>Whether the electricity supply is three-phase, and its agreed power. <a href="#solar-confirm-before-ordering">All solar checks</a></li>
 <li>Number, rooms, brand and model of the existing air conditioners.</li>
 <li>Whether 24 solar panels need a change to the building permit, which shows 10.</li></ul>
-<p class="meta">Printable versions: <a href="https://github.com/svr-net/domus/blob/main/docs/lighting-spec.pdf">lighting PDF</a>, <a href="https://github.com/svr-net/domus/blob/main/docs/solar-extension.pdf">solar PDF</a> and <a href="https://github.com/svr-net/domus/blob/main/docs/pool-plant-room.pdf">pool plant PDF</a>, on GitHub.</p></div></div>
+<p class="meta">Printable versions: <a href="https://github.com/svr-net/domus/blob/main/docs/lighting-spec.pdf">lighting PDF</a>, <a href="https://github.com/svr-net/domus/blob/main/docs/tiling-spec.pdf">tiling PDF</a>, <a href="https://github.com/svr-net/domus/blob/main/docs/solar-extension.pdf">solar PDF</a> and <a href="https://github.com/svr-net/domus/blob/main/docs/pool-plant-room.pdf">pool plant PDF</a>, on GitHub.</p></div></div>
 </div>
 <div data-view="app" id="app" hidden><div class="band"><div class="w"><h1>The house app</h1>
 <p style="margin-top:12px">This is the real app with simulated devices, so nothing in a house will change. Time runs fast: one second is one minute, starting on a June morning, so the Energy page moves through the day. Changes are lost when you reload.</p>
 <iframe id="demo" title="Domus app demo"></iframe></div></div></div>
-<div data-view="lighting" id="lighting" hidden><div class="band"><div class="w"><h1>Lighting and tiling specification</h1>@@LIGHT@@</div></div></div>
+<div data-view="lighting" id="lighting" hidden><div class="band"><div class="w"><h1>Lighting specification</h1>@@LIGHT@@</div></div></div>
+<div data-view="tiling" id="tiling" hidden><div class="band"><div class="w"><h1>Tiling specification</h1>@@TILING@@</div></div></div>
 <div data-view="plant" id="plant" hidden><div class="band"><div class="w"><h1>Pool plant room</h1>@@PLANT@@</div></div></div>
 <div data-view="solar" id="solar" hidden><div class="band"><div class="w"><h1>Solar, battery and pool heating</h1>@@SOLAR@@</div></div></div>
 </main>
