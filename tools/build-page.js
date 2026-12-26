@@ -42,7 +42,7 @@ function screen(html) {
 // Only the rules for drawings are kept. The page has its own text and table styles.
 const drawing = /^\.(plan|light|feed|key|section|box|roof|panels|dim|compass|chart|wiring|kelvin|tile)\b/;
 // Labels on a coloured patch stay dark.
-const onColour = /^\.(kelvin|tile-code|tile-mark|box|plan \.tone)\b/;
+const onColour = /^\.(kelvin|tile-code|tile-mark|tile-layer|box|plan \.tone)\b/;
 const darken = (rule) => (onColour.test(rule) ? rule : rule.replace(/^\.compass circle \{ fill: #fff/, '.compass circle { fill: #1a2443').replace(/#[0-9a-f]{6}/g, (c) => DARK[c] ?? c));
 const drawingCss = (css) => [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter(([, selector]) => drawing.test(selector.trim())).map(([rule]) => darken(rule.trim()));
 

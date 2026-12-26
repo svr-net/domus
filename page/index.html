@@ -57,7 +57,7 @@ table{font-size:13.5px}.stack thead{display:none}.stack tr{display:grid;padding-
 /* Drawings and tile cards, from the printed specifications */
 @@SVGCSS@@
 .tile-card figcaption{color:var(--ink);font-size:14px}.tile-card img{height:auto;aspect-ratio:16/8}.tile-cards{grid-template-columns:repeat(auto-fill,minmax(220px,1fr));margin-bottom:18px}.tile-shape{background:none!important}.key b.dot{outline:0!important}
-@media(max-width:560px){.tile-cards{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:560px){.tile-cards{grid-template-columns:minmax(0,1fr)}.tile-stacks{grid-template-columns:1fr 1fr;gap:18px 12px}.tile-stack>strong{min-height:2.6em}}
 </style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
