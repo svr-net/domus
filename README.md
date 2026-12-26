@@ -3,6 +3,7 @@
 Lighting for the house: a specification for replacing the spots and ceiling lights with COB linear LED, with ceiling fans and a proposal for the veranda and pool area, and a web app that controls every light and fan through Shelly devices on the home Wi-Fi.
 
 - **Specification:** [`docs/lighting-spec.pdf`](docs/lighting-spec.pdf)
+- **Optional solar extension:** [`docs/solar-extension.pdf`](docs/solar-extension.pdf), with panels, a battery and an Energy page in the app. The lighting does not depend on it.
 - **App:** plan view, dimming, scenes, and schedules by time, sunrise or sunset. It talks to the Shelly devices directly, with no cloud account.
 
 ## Try it without any hardware
@@ -13,7 +14,11 @@ Needs Node.js 22 or newer. There is nothing to install.
 npm run demo
 ```
 
-Open http://localhost:8080. The lights are simulated.
+Open http://localhost:8080. The lights are simulated. To see the Energy page of the solar extension as well, use this instead:
+
+```bash
+npm run demo:solar
+```
 
 ## Run it in the house
 
@@ -34,6 +39,7 @@ Use a small computer that stays on, such as a Raspberry Pi. Set its time from th
 | --- | --- |
 | `DOMUS_PASSWORD` | Password for the app. Without it, the app only opens on the computer it runs on |
 | `SHELLY_PASSWORD` | Password set on the Shelly devices |
+| `DOMUS_SOLAR` | Set to `1` to show the Energy page, or set `enabled` to `true` in `config/solar.json` |
 | `PORT` | Default `8080` |
 | `DOMUS_DATA` | File for addresses, scenes and schedules. Default `data/domus.json` |
 
@@ -43,7 +49,7 @@ Wall buttons work without the app and without the internet, but the ones for LED
 
 ## Change the house
 
-`config/house.json` holds the rooms, circuits, devices and plan geometry. The app and the specification both use it. `config/prices.json` holds the prices and labour estimates for the cost page. `tools/illuminance.js` calculates the light level in each room. The renders come from `tools/render-rooms.py`, which needs Blender's Python module (`pip install bpy`). After a change:
+`config/house.json` holds the rooms, circuits, devices and plan geometry. The app and the specification both use it. `config/prices.json` holds the prices and labour estimates for the cost page. `tools/illuminance.js` calculates the light level in each room. `config/solar.json` holds the size, assumptions and prices of the solar extension, and `tools/solar.js` calculates its yearly output. The renders come from `tools/render-rooms.py`, which needs Blender's Python module (`pip install bpy`). After a change:
 
 ```bash
 npm test
@@ -53,4 +59,4 @@ npm test
 npm run spec
 ```
 
-`npm run spec` rebuilds the specification. The PDF also needs Playwright. Without it, only the HTML file is updated.
+`npm run spec` rebuilds the specification and the solar extension. The PDF also needs Playwright. Without it, only the HTML file is updated.

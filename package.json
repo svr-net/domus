@@ -4,11 +4,14 @@
   "private": true,
   "description": "Local web app that controls the house lighting through Shelly devices over Wi-Fi",
   "type": "module",
-  "engines": { "node": ">=22" },
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "start": "node server/index.js",
     "demo": "DOMUS_DEMO=1 node server/index.js",
     "test": "node --test test/*.test.js",
-    "spec": "node tools/build-spec.js"
+    "spec": "node tools/build-spec.js && node tools/build-solar.js",
+    "demo:solar": "DOMUS_DEMO=1 DOMUS_SOLAR=1 node server/index.js"
   }
 }

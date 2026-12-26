@@ -1,5 +1,5 @@
 {
-  "checked": "25 December 2026",
+  "checked": "26 December 2026",
   "currency": "EUR",
   "vatIncluded": true,
   "listed": {
@@ -13,7 +13,9 @@
     "strip IP20": 9.98,
     "button module": 22.26,
     "ceiling fan": 160,
-    "pool strip": 43.5
+    "pool strip": 43.5,
+    "Dimmer Gen3": 29.9,
+    "Plug S Gen3": 23.9
   },
   "estimated": {
     "XLG-100-24": 32,
@@ -41,7 +43,15 @@
     "outdoor cable": 7,
     "outdoor breakers": 180,
     "pool profile": 12,
-    "pool sundries": 250
+    "pool sundries": 250,
+    "pendant": 150,
+    "lamps": 220,
+    "plaster lip": 45,
+    "oak wall": 180,
+    "veranda ledge": 30,
+    "garden spot": 45,
+    "lantern": 60,
+    "pool lip": 80
   },
   "work": {
     "hourly rate": 49.6,
@@ -57,7 +67,9 @@
       "outdoor cabinet": 5,
       "outdoor strip metre": 0.35,
       "outdoor supply": 24,
-      "pool line": 12
+      "pool line": 12,
+      "pendants": 3,
+      "garden spot": 1
     },
     "spot hole repair": 25,
     "electrical certificate": 200

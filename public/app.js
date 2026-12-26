@@ -212,8 +212,36 @@ function schedulesView(editing = null) {
   main.replaceChildren(el('div', { className: 'section-head' }, el('h2', { textContent: 'Schedules' })), list, form);
 }
 
+const power = (w) => (w === null ? 'No reading' : w < 1000 ? `${Math.round(w)} W` : `${(w / 1000).toFixed(1)} kW`);
+
+/** The optional solar extension: what the panels, battery, grid and house are doing now. */
+function energyView() {
+  const tile = (name, read) => {
+    const value = el('p', { className: 'figure' });
+    const note = el('p', { className: 'detail' });
+    const node = el('div', { className: 'tile' }, el('h3', { textContent: name }), value, note);
+    node.update = () => { [value.textContent, note.textContent] = read(house.state.energy); };
+    return node;
+  };
+  // Readings wobble around zero, so small flows count as none.
+  const flow = (w, on, off, idle) => (w === null ? ['No reading', ''] : Math.abs(w) < 30 ? ['0 W', idle] : [power(Math.abs(w)), w > 0 ? on : off]);
+  const kwh = (wh) => `${Math.round(wh / 1000).toLocaleString('en-GB')} kWh`;
+  main.replaceChildren(
+    el('div', { className: 'section-head' }, el('h2', { textContent: 'Energy now' })),
+    el('div', { className: 'tiles' },
+      tile('Solar panels', (e) => [power(e.solar), e.solar === null ? '' : e.solar < 30 ? 'No sun on the panels' : 'Being produced']),
+      tile('House', (e) => [power(e.home), e.home === null ? '' : 'Being used, lights included']),
+      tile('Battery', (e) => (e.level === null ? ['No reading', ''] : [`${e.level}% full`, e.battery === null ? '' : flow(e.battery, 'to the house', 'charging', 'Resting').filter((x) => x !== '0 W').join(' ')])),
+      tile('Grid', (e) => flow(e.grid, 'Being bought', 'Being sold', 'Nothing bought or sold'))),
+    el('div', { className: 'section-head' }, el('h2', { textContent: 'Since the meter was installed' })),
+    el('div', { className: 'tiles' },
+      tile('Bought from the grid', (e) => [e.bought === null ? 'No reading' : kwh(e.bought), '']),
+      tile('Sold to the grid', (e) => [e.sold === null ? 'No reading' : kwh(e.sold), ''])));
+  updateState();
+}
+
 function devicesView() {
-  const items = house.devices.map((d) => {
+  const items = [...house.devices, ...house.energyDevices].map((d) => {
     const status = el('p', { className: 'detail' });
     const feeds = house.circuits.filter((c) => c.device === d.id).map((c) => `${roomName(c.room)}: ${c.name.toLowerCase()}`).join('; ');
     const form = el('form', { className: 'address', onsubmit: async (e) => {
@@ -225,7 +253,7 @@ function devicesView() {
       house.state.devices[d.id] = result;
       updateState();
     } }, el('input', { name: 'address', value: house.addresses[d.id] ?? '', placeholder: '192.168.1.40', ariaLabel: `${d.id} address`, autocapitalize: 'off', spellcheck: false }), el('button', { textContent: 'Save', ariaLabel: `Save ${d.id} address` }));
-    const item = el('li', {}, el('div', {}, el('h3', { textContent: `${d.id}, Shelly ${d.model}` }), el('p', { className: 'detail', textContent: `${d.location}. ${feeds}` }), status), form);
+    const item = el('li', {}, el('div', {}, el('h3', { textContent: `${d.id}, ${d.brand ?? 'Shelly'} ${d.model}` }), el('p', { className: 'detail', textContent: `${d.location}. ${d.role === 'meter' ? 'Measures the grid supply' : d.role === 'inverter' ? 'Solar panels and battery' : feeds}` }), status), form);
     item.update = () => {
       const s = house.state.devices[d.id];
       status.className = s.error ? 'detail bad' : 'detail';
@@ -235,7 +263,7 @@ function devicesView() {
   });
   main.replaceChildren(
     el('div', { className: 'section-head' }, el('h2', { textContent: 'Devices' })),
-    el('p', { className: 'hint', textContent: 'Reserve a fixed address for each Shelly in your router, then enter it here. The codes match the lighting specification.' }),
+    el('p', { className: 'hint', textContent: 'Reserve a fixed address for each device in your router, then enter it here. The codes match the lighting specification.' }),
     el('ul', { className: 'list' }, ...items),
     house.needsLogin ? el('button', { className: 'quiet', textContent: 'Sign out', onclick: async () => { if (await attempt(() => api('POST', 'logout'))) location.href = '/login'; } }) : '');
   updateState();
@@ -253,7 +281,7 @@ function updateState() {
   const banner = $('#banner');
   banner.hidden = connected && !house.state.demo;
   banner.textContent = !connected ? 'Connection to the house server was lost. Reconnecting…' : 'Demo: these are simulated lights. Nothing in the house will change.';
-  for (const node of main.querySelectorAll('.row, .list li')) node.update?.();
+  for (const node of main.querySelectorAll('.row, .list li, .tile')) node.update?.();
   for (const g of main.querySelectorAll('[data-circuit]')) {
     const s = stateOf(g.dataset.circuit);
     const lit = s.on && s.online;
@@ -262,7 +290,7 @@ function updateState() {
   }
 }
 
-const views = { lights: lightsView, scenes: scenesView, schedules: () => schedulesView(), devices: devicesView };
+const views = { lights: lightsView, scenes: scenesView, schedules: () => schedulesView(), energy: energyView, devices: devicesView };
 for (const button of document.querySelectorAll('nav button')) {
   button.addEventListener('click', () => {
     view = button.dataset.view;
@@ -276,6 +304,7 @@ $('#all-off').addEventListener('click', () => attempt(() => api('POST', 'off')))
 try {
   house = await api('GET', 'house');
   connected = true;
+  $('[data-view=energy]').hidden = !house.energyDevices.length;
   views[view]();
   updateState();
   const events = new EventSource('/api/events');
