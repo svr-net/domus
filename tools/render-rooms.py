@@ -200,6 +200,17 @@ def cyl(at, r, h, m, axis='Z', verts=48):
     return o
 
 
+def ring(at, r0, r1, m, axis, verts=96):
+    """Flat ring, facing both ways."""
+    me = bpy.data.meshes.new('ring')
+    pts = [(r * math.cos(i / verts * math.tau), r * math.sin(i / verts * math.tau), 0) for r in (r0, r1) for i in range(verts)]
+    me.from_pydata(pts, [], [(i, (i + 1) % verts, (i + 1) % verts + verts, i + verts) for i in range(verts)])
+    me.materials.append(m)
+    o = bpy.data.objects.new('ring', me)
+    o.location, o.rotation_euler = at, {'X': (0, math.pi / 2, 0), 'Y': (math.pi / 2, 0, 0)}[axis]
+    bpy.context.collection.objects.link(o)
+
+
 def cable(points, r, m):
     c = bpy.data.curves.new('cable', 'CURVE')
     c.dimensions, c.bevel_depth, c.bevel_resolution = '3D', r, 6
@@ -256,6 +267,10 @@ def line(circuit, dim):
             mesh_box(a - along * 0.8 - side * 0.013 - Vector((0, 0, 0.018)), b + along * 0.8 + side * 0.013 - Vector((0, 0, 0.023)), m)
     if 'feed' in c:
         fx, fy = c['feed']
+        if 'hiddenCable' in c:  # the box stands at the nearest side of the frame
+            sides = [q for f in c['fixtures'] for q in zip(f, f[1:])]
+            near = [(min(max(fx, min(a[0], b[0])), max(a[0], b[0])), min(max(fy, min(a[1], b[1])), max(a[1], b[1]))) for a, b in sides]
+            fx, fy = min(near, key=lambda q: math.dist(q, (fx, fy)))
         (x0, y0), (x1, y1) = next(q for f in c['fixtures'] for q in zip(f, f[1:]) if min(q[0][0], q[1][0]) - 0.1 <= fx <= max(q[0][0], q[1][0]) + 0.1 and min(q[0][1], q[1][1]) - 0.1 <= fy <= max(q[0][1], q[1][1]) + 0.1)
         f = P(fx, fy, H)
         along, across = (Vector((1, 0, 0)), Vector((0, 1, 0))) if y0 == y1 else (Vector((0, 1, 0)), Vector((1, 0, 0)))
@@ -385,22 +400,7 @@ def shell(x0, y0, x1, y1, fl):
             if y < e and lo < hi:
                 box(lo, y, hi, e, z0, z1, m)
     slab(x0 - 14, y0 - 14, x1 + 14, y1 + 14, -0.05, 0, fl)
-    # Skylight over the bath, 1.0 x 1.0 m
-    sky = [s for s in ((207.5, 711, 253.7, 757),) if x0 <= s[0] <= x1]
-    xs = sorted({x0 - 14, x1 + 14, *(v for h in sky for v in (h[0], h[2]))})
-    ys = sorted({y0 - 14, y1 + 14, *(v for h in sky for v in (h[1], h[3]))})
-    for a, b in zip(xs, xs[1:]):
-        for c, d in zip(ys, ys[1:]):
-            if not any(h[0] <= a and b <= h[2] and h[1] <= c and d <= h[3] for h in sky):
-                slab(a, c, b, d, H, H + DEEP, ceil)
-    if not sky:
-        slab(x0 - 14, y0 - 14, x1 + 14, y1 + 14, H + DEEP, H + DEEP + 0.1, ceil)
-    for a, c, b, d in sky:
-        for e in ((x0 - 14, y0 - 14, x1 + 14, c), (x0 - 14, d, x1 + 14, y1 + 14), (x0 - 14, c, a, d), (b, c, x1 + 14, d)):
-            slab(*e, H + DEEP, TOP - 0.02, ceil)
-        box(a, c, b, d, TOP - 0.06, TOP - 0.05, glass())
-        for e in ((a, c, a + 2, d), (b - 2, c, b, d), (a, c, b, c + 2), (a, d - 2, b, d)):
-            box(*e, TOP - 0.08, TOP - 0.02, dark)
+    slab(x0 - 14, y0 - 14, x1 + 14, y1 + 14, H, H + DEEP + 0.1, ceil)
     if outside:
         return
     box(x0 - 900, y0 - 900, x1 + 900, y1 + 900, -0.4, -0.12, mat('ground', (0.10, 0.11, 0.08), 1))
@@ -725,8 +725,8 @@ def tap(axis, along, at, out, z=1.02):
     upright(axis, along + 1.3, along + 1.9, at, at + 3 * out, z - 0.02, z + 0.04, steel, 0.003)
 
 
-def vanity(axis, a, b, at, out, strip=None):
-    """Floating white vanity with walnut lines, a basin in the top, a round mirror and a light line above."""
+def vanity(axis, a, b, at, out):
+    """Floating white vanity with walnut lines, a basin in the top, and a round mirror with LED built in."""
     d = 23 * out
     body = upright(axis, a, b, at, at + d, 0.45, 0.835, white, 0.003)
     top = upright(axis, a - 0.5, b + 0.5, at, at + d * 1.02, 0.84, 0.862, white, 0.004)
@@ -744,15 +744,15 @@ def vanity(axis, a, b, at, out, strip=None):
     tap(axis, m, at, out)
     r = 0.46
     glassy = mat('mirror', (0.9, 0.9, 0.9), 0.01, 1.0)
-    cyl(spot(axis, m, at + 0.75 * out, 1.58), r, 0.03, glassy, 'Y' if axis == 'x' else 'X', 96)
+    turn = 'Y' if axis == 'x' else 'X'
+    # Light all round behind the mirror, and a frosted ring near its edge
+    cyl(spot(axis, m, at + 0.7 * out, 1.58), r - 0.05, 0.026, lit('mirror halo', 500, 0.026, 0.8), turn, 96)
+    cyl(spot(axis, m, at + 2.0 * out, 1.58), r, 0.03, glassy, turn, 96)
+    ring(spot(axis, m, at + 2.8 * out, 1.58), r - 0.055, r - 0.030, lit('mirror ring', 500, 0.025, 0.8), turn)
     for k, h in ((0.86, 0.14), (0.91, 0.10)):
         turned(spot(axis, a + (b - a) * k, at + 9 * out, 0.862), [(0, 0), (0.03, 0), (0.032, h * 0.6), (0.012, h * 0.8), (0.012, h), (0, h)], ceramic if h > 0.12 else brown, n=20)
     for k, h in ((0, 0.018), (1, 0.052)):  # folded hand towels
         upright(axis, a + 4, a + 13 - k, at + 12 * out, at + 18 * out, 0.846 + h, 0.876 + h, linen, 0.012)
-    if strip:
-        s0, s1 = strip
-        upright(axis, s0, s1, at, at + 1.4 * out, 2.13, 2.15, steel)
-        upright(axis, s0 + 0.3, s1 - 0.3, at + 0.2 * out, at + 1.2 * out, 2.124, 2.13, lit('mirrorstrip', 840, 0.021, 0.8))
 
 
 def radiator(axis, mid, at, out):
@@ -1175,7 +1175,7 @@ def bathroom3():
     window(737, 749.5, 754.5, 749.5, 1.50, 2.60)
     box(737, 746, 754.5, 753, 2.61, H, tile)
     lay(676, 655, 821, 753)
-    vanity('y', 676, 730, 683, 1, (670.9, 727.1))
+    vanity('y', 676, 730, 683, 1)
     bpy.ops.mesh.primitive_torus_add(location=P(684.5, 668, 1.05), rotation=(0, math.pi / 2, 0), major_radius=0.08, minor_radius=0.005)
     bpy.context.object.data.materials.append(steel)
     box(684, 665.5, 685.6, 670.5, 0.62, 0.99, brown, 0.012)
@@ -1295,7 +1295,7 @@ def suite(mirrored):
     lay(*((1300, 655, 1515, 832) if flip else (125, 655, 340, 832)), kinds=('marblefloor', 'marblewall', 'marbleskirt', 'pattern'))
     doorset('x', 212, 255, 662.4, 1, -1)
     for a, b in ((136.6, 199.4), (269.1, 331.9)):
-        vanity('x', a + 2, b - 2, 662.8, 1, (a, b))
+        vanity('x', a + 2, b - 2, 662.8, 1)
     # Free-standing bath against a half-height wall, with the shower behind it
     turned(P(230, 738, 0.004), [(0, 0), (0.62, 0), (0.74, 0.06), (0.88, 0.26), (0.98, 0.52), (1.0, 0.575), (0.985, 0.59), (0.955, 0.575), (0.87, 0.34), (0.70, 0.17), (0, 0.15)], ceramic, 0.86, 0.41, 72)
     rods([(P(d, 756.5, 0), P(d, 756.5, 0.86)) for d in (229, 231.4)], 0.010, steel)
@@ -1819,9 +1819,9 @@ CAMERAS = {  # position, target (plan units and metres), lens
     'dining': ((1135, 560, 1.6), (872, 618, 1.38), 18),
     'kitchen': ((972, 592, 1.62), (1088, 765, 1.4), 15),
     'bedroom': ((1338, 596, 1.45), (1500, 515, 1.72), 14),
-    'bathroom': ((1320, 757, 1.62), (1464, 722, 1.2), 14),
-    'learning': ((674, 586, 1.55), (545, 466, 1.42), 14),
-    'bathroom3': ((707, 698, 1.62), (806, 708, 1.15), 14),
+    'bathroom': ((1320, 757, 1.55), (1464, 715, 1.42), 13),
+    'learning': ((674, 586, 1.55), (545, 466, 1.52), 14),
+    'bathroom3': ((808, 733, 1.5), (700, 693, 1.6), 12),
     'pool': ((1010, -335, 1.45), (838, 330, 0.75), 15.5),
     'terrace': ((1290, 100, 0.65), (930, 400, 0.75), 22),
     'west': ((-235, -120, 2.3), (75, 230, -0.6), 19),
@@ -1869,7 +1869,7 @@ def setup(view):
         a, b, cam.lens = CAMERAS[view]
         pos, aim = P(*a), P(*b)
         sky, power = (0.10, 0.20, 0.45), 0.018
-        sc.view_settings.exposure = 2.75 if view in ('bathroom', 'bathroom3') else 4.4 if evening else 3.2
+        sc.view_settings.exposure = 2.5 if view in ('bathroom', 'bathroom3') else 4.4 if evening else 3.2
         if not outside:  # as a camera would, take part of the yellow out of the warm light
             sc.view_settings.use_white_balance = True
             sc.view_settings.white_balance_temperature = 5600 if evening else 5200

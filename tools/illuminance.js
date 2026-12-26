@@ -29,11 +29,12 @@ const perimeter = (p) => p.reduce((a, [x, y], i) => a + Math.hypot(p[(i + 1) % p
 /** Lumens that one metre of strip gives to the room, after ageing. Light near the floor is not counted. */
 export const stripLumens = (c) => c.wattsPerMetre * ASSUMED.lumensPerWatt * (c.mount && c.mount !== 'corner' ? ASSUMED[c.mount] ?? 0 : ASSUMED.cover) * ASSUMED.maintenance;
 
-/** Pendants and lamps, as pieces that shine down, or up at the ceiling. */
+/** Pendants and lamps, as pieces that shine down, or up at the ceiling. Lit mirrors shine into the room. */
 function lamps(u, c) {
   return c.fixtures.flatMap(([x, y]) => {
     const lumens = c.lumensEach * ASSUMED[c.mount === 'pendant' ? 'dome' : 'shade'] * ASSUMED.maintenance;
     const at = { x: x * u, y: y * u, z: c.z ?? 1.45 };
+    if (c.mount === 'mirror') return [{ ...at, normal: [...c.facing, 0], lumens: c.lumensEach * ASSUMED.maintenance }]; // lumens at the front
     return c.mount === 'pendant' ? [{ ...at, normal: [0, 0, -1], lumens }] : [-1, 1].map((up) => ({ ...at, normal: [0, 0, up], lumens: lumens / 2 }));
   });
 }

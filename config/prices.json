@@ -64,6 +64,7 @@
       "battery switch position": 0.5,
       "set-up per Wi-Fi device": 0.25,
       "recess unit": 5,
+      "mirror relay": 1,
       "fan": 2.5,
       "outdoor cabinet": 5,
       "outdoor strip metre": 0.35,
