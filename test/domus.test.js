@@ -48,7 +48,7 @@ test('house config is consistent with the drawing and the device ratings', () =>
   for (const d of house.devices.filter((x) => x.driver)) {
     const [channels, perChannel, total] = limits[d.model];
     const watts = house.circuits.filter((c) => c.device === d.id).map((c) => {
-      const w = c.length * c.wattsPerMetre;
+      const w = c.kind === 'lamp' ? c.wattsEach * c.fixtures.length : c.length * c.wattsPerMetre;
       assert.ok(c.channels.every((x) => x < channels) && w / c.channels.length / 24 <= perChannel, c.id);
       return w;
     });
@@ -85,7 +85,9 @@ test('every room is bright enough and every fan hangs inside its ceiling recess'
   for (const r of house.rooms.filter((x) => !x.outdoor)) {
     assert.ok(general[r.id].lux >= r.target * 0.85 && all[r.id].lux >= r.target * 0.9, `${r.id}: ${general[r.id].lux.toFixed(0)} lx`);
   }
+  const hanging = house.circuits.filter((c) => c.mount === 'pendant').flatMap((c) => c.fixtures);
   for (const f of house.circuits.filter((c) => c.kind === 'fan')) {
+    for (const p of hanging) assert.ok(Math.hypot(p[0] - f.fixtures[0][0], p[1] - f.fixtures[0][1]) * house.plan.metresPerUnit > 1.2, `${f.id} is too close to a pendant`);
     const { recess } = house.rooms.find((r) => r.id === f.room);
     const [x, y] = f.fixtures[0];
     const gap = Math.min(x - recess[0][0], recess[2][0] - x, y - recess[0][1], recess[2][1] - y) * house.plan.metresPerUnit;
@@ -150,10 +152,10 @@ test('commands use the documented Shelly methods and one dead device does not bl
     return { 'light:0': { output: true, brightness: 20, apower: 5 }, 'light:1': { output: true, brightness: 20, apower: 5 }, 'switch:0': { output: false } };
   };
   const { store, hub, call } = await boot(t, { demo: false, rpc: rpcFake });
-  store.data.addresses = { RL524: '10.0.0.2', CU522: '10.0.0.9', CU541: '10.0.0.1' };
+  store.data.addresses = { RL524: '10.0.0.2', CU523: '10.0.0.9', CU541: '10.0.0.1' };
   await call('POST', '/api/off', { room: 'learning' }); // the wall light there has no address
   const { data } = await call('POST', '/api/off', { room: 'living' });
-  assert.deepEqual(data.failed.map((f) => f.id).sort(), ['52.1', '52.2', '52.3']);
+  assert.deepEqual(data.failed.map((f) => f.id).sort(), ['52.1', '52.2', '52.3', '52.5', '52.6', '52.7', '52.8', 'L1', 'L2']);
   assert.deepEqual(sent.sort(), [['10.0.0.1', 'Light.Set', { id: 0, on: false }], ['10.0.0.1', 'Light.Set', { id: 1, on: false }], ['10.0.0.2', 'Switch.Set', { id: 0, on: false }]]);
   assert.equal(hub.state['54.1'].brightness, 20);
   assert.equal(hub.state['54.1'].watts, 10);
