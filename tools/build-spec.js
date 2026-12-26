@@ -596,7 +596,7 @@ ${table(['Summary', 'Indoor lighting', 'Pendants, lamp and plasterwork', 'Fans',
 </ul>
 
 <h2 class="page">Tiles</h2>
-<p>All tiles are porcelain by ${tiling.maker}. The names come from your short list, matched to the tile pictures in your SketchUp model. Sizes are nominal: a 60×120 cm tile measures 61 × 122.2 cm.</p>
+<p>All tiles are porcelain by ${tiling.maker}. The names come from your short list, matched to the tile pictures in your SketchUp model. The model decides which tile goes where. Tiles on the list but not in the model are left out. Sizes are nominal: a 60×120 cm tile measures 61 × 122.2 cm.</p>
 ${table(['Place', 'Tile', 'Look', 'Finish', 'Pattern', 'Area'], TILE_GROUPS.flatMap(([group]) => [
   ...tiling.areas.filter((a) => a.group === group).map((a) => [a.place, a.tile.replace(' outdoor', ''), tiling.tiles[a.tile].look, tiling.tiles[a.tile].finish, a.pattern, `${n(a.area)} m²`]),
   { total: [{ indoor: 'Indoor', terraces: 'Terraces', pool: 'Pool' }[group], '', '', '', '', `${n(tileCost[group].area)} m²`] },
@@ -628,10 +628,8 @@ ${table(['Summary', 'Indoor', 'Terraces', 'Pool', 'Basis'], [
 <li><strong>Fan fixings.</strong> What is above the middle of each recess, and whether it can carry a fan.</li>
 <li><strong>What is installed.</strong> This assumes the lights, cables and switches were built as on the 2022 electrical drawing. Later drawings show no electrical points, so check them on site.</li>
 <li><strong>SketchUp model.</strong> It has no beams over the bedroom terraces, which the architect’s plan shows, and it does not show the ceilings or their recesses. Confirm the beams.</li>
-<li><strong>Tile sizes.</strong> The model shows 80×160 cm tiles in the pool, but your short list has 60×120 cm, which is priced here. It also shows Cortina Stone Avorio floors in 120×120 cm, which are not on the short list.</li>
-<li><strong>Tiles without a place.</strong> Limestone Ash 60×60 and Cortina Stone Cenere are on your short list but not in the model. Plain Cortina Stone Avorio is on the list only in the outdoor finish. Say where each goes, for example the shower floors.</li>
+<li><strong>Tile sizes.</strong> Tiles, sizes and positions follow your SketchUp model. Two of its sizes are not on your short list: 80×160 cm in the pool and 120×120 cm Cortina Stone Avorio on the bathroom floors. Ask the dealer whether Limestone Ice is made in 80×160 cm, and in a finish for pools.</li>
 <li><strong>Slip resistance and pool use.</strong> Limestone Beige 120×120 is rated R10, not outdoor. Check it for the veranda and patios. Ask the maker which tiles, adhesive and grout suit continuous use under water.</li>
-<li><strong>Patterned wall in bathroom 3.</strong> The model has it at the end of the shower. Your picture has it on the window wall.</li>
 <li><strong>Outdoor work.</strong> Whether the paving, steps and pool are built and tiled, and where a new outdoor supply can start.</li>
 <li><strong>Mirror, worktop and island strips.</strong> If they are already installed, check their voltage and condition. Keep them if they are 24 V, and replace only the driver.</li>
 <li><strong>Appearance.</strong> Boxes and profiles are visible. Approve one bedroom before ordering the rest.</li>
