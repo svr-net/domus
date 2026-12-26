@@ -15,6 +15,7 @@ const outside = house.circuits.filter((c) => outdoorIds.has(c.room));
 const fans = circuits.filter((c) => c.kind === 'fan');
 const outdoorDevices = house.devices.filter((d) => outside.some((c) => c.device === d.id));
 const devices = house.devices.filter((d) => !outdoorDevices.includes(d));
+const tiling = JSON.parse(fs.readFileSync(path.join(root, 'config/tiling.json'), 'utf8'));
 const prices = JSON.parse(fs.readFileSync(path.join(root, 'config/prices.json'), 'utf8'));
 
 const RATING = { 'Pro RGBWW PM': { ch: 6, total: 16 }, 'Plus RGBW PM': { ch: 4, total: 10 } };
@@ -92,7 +93,7 @@ const roomRows = rooms.map((r) => {
 });
 
 // Nudges for labels that would sit on top of something: [dx, dy, anchor].
-const NUDGE = { '51.2': [0, 13, 'middle'], '53.8': [8, 38, 'start'], '55.3': [-18, 15, 'middle'], '55.7': [14, 15, 'middle'], '56.3': [-18, 15, 'middle'], '56.7': [16, 15, 'middle'], '51.3': [0, -6, 'middle'], F5: [14, -9, 'start'], 52.2: [0, -8, 'middle'], 52.3: [0, -8, 'middle'], 52.5: [14, 30, 'start'], 52.6: [8, 20, 'start'], 52.7: [-8, 30, 'end'], 52.8: [8, -20, 'start'], L1: [-12, 5, 'end'], L2: [-12, -4, 'end'], E9: [12, -14, 'middle'], E1: [0, 18, 'middle'], E2: [0, 18, 'middle'], E3: [0, -8, 'middle'], E7: [0, -8, 'middle'], E6: [-8, 4, 'end'], E8: [0, -10, 'middle'], E4: [-34, 4, 'end'], E5: [-36, 24, 'end'] };
+const NUDGE = { '51.2': [0, 13, 'middle'], '53.8': [8, 38, 'start'], '55.3': [-18, 15, 'middle'], '55.7': [14, 15, 'middle'], '56.3': [-18, 15, 'middle'], '56.7': [16, 15, 'middle'], '51.3': [0, -6, 'middle'], E11: [0, 19, 'middle'], E12: [-6, 0, 'end'], 52.9: [0, 14, 'middle'], 51.1: [0, 88, 'middle'], 51.4: [34, 19, 'middle'], 51.5: [-7, 0, 'end'], 52.2: [0, -8, 'middle'], 52.3: [0, -8, 'middle'], 52.6: [-7, 60, 'end'], 52.7: [-8, 4, 'end'], 52.8: [8, 24, 'start'], L1: [12, 5, 'start'], E9: [12, -14, 'middle'], E1: [0, 18, 'middle'], E2: [0, 18, 'middle'], E3: [0, -8, 'middle'], E7: [0, -8, 'middle'], E6: [-8, 4, 'end'], E8: [0, -10, 'middle'], E4: [-34, 4, 'end'], E5: [-36, 24, 'end'] };
 const idLabels = (list) => list
   .map((c) => {
     const f = c.kind === 'linear' ? c.fixtures[0] : c.fixtures;
@@ -112,10 +113,10 @@ const wiredCount = points.filter((p) => p.by !== 'BLU Wall Switch 4').length;
 // Bill of materials: [item, quantity, unit, price key, note].
 const boxes = (pattern) => controllers.filter((d) => pattern.test(d.location)).length;
 const existing = linear.filter((c) => c.existing);
-const bare = added.filter((c) => c.mount);
+const hidden = added.filter((c) => ['cove', 'wash', 'low'].includes(c.mount));
 const recessUnits = controllers.filter((d) => linear.some((c) => c.device === d.id && c.recess)).length;
 const plainUnits = boxes(/^Ceiling box/) - recessUnits;
-const surface = added.filter((c) => !c.recess && !c.mount);
+const surface = added.filter((c) => !c.recess && !hidden.includes(c));
 const priced = (list) => list.map(([item, quantity, unit, key, note]) => {
   const listed = key in prices.listed;
   const price = listed ? prices.listed[key] : prices.estimated[key];
@@ -125,16 +126,16 @@ const priced = (list) => list.map(([item, quantity, unit, key, note]) => {
 const lightItems = priced([
   ['Shelly Plus RGBW PM', count('Plus RGBW PM'), '', 'Plus RGBW PM', 'One per light unit'],
   ['Shelly Pro RGBWW PM', count('Pro RGBWW PM'), '', 'Pro RGBWW PM', 'Island'],
-  ['Shelly Dimmer Gen3', count('Dimmer Gen3'), '', 'Dimmer Gen3', 'Dining pendants'],
-  ['Shelly Plug S Gen3', count('Plug S Gen3'), '', 'Plug S Gen3', 'Floor lamp and table lamp'],
+  ['Shelly Dimmer Gen3', count('Dimmer Gen3'), '', 'Dimmer Gen3', 'Island pendants'],
+  ['Shelly Plug S Gen3', count('Plug S Gen3'), '', 'Plug S Gen3', 'Arc lamp'],
   ['Shelly 1L Gen4', count('1L Gen4'), '', '1L Gen4', 'Outdoor wall lights. Shelly Bypass included'],
   ['Shelly i4 Gen4', i4.length, '', 'i4 Gen4', 'Behind the button plates'],
   ['Shelly BLU Wall Switch 4', blu.length, '', 'BLU Wall Switch 4', `${blu.filter((p) => p.new).length} of them at new positions`],
   ...['XLG-75-24', 'XLG-150-24', 'XLG-200-24'].map((d) => [`MEAN WELL ${d}`, drivers(d), '', d, '24 V driver']),
-  ...[['IP20', 'Recesses and dry rooms'], ['IP44', 'Laundry, worktop and island'], ['IP65', 'Mirrors, bathroom lines and toilets'], ['IP67', 'Showers and bathroom 3']].map(([ip, where]) => [`COB strip, ${ip}`, order(metresOf(ip)), 'm', `strip ${ip}`, `${where}, ${n(metresOf(ip))} m net`]),
+  ...[['IP20', 'Recesses and dry rooms'], ['IP44', 'Laundry, worktop and island'], ['IP65', 'Mirrors, bathroom lines and toilets'], ['IP67', 'Showers, bathroom 3 and front porch']].map(([ip, where]) => [`COB strip, ${ip}`, order(metresOf(ip)), 'm', `strip ${ip}`, `${where}, ${n(metresOf(ip))} m net`]),
   ['45° corner profile, opal cover', order(ringMetres), 'm', 'profile corner', `Four ceiling recesses, ${n(ringMetres)} m net`],
   ['Surface profile, opal cover', order(sum(surface, (c) => c.length)), 'm', 'profile', `Other new lines, ${n(sum(surface, (c) => c.length))} m net`],
-  ['Flat aluminium strip, no cover', order(sum(bare, (c) => c.length)), 'm', 'profile small', `Hidden light in the living and dining room, ${n(sum(bare, (c) => c.length))} m net`],
+  ['Flat aluminium strip, no cover', order(sum(hidden, (c) => c.length)), 'm', 'profile small', `Hidden light in the living space, ${n(sum(hidden, (c) => c.length))} m net`],
   ['Profile for mirrors, worktop, island', order(sum(existing, (c) => c.length)), 'm', 'profile small', 'Reuse what is installed where possible'],
   ['Ceiling boxes for recesses', recessUnits, '', 'box recess', 'With flat trunking'],
   ['Ceiling boxes, dry rooms', plainUnits, '', 'box', ''],
@@ -153,16 +154,17 @@ const fanItems = priced([
 ]);
 const { hours } = prices.work;
 const work = (list) => list.map(([task, quantity, each]) => ({ task, quantity, each, hours: quantity * each, total: quantity * each * prices.work['hourly rate'] }));
-// Fittings and building work that give the living and dining room its character.
+// Pendants, lamp and building work for the living space and kitchen.
 const coveMetres = sum(linear.filter((c) => c.mount === 'cove'), (c) => c.length);
-const woodWall = 2.06 * house.ceiling.height;
+const tvWall = circuits.find((c) => c.id === '52.6').length;
+const pendants = circuits.find((c) => c.id === '51.4');
 const styleItems = priced([
-  ['Pendants, 48 cm metal dome', 2, '', 'pendant', 'With 8 W dimmable bulbs, 2700 K'],
-  ['Floor lamp and table lamp', 1, 'set', 'lamps', 'Fabric shades'],
+  ['Pendants, slim white, about 20 cm wide', pendants.fixtures.length, '', 'pendant', 'With 8 W dimmable bulbs, 2700 K'],
+  ['Arc lamp with a white shade', 1, '', 'arc lamp', 'With a 12 W bulb, 2700 K'],
   ['Plaster lip for the hidden light, fitted', Math.ceil(coveMetres), 'm', 'plaster lip', 'By a plasterer, painted'],
-  ['Slatted oak wall with pelmet, fitted', round(woodWall, 0.1), 'm²', 'oak wall', 'By a joiner, behind the dining table'],
+  ['Plaster pelmet above the television wall, fitted', Math.ceil(tvWall), 'm', 'pelmet', '9 cm high, painted'],
 ]);
-const styleTasks = work([['Fit the pendants and plug-in lamps', 1, prices.work.hours.pendants]]);
+const styleTasks = work([['Fit the pendants and arc lamp', 1, prices.work.hours.pendants]]);
 const strips5 = outside.filter((c) => c.wattsPerMetre === 5);
 const strips12 = outside.filter((c) => c.wattsPerMetre === 12);
 const pool = outside.find((c) => c.id === 'E8');
@@ -171,18 +173,18 @@ const trees = outside.find((c) => c.id === 'E9');
 const verandaMetres = sum(outside.filter((c) => c.room === 'veranda'), (c) => c.length);
 const poolLip = 10.7; // the two wall parts; over the bench the strip sits under the bench edge
 const outdoorItems = priced([
-  ['Shelly Pro RGBWW PM', 3, '', 'Pro RGBWW PM', 'One per cabinet'],
+  ['Shelly Pro RGBWW PM', outdoorDevices.length, '', 'Pro RGBWW PM', 'One per cabinet'],
   ['Shelly BLU Wall Switch 4', 1, '', 'BLU Wall Switch 4', ''],
   ['MEAN WELL HLG-480H-24', 2, '', 'HLG-480H-24', 'Veranda and pool cabinets'],
-  ['MEAN WELL XLG-150-24', 1, '', 'XLG-150-24', 'BBQ cabinet'],
+  ['MEAN WELL XLG-150-24', 2, '', 'XLG-150-24', 'BBQ and west terrace cabinets'],
   ['COB strip 12 W/m, IP67', order(sum(strips12, (c) => c.length)), 'm', 'strip IP67', 'Veranda and BBQ'],
-  ['COB strip 5 W/m, IP67', order(sum(strips5, (c) => c.length)), 'm', 'strip steps', 'Steps and terrace wall'],
-  ['Ledge for the veranda strips, fitted', Math.ceil(verandaMetres), 'm', 'veranda ledge', 'Painted metal angle behind the front beam'],
+  ['COB strip 5 W/m, IP67', order(sum(strips5, (c) => c.length)), 'm', 'strip steps', 'Steps, garden stairs, terrace edges and shower'],
+  ['Ledge for the veranda strips, fitted', Math.ceil(verandaMetres), 'm', 'veranda ledge', 'Painted metal angle under the front beam'],
   ['Garden spotlights, 24 V, 6 W, IP67', trees.fixtures.length, '', 'garden spot', 'Two at each of two olive trees'],
   ['Rechargeable lanterns', 4, '', 'lantern', 'Portable, not controlled by the app'],
   ['Outdoor profile, opal cover', order(outMetres), 'm', 'profile outdoor', ''],
-  ['Outdoor cabinets, IP65', 3, '', 'outdoor cabinet', ''],
-  ['Cable and duct', 100, 'm', 'outdoor cable', 'Length assumed'],
+  ['Outdoor cabinets, IP65', outdoorDevices.length, '', 'outdoor cabinet', ''],
+  ['Cable and duct', 125, 'm', 'outdoor cable', 'Length assumed'],
   ['Breakers, 30 mA RCD, surge protection', 1, 'set', 'outdoor breakers', ''],
   ['Pool strip 15 W/m, IP68, warm white', Math.ceil(pool.length), 'm', 'pool strip', 'XPRO POOL L Series, price taken as per metre'],
   ['Stone lip in the pool, fitted', Math.ceil(poolLip), 'm', 'pool lip', 'By the pool contractor, before tiling'],
@@ -195,7 +197,7 @@ const lightTasks = work([
   ['Site survey and checks', 1, hours.survey],
   ['Recess lights: remove old light, fit strip, driver and controller', recessUnits + 1, hours['recess unit']],
   ['Other ceiling lines: the same', ceilingUnits - recessUnits, hours['ceiling unit']],
-  ['Drivers and controllers at mirrors, worktop, island, sideboard and bench', controllers.length - ceilingUnits - 1, hours['other unit']],
+  ['Drivers and controllers at mirrors, worktop, island, sideboard and hall shelving', controllers.length - ceilingUnits - 1, hours['other unit']],
   ['Convert wired switch positions', wiredCount, hours['wired switch position']],
   ['Fit battery switches and blank plates', blu.length, hours['battery switch position']],
   ['Set up and test the Wi-Fi devices', wifi - fans.length, hours['set-up per Wi-Fi device']],
@@ -203,7 +205,7 @@ const lightTasks = work([
 const fanTasks = work([['Fix, wire and set up the fans', fans.length, hours.fan]]);
 const outdoorTasks = work([
   ['New supply, ducts and cables', 1, hours['outdoor supply']],
-  ['Fit and wire the cabinets', 3, hours['outdoor cabinet']],
+  ['Fit and wire the cabinets', outdoorDevices.length, hours['outdoor cabinet']],
   ['Fit strip and profile, per metre', round(outMetres, 1), hours['outdoor strip metre']],
   ['Fit the garden spotlights', trees.fixtures.length, hours['garden spot']],
   ['Fit the pool line, with the pool empty', 1, hours['pool line']],
@@ -218,6 +220,30 @@ const budget = (items, tasks, extras) => {
 const repairs = totalSpots * prices.work['spot hole repair'];
 const certificate = prices.work['electrical certificate'];
 const cost = { light: budget(lightItems, lightTasks, repairs + certificate), style: budget(styleItems, styleTasks, 0), fan: budget(fanItems, fanTasks, 0), outdoor: budget(outdoorItems, outdoorTasks, certificate) };
+// Tiling: tiles with waste, then laying, adhesive and waterproofing per square metre.
+const TILE_GROUPS = [['indoor', 'Indoor tiles'], ['terraces', 'Terrace tiles'], ['pool', 'Pool tiles']];
+const tileCost = Object.fromEntries(TILE_GROUPS.map(([group]) => {
+  const rows = tiling.areas.filter((a) => a.group === group);
+  const items = [...new Set(rows.map((a) => a.tile))].map((name) => {
+    const tile = tiling.tiles[name];
+    if (!tile) throw new Error(`No tile ${name}`);
+    const net = sum(rows.filter((a) => a.tile === name), (a) => a.area);
+    const quantity = Math.ceil(net * (1 + tiling.waste));
+    return { item: name, quantity, unit: 'm²', price: tile.price, listed: tile.listed, total: quantity * tile.price, note: `${n(net)} m² net${tile.note ? `. ${tile.note}` : ''}` };
+  });
+  const area = sum(rows, (a) => a.area);
+  const tasks = [...new Set(rows.map((a) => a.laying))].map((key) => {
+    const { name, price } = tiling.laying[key];
+    const metres2 = sum(rows.filter((a) => a.laying === key), (a) => a.area);
+    return { task: name, quantity: metres2, each: price, total: metres2 * price };
+  });
+  const glue = tiling[group === 'pool' ? 'pool adhesive' : 'adhesive'];
+  tasks.push({ task: 'Adhesive and grout', quantity: area, each: glue, total: area * glue });
+  if (group === 'indoor') tasks.push({ task: 'Waterproofing of bathroom floors and showers', quantity: tiling.waterproofing.area, each: tiling.waterproofing.price, total: tiling.waterproofing.area * tiling.waterproofing.price });
+  return [group, { area, items, tasks, ...budget(items, tasks, 0) }];
+}));
+const tileTotal = sum(Object.values(tileCost), (b) => b.total);
+const tileMargin = sum(Object.values(tileCost), (b) => b.margin);
 const hundred = (v) => euro(round(v, 100));
 const rangeOf = (b) => `${hundred(b.total - b.margin)} to ${hundred(b.total + b.margin)}`;
 const indoorTotal = cost.light.total + cost.style.total + cost.fan.total;
@@ -232,7 +258,7 @@ const lightRows = suites.map((s) => {
   const { target } = s.r;
   const need = (installed * target) / lux;
   const extra = existing.some((c) => c.room === s.r.id) || s.r.id === 'living';
-  const ok = lux >= target ? target / lux > 0.97 ? 'Yes' : `Yes. Dim to about ${round((target / lux) * 100, 5)}%` : extra && full >= target ? s.r.id === 'living' ? 'Yes, with the pendants and lamps on' : 'Yes, with the mirror strips on' : lux >= target * 0.9 ? 'Close enough' : 'No';
+  const ok = lux >= target ? target / lux > 0.97 ? 'Yes' : `Yes. Dim to about ${round((target / lux) * 100, 5)}%` : extra && full >= target ? s.r.id === 'living' ? 'Yes, with the wall light and lamp on' : 'Yes, with the mirror strips on' : lux >= target * 0.9 ? 'Close enough' : 'No';
   if (ok === 'No') throw new Error(`${s.r.name} is too dark`);
   return [s.r.name, `${n(areaOf(s.r))} m²`, `${target} lx`, `${round(need, 50)} lm`, `${round(installed, 50)} lm`, `${round(lux, 5)} lx`, `${round(lowest, 5)} lx`, extra ? `${round(full, 5)} lx` : '', ok];
 });
@@ -243,7 +269,7 @@ const PRODUCTS = [
   ['corner-profile', '45° corner profile', `${n(ringMetres)} m, for the recesses in the bedrooms, learning space and kitchen. Example of the type`],
   ['profile-example', 'Surface profile, opal cover', `${n(sum(surface, (c) => c.length))} m, for the other rooms. Example of the type`],
   ['plus-rgbw-pm', 'Shelly Plus RGBW PM', `Dims the strips. ${count('Plus RGBW PM')} pieces, 42 × 37 × 12 mm`],
-  ['pro-rgbww-pm', 'Shelly Pro RGBWW PM', `Dims the island strip. ${count('Pro RGBWW PM')} piece, and 3 more outdoors`],
+  ['pro-rgbww-pm', 'Shelly Pro RGBWW PM', `Dims the island strip. ${count('Pro RGBWW PM')} piece, and ${outdoorDevices.length} more outdoors`],
   ['xlg-75-24', 'MEAN WELL XLG driver, 24 V', `${drivers('XLG-75-24')} × XLG-75 (photo, 140 mm long), ${drivers('XLG-150-24')} × XLG-150 (180 mm) and ${drivers('XLG-200-24')} × XLG-200 (199 mm)`],
   ['1l-gen4', 'Shelly 1L Gen4', `Switches the terrace wall lights. ${count('1L Gen4')} pieces`],
   ['1-mini-gen4', 'Shelly 1 Mini Gen4', `Switches a ceiling fan. ${count('1 Mini Gen4')} pieces`],
@@ -257,16 +283,19 @@ const SWITCHES = [
 ];
 const gallery = (list) => `<div class="products">${list.map(([file, name, text]) => `<figure><img src="images/product-${file}.jpg" alt="${name}"><figcaption><strong>${name}</strong>${text}</figcaption></figure>`).join('')}</div>`;
 const RENDERS = [
-  ['living', 'Living and dining in the evening', 'The ceiling light (A.52.2 and A.52.3) is hidden behind a lip on two sides of the recess. Two pendants (A.52.5) hang over the table, with a floor lamp (L1) and a glow under the window bench (A.52.8). The fan (F4) is over the lounge.'],
-  ['dining', 'Dining and the wood wall', 'A slatted oak wall behind the table is lit from above (A.52.6), with a glow under the sideboard (A.52.7) and a table lamp (L2).'],
-  ['kitchen', 'Kitchen', 'The recess light (A.51.1) and fan (F5) are above the island and worktop. The worktop strip (A.51.2) and island strip (A.51.3) are the ones on the electrical drawing.'],
-  ['bedroom', 'Bedroom 1', 'The recess light (A.55.1) runs around the fan (F1). Bed, desk and wardrobe are where the new plan has them. Bedroom 2 mirrors this room.'],
-  ['bathroom', 'Bathroom 1', 'A ceiling line (A.55.4) on each side replaces the spots, and the mirrors keep their strips (A.55.3 and A.55.7). The shower line (A.55.5) is behind the screen.'],
+  ['living', 'Living and dining in the evening', 'The ceiling light (A.52.2 and A.52.3) is hidden behind a lip on two sides of the recess. The green television wall is lit from above (A.52.6), with a glow under the sideboard (A.52.7). The arc lamp (L1) hangs over the dining table, and the fan (F4) is over the sofa.'],
+  ['dining', 'Dining table and hall', 'The hidden light (A.52.3) runs above the dining table. The walnut hall shelving has its own light under the top shelf (A.52.8), and the corridor line (A.53.1) is dimmed.'],
+  ['kitchen', 'Kitchen', 'Three pendants (A.51.4) hang over the island inside the lit recess (A.51.1). The worktop is lit from under the window sill (A.51.2) and under the wall cabinets (A.51.5). The island strip (A.51.3) is under the top.'],
+  ['bedroom', 'Bedroom 2', 'The recess light (A.56.1) runs around the fan (F2). Bedroom 1 mirrors this room.'],
+  ['bathroom', 'Bathroom 2', 'A ceiling line (A.56.4) on each side replaces the spots, and each round mirror has a strip above it (A.56.3 and A.56.7). The shower line (A.56.5) is behind the half-height wall. Bathroom 1 mirrors this room.'],
+  ['learning', 'Learning space', 'The recess light (A.54.1) runs around the fan (F3) and lights the wall picture evenly.'],
+  ['bathroom3', 'Bathroom 3', 'Two ceiling lines (A.53.4) cross above the shower screen, and the round mirror has a strip above it (A.53.8).'],
 ];
 const OUTDOOR_RENDERS = [
-  ['terrace', 'Living veranda and main steps', 'The veranda strip (E1) is hidden on a ledge behind the front beam and lights the ceiling. Strips under every second step edge (E3) are dimmed to a trace.'],
+  ['terrace', 'Living veranda and main steps', 'The veranda strip (E1) is hidden on a ledge under the front beam and lights the ceiling. Strips under every second step edge (E3) are dimmed to a trace.'],
   ['pool', 'House from the pool', 'The pool line (E8) leads, and the olive tree in the planter is lit from the ground (E9). Steps (E3 and E4) and terrace wall (E7) stay faint. The lanterns are portable.'],
   ['deck', 'Pool deck from the side terrace', 'From the house the pool reads as a sheet of lit water, because the strip is hidden under the stone lip. The terrace wall line (E7) is at the right.'],
+  ['west', 'West terrace and garden stairs', 'A faint line at the foot of the glass railing (E10) marks the edge of the terrace. Every second step of the garden stairs is lit (E11), so that they are safe to use at night.'],
 ];
 const figures = (list, first, note) => list.map(([file, name, text], i) => `<h2 class="page">${i ? '' : first}${i ? name : name.toLowerCase()}</h2>
 <figure class="render"><img src="images/render-${file}.jpg" alt="Computer render in the evening: ${name.toLowerCase()}"><figcaption>${text}${i ? '' : ` <span class="meta">${note}</span>`}</figcaption></figure>`).join('\n');
@@ -292,10 +321,10 @@ const metres = (v) => n(v * house.plan.metresPerUnit, 1);
 const RECESSES = rooms.filter((r) => r.recess).map((r) => {
   const list = circuits.filter((c) => c.room === r.id && inRecess(c));
   const [[x0, y0], , [x1, y1]] = r.recess;
-  return [r.name, `${metres(x1 - x0)} × ${metres(y1 - y0)} m`, `${n(sum(list, (c) => c.length))} m`, `${n(sum(list, watts), 0)} W`, sum(list, (c) => c.replacesCeiling), fans.filter((f) => f.room === r.id).map((f) => f.id).join(', ')];
+  return [r.name, `${metres(x1 - x0)} × ${metres(y1 - y0)} m`, `${n(sum(list, (c) => c.length))} m`, `${n(sum(list, watts), 0)} W`, sum(list, (c) => c.replacesCeiling), r.id === 'kitchen' ? 'Pendants A.51.4' : `Fan ${fans.find((f) => f.room === r.id).id}`];
 });
 const OUTDOOR_TEXT = {
-  E1: 'Hidden on a ledge behind the front beam, lighting the ceiling of the living veranda',
+  E1: 'Hidden on a small ledge under the front beam, lighting the ceiling of the living veranda',
   E2: 'The same for the learning space veranda',
   E3: 'Under the edge of alternate steps, from the living veranda to the pool deck',
   E4: 'Under the edge of alternate steps, from the side terrace to the pool deck',
@@ -304,6 +333,9 @@ const OUTDOOR_TEXT = {
   E7: 'Under the cap of the terrace wall, as a faint line',
   E8: 'Under water, in one straight line along the house side of the pool and under the bench edge',
   E9: 'Four spotlights in the ground, two at each of two olive trees in the planter',
+  E10: 'At the foot of the glass railing, along two sides of the west terrace',
+  E11: 'Under the edge of alternate steps, from the west side of the house down to the garden',
+  E12: 'Under the cap of the outdoor shower wall',
 };
 // Largest differences from the independent ray-tracing check, in percent.
 const CHECK = [1, 15];
@@ -320,63 +352,62 @@ const coveSection = `<svg class="section" viewBox="-70 -40 470 260" role="img" a
 <g class="lab big"><text x="170" y="60">Lip, 55 mm high</text><text x="66" y="112">Shelf, 150 mm deep, level with the ceiling</text><path d="M51,80 L30,150"/><text x="-60" y="166">COB strip on flat aluminium</text><text x="250" y="22" text-anchor="middle">Light on the recess ceiling</text><text x="-60" y="-14">Recess ceiling</text><path d="M360,0 V100 M350,0 H370 M350,100 H370"/><text x="352" y="118" text-anchor="end">Recess 100 mm</text><text x="-60" y="196">Not to scale for the finishes. Measure the recess first.</text></g></svg>`;
 
 const html = `<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Lighting specification: linear LED and Shelly control</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Lighting and tiling specification</title>
 <style>${STYLE}</style></head><body>
-<h1>Lighting specification: linear LED and Shelly control</h1>
-<p class="meta">Ground floor, veranda and pool area. Based on electrical drawing ΗΛ02 (October 2022) and the architect’s drawings of January 2026. For pricing, and for review by the electrical engineer before installation.</p>
+<h1>Lighting and tiling specification</h1>
+<p class="meta">Ground floor, veranda and pool area. Based on electrical drawing ΗΛ02 (2022), the architect’s drawings (January 2026) and your SketchUp model (December 2026), which decides where they differ. For pricing and for the electrical engineer’s review.</p>
 
 <h2>What changes</h2>
 <ul style="margin-bottom:4pt">
-<li>All ${totalSpots} spots and ${totalCeiling} ceiling lights on the electrical drawing are replaced by COB linear LED, ${n(sum(suites, (s) => s.metres))} m in total, in all ${rooms.length} indoor spaces, and by two pendants over the dining table.</li>
-<li><strong>Recessed ceilings.</strong> In the bedrooms, learning space and kitchen, the strip runs around the inside edge of the ceiling recess, with a fan in the middle. There are ${fans.length} fans. The strip lengths come from a light calculation for each room.</li>
-<li><strong>Living and dining room.</strong> The strip is hidden on two sides of the recess, with pendants, a lit wood wall, lamps and light near the floor. The pendants take the place of a second fan.</li>
-<li><strong>No new cables inside the ceilings or walls.</strong> Lights and fans take their power from the existing light points. The lights in the sideboard, bench and wood wall need a socket near by.</li>
-<li>All lights and fans work from the wall buttons and from the Domus web app over the home Wi-Fi. No cloud account is needed.</li>
-<li><strong>Outdoor lighting is a separate proposal</strong> for the veranda, steps, BBQ and pool. It needs a new supply, because the electrical drawing shows none there.</li>
+<li>All ${totalSpots} spots and ${totalCeiling} ceiling lights on the electrical drawing are replaced by COB linear LED, ${n(sum(suites, (s) => s.metres))} m in total, in all ${rooms.length} indoor spaces, and by three pendants over the kitchen island.</li>
+<li><strong>Recessed ceilings.</strong> In the bedrooms, learning space and kitchen, the strip runs around the inside edge of the ceiling recess. A fan hangs in the middle, except in the kitchen, where the pendants take its place. There are ${fans.length} fans.</li>
+<li><strong>Living and dining room.</strong> The strip is hidden on two sides of the recess. Softer lights follow your interior design.</li>
+<li><strong>No new cables inside the ceilings or walls.</strong> Lights and fans use the existing light points. The sideboard, television wall and hall shelving lights need a socket near by.</li>
+<li>All lights and fans work from the wall buttons and from the Domus web app, without a cloud account.</li>
+<li><strong>Outdoor lighting is a separate proposal</strong> for the terraces, stairs, BBQ, shower and pool. It needs a new supply, because the electrical drawing shows none there.</li>
 </ul>
 ${table(['Function', 'Recommended product', 'Quantity'], [
   ['Light source', 'COB LED strip, 24 V, mostly 12 W/m, CRI 90. 2700 K in the living and dining room, 3000 K elsewhere', `${n(sum(linear, (c) => c.length))} m`],
   ['Dimming', 'Shelly Plus RGBW PM (4 A per channel). Shelly Pro RGBWW PM for the island, which takes 4.1 A', `${count('Plus RGBW PM')} + ${count('Pro RGBWW PM')}`],
   ['24 V drivers', 'MEAN WELL XLG-75-24, XLG-150-24 and XLG-200-24', `${drivers('XLG-75-24')} + ${drivers('XLG-150-24')} + ${drivers('XLG-200-24')}`],
-  ['Pendants and lamps', '2 pendants on a Shelly Dimmer Gen3, a floor lamp and a table lamp on Shelly Plug S Gen3', lampsIn.length + 1],
+  ['Pendants and lamp', '3 pendants on a Shelly Dimmer Gen3 and an arc lamp on a Shelly Plug S Gen3', sum(lampsIn, (c) => c.fixtures.length)],
   ['Ceiling fans', '132 cm DC fan without a light, switched by a Shelly 1 Mini Gen4', fans.length],
   ['Terrace wall lights', 'Existing fittings, switched by a Shelly 1L Gen4, which needs no neutral wire', count('1L Gen4')],
-  ['Wall buttons next to a socket', '250 V push buttons with a Shelly i4 Gen4 behind them', i4.length],
-  ['Other wall buttons', 'Shelly BLU Wall Switch 4, battery powered', blu.length],
+  ['Wall buttons', '250 V push buttons with a Shelly i4 Gen4 next to a socket. Battery-powered Shelly BLU Wall Switch 4 elsewhere', `${i4.length} + ${blu.length}`],
 ], 'tight')}
-<p class="note"><strong>Indoor budget: about ${hundred(indoorTotal)} including VAT and installation</strong>, of which ${hundred(cost.fan.total)} is for the fans and ${hundred(cost.style.total)} for the pendants, lamps, plaster lip and oak wall. Likely range ${hundred(indoorTotal - indoorMargin)} to ${hundred(indoorTotal + indoorMargin)}. The outdoor proposal adds about ${hundred(cost.outdoor.total)}. See the Cost page for what is estimated.</p>
+<p class="note"><strong>Indoor budget: about ${hundred(indoorTotal)} including VAT and installation</strong>, of which ${hundred(cost.fan.total)} is for the fans and ${hundred(cost.style.total)} for the pendants, arc lamp and plasterwork. Likely range ${hundred(indoorTotal - indoorMargin)} to ${hundred(indoorTotal + indoorMargin)}. The outdoor proposal adds about ${hundred(cost.outdoor.total)}. <strong>Tiling is a separate budget of about ${hundred(tileTotal)}</strong>: ${hundred(tileCost.indoor.total)} indoors, ${hundred(tileCost.terraces.total)} for the terraces and ${hundred(tileCost.pool.total)} for the pool.</p>
 
 <h2 class="page">Indoor layout</h2>
 ${drawing}
 <p class="key"><b style="background:#d9480f"></b>New linear LED<b style="background:#3d7fb8"></b>LED strip already drawn<b class="dot" style="background:#1d2630"></b>Existing light point<b style="background:#7a3e9d"></b>Ceiling fan<b style="background:#5b6b7c"></b>Terrace wall light<b class="dot" style="background:#d9480f"></b>Pendant or lamp</p>
-<p class="meta">Schematic, not for setting out. Numbers are circuit numbers without the “A.” prefix. 52.5 to 52.8, 53.8, 53.9, 55.5, 55.6, 55.7, 56.5, 56.6 and 56.7 are new names, for new lights or for parts of the original circuits. F1 to F5 are the fans. L1 and L2 are plug-in lamps.</p>
+<p class="meta">Schematic, not for setting out. Numbers are circuit numbers without the “A.” prefix. 51.4, 51.5, 52.6 to 52.9, 53.8, 53.9, 55.5, 55.6, 55.7, 56.5, 56.6 and 56.7 are new names, for new lights or for parts of the original circuits. F1 to F4 are the fans. L1 is the plug-in arc lamp.</p>
 
-${figures(RENDERS, 'How it could look: ', 'These are computer renders, not photos. Rooms, windows and furniture layout follow the plan. The size of the ceiling recesses is assumed, finishes and furniture styles are invented, and brightness is approximate. The living and dining views show evening dimming, so they look darker than full light.')}
+${figures(RENDERS, 'How it could look: ', 'These are computer renders, not photos. Rooms and windows follow the plan, and furniture and finishes follow your interior design images. Tiles, sizes and laying patterns follow your SketchUp model. Wallpaper patterns are stand-ins. The size of the ceiling recesses is assumed, and brightness is approximate. The living and dining views show evening dimming, so they look darker than full light.')}
 
 <h2 class="page">Light needed in each room</h2>
 ${table(['Room', 'Area', 'Target', 'Light needed', 'Light installed', 'Average level', 'Lowest point', 'With all lights in the room', 'Target met?'], lightRows, 'tight')}
 <div class="cols"><div><h3>Targets</h3>
 <p>These are design choices for general light, in line with common guidance for homes. No legal minimum for homes was found. Reading, cooking and desk work need more light on the task itself:</p>
 <ul>
-<li><strong>Kitchen worktop:</strong> the strip above it gives about ${round((12 * ASSUMED.lumensPerWatt * ASSUMED.cover * ASSUMED.maintenance) / (2 * 0.45), 50)} lx directly below, against 300 to 500 lx advised.</li>
+<li><strong>Kitchen worktop:</strong> 300 to 500 lx is advised. The strip under the wall cabinets, 0.55 m above the worktop, gives about ${round((12 * ASSUMED.lumensPerWatt * ASSUMED.cover * ASSUMED.maintenance) / (2 * 0.55), 50)} lx directly below. The strip under the window sill lights the back half of its worktop, and the recess light adds to it.</li>
 <li><strong>Desks in the bedrooms and learning space:</strong> add a desk lamp to reach 500 lx.</li>
 </ul></div>
 <div><h3>Method</h3>
-<p>Direct light is added up from every 10 cm of strip at points 15 cm apart, at table height (floor level in the corridor and hall). Light reflected from the surfaces is added as an even amount. Assumed: ${ASSUMED.lumensPerWatt} lm/W, ${ASSUMED.cover * 100}% through the cover, ${ASSUMED.maintenance * 100}% left after ageing and dust, reflectance ${ASSUMED.reflect.ceiling * 100}% ceiling, ${ASSUMED.reflect.wall * 100}% walls and ${ASSUMED.reflect.floor * 100}% floor, no furniture. Of the light from a hidden strip, ${ASSUMED.cove * 100}% is taken to reach the room, from the lit wood wall ${ASSUMED.wash * 100}%, from a pendant ${ASSUMED.dome * 100}% and from a lampshade ${ASSUMED.shade * 100}%. Light near the floor is not counted.</p>
+<p>Direct light is added up from every 10 cm of strip at points 15 cm apart, at table height (floor level in the corridor and hall). Light reflected from the surfaces is added as an even amount. Assumed: ${ASSUMED.lumensPerWatt} lm/W, ${ASSUMED.cover * 100}% through the cover, ${ASSUMED.maintenance * 100}% left after ageing and dust, reflectance ${ASSUMED.reflect.ceiling * 100}% ceiling, ${ASSUMED.reflect.wall * 100}% walls and ${ASSUMED.reflect.floor * 100}% floor, no furniture. Of the light from a hidden strip, ${ASSUMED.cove * 100}% is taken to reach the room, from the lit television wall ${ASSUMED.wash * 100}%, from a pendant ${ASSUMED.dome * 100}% and from a lampshade ${ASSUMED.shade * 100}%. Light near the floor is not counted.</p>
 <p>A separate ray-tracing check of the lines in six rooms gave results between ${CHECK[0]}% lower and ${CHECK[1]}% higher than this method. The hidden light was not checked this way, so test it on site. The lumens are at the cover, when new.</p></div></div>
 
 <h2 class="page">Recessed ceilings</h2>
 <div class="boxed">${recessSection}<div>
-<h3>Bedrooms, learning space and kitchen: light around the edge, fan in the middle</h3>
+<h3>Bedrooms, learning space and kitchen: light around the edge, fan or pendants in the middle</h3>
 <ul>
 <li>The strip sits in a 45° profile in the top inner corner of the recess. It lights the recess and the room, and the edge of the recess hides it from most seats.</li>
 <li>With light coming from all sides, each fan blade blocks only a small part of it, so the moving shadows should be faint. A lamp above the blades would flicker much more. Check this in the first bedroom.</li>
 <li>The controller drives each ring as two halves on separate outputs, which always dim together. Cut each half in the middle and feed it there, so that no piece is longer than 5 m.</li>
 <li>The driver box sits at the edge of the recess next to the light point. Flat trunking on the recess ceiling takes power to the fan, or a cable is pulled through the void above.</li>
 </ul></div></div>
-${table(['Recess', 'Assumed size', 'Strip', 'Load', 'Existing light points', 'Fan'], RECESSES, 'tight')}
+${table(['Recess', 'Assumed size', 'Strip', 'Load', 'Existing light points', 'In the middle'], RECESSES, 'tight')}
 <p>The living space has hidden light on two sides only. See the next page.</p>
-<p class="note"><strong>Check the recesses first: the drawings show something different.</strong> Section A2.4 gives a main ceiling at 3.00 m. In both bedrooms it shows a channel about 15 cm wide and 10 cm deep along the two side walls, and no recess in the middle. This document follows your description instead: a square recess, 0.60 m from the walls and wardrobes and 10 cm deep. If the wall channels were built, put the strip in them and the fan on the flat ceiling. Measure each recess before ordering. The strip lengths, light levels and driver sizes follow from it.</p>
+<p class="note"><strong>Measure each recess before ordering.</strong> You confirmed that the ceilings are recessed in the middle. This document assumes a recess 0.60 m from the walls and wardrobes and 10 cm deep. The strip lengths, light levels and driver sizes follow from its size. Show this page to the builder too, because section A2.4 has no recess in the middle: it gives a flat ceiling at 3.00 m, with a channel about 15 cm wide along the bedroom side walls. The SketchUp model has no ceilings yet.</p>
 
 <h2 class="page">Living and dining room</h2>
 <div class="boxed">${coveSection}<div>
@@ -384,23 +415,24 @@ ${table(['Recess', 'Assumed size', 'Strip', 'Load', 'Existing light points', 'Fa
 <ul>
 <li>The strip lies on a plaster shelf along two sides of the recess, the corridor side and the kitchen side, behind a lip. It lights the ceiling, and nobody sits where they can see it.</li>
 <li>One driver and one controller (CU523) serve both parts. They sit on the shelf behind the lip, out of sight. If the shelf is too tight for them, use a cabinet near by.</li>
-<li>The two light points over the dining half feed the pendants. The lounge light point feeds the fan and CU523. Chase the fan cable into the plaster while the plasterer is there.</li>
+<li>The two light points on the television side feed the fan, over the sofa. The third light point feeds CU523. Nothing hangs from the ceiling over the dining table, because the arc lamp reaches over it.</li>
+<li>The pelmet hides the strip above the television wall. The light falls down the wall behind the screen, so it does not shine on the picture.</li>
 <li>Use 2700 K for every light in this room. The kitchen recess and island are part of the same view, so consider 2700 K there too.</li>
 </ul></div></div>
 ${table(['Light', 'What it does', 'Size', 'Load', 'Evening scene'], [
-  ['A.52.3', 'Corridor side of the recess and half of the kitchen side'], ['A.52.2', 'The other half of the kitchen side'], ['A.52.5', 'Two metal dome pendants, bottom edge 1.42 m above the floor, about 67 cm above the table'],
-  ['A.52.6', 'Strip behind a 9 cm pelmet at the top of the slatted oak wall'], ['A.52.7', 'Under the sideboard, facing the floor'], ['A.52.8', 'Under the window bench, facing the floor'], ['L1', 'In the lounge corner, on a switched plug'], ['L2', 'On the sideboard, on a switched plug'],
+  ['A.52.3', 'Over the dining table, and half of the kitchen side'], ['A.52.2', 'The other half of the kitchen side'],
+  ['A.52.6', 'Strip behind a 9 cm pelmet at the top of the television wall'], ['A.52.7', 'Under the sideboard, facing the floor'], ['A.52.8', 'Under the top shelf of the walnut hall shelving'], ['L1', 'Over the dining table, on a switched plug'],
 ].map(([label, text]) => {
   const c = circuits.find((x) => circuitLabel(x.id) === label);
   const s = defaults.scenes.find((x) => x.id === 'evening').settings[c.id];
   return [`<strong>${label}</strong> ${c.name}`, text, c.kind === 'lamp' ? `${c.fixtures.length} × ${c.lumensEach} lm` : `${n(c.length)} m`, `${n(watts(c), 0)} W`, s.brightness ? `${s.brightness}%` : 'On'];
 }), 'tight')}
-<p class="note"><strong>The ceiling light alone gives about ${round(light.living.lux, 5)} lx, against a target of 150 lx.</strong> With the pendants, wood wall and lamps on it is about ${round(allLight.living.lux, 5)} lx. For cleaning, turn everything on. The curtains, furniture and lamp styles in the renders are suggestions, and the curtains are not in the price.</p>
+<p class="note"><strong>The ceiling light alone gives about ${round(light.living.lux, 5)} lx, against a target of 150 lx.</strong> With the television wall and arc lamp on it is about ${round(allLight.living.lux, 5)} lx. For cleaning, turn on the kitchen lights as well.</p>
 
 <h2 class="page">Ceiling fans</h2>
 <div class="boxed"><figure class="plain"><img src="images/product-ceiling-fan.jpg" alt="White ceiling fan with three wooden blades"><figcaption class="meta">Example: Lineme Alessa, 132 cm, 30 W DC motor, remote control, €160. Other models that meet the requirements are fine.</figcaption></figure><div>
 ${table(['Item', 'Requirement'], [
-  ['Size', '132 cm across, which leaves about 0.3 m to the edge of the recess in the kitchen and 0.4 m or more elsewhere'],
+  ['Size', '132 cm across, which leaves 0.4 m or more to the edge of the recess'],
   ['Height', 'Blades about 2.85 m above the floor, and never below 2.30 m. Choose the rod length to suit'],
   ['Type', 'DC motor, no built-in light, speed set by its own remote control'],
   ['After a power cut', '<strong>Must restart at its last speed when power returns.</strong> Many DC fans do not. Without this, the wall button and the app can only stop the fan, and the remote is needed to start it. Test one before buying the rest'],
@@ -410,7 +442,7 @@ ${table(['Item', 'Requirement'], [
 <ul>
 <li><strong>Fixing.</strong> Each fan must hang from the slab or a joist, not from plasterboard. Check what is above the middle of each recess, and use the load in the fan’s instructions.</li>
 <li><strong>Supply.</strong> There must be a permanent live, a neutral and an earth at the light point. The fan and light share it.</li>
-<li><strong>Kitchen.</strong> This fan hangs near the island hob, which has a built-in extractor. Moving air can disturb the extraction, so keep the fan off while cooking, or leave F5 out.</li>
+<li><strong>Kitchen.</strong> There is no fan here. The three pendants in your design hang where its blades would turn, and moving air would also disturb the extractor in the island hob.</li>
 </ul></div></div>
 
 <h2 class="page">Wall switches</h2>
@@ -453,7 +485,7 @@ ${table(['Item', 'Requirement'], [
   ['Colour', '2700 K in the living and dining room, 3000 K in the other rooms, CRI 90 or higher, R9 50 or higher, one production batch per room (3-step MacAdam)'],
   ['Protection', 'IP67 in showers and bathroom 3, IP65 in the other bathrooms, toilets and mirrors, IP44 or better in the laundry and on the worktop and island, IP20 in the other rooms'],
   ['Recess profile', '45° aluminium corner profile with opal cover, rated for at least 12 W/m, with matching corner pieces or mitred corners'],
-  ['Hidden strip', 'On a flat aluminium strip for cooling, without a cover. 12 W/m in the recess and above the wood wall, 5 W/m under the sideboard and bench. Mark it so that later painters do not paint over it'],
+  ['Hidden strip', 'On a flat aluminium strip for cooling, without a cover. 12 W/m in the recess and above the television wall, 5 W/m under the sideboard and in the hall shelving. Mark it so that later painters do not paint over it'],
   ['Surface profile', 'Aluminium with opal cover, screwed or clipped to the ceiling, rated for at least 12 W/m. Sealed end caps in bathrooms'],
   ['Feeding', 'No strip piece longer than 5 m from one feed point. Feed the island strip as two halves, and the lounge strip at its corner'],
   ['Ceiling box, recess', 'White plastic, about 320 × 100 × 55 mm inside, lower than the recess is deep. Holds the driver, the light controller and the fan relay'],
@@ -471,15 +503,15 @@ ${outdoorDrawing}
 <p class="key"><b style="background:#d9480f"></b>New COB strip, IP67<b style="background:#0b7285"></b>Underwater pool strip, IP68</p>
 <p class="meta">Schematic. The proposal is optional and priced separately. The existing terrace wall lights stay. The pool deck is 0.90 m below the veranda.</p>
 
-${figures(OUTDOOR_RENDERS, 'Outdoor render: ', 'Shown dimmed for the evening. Levels, steps, pool and columns follow plan A2.1. The roof thickness, planting and finishes are invented.')}
+${figures(OUTDOOR_RENDERS, 'Outdoor render: ', 'Shown dimmed for the evening. Shape, levels, steps and heights follow your SketchUp model. The planting is invented.')}
 
 <h2 class="page">Outdoor proposal: equipment</h2>
 ${table(['Light', 'What it does', 'Length', 'Load'], outside.map((c) => [`<strong>${c.id}</strong> ${c.name}`, OUTDOOR_TEXT[c.id], c.kind === 'lamp' ? `${c.fixtures.length} spots` : `${n(c.length)} m`, `${n(watts(c), 0)} W`]), 'tight')}
 ${driverTable(outdoorDevices.filter((d) => d.driver), outside)}
 <ul class="tight">
-<li><strong>Control:</strong> one new Shelly BLU Wall Switch 4 indoors, beside the terrace window. Its four buttons switch the veranda (E1 and E2), steps and wall (E3, E4, E5 and E7), BBQ (E6), and pool and trees (E8 and E9). The app also has an “Evening outside” scene with the step lights at 10%.</li>
+<li><strong>Control:</strong> one new Shelly BLU Wall Switch 4 indoors, beside the terrace window. Its four buttons switch the veranda (E1 and E2), steps and terrace edges (E3, E4, E5, E7, E10 and E11), BBQ and shower (E6 and E12), and pool and trees (E8 and E9). The app also has an “Evening outside” scene with the step lights at 10%.</li>
 <li><strong>Supply:</strong> a new circuit with its own 30 mA RCD and surge protection. The cables run in ducts along the walls and under the paving. <strong>If the paving is not finished, lay the ducts first.</strong></li>
-<li><strong>Cabinets:</strong> IP65, plastic, in the shade: one near the living veranda, one behind the BBQ wall and one in the pool plant room. Check the Wi-Fi signal inside each.</li>
+<li><strong>Cabinets:</strong> IP65, plastic, in the shade: one near the living veranda, one behind the BBQ wall, one at the west terrace and one in the pool plant room. Check the Wi-Fi signal inside each.</li>
 <li><strong>Cable:</strong> 2.5 mm² for the 24 V side, with runs of at most 15 m from cabinet to strip. The pool line has its own rule on the next page.</li>
 <li><strong>Colour:</strong> 2700 K everywhere outside. Place the tree spotlights (E9) when the trees on the plan are planted.</li>
 <li><strong>Planter steps:</strong> the edge of E4 nearest the pool is about 1.4 m from the water, so treat that strip as inside the pool zones too.</li>
@@ -491,7 +523,7 @@ ${driverTable(outdoorDevices.filter((d) => d.driver), outside)}
 ${table(['Item', 'Requirement'], [
   ['Strip', '24 V DC silicone strip made for pools: IP68 for permanent use under water at the fitted depth, resistant to chlorine and salt. Ordinary IP67 or IP68 strip is not suitable'],
   ['Proof', 'Ask the supplier for a declaration to EN 60598-2-18, the standard for pool lights. The example’s web page does not mention it'],
-  ['Position', 'Under a stone lip about 6 cm deep and 15 cm below the water on the two wall parts, and under the front edge of the bench between them, in an aluminium mounting profile tilted 45° down and out. Build the lip before tiling'],
+  ['Position', 'Under a stone lip about 6 cm deep and 15 cm below the water on the two wall parts, and under the front edge of the bench between them, where it lights the top of the pool steps, in an aluminium mounting profile tilted 45° down and out. Build the lip before tiling'],
   ['Pieces', 'Three straight runs of about 5.8 m, 7.3 m and 4.9 m, made to length with sealed ends. There are no corners to bend round'],
   ['Controller', 'Shelly Pro RGBWW PM (OC3), one output per run, 3.1 to 4.6 A each against a limit of 6 A. The three outputs dim together'],
   ['Driver', '24 V DC, 480 W, in the plant room. <strong>It must be certified as a safety supply (SELV).</strong> The data sheet of the HLG-480H-24 does not say so, so get this in writing or choose another 24 V DC safety supply'],
@@ -537,19 +569,19 @@ ${table(['Item', 'Requirement'], [
 
 <h2 class="page">Materials and prices: indoor lighting</h2>
 ${priceTable(lightItems, cost.light)}
-<h2 class="page">Materials and prices: fans, and living and dining room</h2>
+<h2 class="page">Materials and prices: fans, pendants and plasterwork</h2>
 <h3>Ceiling fans</h3>
 ${priceTable(fanItems, cost.fan)}
-<h3>Living and dining room fittings</h3>
+<h3>Pendants, arc lamp and plasterwork</h3>
 ${priceTable(styleItems, cost.style)}
 <h2 class="page">Materials and prices: outdoor proposal</h2>
 ${priceTable(outdoorItems, cost.outdoor)}
 
 <h2 class="page">Cost</h2>
 ${table(['Work', 'Quantity', 'Hours each', 'Hours', 'Cost'], [
-  ...[['Indoor lighting', lightTasks], ['Living and dining', styleTasks], ['Fans', fanTasks], ['Outdoor', outdoorTasks]].flatMap(([group, list]) => list.map((x) => [`${group}: ${x.task[0].toLowerCase()}${x.task.slice(1)}`, x.quantity, x.each, n(x.hours), euro(x.total)])),
+  ...[['Indoor lighting', lightTasks], ['Pendants and lamp', styleTasks], ['Fans', fanTasks], ['Outdoor', outdoorTasks]].flatMap(([group, list]) => list.map((x) => [`${group}: ${x.task[0].toLowerCase()}${x.task.slice(1)}`, x.quantity, x.each, n(x.hours), euro(x.total)])),
 ], 'tight')}
-${table(['Summary', 'Indoor lighting', 'Living and dining fittings', 'Fans', 'Outdoor proposal', 'Basis'], [
+${table(['Summary', 'Indoor lighting', 'Pendants, lamp and plasterwork', 'Fans', 'Outdoor proposal', 'Basis'], [
   ['Materials', euro(cost.light.materials), euro(cost.style.materials), euro(cost.fan.materials), euro(cost.outdoor.materials), 'From the price tables'],
   ['Electrician', euro(cost.light.labour), euro(cost.style.labour), euro(cost.fan.labour), euro(cost.outdoor.labour), `Estimated hours at ${unitEuro(prices.work['hourly rate'])} with VAT`],
   ['Spot holes and certificate', euro(cost.light.extras), '', '', euro(cost.outdoor.extras), `Estimate, ${totalSpots} holes at ${euro(prices.work['spot hole repair'])}, certificates at ${euro(certificate)}`],
@@ -560,21 +592,51 @@ ${table(['Summary', 'Indoor lighting', 'Living and dining fittings', 'Fans', 'Ou
 <ul class="tight">
 <li>This is a budget, not a quote. “Shop price” is a price seen online on 25 or 26 December 2026, VAT included, without delivery. Everything marked “Estimate” is an assumption to replace with real quotes. The electrician rate starts from a published Greek rate of about €40 with 24% VAT added.</li>
 <li>If the mirror, worktop and island strips are already installed and can stay, materials cost about ${hundred(existingSaving)} less.</li>
-<li>Strip and profile quantities include 10% waste, except the pool strip, which is made to length. Repainting whole ceilings, lifting paving, emptying or retiling the pool, builder’s work for fan fixings, curtains, trees, design fees and hidden problems are not included.</li>
+<li>Strip and profile quantities include 10% waste, except the pool strip, which is made to length. Repainting whole ceilings, lifting paving, emptying the pool, builder’s work for fan fixings, furniture, trees, design fees and hidden problems are not included. The tiling has its own budget below.</li>
+</ul>
+
+<h2 class="page">Tiles</h2>
+<p>All tiles are porcelain by ${tiling.maker}. The names come from your short list, matched to the tile pictures in your SketchUp model. The model decides which tile goes where. Tiles on the list but not in the model are left out. Sizes are nominal: a 60×120 cm tile measures 61 × 122.2 cm.</p>
+${table(['Place', 'Tile', 'Look', 'Finish', 'Pattern', 'Area'], TILE_GROUPS.flatMap(([group]) => [
+  ...tiling.areas.filter((a) => a.group === group).map((a) => [a.place, a.tile.replace(' outdoor', ''), tiling.tiles[a.tile].look, tiling.tiles[a.tile].finish, a.pattern, `${n(a.area)} m²`]),
+  { total: [{ indoor: 'Indoor', terraces: 'Terraces', pool: 'Pool' }[group], '', '', '', '', `${n(tileCost[group].area)} m²`] },
+]), 'tight dense')}
+<p class="meta">Areas are measured from the SketchUp model, without waste. Skirting outside the bathrooms, the garden stairs and the side path have no tiles in the model and are not counted.</p>
+
+<h2 class="page">Tiling prices</h2>
+${TILE_GROUPS.map(([group, name]) => `<h3>${name}</h3>\n${priceTable(tileCost[group].items, tileCost[group])}`).join('\n')}
+
+<h2 class="page">Tiling cost</h2>
+${table(['Work', 'Area', 'Per m²', 'Cost'], TILE_GROUPS.flatMap(([group]) => tileCost[group].tasks.map((x) => [`${{ indoor: 'Indoor', terraces: 'Terraces', pool: 'Pool' }[group]}: ${x.task[0].toLowerCase()}${x.task.slice(1)}`, `${n(x.quantity)} m²`, unitEuro(x.each), euro(x.total)])), 'tight')}
+${table(['Summary', 'Indoor', 'Terraces', 'Pool', 'Basis'], [
+  ['Tiles', ...TILE_GROUPS.map(([g]) => euro(tileCost[g].materials)), `With ${tiling.waste * 100}% waste`],
+  ['Laying, adhesive, waterproofing', ...TILE_GROUPS.map(([g]) => euro(tileCost[g].labour)), 'Estimate per m², with 24% VAT'],
+  ['Contingency', ...TILE_GROUPS.map(([g]) => euro(tileCost[g].contingency)), `${prices.contingency * 100}% of the above`],
+  { total: ['Total, VAT included', ...TILE_GROUPS.map(([g]) => euro(tileCost[g].total)), ''] },
+  ['Likely range', ...TILE_GROUPS.map(([g]) => rangeOf(tileCost[g])), `${prices.estimateMargin * 100}% either way, except on shop prices`],
+], 'tight')}
+<ul class="tight">
+<li>Together about <strong>${hundred(tileTotal)}</strong>, likely between ${hundred(tileTotal - tileMargin)} and ${hundred(tileTotal + tileMargin)}. This is a budget, not a quote.</li>
+<li>Tile prices are from one Italian online shop on 26 December 2026, with Italian VAT. Delivery to the house is not included, and the load is heavy, so ask a Greek dealer for a delivered price.</li>
+<li>Laying rates are assumptions based on published Greek prices. No published price was found for tiling a pool, so that rate is the least certain.</li>
+<li>Removing old tiles, levelling or screed, waterproofing the pool shell and terraces, skirting outside the bathrooms, step edges, trims and mosaics are not included.</li>
 </ul>
 
 <h2 class="page">Confirm before ordering</h2>
 <ol>
-<li><strong>Ceiling recesses.</strong> Whether they are in the middle of the room or along the walls, as section A2.4 shows in the bedrooms. The size and depth of each, and whether they are in exactly these rooms: both bedrooms, learning space, living space and kitchen.</li>
+<li><strong>Ceiling recesses.</strong> The size and depth of each, and whether these are all of them: both bedrooms, learning space, living space and kitchen.</li>
 <li><strong>Fan fixings.</strong> What is above the middle of each recess, and whether it can carry a fan.</li>
-<li><strong>What is installed.</strong> This assumes the lights, cables and switches were built as on the 2022 electrical drawing. The 2026 plan shows no electrical points, so check them on site, especially in the bedrooms, where the furniture has moved.</li>
+<li><strong>What is installed.</strong> This assumes the lights, cables and switches were built as on the 2022 electrical drawing. Later drawings show no electrical points, so check them on site.</li>
+<li><strong>SketchUp model.</strong> It has no beams over the bedroom terraces, which the architect’s plan shows, and it does not show the ceilings or their recesses. Confirm the beams.</li>
+<li><strong>Tile sizes.</strong> Tiles, sizes and positions follow your SketchUp model. Two of its sizes are not on your short list: 80×160 cm in the pool and 120×120 cm Cortina Stone Avorio on the bathroom floors. Ask the dealer whether Limestone Ice is made in 80×160 cm, and in a finish for pools.</li>
+<li><strong>Slip resistance and pool use.</strong> Limestone Beige 120×120 is rated R10, not outdoor. Check it for the veranda and patios. Ask the maker which tiles, adhesive and grout suit continuous use under water.</li>
 <li><strong>Outdoor work.</strong> Whether the paving, steps and pool are built and tiled, and where a new outdoor supply can start.</li>
 <li><strong>Mirror, worktop and island strips.</strong> If they are already installed, check their voltage and condition. Keep them if they are 24 V, and replace only the driver.</li>
-<li><strong>Appearance.</strong> Boxes, trunking and surface profiles are visible. Approve one bedroom before ordering the rest.</li>
+<li><strong>Appearance.</strong> Boxes and profiles are visible. Approve one bedroom before ordering the rest.</li>
 <li><strong>Bathroom 3.</strong> Its two lines cross above the shower screen, so the screen must stop below the ceiling.</li>
 <li><strong>Colour.</strong> 2700 K and 3000 K are proposals. Compare samples in the evening.</li>
-<li><strong>Dining fan.</strong> The pendants replace it. Both cannot hang over the table.</li>
-<li><strong>Scope.</strong> Shutters, skylights and towel radiators are not part of this specification. Solar panels, a battery, pool heating and control of the existing air conditioning are in a separate document, the optional solar extension.</li>
+<li><strong>Mirrors.</strong> The straight strips on the electrical drawing are kept above your round mirrors. A light ring behind each mirror is an alternative.</li>
+<li><strong>Scope.</strong> Shutters, skylights and towel radiators are not part of this specification. Solar power, pool heating and air conditioning control are in the optional solar extension.</li>
 </ol>
 
 <h2>Sources</h2>
@@ -586,6 +648,8 @@ ${table(['Summary', 'Indoor lighting', 'Living and dining fittings', 'Fans', 'Ou
 <li>Push buttons: ${link('https://www.elektro-wandelt.de/GIRA-315500-Wipptaster-Wechsler-2f-Einsatz.html', 'Gira 315500 insert')}, ${link('https://www.elektro-wandelt.de/GIRA-329503-Wippe-2f-System-55-Reinweiss.html', 'Gira 329503 rocker')}. Fan: ${link('https://www.meidanis.gr/', 'Meidanis, code 205.0200317')}</li>
 <li>Drivers: ${['XLG-75', 'XLG-150', 'XLG-200', 'HLG-480H'].map((w) => link(`https://www.meanwell.com/Upload/PDF/${w}/${w}-SPEC.PDF`, w)).join(', ')}, ${link('https://www.longlife-led.de/Mean-Well-XLG-75-24-A-LED-Netzteil-74.4W-24V-3.1A-IP67-Schaltnetzteil-CV/4336', 'XLG-75-24-A price')}</li>
 <li>Pool strip: ${link('https://www.xpropool.com/en/neon-swimming-pool-strip/proline-ip68-l-series-24v-neon-led-strip-for-swimming-pools', 'XPRO POOL PROLINE L Series')}. Pool rules: ${link('https://standards.iteh.ai/catalog/standards/iec/cfce5465-be96-4923-8e6b-807179069cd1/iec-60364-7-702-1997', 'summary of IEC 60364-7-702, 1997 edition')}</li>
+<li>Tiles: ${link('https://tuscaniagres.it/en/collezioni/limestone/', 'Limestone')}, ${link('https://tuscaniagres.it/en/collezioni/cortina-stone/', 'Cortina Stone')}, ${link('https://tuscaniagres.it/en/collezioni/skyline/', 'Skyline')}, ${link('https://tuscaniagres.it/en/collezioni/universal/', 'Universal')}. Tile prices: ${[['limestone', 'Limestone'], ['cortina', 'Cortina Stone'], ['skyline', 'Skyline'], ['universal', 'Universal']].map(([q, t]) => link(`https://www.grexpo.it/?s=${q}+tuscania`, `Grexpo, ${t}`)).join(', ')}</li>
+<li>Tiling rates: ${link('https://www.anakainisis-spitiou.gr/topothetisi-plakidion-timi-ana-tetrag/', 'Anakainisis Spitiou')}, ${link('https://www.psaxnwmastora.gr/blog/poso-kostizei-topothetisi-plakidion-2026', 'Psaxnw Mastora')}. Adhesive: ${link('https://youbath.gr/kostos-topothetisis-plakidion/', 'Youbath')}</li>
 <li>Electrician rates: ${link('https://electrologos365.gr/ilektrologikes-ergasies-times/', 'Electrologos365')}</li>
 </ul>
 </body></html>`;

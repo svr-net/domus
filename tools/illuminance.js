@@ -6,7 +6,7 @@
 export const ASSUMED = {
   lumensPerWatt: 100, // COB strip, 3000 K, CRI 90
   cove: 0.5, // share that leaves a hidden strip by way of the ceiling above it
-  wash: 0.35, // share that a lit wood wall sends back into the room
+  wash: 0.35, // share that a lit painted wall sends back into the room
   dome: 0.7, // share that leaves a pendant, straight down
   shade: 0.6, // share that leaves a lampshade, half of it up and half down
   cover: 0.7, // share of the light that passes a frosted cover
@@ -34,7 +34,7 @@ export const stripLumens = (c) => c.wattsPerMetre * ASSUMED.lumensPerWatt * (c.m
 function lamps(u, c) {
   return c.fixtures.flatMap(([x, y]) => {
     const lumens = c.lumensEach * ASSUMED[c.mount === 'pendant' ? 'dome' : 'shade'] * ASSUMED.maintenance;
-    const at = { x: x * u, y: y * u, z: 1.45, recess: false };
+    const at = { x: x * u, y: y * u, z: c.z ?? 1.45, recess: false };
     return c.mount === 'pendant' ? [{ ...at, normal: [0, 0, -1], lumens }] : [-1, 1].map((up) => ({ ...at, normal: [0, 0, up], lumens: lumens / 2 }));
   });
 }

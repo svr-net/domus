@@ -56,16 +56,18 @@ light.sections = light.sections.filter((s) => {
   s.html = s.html.replace(RENDER, '');
   return s.html.replace(/<[^>]+>/g, '').trim() !== '';
 });
-if (shots.length !== 8) throw new Error(`Expected 8 renders, found ${shots.length}`);
+if (shots.length !== 11) throw new Error(`Expected 11 renders, found ${shots.length}`);
 
 // The budget chart takes its totals from the cost tables.
 const amounts = (text) => [...text.matchAll(/€([\d,]+)/g)].map((m) => Number(m[1].replaceAll(',', '')));
 const totals = (s) => s.sections.flatMap((x) => [...x.html.matchAll(/<tr class="total">([\s\S]*?)<\/tr>/g)].map((m) => m[1]).filter((row) => row.includes('Total, VAT included')).map(amounts));
 const lightTotals = need(totals(light).find((t) => t.length === 4), 'the lighting totals');
+const tileTotals = need(totals(light).find((t) => t.length === 3), 'the tiling totals');
 const solarTotals = totals(solar).flat();
 if (solarTotals.length !== 3) throw new Error('Expected 3 solar totals');
 const costs = [
-  ...['Indoor lighting', 'Living and dining fittings', 'Ceiling fans', 'Outdoor and pool lighting'].map((name, i) => [name, lightTotals[i], '']),
+  ...['Indoor lighting', 'Pendants, lamp and plasterwork', 'Ceiling fans', 'Outdoor and pool lighting'].map((name, i) => [name, lightTotals[i], '']),
+  ...['Tiles indoors', 'Tiles on the terraces', 'Tiles in the pool'].map((name, i) => [name, tileTotals[i], 'tile']),
   ...['Solar panels and battery', 'Air conditioning control', 'Pool heating and cover'].map((name, i) => [name, solarTotals[i], 'sun']),
 ];
 const most = Math.max(...costs.map((c) => c[1]));
@@ -75,7 +77,7 @@ const view = ({ intro, sections }) => `${screen(intro)}<div class="spec"><nav cl
 const hundreds = (v) => euro(Math.round(v / 100) * 100);
 const fill = {
   SVGCSS: [...new Set([...drawingCss(light.css), ...drawingCss(solar.css)])].join('\n'),
-  INTRO: 'New linear lighting for the house, veranda and pool, with solar power and a heated pool as options.',
+  INTRO: 'New linear lighting for the house, veranda and pool, the tiling, and solar power and a heated pool as options.',
   TOTAL: hundreds(costs.reduce((sum, c) => sum + c[1], 0)),
   SAVING: saving,
   BARS: costs.map(([name, value, cls]) => `<span>${name}</span><b>${hundreds(value)}</b><i class="${cls}" style="width:${((value / most) * 100).toFixed(1)}%"></i>`).join(''),

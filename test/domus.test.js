@@ -159,7 +159,7 @@ test('commands use the documented Shelly methods and one dead device does not bl
   store.data.addresses = { RL524: '10.0.0.2', CU523: '10.0.0.9', CU541: '10.0.0.1' };
   await call('POST', '/api/off', { room: 'learning' }); // the wall light there has no address
   const { data } = await call('POST', '/api/off', { room: 'living' });
-  assert.deepEqual(data.failed.map((f) => f.id).sort(), ['52.1', '52.2', '52.3', '52.5', '52.6', '52.7', '52.8', 'L1', 'L2']);
+  assert.deepEqual(data.failed.map((f) => f.id).sort(), ['52.1', '52.2', '52.3', '52.6', '52.7', '52.8', '52.9', 'L1']);
   assert.deepEqual(sent.sort(), [['10.0.0.1', 'Light.Set', { id: 0, on: false }], ['10.0.0.1', 'Light.Set', { id: 1, on: false }], ['10.0.0.2', 'Switch.Set', { id: 0, on: false }]]);
   assert.equal(hub.state['54.1'].brightness, 20);
   assert.equal(hub.state['54.1'].watts, 10);

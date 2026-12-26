@@ -49,7 +49,7 @@ Wall buttons work without the app and without the internet, but the ones for LED
 
 ## Change the house
 
-`config/house.json` holds the rooms, circuits, devices and plan geometry. The app and the specification both use it. `config/prices.json` holds the prices and labour estimates for the cost page. `tools/illuminance.js` calculates the light level in each room. `config/solar.json` holds the size, heat pumps, control rules, assumptions and prices of the solar extension. `tools/solar.js` calculates its yearly output and `tools/heat.js` the electricity the heat pumps need. The renders come from `tools/render-rooms.py`, which needs Blender's Python module (`pip install bpy`). After a change:
+`config/house.json` holds the rooms, circuits, devices and plan geometry. The app and the specification both use it. `config/prices.json` holds the prices and labour estimates for the cost page. `config/tiling.json` holds the tile names, areas and prices, and `config/tiles.json` the position of every tile for the renders. Set `DOMUS_TILES` to a folder with the tile pictures to render the real tiles; without it, plain colours are used. `tools/illuminance.js` calculates the light level in each room. `config/solar.json` holds the size, heat pumps, control rules, assumptions and prices of the solar extension. `tools/solar.js` calculates its yearly output and `tools/heat.js` the electricity the heat pumps need. The renders come from `tools/render-rooms.py`, which needs Blender's Python module and Pillow (`pip install bpy pillow`). `tools/textures.py` draws the tiles and wall murals for them. After a change:
 
 ```bash
 npm test

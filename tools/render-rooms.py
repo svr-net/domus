@@ -1,35 +1,49 @@
 """Room renders for the specification, built to scale from config/house.json.
 
-Needs Blender's Python module (pip install bpy). Run from the repository root:
+Needs Blender's Python module and Pillow (pip install bpy pillow). Run from the repository root:
     python tools/render-rooms.py [view ...] [--draft]
-Views: living dining kitchen bedroom bathroom box pool terrace deck
+Views: living dining kitchen bedroom bathroom learning bathroom3 box pool terrace deck west
 
-Room, window, door and furniture positions are read off drawings HL02 and A2.1. The ceiling
-height is taken from the 3.10 m window openings. The size of the ceiling recesses, the roof
-thickness, finishes and furniture styles are assumed.
-Coordinates are plan units, as in house.json, with y pointing down the drawing.
+Room, window and door positions are read off plan A2.1 and agree with the owner's SketchUp model
+within 10 cm. Heights, windows, roof, terraces, stairs and pool levels follow that model. Every tile is laid as in the model, from config/tiles.json.
+Tile pictures are not in the repository: put them in a folder as <kind>.jpg and name it in DOMUS_TILES. Without them, tiles are one colour.
+Other finishes and furniture follow the owner's design images. The size of the
+ceiling recesses and the planting are assumed. Coordinates are plan units, as in house.json, with y pointing down the drawing.
+Heights are in metres above the finished ground floor, which is 0.15 m above level 0.00.
 """
-import json, math, os, random, sys
+import json, math, os, random, sys, tempfile
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bpy
+import textures
 from bpy_extras.object_utils import world_to_camera_view
 from mathutils import Vector
+from mathutils.geometry import tessellate_polygon
 
 house = json.load(open('config/house.json'))
 U = house['plan']['metresPerUnit']
-H = 3.10
+tiling = json.load(open('config/tiles.json'))
+H = house['ceiling']['height']
+BEAM, SOFFIT, TOP = 3.42, 3.42, 3.72  # front beam, veranda ceiling, top of the roof walls
+OPENING = HEAD = 2.49  # top of the terrace windows
+SILL, PATIO = 0.50, 2.30  # windows to the patios
 draft = '--draft' in sys.argv
-views = [a for a in sys.argv[1:] if not a.startswith('--')] or ['living', 'dining', 'kitchen', 'bedroom', 'bathroom', 'box', 'pool', 'terrace', 'deck']
-OUTSIDE = ('pool', 'terrace', 'deck')
+views = [a for a in sys.argv[1:] if not a.startswith('--')] or ['living', 'dining', 'kitchen', 'bedroom', 'bathroom', 'learning', 'bathroom3', 'box', 'pool', 'terrace', 'deck', 'west']
+OUTSIDE = ('pool', 'terrace', 'deck', 'west')
 outside = False
 evening = False  # house lights dimmed for the evening
 DECK = -0.90
+WATER, BENCH, POOL = DECK - 0.15, DECK - 0.40, DECK - 1.55
 DEEP = house['ceiling']['recessDepth']
 WARM = (1.0, 0.80, 0.58)
 WARMER = (1.0, 0.74, 0.48)  # 2700 K
 mats = {}
 
 
+flip = False  # bedroom 2 and its bathroom mirror bedroom 1 about x = 820
+
+
 def P(x, y, z=0.0):
+    x = 1640 - x if flip else x
     return Vector((x * U, -y * U, z))
 
 
@@ -79,6 +93,45 @@ def mat(name, color, rough=0.6, metal=0.0, emit=0.0, tex=None):
     return m
 
 
+def cladding():
+    """Split local stone in uneven courses, for walls facing either way."""
+    if 'cladding' in mats:
+        return mats['cladding']
+    m = mat('cladding', (0.36, 0.32, 0.26), 0.95)
+    nt = m.node_tree
+    new = nt.nodes.new
+    co, sep, add, uv = new('ShaderNodeTexCoord'), new('ShaderNodeSeparateXYZ'), new('ShaderNodeMath'), new('ShaderNodeCombineXYZ')
+    warp, mixv, brick, bump, tone = new('ShaderNodeTexNoise'), new('ShaderNodeVectorMath'), new('ShaderNodeTexBrick'), new('ShaderNodeBump'), new('ShaderNodeTexNoise')
+    scale = new('ShaderNodeVectorMath')
+    nt.links.new(co.outputs['Object'], sep.inputs[0])
+    nt.links.new(sep.outputs['X'], add.inputs[0])
+    nt.links.new(sep.outputs['Y'], add.inputs[1])
+    nt.links.new(add.outputs[0], uv.inputs['X'])
+    nt.links.new(sep.outputs['Z'], uv.inputs['Y'])
+    warp.inputs['Scale'].default_value = 3.5
+    nt.links.new(uv.outputs[0], warp.inputs['Vector'])
+    scale.operation = 'SCALE'
+    scale.inputs['Scale'].default_value = 0.07
+    nt.links.new(warp.outputs['Color'], scale.inputs[0])
+    nt.links.new(uv.outputs[0], mixv.inputs[0])
+    nt.links.new(scale.outputs[0], mixv.inputs[1])
+    brick.offset, brick.squash, brick.squash_frequency = 0.37, 1.7, 3
+    for k, v in (('Scale', 1), ('Brick Width', 0.34), ('Row Height', 0.115), ('Mortar Size', 0.007), ('Mortar Smooth', 0.3), ('Bias', -0.1)):
+        brick.inputs[k].default_value = v
+    brick.inputs['Color1'].default_value = (0.42, 0.36, 0.28, 1)
+    brick.inputs['Color2'].default_value = (0.21, 0.19, 0.17, 1)
+    brick.inputs['Mortar'].default_value = (0.09, 0.08, 0.07, 1)
+    nt.links.new(mixv.outputs[0], brick.inputs['Vector'])
+    b = nt.nodes['Principled BSDF']
+    nt.links.new(brick.outputs['Color'], b.inputs['Base Color'])
+    bump.inputs['Strength'].default_value, bump.inputs['Distance'].default_value = 1.0, 0.03
+    bump.invert = True
+    nt.links.new(brick.outputs['Fac'], bump.inputs['Height'])
+    nt.links.new(bump.outputs[0], b.inputs['Normal'])
+    nt.nodes.remove(tone)
+    return m
+
+
 def glass():
     if 'glass' in mats:
         return mats['glass']
@@ -110,10 +163,13 @@ def mesh_box(a, b, m, bevel=0.0):
     """Box between two corners in metres."""
     lo = Vector(map(min, a, b))
     hi = Vector(map(max, a, b))
-    bpy.ops.mesh.primitive_cube_add(size=1, location=(lo + hi) / 2)
-    o = bpy.context.object
-    o.scale = [max(d, 1e-4) for d in hi - lo]
-    bpy.ops.object.transform_apply(location=False, scale=True)
+    h = [max(d, 1e-4) / 2 for d in hi - lo]
+    me = bpy.data.meshes.new('box')
+    me.from_pydata([(x * h[0], y * h[1], z * h[2]) for x in (-1, 1) for y in (-1, 1) for z in (-1, 1)], [],
+                   [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)])
+    o = bpy.data.objects.new('box', me)
+    o.location = (lo + hi) / 2
+    bpy.context.collection.objects.link(o)
     if bevel:
         mod = o.modifiers.new('b', 'BEVEL')
         mod.width, mod.segments = bevel, 3
@@ -130,10 +186,15 @@ def box(x0, y0, x1, y1, z0, z1, m, bevel=0.0):
 
 def cyl(at, r, h, m, axis='Z', verts=48):
     rot = {'Z': (0, 0, 0), 'X': (0, math.pi / 2, 0), 'Y': (math.pi / 2, 0, 0)}[axis]
-    bpy.ops.mesh.primitive_cylinder_add(radius=r, depth=h, location=at, rotation=rot, vertices=verts)
-    o = bpy.context.object
-    bpy.ops.object.shade_smooth_by_angle(angle=0.7)
-    o.data.materials.append(m)
+    ring_at = [(r * math.cos(i / verts * math.tau), r * math.sin(i / verts * math.tau)) for i in range(verts)]
+    me = bpy.data.meshes.new('cyl')
+    me.from_pydata([(x, y, z) for z in (-h / 2, h / 2) for x, y in ring_at], [],
+                   [(i, (i + 1) % verts, (i + 1) % verts + verts, i + verts) for i in range(verts)] + [tuple(range(verts))[::-1], tuple(range(verts, 2 * verts))])
+    me.polygons.foreach_set('use_smooth', [True] * verts + [False] * 2)
+    me.materials.append(m)
+    o = bpy.data.objects.new('cyl', me)
+    o.location, o.rotation_euler = at, rot
+    bpy.context.collection.objects.link(o)
     return o
 
 
@@ -151,24 +212,25 @@ def cable(points, r, m):
 
 
 def materials():
-    global wall, ceil, white, dark, oak, walnut, stone, sofa, cushion, linen, steel, floor, plank, bathfloor, ceramic, green, opal, alu
-    wall = mat('wall', (0.78, 0.76, 0.72), 0.9)
+    global wall, ceil, white, dark, walnut, stone, linen, steel, alu, ceramic, floor, timberfloor, sage, cream, brown, carpet, pillow, towel, leafy
+    wall = mat('wall', (0.70, 0.66, 0.61), 0.9)
     ceil = mat('ceiling', (0.86, 0.85, 0.83), 0.95)
-    white = mat('white', (0.82, 0.81, 0.79), 0.4)
+    white = mat('white', (0.80, 0.79, 0.77), 0.4)
     dark = mat('dark', (0.03, 0.03, 0.032), 0.35, 0.3)
-    oak = mat('oak', (0.50, 0.33, 0.19), 0.45, tex='upright')
-    walnut = mat('walnut', (0.27, 0.15, 0.08), 0.4, tex='grain')
+    walnut = mat('walnut', (0.115, 0.055, 0.032), 0.4, tex='upright')
     stone = mat('stone', (0.70, 0.67, 0.62), 0.25)
-    sofa = mat('sofa', (0.16, 0.18, 0.19), 0.95)
-    cushion = mat('cushion', (0.33, 0.13, 0.06), 0.95)
     linen = mat('linen', (0.74, 0.70, 0.63), 0.95)
     steel = mat('steel', (0.62, 0.62, 0.62), 0.22, 1.0)
     alu = mat('alu', (0.75, 0.75, 0.75), 0.35, 1.0)
-    floor = mat('floor', (0.50, 0.46, 0.40), 0.32, tex='tile')
-    plank = mat('plank', (0.45, 0.30, 0.18), 0.4, tex='plank')
-    bathfloor = mat('bathfloor', (0.42, 0.41, 0.39), 0.35, tex='tile')
     ceramic = mat('ceramic', (0.85, 0.85, 0.84), 0.12)
-    green = mat('green', (0.06, 0.14, 0.05), 0.7)
+    floor, timberfloor = grout('stone120'), grout('plank')
+    sage = mat('sage', (0.40, 0.47, 0.35), 0.9)
+    cream = mat('cream', (0.70, 0.65, 0.57), 0.9)
+    brown = mat('brown', (0.055, 0.028, 0.018), 0.9)
+    carpet = mat('carpet', (0.52, 0.48, 0.42), 1)
+    pillow = mat('pillow', (0.13, 0.22, 0.06), 0.8)
+    towel = mat('towel', (0.38, 0.29, 0.21), 1)
+    leafy = mat('leafy', (0.05, 0.17, 0.03), 0.55)
 
 
 def lit(name, lumens_per_metre, width, dim, color=WARM):
@@ -219,8 +281,9 @@ def ring(c, dim):
     d = 1 if top else -1
     box(x - 7.5, edge, x + 7.5, edge + d * 4.6, z - 0.055, z, white, 0.004)
     # One straight run from the box past the light point, then across to the fan
-    fan = min((f for f in house['circuits'] if f['kind'] == 'fan' and f['room'] == c['room']), key=lambda f: math.dist(f['fixtures'][0], c['feed']))
-    fx, fy = fan['fixtures'][0]
+    # The kitchen has pendants in place of a fan
+    hung = next(f for f in house['circuits'] if f['room'] == c['room'] and (f['kind'] == 'fan' or f.get('mount') == 'pendant'))
+    fx, fy = hung['fixtures'][len(hung['fixtures']) // 2]
     box(x - 0.4, edge, x + 0.4, fy, z - 0.01, z, white)
     box(x, fy - 0.4, fx, fy + 0.4, z - 0.01, z, white)
 
@@ -247,30 +310,40 @@ def fan(circuit, turn=0.3):
         bpy.context.collection.objects.link(bpy.data.objects.new('blade', me))
 
 
-def window(x0, y0, x1, y1, z0=0.0, z1=H, panes=1):
-    """Frame and glass in the plane of the wall. The long side gives the direction."""
+def window(x0, y0, x1, y1, z0=0.0, z1=OPENING, panes=1, door=()):
+    """Frame and glass in the plane of the wall. The long side gives the direction.
+
+    panes is a number of equal panes or a list of their edges from 0 to 1. Panes listed in door are solid.
+    """
     flat = abs(x1 - x0) > abs(y1 - y0)
     t = 1.6
-    for i in range(panes):
-        def at(k):
-            return (x0 + (x1 - x0) * k, y0) if flat else (x0, y0 + (y1 - y0) * k)
-        a, b = at(i / panes), at((i + 1) / panes)
-        w, d = (2.6, t) if flat else (t, 2.6)
+    edges = [i / panes for i in range(panes + 1)] if isinstance(panes, int) else panes
+
+    def at(k):
+        return (x0 + (x1 - x0) * k, y0) if flat else (x0, y0 + (y1 - y0) * k)
+    for i, (k0, k1) in enumerate(zip(edges, edges[1:])):
+        a, b = at(k0), at(k1)
         for p, s in ((a, 1), (b, -1)):
-            box(p[0], p[1], p[0] + (w * s if flat else d), p[1] + (d if flat else w * s) if not flat else p[1] + t, z0, z1, dark)
+            if flat:
+                box(p[0], p[1], p[0] + 2.6 * s, p[1] + t, z0, z1, dark)
+            else:
+                box(p[0], p[1], p[0] + t, p[1] + 2.6 * s, z0, z1, dark)
         for z, h in ((z0, 0.055), (z1 - 0.055, 0.055)):
             box(a[0], a[1], b[0] if flat else a[0] + t, b[1] if not flat else a[1] + t, z, z + h, dark)
-        g = 0.8
+        g, w, m = (0.2, 1.2, dark) if i in door else (0.8, 0.05, glass())
         if flat:
-            box(a[0], a[1] + g, b[0], a[1] + g + 0.05, z0, z1, glass())
+            box(a[0], a[1] + g, b[0], a[1] + g + w, z0, z1, m)
         else:
-            box(a[0] + g, a[1], a[0] + g + 0.05, b[1], z0, z1, glass())
+            box(a[0] + g, a[1], a[0] + g + w, b[1], z0, z1, m)
+    # Wall above
+    a, b = at(0), at(1)
+    box(a[0], a[1], b[0] if flat else a[0] + 6, a[1] + 6.5 if flat else b[1], z1, H, wall)
 
 
 def plate(x, y, gangs, face, z=1.1):
     """Wall plate, one 71 mm module per gang. face is the plan direction it looks to."""
     p = P(x, y, z)
-    n = Vector((face[0], -face[1], 0))
+    n = Vector((-face[0] if flip else face[0], -face[1], 0))
     along = Vector((abs(n.y), abs(n.x), 0))
     w = 0.071 * gangs / 2 + 0.005
     mesh_box(p - along * w - Vector((0, 0, 0.04)), p + along * w + Vector((0, 0, 0.04)) + n * 0.009, white, 0.002)
@@ -286,50 +359,420 @@ def leg_table(x0, y0, x1, y1, h, top, thick=0.035, leg=2.2):
             box(x, y, x + leg, y + leg, 0, h - thick, dark)
 
 
-def chair(x, y, face):
-    """Dining chair with its back away from face."""
-    s = 10.5
-    box(x - s, y - s, x + s, y + s, 0.42, 0.48, linen, 0.015)
-    fx, fy = face
-    if fx:
-        bx = x - fx * s
-        box(bx, y - s, bx + fx * 2, y + s, 0.52, 0.82, linen, 0.015)
-    else:
-        by = y - fy * s
-        box(x - s, by, x + s, by + fy * 2, 0.52, 0.82, linen, 0.015)
-    for i in (-1, 1):
-        for j in (-1, 1):
-            tall = 0.6 if (fx and i == -fx) or (fy and j == -fy) else 0.42
-            cyl(P(x + i * 9.3, y + j * 9.3, tall / 2), 0.012, tall, dark)
-
-
-def plant(x, y, h=1.5):
-    cyl(P(x, y, 0.19), 0.17, 0.38, stone)
-    rnd = random.Random(4)
-    for _ in range(34):
-        a, r = rnd.uniform(0, 6.28), rnd.uniform(0.12, 0.42)
-        top = P(x, y, rnd.uniform(0.75, h)) + Vector((math.cos(a) * r, math.sin(a) * r, 0))
-        cable([P(x, y, 0.38), P(x, y, 0.38).lerp(top, 0.6) + Vector((0, 0, 0.12)), top], 0.004, green)
-        bpy.ops.mesh.primitive_uv_sphere_add(radius=1, segments=16, ring_count=8, location=top, rotation=(rnd.uniform(-0.7, 0.7), rnd.uniform(-0.7, 0.7), a))
-        o = bpy.context.object
-        o.scale = (0.13, 0.05, 0.006)
-        o.data.materials.append(green)
-
-
 def shell(x0, y0, x1, y1, fl):
-    box(x0 - 14, y0 - 14, x1 + 14, y1 + 14, -0.05, 0, fl)
-    holes = [r['recess'] for r in house['rooms'] if 'recess' in r and x0 <= r['recess'][0][0] <= x1 and y0 <= r['recess'][0][1] <= y1]
-    holes = [(h[0][0], h[0][1], h[2][0], h[2][1]) for h in holes]
-    xs = sorted({x0 - 14, x1 + 14, *(v for h in holes for v in (h[0], h[2]))})
-    ys = sorted({y0 - 14, y1 + 14, *(v for h in holes for v in (h[1], h[3]))})
+    # From outside, nothing may stick out of the walls beside the patios
+    left, right = next(((a, b) for a, b in ((100, 341), (458, 709), (822, 1182)) if a <= x0 <= b), (0, 1640)) if outside else (0, 9999)
+
+    def slab(a, c, b, d, z0, z1, m):
+        for y, e, lo, hi in ((c, min(d, 600), max(a, left + 1), min(b, right - 1)), (max(c, 600), min(d, 679), a, b), (max(c, 679), d, max(a, 119) if outside else a, b)):
+            if y < e and lo < hi:
+                box(lo, y, hi, e, z0, z1, m)
+    slab(x0 - 14, y0 - 14, x1 + 14, y1 + 14, -0.05, 0, fl)
+    holes = []
+    for r in (r['recess'] for r in house['rooms'] if 'recess' in r):
+        a, b = sorted(1640 - r[i][0] if flip else r[i][0] for i in (0, 2))
+        if x0 <= a <= x1 and y0 <= r[0][1] <= y1:
+            holes.append((a, r[0][1], b, r[2][1]))
+    # Skylight over the bath, 1.0 x 1.0 m
+    sky = [s for s in ((207.5, 711, 253.7, 757),) if x0 <= s[0] <= x1]
+    xs = sorted({x0 - 14, x1 + 14, *(v for h in holes for v in (h[0], h[2])), *(v for h in sky for v in (h[0], h[2]))})
+    ys = sorted({y0 - 14, y1 + 14, *(v for h in holes for v in (h[1], h[3])), *(v for h in sky for v in (h[1], h[3]))})
     for a, b in zip(xs, xs[1:]):
         for c, d in zip(ys, ys[1:]):
-            if not any(h[0] <= a and b <= h[2] and h[1] <= c and d <= h[3] for h in holes):
-                box(a, c, b, d, H, H + DEEP, ceil)
-    box(x0 - 14, y0 - 14, x1 + 14, y1 + 14, H + DEEP, H + DEEP + 0.1, ceil)
+            if not any(h[0] <= a and b <= h[2] and h[1] <= c and d <= h[3] for h in holes + sky):
+                slab(a, c, b, d, H, H + DEEP, ceil)
+    if not sky:
+        slab(x0 - 14, y0 - 14, x1 + 14, y1 + 14, H + DEEP, H + DEEP + 0.1, ceil)
+    for a, c, b, d in sky:
+        for e in ((x0 - 14, y0 - 14, x1 + 14, c), (x0 - 14, d, x1 + 14, y1 + 14), (x0 - 14, c, a, d), (b, c, x1 + 14, d)):
+            slab(*e, H + DEEP, TOP - 0.02, ceil)
+        box(a, c, b, d, TOP - 0.06, TOP - 0.05, glass())
+        for e in ((a, c, a + 2, d), (b - 2, c, b, d), (a, c, b, c + 2), (a, d - 2, b, d)):
+            box(*e, TOP - 0.08, TOP - 0.02, dark)
     if outside:
         return
     box(x0 - 900, y0 - 900, x1 + 900, y1 + 900, -0.4, -0.12, mat('ground', (0.10, 0.11, 0.08), 1))
+
+
+def upright(axis, a, b, at, to, z0, z1, m, bevel=0.0):
+    """Box standing along a wall: from a to b along the axis, and from at to to across it."""
+    return box(a, at, b, to, z0, z1, m, bevel) if axis == 'x' else box(at, a, to, b, z0, z1, m, bevel)
+
+
+def spot(axis, along, across, z=0.0):
+    return P(along, across, z) if axis == 'x' else P(across, along, z)
+
+
+TEXTURES = os.path.join(tempfile.gettempdir(), 'domus-textures')
+
+
+def picture(name, emit=0.0, rough=0.6):
+    """Material from one of the pictures in tools/textures.py."""
+    key = f'{name}{emit}{rough}'
+    if key in mats:
+        return mats[key]
+    path = os.path.join(TEXTURES, f'{name}.png')
+    if not os.path.exists(path):
+        os.makedirs(TEXTURES, exist_ok=True)
+        part = f'{path}.{os.getpid()}.png'
+        getattr(textures, name)().save(part)
+        os.replace(part, path)
+    m = mat(key, (0.5, 0.5, 0.5), rough)
+    nt = m.node_tree
+    t, b = nt.nodes.new('ShaderNodeTexImage'), nt.nodes['Principled BSDF']
+    t.image = bpy.data.images.load(path)
+    nt.links.new(t.outputs['Color'], b.inputs['Base Color'])
+    if emit:
+        nt.links.new(t.outputs['Color'], b.inputs['Emission Color'])
+        b.inputs['Emission Strength'].default_value = emit
+    return m
+
+
+def panel(axis, a, b, at, z0, z1, m, crop=(0, 0, 1, 1)):
+    """Flat picture on a wall. a is the left edge of the picture and b the right edge."""
+    v = [spot(axis, a, at, z0), spot(axis, b, at, z0), spot(axis, b, at, z1), spot(axis, a, at, z1)]
+    me = bpy.data.meshes.new('panel')
+    me.from_pydata([tuple(p) for p in v], [], [(0, 1, 2, 3)])
+    u0, v0, u1, v1 = crop
+    for loop, uv in zip(me.uv_layers.new().data, ((u0, v0), (u1, v0), (u1, v1), (u0, v1))):
+        loop.uv = uv
+    me.materials.append(m)
+    bpy.context.collection.objects.link(bpy.data.objects.new('panel', me))
+
+
+def linear(rgb, k=1.0):
+    return tuple(k * (c / 255) ** 2.2 for c in rgb)
+
+
+def tile_mat(kind):
+    """One tile of this kind, with its picture if there is one."""
+    key = f'tile {kind}'
+    if key in mats:
+        return mats[key]
+    rough = {'plank': 0.5, 'pattern': 0.35, 'marblefloor': 0.32, 'marblewall': 0.35, 'marbleskirt': 0.35}.get(kind, 0.42 if kind.startswith('stone') else 0.7)
+    m = mat(key, linear(tiling['kinds'][kind]['rgb']), rough)
+    path = os.path.join(os.environ.get('DOMUS_TILES', ''), f'{kind}.jpg')
+    if os.path.exists(path):
+        nt = m.node_tree
+        t = nt.nodes.new('ShaderNodeTexImage')
+        t.image = bpy.data.images.load(os.path.abspath(path), check_existing=True)
+        nt.links.new(t.outputs['Color'], nt.nodes['Principled BSDF'].inputs['Base Color'])
+    return m
+
+
+def grout(kind, k=0.62):
+    return mat(f'grout {kind}', linear(tiling['kinds'][kind]['rgb'], k), 0.9)
+
+
+def lay(x0, y0, x1, y1, axes=(0, 1, 2), kinds=None, loose=False):
+    """Lay the tiles of the model inside this part of the plan on the surfaces that are there now.
+
+    Each tile moves up to 12 cm to meet its floor or wall. A tile with no surface behind it is left out, or stays put if loose.
+    """
+    bpy.context.view_layer.update()
+    deps, sc = bpy.context.evaluated_depsgraph_get(), bpy.context.scene
+    made, laid = {}, 0
+    for kind, axis, side, at, points in tiling['tiles']:
+        if axis not in axes or (kinds and kind not in kinds):
+            continue
+        xyz = [Vector((at, p, q) if axis == 0 else (p, at, q) if axis == 1 else (p, q, at)) for p, q, _, _ in points]
+        if not all(x0 <= p.x <= x1 and y0 <= p.y <= y1 for p in xyz):
+            continue
+        v = [Vector((p.x * U, -p.y * U, p.z)) for p in xyz]
+        n = Vector([side if i == axis else 0 for i in range(3)])
+        order = tessellate_polygon([v])
+        shift = 0 if loose else None
+        for t in sorted(order, key=lambda t: -(v[t[1]] - v[t[0]]).cross(v[t[2]] - v[t[0]]).length):
+            c = sum((v[i] for i in t), Vector()) / 3
+            hit, where, facing, *_ = sc.ray_cast(deps, c + n * 0.12, -n, distance=0.24)
+            if hit and abs(facing.dot(n)) > 0.9:
+                shift = (where - c).dot(n) + 0.0015
+                break
+        if shift is None:
+            continue
+        laid += 1
+        shift += laid % 40 * 2e-5  # where tiles of the model overlap, they must not share a plane
+        # Draw the edges in by 1.2 mm for the joint
+        mid = sum(v, Vector()) / len(v)
+        a, b = [i for i in range(3) if i != axis]
+        turn = sum(p[a] * q[b] - q[a] * p[b] for p, q in zip(v, v[1:] + v[:1]))
+        out = []
+        for i, p in enumerate(v):
+            q = p.copy()
+            for d in (p - v[i - 1], v[(i + 1) % len(v)] - p):
+                l = math.hypot(d[a], d[b]) or 1
+                s = 0.0012 if turn > 0 else -0.0012
+                q[a] -= s * d[b] / l
+                q[b] += s * d[a] / l
+            out.append(tuple(q + n * shift))
+        vs, fs, uv = made.setdefault(kind, ([], [], []))
+        k = len(vs)
+        vs += out
+        for t in order:
+            fs.append([k + i for i in t])
+            uv += [c for i in t for c in points[i][2:]]
+    for kind, (vs, fs, uv) in made.items():
+        me = bpy.data.meshes.new(f'tiles {kind}')
+        me.from_pydata(vs, [], fs)
+        me.uv_layers.new().data.foreach_set('uv', uv)
+        me.materials.append(tile_mat(kind))
+        bpy.context.collection.objects.link(bpy.data.objects.new(f'tiles {kind}', me))
+    return sum(len(m[1]) for m in made.values())
+
+
+def slabs(name, color, w, h, wall=False, rough=0.35):
+    """Large stone tiles with faint veins, on a floor or on walls facing either way."""
+    if name in mats:
+        return mats[name]
+    m = mat(name, color, rough)
+    nt = m.node_tree
+    new, link = nt.nodes.new, nt.links.new
+    co, brick, warp, ramp, tone = new('ShaderNodeNewGeometry'), new('ShaderNodeTexBrick'), new('ShaderNodeTexNoise'), new('ShaderNodeValToRGB'), new('ShaderNodeMix')
+    vec = co.outputs['Position']
+    if wall:
+        sep, add, uv = new('ShaderNodeSeparateXYZ'), new('ShaderNodeMath'), new('ShaderNodeCombineXYZ')
+        link(vec, sep.inputs[0])
+        link(sep.outputs['X'], add.inputs[0])
+        link(sep.outputs['Y'], add.inputs[1])
+        link(add.outputs[0], uv.inputs['X'])
+        link(sep.outputs['Z'], uv.inputs['Y'])
+        vec = uv.outputs[0]
+    for k, v in (('Scale', 1), ('Brick Width', w), ('Row Height', h), ('Mortar Size', 0.0015), ('Mortar Smooth', 0)):
+        brick.inputs[k].default_value = v
+    brick.offset = 0.0 if wall or w / h < 3 else 0.37
+    brick.inputs['Color1'].default_value = (*color, 1)
+    brick.inputs['Color2'].default_value = (*[c * (0.96 if w / h < 3 else 0.80) for c in color], 1)
+    brick.inputs['Mortar'].default_value = (*[c * 0.55 for c in color], 1)
+    link(vec, brick.inputs['Vector'])
+    warp.inputs['Scale'].default_value, warp.inputs['Detail'].default_value, warp.inputs['Distortion'].default_value = 1.1, 7, 1.6
+    link(vec, warp.inputs['Vector'])
+    e = ramp.color_ramp.elements
+    e[0].position, e[0].color = 0.44, (0.90, 0.90, 0.90, 1)
+    e[1].position, e[1].color = 0.56, (0.93, 0.93, 0.93, 1)
+    e.new(0.5).color = (1, 1, 1, 1)
+    link(warp.outputs['Fac'], ramp.inputs['Fac'])
+    tone.data_type, tone.blend_type = 'RGBA', 'MULTIPLY'
+    tone.inputs['Factor'].default_value = 1
+    link(brick.outputs['Color'], tone.inputs['A'])
+    link(ramp.outputs['Color'], tone.inputs['B'])
+    link(tone.outputs['Result'], nt.nodes['Principled BSDF'].inputs['Base Color'])
+    return m
+
+
+def turned(at, profile, m, sx=1.0, sy=1.0, n=48, thick=0.0):
+    """Round or oval body from a list of (radius, height)."""
+    verts = [(at.x + r * sx * math.cos(j / n * math.tau), at.y + r * sy * math.sin(j / n * math.tau), at.z + z) for r, z in profile for j in range(n)]
+    faces = [(i * n + j, i * n + (j + 1) % n, (i + 1) * n + (j + 1) % n, (i + 1) * n + j) for i in range(len(profile) - 1) for j in range(n)]
+    me = bpy.data.meshes.new('turned')
+    me.from_pydata(verts, [], faces)
+    me.materials.append(m)
+    for p in me.polygons:
+        p.use_smooth = True
+    o = bpy.data.objects.new('turned', me)
+    bpy.context.collection.objects.link(o)
+    if thick:
+        o.modifiers.new('s', 'SOLIDIFY').thickness = thick
+    return o
+
+
+def rods(pairs, r, m):
+    """Many thin straight bars as one object."""
+    c = bpy.data.curves.new('rods', 'CURVE')
+    c.dimensions, c.bevel_depth, c.bevel_resolution = '3D', r, 2
+    for a, b in pairs:
+        s = c.splines.new('POLY')
+        s.points.add(1)
+        s.points[0].co, s.points[1].co = (*a, 1), (*b, 1)
+    c.materials.append(m)
+    bpy.context.collection.objects.link(bpy.data.objects.new('rods', c))
+
+
+def frame(axis, a, b, at, out, z0, z1, w, d, m, base=True):
+    """Four rails around an opening, w wide and standing d out from the wall."""
+    t = at + d * out
+    upright(axis, a - w, a, at, t, z0, z1 + w * U, m)
+    upright(axis, b, b + w, at, t, z0, z1 + w * U, m)
+    upright(axis, a, b, at, t, z1, z1 + w * U, m)
+    if base:
+        upright(axis, a, b, at, t, z0, z0 + w * U, m)
+
+
+def doorset(axis, a, b, at, out, handle=1):
+    """White door in a walnut frame. handle is 1 at the b side and -1 at the a side."""
+    frame(axis, a, b, at, out, 0, 2.35, 3.2, 1.0, walnut, base=False)
+    upright(axis, a, b, at, at + 0.4 * out, 0, 2.35, white)
+    upright(axis, a, b, at + 0.4 * out, at + 0.42 * out, 1.02, 1.024, steel)
+    h, e = (b - 3, b - 9) if handle > 0 else (a + 3, a + 9)
+    rods([(spot(axis, h, at + 0.4 * out, 1.02), spot(axis, h, at + 2.6 * out, 1.02)), (spot(axis, h, at + 2.6 * out, 1.02), spot(axis, e, at + 2.6 * out, 1.02))], 0.009, steel)
+
+
+def shaker(axis, a, b, at, out, z0, z1, knob=None, glazed=False):
+    """White cabinet door with a raised frame."""
+    g = 0.15
+    a, b, z0, z1 = a + g, b - g, z0 + g * U, z1 - g * U
+    if not glazed:
+        upright(axis, a, b, at, at + 0.5 * out, z0, z1, white)
+    w = 2.6
+    frame(axis, a + w, b - w, at, out, z0 + 0, z1 - w * U, w, 1.0, white)
+    if glazed:
+        for i in (1, 2, 3):
+            z = z0 + (z1 - z0) * i / 4
+            upright(axis, a, b, at, at + 0.8 * out, z - 0.006, z + 0.006, white)
+        m = (a + b) / 2
+        upright(axis, m - 0.3, m + 0.3, at, at + 0.8 * out, z0, z1, white)
+    if knob:
+        k, z = knob
+        cyl(spot(axis, a + (b - a) * k, at + 1.6 * out, z), 0.014, 0.025, dark, 'Y' if axis == 'x' else 'X', 20)
+
+
+def fronds(at, count, length, seed, material, rise=0.9, wide=0.24, room=None):
+    """Arching palm leaves from one point, kept inside a room (x0, y0, x1, y1)."""
+    lo, hi = (P(room[0], room[3]), P(room[2], room[1])) if room else (None, None)
+
+    def keep(p):
+        if room:
+            p.x = min(max(p.x, min(lo.x, hi.x)), max(lo.x, hi.x))
+            p.y = min(max(p.y, lo.y), hi.y)
+        return p
+    rnd = random.Random(seed)
+    verts, faces = [], []
+    for i in range(count):
+        a, k = i / count * math.tau + rnd.uniform(-0.3, 0.3), rnd.uniform(0.75, 1.1) * length
+        u, up = Vector((math.cos(a), math.sin(a), 0)), rnd.uniform(0.55, 1.2) * rise
+        side = Vector((-u.y, u.x, 0))
+        pts = [keep(at + u * k * t + Vector((0, 0, k * (up * 1.7 * t - 1.5 * t * t)))) for t in (j / 18 for j in range(19))]
+        cable(pts[::3], 0.004, material)
+        for j in range(3, 19):
+            l = k * wide * math.sin(math.pi * min(1, j / 18 * 0.85 + 0.15)) ** 0.7
+            d = (pts[j] - pts[j - 1]).normalized()
+            for s in (-1, 1):
+                tip = keep(pts[j] + (side * s + d * 0.8).normalized() * l - Vector((0, 0, l * 0.35)))
+                q = len(verts)
+                mid = pts[j].lerp(tip, 0.45)
+                verts += [tuple(pts[j]), tuple(mid + d * 0.011), tuple(tip), tuple(mid - d * 0.011)]
+                faces.append((q, q + 1, q + 2, q + 3))
+    me = bpy.data.meshes.new('fronds')
+    me.from_pydata(verts, [], faces)
+    me.materials.append(material)
+    bpy.context.collection.objects.link(bpy.data.objects.new('fronds', me))
+
+
+def pot(x, y, h=0.42, r=0.21):
+    turned(P(x, y), [(0, 0), (r * 0.62, 0), (r * 0.9, h * 0.35), (r, h * 0.7), (r * 0.86, h), (r * 0.78, h), (r * 0.78, h * 0.9), (0, h * 0.9)], ceramic)
+
+
+def palm(x, y, h, seed, room):
+    pot(x, y)
+    fronds(P(x, y, 0.4), 15, h * 0.62, seed, leafy, 1.25, room=room)
+
+
+def rug(x0, y0, x1, y1, ends='x'):
+    """Pale rug with a dark brown band at two ends."""
+    box(x0, y0, x1, y1, 0, 0.010, carpet)
+    for k in (0, 1):
+        if ends == 'x':
+            x = (x0 + 3, x1 - 5)[k]
+            box(x, y0, x + 2, y1, 0.0, 0.0115, brown)
+        else:
+            y = (y0 + 3, y1 - 5)[k]
+            box(x0, y, x1, y + 2, 0.0, 0.0115, brown)
+
+
+def dining_chair(x, y, face):
+    """White seat with a curved back on slanted walnut legs. face is the side it looks to, in degrees."""
+    c, a0 = P(x, y), math.radians(face)
+    turned(c, [(0, 0.44), (0.21, 0.44), (0.235, 0.46), (0.22, 0.485), (0, 0.475)], cream, 1, 1, 32)
+    n, verts = 22, []
+    for i in range(n + 1):
+        t = i / n * 2 - 1
+        a = a0 + math.pi + t * 1.75
+        r = 0.26 + 0.05 * abs(t) ** 2
+        lo, hi = 0.655, 0.80 - 0.10 * abs(t) ** 1.5
+        verts += [(c.x + math.cos(a) * r, c.y + math.sin(a) * r, lo), (c.x + math.cos(a) * (r + 0.03), c.y + math.sin(a) * (r + 0.03), hi)]
+    me = bpy.data.meshes.new('back')
+    me.from_pydata(verts, [], [(2 * i, 2 * i + 2, 2 * i + 3, 2 * i + 1) for i in range(n)])
+    me.materials.append(cream)
+    for p in me.polygons:
+        p.use_smooth = True
+    o = bpy.data.objects.new('back', me)
+    bpy.context.collection.objects.link(o)
+    s = o.modifiers.new('s', 'SOLIDIFY')
+    s.thickness = 0.03
+    legs = []
+    for k, top in ((0.75, 0.665), (-0.75, 0.665), (2.35, 0.68), (-2.35, 0.68)):
+        a = a0 + k
+        d = Vector((math.cos(a), math.sin(a), 0))
+        legs.append((c + d * 0.29, c + d * 0.245 + Vector((0, 0, top))))
+    rods(legs, 0.014, walnut)
+
+
+def tap(axis, along, at, out, z=1.02):
+    for d in (-1.6, 1.6):
+        upright(axis, along + d - 1.1, along + d + 1.1, at, at + 0.4 * out, z, z + 0.05, steel, 0.003)
+    upright(axis, along - 2.1, along - 1.1, at, at + 8 * out, z + 0.02, z + 0.035, steel, 0.003)
+    upright(axis, along + 1.3, along + 1.9, at, at + 3 * out, z - 0.02, z + 0.04, steel, 0.003)
+
+
+def vanity(axis, a, b, at, out, strip=None):
+    """Floating white vanity with walnut lines, a basin in the top, a round mirror and a light line above."""
+    d = 23 * out
+    body = upright(axis, a, b, at, at + d, 0.45, 0.835, white, 0.003)
+    top = upright(axis, a - 0.5, b + 0.5, at, at + d * 1.02, 0.84, 0.862, white, 0.004)
+    for z in (0.64, 0.825):
+        upright(axis, a - 0.05, b + 0.05, at + d - out, at + d + 0.15 * out, z, z + 0.012, walnut)
+    for e in (a, b):
+        upright(axis, e - 0.25, e + 0.25, at, at + d, 0.45, 0.838, walnut)
+    m = (a + b) / 2
+    w = min(17, (b - a) * 0.3)
+    cut = upright(axis, m - w, m + w, at + 5 * out, at + 19 * out, 0.76, 0.95, white, 0.03)
+    cut.hide_render = True
+    for o in (body, top):
+        c = o.modifiers.new('c', 'BOOLEAN')
+        c.object, c.operation = cut, 'DIFFERENCE'
+    tap(axis, m, at, out)
+    r = 0.46
+    glassy = mat('mirror', (0.9, 0.9, 0.9), 0.01, 1.0)
+    cyl(spot(axis, m, at + 0.75 * out, 1.58), r, 0.03, glassy, 'Y' if axis == 'x' else 'X', 96)
+    for k, h in ((0.86, 0.14), (0.91, 0.10)):
+        turned(spot(axis, a + (b - a) * k, at + 9 * out, 0.862), [(0, 0), (0.03, 0), (0.032, h * 0.6), (0.012, h * 0.8), (0.012, h), (0, h)], ceramic if h > 0.12 else brown, n=20)
+    for k, h in ((0, 0.018), (1, 0.052)):  # folded hand towels
+        upright(axis, a + 4, a + 13 - k, at + 12 * out, at + 18 * out, 0.846 + h, 0.876 + h, linen, 0.012)
+    if strip:
+        s0, s1 = strip
+        upright(axis, s0, s1, at, at + 1.4 * out, 2.13, 2.15, steel)
+        upright(axis, s0 + 0.3, s1 - 0.3, at + 0.2 * out, at + 1.2 * out, 2.124, 2.13, lit('mirrorstrip', 840, 0.021, 0.8))
+
+
+def radiator(axis, mid, at, out):
+    """White towel radiator with staggered groups of flat bars, and two towels."""
+    for d in (-1, 1):
+        rods([(spot(axis, mid + d * 1.2, at + 2.5 * out, 0.5), spot(axis, mid + d * 1.2, at + 2.5 * out, 2.05))], 0.012, white)
+    for i in range(6):
+        s = 5 if i % 2 else -5
+        for j in range(4):
+            z = 0.58 + i * 0.25 + j * 0.042
+            upright(axis, mid + s - 10, mid + s + 10, at + 2.9 * out, at + 3.8 * out, z, z + 0.03, white, 0.002)
+    for s, z0, m in ((-9, 0.75, towel), (8, 0.95, brown)):
+        for k in range(4):
+            upright(axis, mid + s - 5 + k * 2.3, mid + s - 2.4 + k * 2.3, at + 3.6 * out, at + (5.2 + 0.5 * (k % 2)) * out, z0, z0 + 0.72, m, 0.012)
+
+
+def toilet(axis, along, at, out):
+    sx, sy = (1, 1.35) if axis == 'x' else (1.35, 1)
+    c = spot(axis, along, at + 13 * out)
+    turned(c, [(0, 0.12), (0.09, 0.12), (0.13, 0.2), (0.175, 0.32), (0.185, 0.385), (0, 0.385)], ceramic, sx, sy)
+    turned(c, [(0, 0.39), (0.185, 0.39), (0.19, 0.40), (0.187, 0.42), (0, 0.425)], ceramic, sx, sy)
+    upright(axis, along - 7.8, along + 7.8, at, at + 10 * out, 0.14, 0.42, ceramic, 0.02)
+    upright(axis, along - 5.5, along + 5.5, at, at + 0.5 * out, 0.85, 1.0, white, 0.003)
+
+
+def rain_shower(x, y, out):
+    cable([P(x, y, 2.18), P(x, y + 12 * out, 2.2), P(x, y + 18 * out, 2.2), P(x, y + 18 * out, 2.12)], 0.011, steel)
+    turned(P(x, y + 18 * out, 2.08), [(0, 0), (0.12, 0), (0.125, 0.012), (0.03, 0.03), (0, 0.045)], steel)
+    box(x - 7, y, x + 7, y + 0.5 * out, 1.02, 1.12, steel, 0.003)
+    cyl(P(x + 3, y + 1.5 * out, 1.07), 0.022, 0.04, steel, 'Y')
+    cyl(P(x - 4, y + 2.2 * out, 1.18), 0.012, 0.25, steel)
+    cable([P(x - 4, y + 2.2 * out, 1.06), P(x - 4.6, y + 2.4 * out, 0.5), P(x - 2.6, y + 2.4 * out, 0.5), P(x - 3, y + 1 * out, 1.03)], 0.006, steel)
 
 
 def living_kitchen():
@@ -338,96 +781,547 @@ def living_kitchen():
     # North wall with the 5.35 m opening
     box(820, 433 - T, 876, 433, 0, H, wall)
     box(1129, 433 - T, 1176, 433, 0, H, wall)
-    window(876, 426, 1129, 426, panes=2)
-    # West: picture window, wall, corridor opening, cabinet
-    box(835 - T, 520, 835, 547, 0, H, wall)
-    window(829, 433, 829, 520)
+    window(876, 426, 1129, 426, panes=4)
+    # West: picture window, wall, corridor opening, hall shelving
+    box(835 - T, 520, 835, 547, 0, H, sage)
+    box(835 - T, 433, 835, 520, 0, SILL, sage)
+    window(829, 433, 829, 520, SILL, PATIO)
+    box(834.4, 433, 835, 520, PATIO, H, sage)
     box(835 - T, 655, 838, 662, 0, H, wall)
-    box(810, 662, 838, 746, 0, H, oak)
+    box(806, 662, 811, 746, 0, H, sage)
+    hall_shelves()
     box(835 - T, 746, 835, 796, 0, H, wall)
-    box(700, 547, 835, 547 + 2, 0, H, wall)
-    box(700, 655, 835, 657, 0, H, wall)
-    box(698, 547, 700, 657, 0, H, wall)
-    box(700, 540, 835, 660, -0.05, 0, floor)
-    box(700, 540, 835, 660, H, H + 0.1, ceil)
+    # The door to the entrance patio
+    box(700, 540, 724, 547, 0, H, wall)
+    box(809, 540, 835, 547, 0, H, wall)
+    window(724, 540, 809, 540, 0, 2.35, door=(0,))
+    box(730, 547, 731.2, 549, 0.75, 2.0, steel, 0.004)
+    # Corridor to bedroom 1
+    box(339, 655, 827, 657, 0, H, wall)
+    box(339, 603, 698, 605, 0, H, wall)
+    box(698, 547, 700, 605, 0, H, sage)
+    box(806, 657, 827, 662, 0, H, sage)
+    box(806, 746, 827, 750, 0, H, sage)
+    doorset('y', 554, 597, 700, 1)
+    box(337, 605, 339, 655, 0, H, wall)
+    doorset('y', 609, 651, 339, 1)
+    for z0, z1, m in ((-0.05, 0, floor), (H, H + 0.1, ceil)):
+        box(698, 540, 821, 603, z0, z1, m)
+        box(337, 603, 821, 657, z0, z1, m)
+        box(806, 657, 821, 750, z0, z1, m)
     # South: entrance glazing, column, kitchen wall with window over the worktop
-    window(835, 788, 942, 788, panes=2)
-    box(942, 760, 959, 820, 0, H, wall)
-    box(959, 812, 1017, 820, 0, H, wall)
-    box(1112, 812, 1205, 820, 0, H, wall)
-    box(1017, 812, 1112, 820, 0, 1.38, wall)
-    box(1017, 812, 1112, 820, 2.35, H, wall)
-    window(1017, 814, 1112, 814, 1.38, 2.35, panes=2)
-    # East
-    box(1168, 433, 1176, 532, 0, H, wall)
-    box(1168, 570, 1176, 606, 0, H, wall)
-    window(1172, 532, 1172, 570)
-    box(1168, 655, 1205, 672, 0, H, wall)
-    box(1197, 672, 1205, 820, 0, H, wall)
-    box(1255, 600, 1262, 660, 0, H, wall)
-    box(1168, 600, 1260, 606, 0, H, wall)
-    # Kitchen
-    for i in range(5):
-        box(1169, 672 + i * 28 + 0.15, 1197, 672 + (i + 1) * 28 - 0.15, 0.08, H - 0.12, oak)
-    box(1169.5, 672, 1197, 812, 0, H, dark)
-    box(1168.6, 742, 1169.2, 766, 0.95, 1.5, dark, 0.004)
-    box(959.5, 783, 986.5, 812, 0.05, 2.35, oak, 0.003)
-    box(959, 785, 986, 812, 2.35, H, wall)
-    for i in range(6):
-        w = (1168.5 - 987) / 6
-        box(987 + i * w + 0.12, 785.5, 987 + (i + 1) * w - 0.12, 812, 0.1, 0.87, oak, 0.002)
-    box(987, 788, 1168.5, 812, 0, 0.87, dark)
-    box(987, 784.5, 1168.5, 812, 0.88, 0.91, stone, 0.002)
-    box(987, 811.4, 1168.5, 812, 0.91, 1.36, stone)
-    box(987, 805.5, 1121, 812, 1.36, 1.39, oak)
-    box(986.9, 807, 1120.1, 808, 1.352, 1.36, lit('worktop', 840, 0.021, 0.8))
-    for i in range(2):
-        box(1121 + i * 23.9 + 0.1, 795, 1121 + (i + 1) * 23.9 - 0.1, 812, 1.39, 2.35, oak, 0.002)
-    cable([P(1066, 806, 0.91), P(1066, 806, 1.25), P(1066, 801, 1.30), P(1066, 797, 1.24), P(1066, 797, 1.18)], 0.011, steel)
-    box(1048, 788, 1084, 803, 0.9, 0.913, steel, 0.003)
-    # Island: 3.0 x 1.3 m, strip under the top on all sides
-    box(1000, 681, 1128, 727, 0, 0.86, oak, 0.003)
-    box(994.7, 670, 1133, 730, 0.88, 0.92, stone, 0.004)
-    box(998, 673, 1130, 727.2, 0.86, 0.88, dark)
-    m = lit('island', 840, 0.02, 0.45)
-    for a in ((996.5, 671.6, 1131.2, 672.6), (996.5, 727.4, 1131.2, 728.4), (996.5, 671.6, 997.5, 728.4), (1130.2, 671.6, 1131.2, 728.4)):
-        box(*a, 0.868, 0.879, m)
-    box(1044, 703, 1084, 725, 0.92, 0.924, dark, 0.002)
-    for x in (1022.5, 1050.5, 1077.5, 1105):
-        cyl(P(x, 660, 0.66), 0.18, 0.05, cushion)
-        cyl(P(x, 660, 0.33), 0.018, 0.64, dark)
-        cyl(P(x, 660, 0.01), 0.17, 0.02, dark)
-    cyl(P(1018, 712, 0.97), 0.15, 0.09, walnut)
-    # Dining
-    leg_table(1061, 491, 1103, 605, 0.75, walnut)
-    for y in (516, 548, 580):
-        chair(1052, y, (1, 0))
-        chair(1112, y, (-1, 0))
-    chair(1082, 482, (0, 1))
-    chair(1082, 614, (0, -1))
-    cyl(P(1082, 535, 0.82), 0.09, 0.14, ceramic)
-    cyl(P(1082, 562, 0.77), 0.16, 0.035, stone)
-    # Lounge
-    box(872, 500, 1006, 628, 0, 0.012, mat('rug', (0.42, 0.38, 0.32), 1))
-    for a in ((883, 585, 923, 624), (923, 585, 963.5, 624), (964, 585, 1004, 624), (964, 550, 1004, 585), (964, 489, 1004, 550)):
-        box(*a, 0.12, 0.42, sofa, 0.04)
-    box(883, 614, 1004, 625, 0.12, 0.74, sofa, 0.05)
-    box(994, 489, 1005, 620, 0.12, 0.74, sofa, 0.05)
-    box(905, 603, 925, 612, 0.43, 0.76, cushion, 0.05)
-    box(984, 510, 993, 531, 0.43, 0.76, cushion, 0.05)
-    leg_table(900, 519, 947, 566, 0.36, walnut)
-    cyl(P(915, 535, 0.39), 0.13, 0.05, ceramic)
-    box(835, 434, 849, 565, 0.12, 0.45, oak, 0.004)
-    for x in (883, 915):
-        cyl(P(x, 477, 0.2), 0.26, 0.4, linen)
-    box(1150, 434, 1168, 527, 0.12, 0.8, oak, 0.004)
-    cyl(P(1159, 500, 0.95), 0.08, 0.3, ceramic)
-    plant(858, 580)
+    window(835, 788, 942, 788, panes=[0, 0.26, 0.79, 1], door=(1,), z1=2.59)
+    box(911, 786, 912.5, 788, 0.75, 2.2, steel, 0.004)
+    box(942, 760, 959, 820, 0, H, sage)
+    lattice()
+    box(959, 812, 1017, 820, 0, H, sage)
+    box(1112, 812, 1205, 820, 0, H, sage)
+    box(1017, 812, 1112, 820, 0, 1.30, sage)
+    window(1017, 814, 1112, 814, 1.30, 2.70, panes=2)
+    box(1017, 812, 1112, 814, 2.70, H, sage)
+    # East, with the way to the bedroom 2 hall
+    box(1168, 433, 1176, 606, 0, H, sage)
+    box(1168, 655, 1205, 672, 0, H, sage)
+    box(1197, 672, 1205, 820, 0, H, sage)
+    box(1302, 600, 1309, 660, 0, H, wall)
+    doorset('y', 609, 651, 1302, -1)
+    box(1176, 598, 1302, 606, 0, H, wall)
+    box(1205, 655, 1302, 662, 0, H, wall)
+    box(1211, 598, 1309, 660, -0.05, 0, floor)
+    box(1211, 598, 1309, 660, H, H + 0.1, ceil)
+    lay(330, 420, 1312, 830, (2,), ('stone120', 'stone120x60'))
+    kitchen()
+    # Dining table by the picture window
+    rug(858, 446, 952, 592)
+    black = mat('blackglass', (0.012, 0.014, 0.016), 0.04)
+    box(882, 461, 928, 575, 0.735, 0.75, black, 0.004)
+    for y in (482, 554):
+        s = 1 if y < 518 else -1
+        rods([(P(905 + k * 19, y - s * 9, 0), P(905 + k * 9, y + s * 7, 0.735)) for k in (-1, 1)], 0.021, walnut)
+        box(893, y + s * 5, 917, y + s * 9, 0.70, 0.735, walnut)
+    for y in (483, 518, 553):
+        dining_chair(873, y, 0)
+        dining_chair(937, y, 180)
+    turned(P(905, 520, 0.75), [(0, 0), (0.05, 0), (0.11, 0.05), (0.13, 0.09), (0.12, 0.09), (0.04, 0.02), (0, 0.02)], brown)
+    turned(P(903, 500, 0.75), [(0, 0), (0.035, 0), (0.05, 0.10), (0.02, 0.19), (0.026, 0.23)], ceramic)
+    leaves([P(903, 500, 1.06)], 0.09, 0.022, 90, cream, 3)
+    for x in (892, 918):
+        for y in (483, 553):
+            turned(P(x, y, 0.75), [(0, 0.004), (0.13, 0.008), (0.135, 0.014), (0, 0.010)], leafy)
+            turned(P(x, y, 0.76), [(0, 0), (0.04, 0), (0.075, 0.045), (0.07, 0.045), (0, 0.01)], ceramic)
+    # Sofa facing the television, with the long seat on the kitchen side
+    base = mat('strap', (0.10, 0.055, 0.03), 0.5)
+    for a in ((1024, 478, 1064, 521), (1024, 522, 1064, 565), (1024, 566, 1064, 609), (1065, 566, 1106, 609)):
+        box(*a, 0.13, 0.42, cream, 0.06)
+    box(1016, 478, 1027, 609, 0.40, 0.68, cream, 0.045)
+    box(1027, 600, 1068, 611, 0.40, 0.68, cream, 0.045)
+    for y in (499, 543, 588):
+        box(1023.4, y - 3.5, 1030, y + 3.5, 0.11, 0.41, base, 0.006)
+        box(1015.5, y - 3.5, 1027.4, y + 3.5, 0.36, 0.69, base, 0.01)
+    for x in (1028, 1060, 1102):
+        for y in (482, 605) if x < 1100 else (570, 605):
+            cyl(P(x, y, 0.065), 0.018, 0.13, dark, verts=16)
+    for x, y in ((1030, 490), (1030, 515), (1030, 575)):
+        o = box(x - 1, y - 10, x + 7, y + 10, 0.42, 0.76, pillow, 0.07)
+        o.rotation_euler.y = math.radians(-14)
+    # Television and sideboard on the green wall
+    box(1165.2, 469, 1167.8, 540, 1.18, 2.03, dark, 0.004)
+    panel('y', 470, 539, 1165.1, 1.19, 2.02, picture('view', 0.004 if evening else 0.02, 0.2))
+    box(1147, 458, 1167, 551, 0.2, 0.74, walnut, 0.003)
+    for i in range(3):
+        w = 87 / 3
+        for z in (0.23, 0.40, 0.57) if i else (0.23,):
+            box(1146.4, 461 + i * w + 0.2, 1147.5, 461 + (i + 1) * w - 0.2, z, z + (0.16 if i else 0.50) - 0.005, white, 0.002)
+    for y in (464, 545):
+        for x in (1150, 1164):
+            cyl(P(x, y, 0.1), 0.013, 0.2, walnut, verts=16)
+    for i, y in enumerate((486, 500, 514, 527)):
+        o = box(1158, y - 4.2, 1159, y + 4.2, 0.74, 0.94 - 0.03 * (i % 2), walnut, 0.002)
+        panel('y', y - 3.4, y + 3.4, 1157.9, 0.757, 0.92 - 0.03 * (i % 2), picture('forest'), (0.2 * i, 0.3, 0.2 * i + 0.2, 0.6))
+    palm(1148, 446, 1.8, 4, (1100, 434, 1167, 470))
     # Buttons
     plate(951, 760, 3, (0, -1))
     plate(1182, 655, 3, (0, -1))
     plate(942, 772, 4, (-1, 0))
     living_lights()
+
+
+def hall_shelves():
+    """Walnut shelving with a mirror, across from the kitchen, with a light under its top shelf."""
+    box(811, 663, 813, 745, 0.05, 2.35, walnut)
+    for y in (663, 689, 716, 743.5):
+        box(811, y, 836, y + 1.5, 0.05, 2.24, walnut)
+    box(811, 663, 837, 745, 2.20, 2.24, walnut, 0.003)
+    for z in (0.9, 1.25, 1.6, 1.92):
+        box(813, 664, 834, 689, z, z + 0.025, walnut)
+    for z in (0.9, 1.55):
+        box(813, 690, 834, 716, z, z + 0.025, walnut)
+    for a, b in ((664, 689), (690.5, 716), (717.5, 743)):
+        for z in (0.08, 0.30):
+            box(813, a + 0.3, 835.5, b - 0.3, z, z + 0.21, walnut, 0.003)
+    box(813, 718, 814, 743, 0.55, 2.18, mat('mirror', (0.9, 0.9, 0.9), 0.01, 1.0))
+    for i, (y, z, m) in enumerate(((671, 1.625, ceramic), (682, 1.625, brown), (676, 1.275, ceramic), (703, 1.575, pillow), (698, 0.925, ceramic), (671, 0.925, pillow), (677, 1.945, ceramic))):
+        r = 0.07 + 0.015 * (i % 3)
+        turned(P(824, y, z), [(0, 0), (r * 0.5, 0), (r, r * 0.9), (r * 0.75, r * 1.7), (r * 0.3, r * 2.0), (r * 0.36, r * 2.2)], m, n=32)
+    box(816, 696, 830, 711, 0.925, 1.06, linen, 0.004)
+    box(833.6, 664, 834.1, 744, 2.194, 2.199, lit('low', 600, 0.010, 0.6, WARMER))
+    for z in (1.945, 2.24):
+        for y in (668, 684, 706, 730) if z > 2 else ():
+            turned(P(824, y, z), [(0, 0), (0.07, 0), (0.11, 0.09), (0.08, 0.19), (0.05, 0.21)], ceramic if y % 4 else pillow, n=32)
+
+
+def lattice():
+    """Walnut screen of crossing sticks between the entrance and the kitchen."""
+    y0, y1, x = 727, 759, 950.5
+    for y in (y0, y1 - 2):
+        box(x - 3, y, x + 3, y + 2, 0.001, H - 0.001, walnut)
+    box(x - 2.9, y0 + 2, x + 2.9, y1 - 2, 0.001, 0.16, walnut)
+    box(x - 2.9, y0 + 2, x + 2.9, y1 - 2, H - 0.06, H - 0.001, walnut)
+    rnd, z, sticks = random.Random(8), 0.12, []
+    while z < H - 0.12:
+        a, b = z + rnd.uniform(-0.05, 0.30), z + rnd.uniform(-0.05, 0.30)
+        if rnd.random() < 0.3:
+            b = a + rnd.choice((-1, 1)) * rnd.uniform(0.3, 0.55)
+        sticks.append([P(x, y, min(max(k, 0.12), H - 0.05)) for y, k in ((y0 + 1, a), (y1 - 1, b))])
+        z += 0.115
+    rods(sticks, 0.012, walnut)
+
+
+def kitchen():
+    """White framed cabinets, black tops, a black fridge and an island with three pendants."""
+    black = mat('blacktop', (0.018, 0.019, 0.021), 0.28)
+    # Oven tower and wall cabinets on the east wall
+    box(1170, 672, 1197, 706, 0, 2.62, white, 0.002)
+    for z0, z1 in ((0.08, 0.36), (2.05, 2.60)):
+        if z0 < 1:
+            shaker('y', 672, 706, 1170, -1, z0, z1, (0.5, 0.30))
+        else:
+            shaker('y', 672, 689, 1170, -1, z0, z1, (0.86, z0 + 0.06))
+            shaker('y', 689, 706, 1170, -1, z0, z1, (0.14, z0 + 0.06))
+    for z0, z1 in ((0.40, 0.62), (0.64, 1.28), (1.30, 2.00)):
+        box(1168.9, 674, 1170.5, 704, z0, z1, dark, 0.004)
+        rods([(P(1167.4, 677, z1 - 0.09), P(1167.4, 701, z1 - 0.09))], 0.008, steel)
+    box(1168.6, 681, 1169, 697, 1.92, 1.97, mat('clockface', (0.25, 0.45, 0.5), emit=0.02))
+    box(1172, 706, 1197, 812, 0.08, 0.87, white)
+    box(1171, 706, 1197, 812, 0.88, 0.915, black, 0.002)
+    for i, (a, b) in enumerate(((706, 733), (733, 760), (760, 785))):
+        shaker('y', a, b, 1172, -1, 0.70, 0.87, (0.5, 0.785))
+        shaker('y', a, b, 1172, -1, 0.09, 0.69, (0.85 if i % 2 else 0.15, 0.62))
+    cupboard = mat('cupboard', (0.70, 0.69, 0.66), 0.5)
+    box(1181, 706, 1197, 790, 1.45, 1.47, white)
+    box(1196, 706, 1197, 790, 1.45, 2.62, cupboard)
+    for y in (706, 733.5, 761, 789):
+        box(1181, y, 1197, y + 1, 1.45, 2.62, white)
+    for z in (2.27, 2.60):
+        box(1181, 706, 1197, 790, z, z + 0.02, white)
+    box(1181.5, 707, 1197, 761, 1.46, 2.27, white)
+    shaker('y', 706.5, 734, 1181, -1, 1.45, 2.28, (0.85, 1.55))
+    shaker('y', 734, 761.5, 1181, -1, 1.45, 2.28, (0.15, 1.55))
+    shaker('y', 761.5, 790, 1181, -1, 1.45, 2.28, (0.15, 1.55), glazed=True)
+    for z in (1.72, 2.0):
+        box(1183, 762, 1196, 789, z, z + 0.008, glass())
+    for y, z, m in ((768, 1.47, ceramic), (780, 1.47, ceramic), (770, 1.728, ceramic), (782, 2.008, pillow), (715, 2.29, ceramic), (745, 2.29, pillow), (778, 2.29, brown)):
+        turned(P(1189, y, z), [(0, 0), (0.04, 0), (0.075, 0.07), (0.06, 0.13), (0.045, 0.16)], m, n=24)
+    for i in range(8):
+        box(1184, 721 + i * 1.3, 1195, 722 + i * 1.3, 2.29, 2.46 + 0.02 * (i % 3), (brown, linen, pillow)[i % 3])
+    turned(P(1184, 689, 2.62), [(0, 0), (0.09, 0), (0.12, 0.12), (0.11, 0.17), (0, 0.15)], ceramic, n=32)
+    fronds(P(1184, 689, 2.76), 16, 0.24, 6, leafy, 0.8, 0.4)
+    upright('y', 712, 783, 1183.5, 1184.5, 1.443, 1.45, lit('worktop', 840, 0.021, 0.7))
+    # Fridge and the window wall
+    box(959.5, 780, 987, 811, 0.03, 1.80, dark, 0.008)
+    box(973.1, 779.6, 973.4, 781, 0.05, 1.79, black)
+    box(962.5, 779.3, 970, 780.5, 1.0, 1.38, steel, 0.004)
+    for x in (971.6, 974.9):
+        rods([(P(x, 777.8, 0.5), P(x, 777.8, 1.6))], 0.009, dark)
+    turned(P(972, 797, 1.80), [(0, 0), (0.12, 0), (0.17, 0.14), (0.15, 0.25), (0, 0.22)], ceramic)
+    fronds(P(972, 797, 2.03), 22, 0.30, 9, leafy, 0.6, 0.4)
+    box(988, 788, 1172, 812, 0.08, 0.87, white)
+    box(988, 790, 1172, 812, 0, 0.08, dark)
+    box(988, 785.5, 1172, 812, 0.88, 0.915, black, 0.002)
+    units = (988, 1008, 1036, 1078, 1098, 1122, 1146, 1171)
+    for i, (a, b) in enumerate(zip(units, units[1:])):
+        if i == 1:
+            box(a + 0.3, 786.8, b - 0.3, 789, 0.10, 0.87, dark, 0.003)
+            rods([(P(a + 4, 785.5, 0.74), P(b - 4, 785.5, 0.74))], 0.008, steel)
+        elif i == 2:  # double white sink
+            box(a, 784.6, b, 808, 0.66, 0.921, ceramic, 0.012)
+            for c in (a + 1.5, (a + b) / 2 + 0.6):
+                box(c, 787, c + 18.2, 805, 0.919, 0.9225, mat('basin', (0.55, 0.55, 0.54), 0.2), 0.001)
+            shaker('x', a, (a + b) / 2, 788, -1, 0.09, 0.64, (0.85, 0.56))
+            shaker('x', (a + b) / 2, b, 788, -1, 0.09, 0.64, (0.15, 0.56))
+        else:
+            shaker('x', a, b, 788, -1, 0.70, 0.87, (0.5, 0.785))
+            shaker('x', a, b, 788, -1, 0.09, 0.69, (0.85 if i % 2 else 0.15, 0.62))
+    cable([P(1057, 808, 0.92), P(1057, 808, 1.26), P(1057, 804, 1.31), P(1057, 799, 1.25), P(1057, 799, 1.18)], 0.011, steel)
+    box(1000, 795, 1016, 808, 0.915, 1.25, dark, 0.01)  # coffee machine
+    box(1020, 798, 1031, 807, 0.915, 1.08, ceramic, 0.02)
+    # Light line on the wall, under the window sill
+    box(1006, 810.8, 1139.2, 812, 1.115, 1.13, alu)
+    box(1006.4, 810.9, 1138.8, 811.8, 1.110, 1.115, lit('worktop', 840, 0.021, 0.7))
+    box(1016, 810.2, 1113, 814, 1.13, 1.152, white, 0.002)
+    # Island: 3.0 x 1.3 m, with open shelves at the ends and on the stool side
+    box(1016, 690, 1112, 727, 0.08, 0.86, white)
+    for x in (1000, 1015, 1112, 1127):
+        box(x, 684, x + 1.2, 727, 0, 0.86, white)
+    for z in (0.08, 0.34, 0.60):
+        for a, b in ((1000, 1016), (1112, 1128)):
+            box(a, 684, b, 727, z, z + 0.02, white)
+    for i in range(4):
+        shaker('x', 1016 + i * 24, 1040 + i * 24, 690, -1, 0.09, 0.85)
+    box(994.7, 670, 1133, 730, 0.88, 0.92, black, 0.004)
+    box(998, 673, 1130, 727.2, 0.86, 0.88, dark)
+    m = lit('island', 840, 0.02, 0.45)
+    for a in ((996.5, 671.6, 1131.2, 672.6), (996.5, 727.4, 1131.2, 728.4), (996.5, 671.6, 997.5, 728.4), (1130.2, 671.6, 1131.2, 728.4)):
+        box(*a, 0.868, 0.879, m)
+    box(1044, 703, 1084, 725, 0.92, 0.924, dark, 0.002)
+    for x in (1004, 1121):
+        for z in (0.36, 0.62):
+            box(x, 690, x + 5, 702, z, z + 0.2, linen, 0.004)
+    for x in (1022.5, 1050.5, 1077.5, 1105):
+        turned(P(x, 658, 0.63), [(0, 0), (0.19, 0), (0.20, 0.02), (0.19, 0.045), (0, 0.045)], dark)
+        turned(P(x, 658, 0.675), [(0, 0), (0.17, 0), (0.18, 0.03), (0.15, 0.06), (0, 0.06)], cream)
+        c, verts = P(x, 658), []
+        for i in range(19):
+            a = math.pi / 2 + (i / 9 - 1) * 1.1
+            verts += [(c.x + math.cos(a) * 0.19, c.y + math.sin(a) * 0.19, z) for z in (0.76, 0.93)]
+        me = bpy.data.meshes.new('stool')
+        me.from_pydata(verts, [], [(2 * i, 2 * i + 2, 2 * i + 3, 2 * i + 1) for i in range(18)])
+        me.materials.append(cream)
+        o = bpy.data.objects.new('stool', me)
+        bpy.context.collection.objects.link(o)
+        o.modifiers.new('s', 'SOLIDIFY').thickness = 0.05
+        b = o.modifiers.new('b', 'BEVEL')
+        b.width, b.segments = 0.02, 3
+        legs = [Vector((math.cos(k), math.sin(k), 0)) for k in (0.785, 2.356, 3.927, 5.498)]
+        rods([(c + d * 0.21, c + d * 0.16 + Vector((0, 0, 0.64))) for d in legs] + [(c + d * 0.18 + Vector((0, 0, 0.6)), c + d * 0.2 + Vector((0, 0, 0.92))) for d in legs[:2]], 0.007, steel)
+        for r, z in ((0.20, 0.2), (0.185, 0.4)):
+            bpy.ops.mesh.primitive_torus_add(location=c + Vector((0, 0, z)), major_radius=r, minor_radius=0.006, major_segments=48, minor_segments=8)
+            bpy.context.object.data.materials.append(steel)
+    turned(P(1108, 700, 0.92), [(0, 0), (0.05, 0), (0.14, 0.06), (0.15, 0.09), (0.14, 0.09), (0, 0.02)], ceramic)
+    for i, colour in enumerate(((0.75, 0.42, 0.03), (0.72, 0.55, 0.05), (0.35, 0.45, 0.06), (0.75, 0.42, 0.03))):
+        bpy.ops.mesh.primitive_uv_sphere_add(radius=0.04, segments=20, ring_count=12, location=P(1106 + (i % 2) * 4, 698.5 + (i // 2) * 3.6, 1.0))
+        bpy.context.object.data.materials.append(mat(f'fruit{i}', colour, 0.45))
+    turned(P(1092, 712, 0.92), [(0, 0), (0.035, 0), (0.035, 0.15), (0.014, 0.2), (0.014, 0.25)], pillow, n=24)
+
+
+def learning():
+    """Learning space: mural, desk, sofa, coloured glass sliding wall and the parrot's corner."""
+    shell(471, 433, 697, 592, timberfloor)
+    box(464, 425, 497, 433, 0, H, sage)
+    box(664, 425, 704, 433, 0, H, sage)
+    window(497, 425, 664, 425, panes=2)
+    box(497, 432.4, 664, 433, HEAD, H, sage)
+    box(464, 433, 471, 592, 0, H, sage)
+    panel('y', 592, 433, 471.3, 0, H, picture('jungle'), (0, 0, 1, 1))
+    # East wall with a picture window and the door to the hall
+    box(697, 520, 704, 599, 0, H, sage)
+    box(697, 433, 704, 520, 0, SILL, sage)
+    if not outside:
+        window(698, 433, 698, 520, SILL, PATIO)
+    box(696.6, 433, 697.4, 520, PATIO, H, sage)
+    doorset('y', 548, 588, 697, -1, -1)
+    # Sliding wall in coloured glass
+    box(464, 592, 704, 599, 2.36, H, sage)
+    for a, b in ((464, 480), (690, 704)):
+        box(a, 592, b, 599, 0, H, sage)
+    tint = [mat(f'tint{i}', c, 0.08) for i, c in enumerate(((0.80, 0.80, 0.80), (0.36, 0.44, 0.43), (0.52, 0.60, 0.50)))]
+    panes = ((480, 505, 0.93, 2.33, 0), (505, 585, 0.93, 2.33, 1), (480, 541, 0.03, 0.93, 2), (541, 585, 0.03, 0.93, 0), (585, 652, 1.62, 2.33, 0), (585, 652, 0.03, 1.62, 2), (652, 690, 1.15, 2.33, 1), (652, 690, 0.03, 1.15, 0))
+    for a, b, z0, z1, k in panes:
+        a, b = 1170 - b, 1170 - a  # seen from inside, the pale pane is on the left
+        box(a, 594, b, 595, z0, z1, tint[k])
+        for e in (a, b):
+            box(e - 0.9, 592.6, e + 0.9, 596, z0, z1, dark)
+        for z in (z0, z1):
+            box(a, 592.6, b, 596, z - 0.02, z + 0.02, dark)
+    lay(460, 415, 712, 602, (2,), ('plank',))
+    rug(520, 452, 642, 548)
+    # Leather sofa in a steel frame
+    hide = mat('hide', (0.045, 0.028, 0.022), 0.45)
+    for a, z0, z1 in (((553, 556, 617, 586), 0.12, 0.42), ((546, 555, 553, 588), 0.12, 0.66), ((617, 555, 624, 588), 0.12, 0.66), ((546, 580, 624, 589), 0.12, 0.70)):
+        box(*a, z0, z1, hide, 0.045)
+    for x in (545, 625):
+        cable([P(x, 556, 0), P(x, 553, 0.3), P(x, 554, 0.62), P(x, 560, 0.63), P(x, 588, 0.55)], 0.014, steel)
+    # Desk with drawers, chair and lamp
+    box(471.5, 438, 502, 526, 0.72, 0.75, walnut, 0.003)
+    box(472, 494, 501, 526, 0.04, 0.72, walnut, 0.003)
+    for z0, z1 in ((0.50, 0.70), (0.07, 0.49)):
+        for a, b in ((495, 510), (510, 525)):
+            box(501, a + 0.3, 501.8, b - 0.3, z0, z1, white, 0.002)
+    for x in (473, 500):
+        box(x, 439, x + 1.4, 440.4, 0, 0.72, walnut)
+    c = P(516, 468)
+    box(507, 459, 526, 478, 0.44, 0.48, hide, 0.015)
+    o = box(525, 459.5, 526.5, 477.5, 0.52, 0.86, hide, 0.012)
+    rods([(c + Vector((0, 0, 0.08)), c + Vector((0, 0, 0.44)))] + [(c + Vector((0, 0, 0.09)), c + Vector((math.cos(a) * 0.29, math.sin(a) * 0.29, 0.04))) for a in (0.785, 2.356, 3.927, 5.498)], 0.012, steel)
+    for y in (459, 478):
+        cable([P(526, y, 0.80), P(526, y, 0.62), P(512, y, 0.66), P(510, y, 0.46)], 0.009, steel)
+    box(482, 455, 484, 470, 0.86, 1.03, dark, 0.004)
+    cyl(P(483, 462, 0.8), 0.012, 0.12, dark, verts=16)
+    # Parrot on its table stand
+    rods([(P(486, 500, 0.77), P(486, 500, 1.05)), (P(486, 516, 0.77), P(486, 516, 1.05)), (P(486, 498, 1.05), P(486, 518, 1.05))], 0.009, steel)
+    box(477, 495, 498, 521, 0.75, 0.775, steel, 0.004)
+    parrot(P(486, 507, 1.06))
+    # Play tree
+    pale = mat('palewood', (0.62, 0.50, 0.36), 0.6)
+    box(478, 545, 498, 566, 0, 0.03, pale, 0.004)
+    t = P(488, 555)
+    V = lambda a, r, z: t + Vector((math.cos(a) * r, math.sin(a) * r, z))
+    rods([(t, V(0, 0, 1.55))] + [(V(a, 0, z), V(a, r, z + r * 0.75)) for a, r, z in ((1.2, 0.42, 0.6), (4.4, 0.40, 0.75), (0.2, 0.34, 0.95), (1.9, 0.40, 1.1), (4.9, 0.42, 1.15), (3.2, 0.26, 1.3), (1.0, 0.30, 1.4), (5.3, 0.25, 1.5))], 0.017, pale)
+    rnd = random.Random(2)
+    for a, r, z in ((1.2, 0.40, 0.88), (1.9, 0.38, 1.36), (4.9, 0.40, 1.43)):
+        for i in range(6):
+            bpy.ops.mesh.primitive_uv_sphere_add(radius=rnd.uniform(0.018, 0.045), segments=16, ring_count=10, location=V(a, r, z - 0.07 * i))
+            bpy.context.object.data.materials.append(mat(f'toy{i % 4}', ((0.6, 0.03, 0.03), (0.75, 0.45, 0.03), (0.05, 0.30, 0.28), (0.6, 0.03, 0.03))[i % 4], 0.35))
+    cage()
+    line('54.1', 0.8)
+    fan('F3', 0.4)
+
+
+def parrot(at):
+    g = mat('feathers', (0.12, 0.30, 0.03), 0.7)
+    turned(at, [(0, 0), (0.030, 0.02), (0.042, 0.07), (0.034, 0.125), (0.031, 0.15), (0.034, 0.17), (0.022, 0.195), (0, 0.20)], g, n=20)
+    rods([(at + Vector((0, 0.0, 0.04)), at + Vector((-0.05, 0.0, -0.13)))], 0.012, g)
+    turned(at + Vector((0.032, 0, 0.158)), [(0, 0), (0.010, 0.006), (0.008, 0.02), (0, 0.024)], mat('beak', (0.6, 0.12, 0.04), 0.4), n=10)
+
+
+def cage():
+    """Bird cage on a wheeled stand by the window."""
+    metal = mat('cage', (0.45, 0.47, 0.47), 0.35, 0.8)
+    (x0, y0), (x1, y1) = (661, 437), (693, 463)
+    lo, hi = 0.68, 1.62
+    seg = [(P(x, y, 0.05), P(x, y, hi)) for x in (x0, x1) for y in (y0, y1)]
+    for z in (0.28, lo, lo + 0.05, hi):
+        seg += [(P(x0, y, z), P(x1, y, z)) for y in (y0, y1)] + [(P(x, y0, z), P(x, y1, z)) for x in (x0, x1)]
+    rods(seg, 0.011, metal)
+    n, k = 26, 21
+    bars = [(P(x0 + (x1 - x0) * i / n, y, lo), P(x0 + (x1 - x0) * i / n, y, hi)) for i in range(1, n) for y in (y0, y1)]
+    bars += [(P(x, y0 + (y1 - y0) * i / k, lo), P(x, y0 + (y1 - y0) * i / k, hi)) for i in range(1, k) for x in (x0, x1)]
+    bars += [(P(x0, y0 + (y1 - y0) * i / k, z), P(x1, y0 + (y1 - y0) * i / k, z)) for i in range(1, k) for z in (0.28, hi)]
+    rods(bars, 0.002, metal)
+    box(x0, y0, x1, y1, lo - 0.05, lo, metal, 0.004)
+    perch = mat('perch', (0.42, 0.20, 0.10), 0.7)
+    rods([(P(x0, 452, 1.0), P(x1, 446, 1.05)), (P(x0, 445, 1.32), P(x1, 456, 1.30))], 0.014, perch)
+    rods([(P(x0 + 4, y, hi), P(x0 + 4, y, hi + 0.35)) for y in (y0 + 5, y1 - 5)] + [(P(x0 + 4, y0 + 4, hi + 0.35), P(x0 + 4, y1 - 4, hi + 0.35))], 0.011, metal)
+    for y in (y0 + 8, y1 - 8):
+        turned(P(x0 + 7, y, hi + 0.26), [(0, 0), (0.04, 0), (0.05, 0.07), (0.046, 0.07), (0, 0.01)], steel, n=24)
+    for x in (x0, x1):
+        for y in (y0, y1):
+            cyl(P(x, y, 0.028), 0.028, 0.02, dark, 'X', 20)
+
+
+def bathroom3():
+    """Shower room: vanity on the end wall, toilet under the window, patterned shower wall."""
+    tile = grout('marblewall', 0.85)
+    shell(683, 662, 814, 746, grout('marblefloor'))
+    box(676, 655, 683, 753, 0, H, tile)
+    box(814, 655, 821, 753, 0, H, tile)
+    box(676, 655, 821, 662, 0, H, tile)
+    box(676, 746, 737, 753, 0, H, tile)
+    box(754.5, 746, 821, 753, 0, H, tile)
+    box(737, 746, 754.5, 753, 0, 1.50, tile)
+    box(676, 737.7, 710.5, 746, 0, H, tile)
+    box(710.5, 741.3, 766.5, 746, 0, 1.18, tile)
+    window(737, 749.5, 754.5, 749.5, 1.50, 2.60)
+    box(737, 746, 754.5, 753, 2.61, H, tile)
+    lay(676, 655, 821, 753)
+    vanity('y', 676, 730, 683, 1, (670.9, 727.1))
+    bpy.ops.mesh.primitive_torus_add(location=P(684.5, 668, 1.05), rotation=(0, math.pi / 2, 0), major_radius=0.08, minor_radius=0.005)
+    bpy.context.object.data.materials.append(steel)
+    box(684, 665.5, 685.6, 670.5, 0.62, 0.99, brown, 0.012)
+    toilet('x', 745, 741.3, -1)
+    doorset('x', 701, 744, 662, 1, -1)
+    radiator('x', 781, 662, 1)
+    # Shower
+    rain_shower(789, 745.7, -1)
+    box(770, 737, 808, 740, 0.003, 0.006, steel, 0.001)
+    box(764, 694, 764.5, 746, 0.01, 2.15, glass())
+    box(763.3, 692.5, 765.2, 694.5, 0, 2.17, steel, 0.003)
+    box(761.8, 700, 762.8, 702, 0.95, 1.25, steel, 0.004)
+    # Scent sticks on the sill
+    box(740, 747, 743, 749, 1.50, 1.57, dark, 0.004)
+    rods([(P(741.5, 748, 1.56), P(741.5 + d, 748, 1.74)) for d in (-2, -1, 0.3, 1.2, 2.2)], 0.0015, dark)
+    for c in ('53.4',):
+        line(c, 0.9)
+
+
+def suite(mirrored):
+    """Bedroom and bathroom 1, or their mirror image, bedroom and bathroom 2."""
+    global flip
+    flip = mirrored
+    beige = mat('beige', (0.66, 0.61, 0.55), 0.9)
+    closet = mat('closet', (0.62, 0.55, 0.46), 0.55)
+    shell(107, 431, 333, 822, timberfloor)
+    lay(*((1290, 418, 1545, 664) if flip else (95, 418, 350, 664)), (2,), ('plank',))
+    T = 7
+    box(100, 431 - T, 153, 431, 0, H, beige)
+    box(297, 431 - T, 340, 431, 0, H, beige)
+    window(153, 425, 297, 425, panes=2)
+    box(153, 430.4, 297, 431, HEAD, H, beige)
+    box(100, 431, 107, 662, 0, H, beige)
+    panel('y', 656, 431, 107.3, 0, H, picture('forest'))
+    # Wardrobe, 3.80 m
+    for i in range(5):
+        w = 175 / 5
+        box(304.4, 431 + i * w + 0.12, 306, 431 + (i + 1) * w - 0.12, 0.05, H - 0.02, closet)
+        y = 431 + (i + (0.94 if i % 2 == 0 else 0.06)) * w
+        box(303.4, y - 0.7, 304.6, y + 0.7, 1.05, 1.22, white, 0.003)
+    box(305.8, 431, 333, 606, 0, H, closet)
+    # Wall with the room door
+    box(333, 431, 340, 822, 0, H, beige)
+    doorset('y', 612, 652, 333, -1, -1)
+    # Wall to the bathroom
+    box(107, 656, 334, 662, 0, H, beige)
+    doorset('x', 212, 255, 656, -1)
+    frame('x', 268, 286, 656, -1, 0.35, 1.95, 1.6, 1.0, walnut)
+    box(268, 655.4, 286, 656, 0.35, 1.95, mat('mirror', (0.9, 0.9, 0.9), 0.01, 1.0))
+    # Bed with a quilted headboard, bench at its foot
+    rug(150, 446, 255, 577)
+    for i in range(3):
+        box(107.5, 464 + i * 31.4, 112, 464 + (i + 1) * 31.4 - 0.2, 0.25, 1.08, cream, 0.03)
+    box(111, 465, 208, 558, 0.12, 0.34, cream, 0.02)
+    box(111.5, 466, 206, 557, 0.34, 0.56, white, 0.05)
+    box(146, 462.6, 209, 560.4, 0.22, 0.60, quilt(), 0.05)
+    for x in (116, 203):
+        for y in (469, 554):
+            box(x - 1.5, y - 1.5, x + 1.5, y + 1.5, 0, 0.12, walnut)
+    for y, m, lean, x in ((468, white, -28, 114), (514, white, -28, 114), (472, pillow, -20, 122), (518, pillow, -20, 122), (482, linen, -16, 128), (528, linen, -16, 128)):
+        o = box(x, y, x + 7, y + (39 if m is white else 23), 0.56, 0.98 if m is white else 0.96, m, 0.07)
+        o.rotation_euler.y = math.radians(-lean if flip else lean)
+    box(214, 474, 233, 550, 0.26, 0.45, cream, 0.03)
+    rods([(P(x, y, 0), P(x, y, 0.27)) for x in (217, 230) for y in (480, 544)], 0.009, dark)
+    for y in (439, 562):
+        box(107.5, y, 129, y + 24, 0.08, 0.44, cream, 0.004)
+        box(107.5, y - 0.4, 129.6, y + 24.4, 0.44, 0.47, walnut, 0.003)
+        box(129, y + 0.4, 129.5, y + 23.6, 0.262, 0.268, dark)
+        cyl(P(113, y + 12, 0.48), 0.06, 0.015, dark)
+        cable([P(113, y + 12, 0.48), P(111, y + 12, 0.95), P(116, y + 12, 1.18), P(121, y + 12, 1.17)], 0.006, dark)
+        cyl(P(121, y + 12, 1.13), 0.045, 0.09, dark, verts=32)
+        cyl(P(121, y + 12, 1.084), 0.038, 0.004, lit('reading', 100, 0.05, 0.5, WARMER), verts=32)
+    # Dressing table, stool, prints and palm by the bathroom wall
+    box(150, 634, 201, 655, 0.74, 0.77, white, 0.006)
+    box(152, 636, 199, 655, 0.60, 0.74, white, 0.004)
+    for a, b in ((152, 167), (167.5, 183.5), (184, 199)):
+        box(a + 0.4, 635.4, b - 0.4, 636.2, 0.62, 0.73, white, 0.002)
+        cyl(P((a + b) / 2, 635, 0.675), 0.009, 0.02, dark, 'Y', 16)
+    for x, s in ((153, -1), (198, 1)):
+        for y in (637, 653):
+            cable([P(x, y, 0.62), P(x + s * 1.2, y - 1, 0.45), P(x - s * 0.4, y, 0.2), P(x + s * 1.0, y - 0.8, 0.0)], 0.015, white)
+    box(164, 616, 187, 632, 0.36, 0.46, pillow, 0.03)
+    rods([(P(x, y, 0), P(x, y, 0.37)) for x in (166, 185) for y in (618, 630)] + [(P(166, 624, 0.02), P(185, 624, 0.02))], 0.007, steel)
+    cyl(P(162, 648, 0.98), 0.10, 0.012, mat('mirror', (0.9, 0.9, 0.9), 0.01, 1.0), 'Y', 48)
+    cyl(P(162, 648, 0.82), 0.012, 0.12, white, verts=16)
+    turned(P(192, 647, 0.77), [(0, 0), (0.035, 0), (0.04, 0.18), (0.036, 0.2)], pillow, n=24)
+    leaves([P(192, 647, 1.12)], 0.045, 0.02, 60, mat('tulip', (0.5, 0.02, 0.04), 0.6), 3)
+    rods([(P(192, 647, 0.95), P(192, 647, 1.12))], 0.003, leafy)
+    for i, (a, b, z0, z1) in enumerate(((152, 171, 1.55, 2.12), (174, 190, 1.75, 2.20), (155, 171, 1.13, 1.48), (174, 193, 1.12, 1.70))):
+        frame('x', a, b, 656, -1, z0, z1, 0.8, 0.9, white)
+        panel('x', b, a, 655.6, z0, z1, picture('jungle' if i % 2 else 'forest'), (0.1 + 0.2 * i, 0.15 + 0.1 * i, 0.32 + 0.2 * i, 0.5 + 0.1 * i))
+    palm(130, 632, 1.45, 5, (108.5, 580, 170, 654))
+    for y in (452, 588):
+        plate(107.4, y, 1, (1, 0), 0.8)
+    plate(206, 656, 3, (0, -1))
+    # Bathroom
+    tile = grout('marblewall', 0.85)
+    box(134, 662, 333, 822, 0, 0.004, grout('marblefloor'))
+    box(134, 661.8, 333, 662.4, 0, H, tile)
+    box(332.6, 662, 333.2, 822, 0, H, tile)
+    box(127, 662, 134, 696, 0, H, tile)
+    box(127, 724.4, 134, 829, 0, H, tile)
+    box(127, 696, 134, 724.4, 0, 0.60, tile)
+    box(127, 696, 134, 724.4, 2.50, H, tile)
+    window(130, 696, 130, 724.4, 0.60, 2.50)
+    for a, b in ((134, 161.5), (180.5, 289.2), (308.1, 334)):
+        box(a, 822, b, 829, 0, H, tile)
+    for a, b in ((161.5, 180.5), (289.2, 308.1)):
+        box(a, 822, b, 829, 0, 0.60, tile)
+        box(a, 822, b, 829, 2.50, H, tile)
+        window(a, 824, b, 824, 0.60, 2.50)
+    for a, b in ((134, 151), (316, 333)):
+        box(a, 817, b, 822, 0, H, tile)
+    # Half-height wall between the bath and the shower
+    box(184, 760, 276, 766, 0, 1.15, tile)
+    box(183.6, 759.6, 276.4, 766.4, 1.15, 1.165, tile)
+    lay(*((1300, 655, 1515, 832) if flip else (125, 655, 340, 832)), kinds=('marblefloor', 'marblewall', 'marbleskirt', 'pattern'))
+    doorset('x', 212, 255, 662.4, 1, -1)
+    for a, b in ((136.6, 199.4), (269.1, 331.9)):
+        vanity('x', a + 2, b - 2, 662.8, 1, (a, b))
+    # Free-standing bath against a half-height wall, with the shower behind it
+    turned(P(230, 738, 0.004), [(0, 0), (0.62, 0), (0.74, 0.06), (0.88, 0.26), (0.98, 0.52), (1.0, 0.575), (0.985, 0.59), (0.955, 0.575), (0.87, 0.34), (0.70, 0.17), (0, 0.15)], ceramic, 0.86, 0.41, 72)
+    rods([(P(d, 756.5, 0), P(d, 756.5, 0.86)) for d in (229, 231.4)], 0.010, steel)
+    cable([P(230.2, 756.5, 0.86), P(230.2, 756.5, 0.98), P(230.2, 752, 1.0), P(230.2, 747, 0.92)], 0.011, steel)
+    box(226, 755.8, 234, 757.2, 0.82, 0.86, steel, 0.004)
+    rain_shower(235, 821.6, -1)
+    box(205, 812, 262, 815, 0.006, 0.009, steel, 0.001)
+    radiator('y', 778, 134, 1)
+    turned(P(147, 742), [(0, 0), (0.17, 0), (0.20, 0.45), (0.185, 0.45), (0.17, 0.05), (0, 0.05)], walnut, 1.1, 0.85)
+    turned(P(147, 742), [(0, 0.40), (0.18, 0.40)], walnut, 1.1, 0.85)
+    # Tall cupboard and the toilet door
+    box(311, 688, 332.6, 730, 0, 2.25, white, 0.003)
+    for k in (0, 1):
+        box(310.2, 688.3 + 21 * k, 311, 708.7 + 21 * k, 0.75, 2.22, white, 0.002)
+        rods([(P(309, 707 + 4 * k, 1.1), P(309, 707 + 4 * k, 1.75))], 0.006, steel)
+    doorset('y', 748, 786, 332.6, -1)
+    plate(262, 656, 2, (0, -1), 1.1)
+    flip = False
+    for c, d in (('56.1' if mirrored else '55.1', 0.8), ('56.4' if mirrored else '55.4', 0.9), ('56.5' if mirrored else '55.5', 0.9)):
+        line(c, d)
+    fan('F2' if mirrored else 'F1', 0.7)
+
+
+def quilt():
+    """Pale bedspread with a fine raised pattern."""
+    if 'quilt' in mats:
+        return mats['quilt']
+    m = mat('quilt', (0.62, 0.58, 0.53), 0.95)
+    nt = m.node_tree
+    n, b = nt.nodes.new('ShaderNodeTexVoronoi'), nt.nodes.new('ShaderNodeBump')
+    n.inputs['Scale'].default_value = 28
+    b.inputs['Strength'].default_value, b.inputs['Distance'].default_value = 0.6, 0.01
+    co = nt.nodes.new('ShaderNodeNewGeometry')
+    nt.links.new(co.outputs['Position'], n.inputs['Vector'])
+    nt.links.new(n.outputs['Distance'], b.inputs['Height'])
+    nt.links.new(b.outputs[0], nt.nodes['Principled BSDF'].inputs['Normal'])
+    return m
 
 
 def cove(x0, y0, x1, y1, inner, dim):
@@ -440,166 +1334,40 @@ def cove(x0, y0, x1, y1, inner, dim):
     box(x0 + ix * 2.2, y0 + iy * 2.2, x1 + ix * (2.2 + 0.47), y1 + iy * (2.2 + 0.47), H + 0.010, H + 0.013, m)
 
 
-def curtain(x0, x1, y):
-    """Linen curtain, drawn back, from ceiling to floor."""
-    n = 160
-    pts = [P(x0 + (x1 - x0) * i / n, y + 1.6 * math.sin(i / n * (x1 - x0) * 1.5)) for i in range(n + 1)]
-    me = bpy.data.meshes.new('curtain')
-    me.from_pydata([(*p.xy, z) for p in pts for z in (0.01, H - 0.01)], [], [(2 * i, 2 * i + 2, 2 * i + 3, 2 * i + 1) for i in range(n)])
-    me.materials.append(linen)
-    for p in me.polygons:
-        p.use_smooth = True
-    bpy.context.collection.objects.link(bpy.data.objects.new('curtain', me))
-
-
-def dome(x, y, z, r, m, lamp):
-    """Pendant shade, open below, with the lamp inside."""
-    k, n = 12, 64
-    ring_at = [(r * math.sin(i / k * math.pi / 2), z + r * 0.72 * math.cos(i / k * math.pi / 2)) for i in range(1, k + 1)]
-    c = P(x, y)
-    verts = [(c.x + a * math.cos(j / n * 6.28319), c.y + a * math.sin(j / n * 6.28319), h) for a, h in ring_at for j in range(n)]
-    me = bpy.data.meshes.new('dome')
-    me.from_pydata(verts, [], [tuple(range(n))] + [(i * n + j, i * n + (j + 1) % n, (i + 1) * n + (j + 1) % n, (i + 1) * n + j) for i in range(k - 1) for j in range(n)])
-    me.materials.append(m)
-    for p in me.polygons:
-        p.use_smooth = True
-    o = bpy.data.objects.new('dome', me)
-    bpy.context.collection.objects.link(o)
-    s = o.modifiers.new('s', 'SOLIDIFY')
-    s.thickness = 0.006
-    bpy.ops.mesh.primitive_uv_sphere_add(radius=0.045, segments=24, ring_count=12, location=P(x, y, z + r * 0.36))
-    bpy.context.object.data.materials.append(lamp)
-    cyl(P(x, y, (z + r * 0.72 + H + DEEP) / 2), 0.003, H + DEEP - z - r * 0.72, dark)
-
-
 def bulb(name, lumens, radius):
     return mat(name, WARMER, emit=lumens / (4 * math.pi * radius ** 2 * math.pi * 683))
 
 
 def living_lights():
-    """Hidden light on two sides, a lit wood wall, pendants over the table and light near the floor."""
+    """Hidden light on two sides, a lit television wall, pendants on the island and light in the hall."""
     cove(870, 627, 1140, 627, (0, -1), 0.2)
     cove(870, 461, 870, 627 - 0.15 / U, (1, 0), 0.2)
     fan('F4', 0.5)
-    fan('F5', 0.2)
-    for c, d in (('51.1', 0.12 if evening else 0.5), ('53.1', 0.15)):
+    for c, d in (('51.1', 0.12 if evening else 0.5), ('53.1', 0.15), ('53.9', 0.15)):
         line(c, d)
-    # Pendants take the place of the dining fan
-    clay = mat('clay', (0.20, 0.13, 0.10), 0.7)
-    for y in (521, 575):
-        dome(1082, y, 1.42, 0.24, clay, bulb('pendant', 1000, 0.045))
-    box(1078, 515, 1086, 581, H + DEEP - 0.03, H + DEEP, white, 0.004)
-    # Slatted oak on the dining end wall, lit from behind a pelmet
-    box(1166.8, 434, 1168, 531.5, 0, H, dark)
-    y = 434.2
-    while y < 531:
-        box(1165.4, y, 1166.8, y + 1.4, 0, H, oak)
-        y += 2.0
-    box(1159.6, 434, 1160.4, 531.5, H - 0.09, H, ceil)
-    box(1162.6, 434.5, 1163.1, 531, H - 0.006, H - 0.003, lit('graze', 1248, 0.010, 0.45, WARMER))
-    # Light under the window bench and the sideboard
-    low = lit('low', 600, 0.010, 0.5, WARMER)
-    box(844.6, 436, 845.1, 563, 0.113, 0.117, low)
-    box(1153.6, 436, 1154.1, 525, 0.113, 0.117, low)
-    # Lamps
-    shade = mat('shade', (0.9, 0.62, 0.36), emit=0.55 / 683 * 60)
-    cyl(P(866, 609, 1.42), 0.17, 0.26, shade)
-    cyl(P(866, 609, 0.66), 0.009, 1.3, dark)
-    cyl(P(866, 609, 0.01), 0.13, 0.02, dark)
-    bpy.ops.object.light_add(type='POINT', location=P(866, 609, 1.25))
+    # Three bottle-shaped pendants over the island
+    hung = next(c for c in house['circuits'] if c['id'] == '51.4')
+    glow, n = bulb('pendant', 560 if evening else 806, 0.035), hung['fixtures']
+    for x, y in n:
+        at, z = P(x, y), hung['z']
+        turned(at + Vector((0, 0, z)), [(0.095, 0), (0.105, 0.05), (0.085, 0.16), (0.045, 0.27), (0.024, 0.36), (0.018, 0.44), (0.001, 0.45)], ceramic, thick=0.004)
+        bpy.ops.mesh.primitive_uv_sphere_add(radius=0.035, segments=24, ring_count=12, location=at + Vector((0, 0, z + 0.06)))
+        bpy.context.object.data.materials.append(glow)
+        cyl(at + Vector((0, 0, (z + 0.45 + H + DEEP) / 2)), 0.002, H + DEEP - z - 0.45, dark)
+        cyl(at + Vector((0, 0, H + DEEP - 0.012)), 0.05, 0.024, steel)
+    box(n[0][0], n[0][1] - 0.4, n[-1][0], n[0][1] + 0.4, H + DEEP - 0.01, H + DEEP, white)
+    # The green wall is lit from behind a pelmet
+    box(1159.6, 433, 1160.4, 598, H - 0.09, H, ceil)
+    box(1162.6, 435, 1163.1, 596, H - 0.006, H - 0.003, lit('graze', 1248, 0.010, 0.35, WARMER))
+    box(1149.6, 460, 1150.1, 549, 0.193, 0.197, lit('low', 600, 0.010, 0.6, WARMER))
+    # Arc lamp over the dining table
+    x, y = next(c for c in house['circuits'] if c['id'] == 'L1')['fixtures'][0]
+    turned(P(853, 446), [(0, 0), (0.16, 0), (0.16, 0.05), (0, 0.055)], steel)
+    cable([P(853, 446, 0.04), P(849, 440, 1.3), P(862, 455, 2.35), P(886, 480, 2.45), P(x, y, 2.2), P(x, y, 1.98)], 0.011, steel)
+    turned(P(x, y, 1.70), [(0.20, 0), (0.185, 0.27)], mat('shade', (0.92, 0.86, 0.76), emit=0.10 if evening else 0.16))
+    bpy.ops.object.light_add(type='POINT', location=P(x, y, 1.82))
     k = bpy.context.object.data
-    k.energy, k.color, k.shadow_soft_size = 500 / 683, WARMER, 0.05
-    cyl(P(1159, 452, 0.98), 0.09, 0.2, shade)
-    cyl(P(1159, 452, 0.84), 0.035, 0.08, ceramic)
-    curtain(877, 902, 436)
-    curtain(1103, 1128, 436)
-
-
-def bed_bath(door_open):
-    shell(107, 431, 333, 822, plank)
-    T = 7
-    box(100, 431 - T, 153, 431, 0, H, wall)
-    box(297, 431 - T, 340, 431, 0, H, wall)
-    window(153, 425, 297, 425, panes=2)
-    box(100, 431, 107, 662, 0, H, wall)
-    # Wardrobe on the east wall, 3.80 m
-    for i in range(8):
-        w = 175 / 8
-        box(305, 431 + i * w + 0.15, 332, 431 + (i + 1) * w - 0.15, 0.06, H - 0.1, oak)
-    box(305.5, 431, 333, 606, 0, H, dark)
-    # East wall with the room door
-    box(333, 431, 340, 822, 0, H, wall)
-    box(332.4, 612, 333, 655, 0, 2.35, white, 0.003)
-    # Wall to the bathroom, door 0.90 x 2.35 standing open
-    box(107, 656, 212, 662, 0, H, wall)
-    box(255, 656, 334, 662, 0, H, wall)
-    box(212, 656, 255, 662, 2.35, H, wall)
-    if door_open:
-        box(252.6, 662, 254.4, 703, 0, 2.34, white, 0.003)
-    else:
-        box(212, 659, 255, 661, 0, 2.34, white, 0.003)
-        cyl(P(217, 664, 1.0), 0.01, 0.13, steel, 'X')
-    # Bed on the west wall, night tables, desk on the south wall
-    box(107, 441, 110, 582, 0, 1.15, oak, 0.004)
-    box(111, 465, 206, 558, 0.1, 0.32, walnut, 0.01)
-    box(110.5, 466, 205, 557, 0.32, 0.55, white, 0.05)
-    box(139, 463.5, 207, 559.5, 0.36, 0.6, linen, 0.05)
-    box(180, 463.3, 207.4, 559.7, 0.37, 0.62, cushion, 0.05)
-    for y in (470, 514):
-        box(113, y, 133, y + 39, 0.56, 0.74, white, 0.07)
-    for y in (442, 561):
-        box(107.5, y, 129, y + 21, 0.3, 0.52, walnut, 0.004)
-        cyl(P(118, y + 9, 0.60), 0.05, 0.16, ceramic)
-    box(127.5, 634, 194, 656, 0.72, 0.75, walnut, 0.004)
-    for x in (128, 192):
-        box(x, 635, x + 1.5, 655, 0, 0.72, dark)
-    cyl(P(161, 624, 0.44), 0.18, 0.05, cushion)
-    cyl(P(161, 624, 0.22), 0.018, 0.42, dark)
-    cyl(P(161, 624, 0.01), 0.16, 0.02, dark)
-    cyl(P(182, 647, 0.86), 0.05, 0.22, ceramic)
-    for y in (452, 571):
-        plate(107, y, 1, (1, 0), 0.8)
-    plate(204, 656, 3, (0, -1))
-    # Bathroom
-    box(134, 662, 333, 822, 0, 0.004, bathfloor)
-    box(127, 656, 134, 697, 0, H, wall)
-    box(127, 726, 134, 829, 0, H, wall)
-    window(130, 697, 130, 726)
-    tile = mat('walltile', (0.60, 0.56, 0.50), 0.3, tex='tile')
-    box(134, 822, 160, 829, 0, H, wall)
-    box(179, 822, 289, 829, 0, H, tile)
-    box(306, 822, 334, 829, 0, H, wall)
-    window(160, 824, 179, 824)
-    window(289, 824, 306, 824)
-    for a, b in ((134, 151), (316, 333)):
-        box(a, 770, b, 775, 0, H, wall)
-        box(a if a == 134 else a + 1, 775, b if a != 134 else b - 1, 821, 0.05, H - 0.1, oak, 0.003)
-    box(189, 772, 279, 772.6, 0.0, 2.1, glass())
-    box(189, 771.7, 279, 772.9, 2.09, 2.11, dark)
-    for x in (235,):
-        cable([P(x, 822, 2.15), P(x, 805, 2.17)], 0.011, steel)
-        cyl(P(x, 804, 2.14), 0.12, 0.012, steel)
-        box(x - 4, 819, x + 4, 822, 1.05, 1.09, steel, 0.006)
-    # Bath: outer block with the inside cut out
-    tub = box(194, 735, 274, 770, 0, 0.58, ceramic, 0.02)
-    cut = box(197, 738, 271, 767, 0.16, 0.9, ceramic, 0.05)
-    mod = tub.modifiers.new('c', 'BOOLEAN')
-    mod.object, mod.operation = cut, 'DIFFERENCE'
-    cut.hide_render = True
-    cable([P(234, 770.5, 0.58), P(234, 770.5, 0.85), P(234, 766, 0.9), P(234, 760, 0.84)], 0.012, steel)
-    for c, x0, x1 in (('55.3', 144, 200), ('55.7', 267, 323)):
-        box(x0, 663, x1, 684, 0.45, 0.85, oak, 0.004)
-        box(x0, 663, x1, 684.5, 0.85, 0.88, stone, 0.002)
-        cyl(P((x0 + x1) / 2, 674, 0.93), 0.2, 0.11, ceramic)
-        box(x0, 662, x1, 663.4, 1.1, 2.1, mat('mirror', (0.9, 0.9, 0.9), 0.02, 1.0))
-        box(x0, 662, x1, 663.2, 2.10, 2.125, lit('mirrorstrip', 840, 0.025, 0.8))
-    for x in (134.4, 331.7):
-        for i in range(9):
-            cyl(P(x + 0.7, 751.5, 0.9 + i * 0.07), 0.011, 0.4, steel, 'Y')
-    plate(262, 656, 2, (0, -1), 1.1)
-    for c, d in (('55.1', 0.8), ('55.4', 0.9), ('55.5', 0.9)):
-        line(c, d)
-    fan('F1', 0.7)
+    k.energy, k.color, k.shadow_soft_size = 1100 / 683, WARMER, 0.05
 
 
 def dusk(w):
@@ -661,17 +1429,40 @@ def olive(x, y, z, size=1.0, seed=1):
     bpy.context.collection.objects.link(bpy.data.objects.new('leaves', me))
 
 
-def simple_room(x0, x1, y1, win, circuit, fan_id):
-    """A room seen only through its window."""
-    shell(x0, 433, x1, y1, plank)
-    box(x0 - 7, 424, win[0], 433, 0, H, wall)
-    box(win[1], 424, x1 + 7, 433, 0, H, wall)
-    window(win[0], 425, win[1], 425, panes=2)
-    box(x0 - 7, 433, x0, y1, 0, H, wall)
-    box(x1, 433, x1 + 7, y1, 0, H, wall)
-    box(x0 - 7, y1, x1 + 7, y1 + 7, 0, H, wall)
-    line(circuit, 0.7)
-    fan(fan_id, 0.4)
+def leaves(centres, radius, size, count, material, seed, flat=0.8):
+    """Loose balls of small leaves."""
+    rnd = random.Random(seed)
+    verts, faces = [], []
+    for c in centres:
+        for _ in range(count):
+            d = Vector([rnd.gauss(0, 1) for _ in range(3)]).normalized() * rnd.uniform(0.35, 1) * radius
+            d.z *= flat
+            u = Vector([rnd.gauss(0, 1) for _ in range(3)]).normalized()
+            v = u.orthogonal().normalized()
+            p, k = c + d, len(verts)
+            verts += [tuple(p - u * size), tuple(p + v * size * 0.4), tuple(p + u * size), tuple(p - v * size * 0.4)]
+            faces.append((k, k + 1, k + 2, k + 3))
+    me = bpy.data.meshes.new('leaves')
+    me.from_pydata(verts, [], faces)
+    me.materials.append(material)
+    bpy.context.collection.objects.link(bpy.data.objects.new('leaves', me))
+
+
+def bush(x, y, z, r, seed):
+    rnd = random.Random(seed)
+    at = [P(x + rnd.uniform(-14, 14), y + rnd.uniform(-10, 10), z + r * rnd.uniform(0.5, 0.9)) for _ in range(4)]
+    leaves(at, r, 0.05, 1500, mat('bush', (0.10, 0.15, 0.06), 0.8), seed)
+
+
+def flowers(x0, x1, y, z):
+    """Low planting along a bed, with some flowers."""
+    rnd = random.Random(int(x0))
+    at = [P(x, y + rnd.uniform(-2, 2), z + 0.12) for x in [x0 + i * 11 for i in range(int((x1 - x0) / 11) + 1)]]
+    for c in at:
+        c.z += rnd.uniform(-0.04, 0.08)
+    leaves(at, 0.19, 0.035, 700, mat('bush', (0.10, 0.15, 0.06), 0.8), 7)
+    for i, colour in enumerate(((0.45, 0.06, 0.20), (0.24, 0.13, 0.42))):
+        leaves(at[i::2], 0.21, 0.018, 160, mat(f'petal{i}', colour, 0.8), 8 + i)
 
 
 def wall_lights(level):
@@ -685,14 +1476,16 @@ def wall_lights(level):
 
 def outdoor_lights(plaster, pool):
     """The pool leads, the steps are faint, the veranda ceiling glows and the olive trees are lit."""
-    # Veranda: strip on a ledge behind the front beam, lighting the ceiling 20 cm above it
+    # Veranda: strip on a ledge behind the front beam, lighting the ceiling 14 cm above it
     glow = lit('veranda', 1248, 0.010, 0.7, WARMER)
     for x0, x1 in ((869, 1136), (505, 663)):
-        box(x0, 344, x1, 348.5, H, H + 0.010, plaster)
-        box(x0, 348, x1, 348.5, H + 0.010, H + 0.055, plaster)
+        z = SOFFIT - 0.15
+        box(x0, 343, x1, 343.5, z, BEAM, plaster)
+        box(x0, 343, x1, 348.5, z, z + 0.010, plaster)
+        box(x0, 348, x1, 348.5, z + 0.010, z + 0.045, plaster)
         for x in (x0, x1 - 0.5):
-            box(x, 344, x + 0.5, 348, H + 0.010, H + 0.1, plaster)
-        box(x0 + 3, 345.4, x1 - 3, 345.9, H + 0.010, H + 0.013, glow)
+            box(x, 343, x + 0.5, 348, z + 0.010, BEAM, plaster)
+        box(x0 + 3, 345.4, x1 - 3, 345.9, z + 0.010, z + 0.013, glow)
     # Steps: the same strips, front edges only, just bright enough to walk by
     steps = lit('steps', 350, 0.006, 0.04, WARMER)
     for i in range(3):
@@ -704,18 +1497,18 @@ def outdoor_lights(plaster, pool):
         z = DECK + 0.15 * (2 * i + 1) - 0.03
         box(1604, 321.7 + 16 * i, 1660, 322 + 16 * i, z - 0.003, z, steps)
     # Terrace wall: a trace of light under the cap
-    for x0, x1 in ((516, 752), (1250, 1592)):
+    for x0, x1 in ((516, 755), (1250, 1592)):
         box(x0, 292.6, x1, 293, -0.033, -0.03, steps)
     # Pool: one straight line under a stone lip and the bench edge, tilted 45 degrees out into the water
     line_mat = lit('pool', 480, 0.016, 1.0, (1.0, 0.86, 0.68))
-    for x0, x1, z in ((562, 835, -1.06), (835, 1181, -1.36), (1181, 1414, -1.06)):
+    for x0, x1, z in ((562, 835, WATER - 0.15), (835, 1181, BENCH), (1181, 1414, WATER - 0.15)):
         box(x0, 60, x1, 63, z - 0.03, z, pool)
         me = bpy.data.meshes.new('poolline')
         me.from_pydata([tuple(P(*p)) for p in ((x0, 62.4, z - 0.043), (x1, 62.4, z - 0.043), (x1, 61.8, z - 0.031), (x0, 61.8, z - 0.031))], [], [(0, 1, 2, 3)])
         me.materials.append(line_mat)
         bpy.context.collection.objects.link(bpy.data.objects.new('poolline', me))
     # Two olive trees in the planter, each with two small spotlights (500 lm each, one position here) in the ground
-    for x, y, z, s in ((170, 5, -1.4, 1.35), (440, 5, -1.4, 1.35)):
+    for x, y, z, s in ((186, 5, -1.4, 1.35), (456, 5, -1.4, 1.35)):
         at = P(x, y, z + 0.1) + Vector((0.5, 0.5, 0))
         bpy.ops.object.light_add(type='SPOT', location=at)
         o = bpy.context.object
@@ -727,7 +1520,37 @@ def outdoor_lights(plaster, pool):
         lantern(x, y, z)
     box(1660, 80, 1660.6, 239, 1.14, 1.18, plaster)
     box(1662, 86, 1663, 228, 1.176, 1.18, lit('bbq', 840, 0.02, 0.2, WARMER))
+    # West terrace edge, garden stairs and shower
+    box(-55, 77, 414, 77.4, 0.02, 0.035, steps)
+    box(-57, 79, -56.6, 290, 0.02, 0.035, steps)
+    for i in range(6):
+        y, z = 194 - 18.92 * i, -0.28 - 0.217 * i - 0.03
+        box(-127, y - 0.3, -67, y, z - 0.003, z, steps)
+    for i in (1, 3):
+        z = -1.69 - 0.16 * i - 0.03
+        box(-66 + 15 * i, -108, -65.7 + 15 * i, -65, z - 0.003, z, steps)
+    box(1711, -66, 1711.6, -9, 1.27, 1.273, steps)
     wall_lights(0.4)
+
+
+def west_side(plaster, pave):
+    """Side path and stairs from the house down to the garden, as in the SketchUp model."""
+    box(-128.5, 194, -66, 411, -2.6, -0.28, pave)
+    for k in range(13):
+        box(-128.5, 194 - 9.46 * (k + 1), -66, 194 - 9.46 * k, -2.6, -0.28 - 0.1085 * (k + 1), pave)
+    box(-128.5, -109, -66, 71, -2.6, -1.691, pave)
+    for k in range(5):
+        box(-66 + 15 * k, -109, -51 + 15 * k, -59, -2.6, -1.69 - 0.16 * (k + 1), pave)
+    box(9, -109, 190, -59, -2.6, -2.5, pave)
+    # Outer wall, which slopes down beside the stairs
+    box(-138, 194, -128.5, 411, -2.6, 0.41, plaster)
+    box(-138, -118, -128.5, 71, -2.6, -1.12, plaster)
+    box(-128.5, -118, 190, -109, -2.6, -1.82, plaster)
+    me = bpy.data.meshes.new('slope')
+    v = [tuple(P(x, y, z)) for x in (-138, -128.5) for y, z in ((71, -2.6), (194, -2.6), (194, 0.41), (71, -1.12))]
+    me.from_pydata(v, [], [(0, 1, 2, 3), (7, 6, 5, 4), (3, 2, 6, 7)])
+    me.materials.append(plaster)
+    bpy.context.collection.objects.link(bpy.data.objects.new('slope', me))
 
 
 def lantern(x, y, z):
@@ -740,82 +1563,124 @@ def lantern(x, y, z):
 
 
 def exterior(view):
-    plaster = mat('plaster', (0.66, 0.62, 0.55), 0.9)
-    pave = mat('paving', (0.52, 0.49, 0.43), 0.75, tex='tile')
+    plaster = mat('plaster', (0.62, 0.57, 0.49), 0.95)  # the two renders of the model
+    lime = mat('lime', (0.68, 0.64, 0.55), 0.95)
+    pave, stone = grout('sand120', 0.8), grout('sand120', 0.95)
     timber = mat('timber', (0.40, 0.25, 0.14), 0.6, tex='upright')
-    pool = mat('pooltile', (0.10, 0.33, 0.38), 0.4)
+    pool = grout('poolgrey')
     soil = mat('soil', (0.07, 0.09, 0.05), 1)
     # House
     living_kitchen()
-    bed_bath(False)
-    simple_room(471, 697, 592, (497, 664), '54.1', 'F3')
-    leg_table(540, 495, 628, 535, 0.75, walnut)
-    simple_room(1307, 1533, 656, (1342, 1487), '56.1', 'F2')
-    box(1433, 465, 1532, 558, 0.1, 0.6, linen, 0.05)
+    suite(False)
+    learning()
+    suite(True)
     blocks = ((100, 341), (458, 709), (822, 1182), (1295, 1540))
-    top = H + 0.5
     for (a, b), (w0, w1) in zip(blocks, ((153, 297), (497, 664), (876, 1129), (1342, 1487))):
-        box(a, 414, w0, 424, 0, H, plaster)
-        box(w1, 414, b, 424, 0, H, plaster)
-        box(a, 414, b, 424, H, top, plaster)
+        box(a, 414, w0, 424, 0, H, lime)
+        box(w1, 414, b, 424, 0, H, lime)
+        box(w0, 414, w1, 424, OPENING, H, lime)
+        box(a, 414, b, 424, H, TOP, lime)
         for x in (a, b - 6):
-            box(x, 424, x + 6, 600, 0, top, plaster)
-        box(a, 424, b, 830, H + 0.25, top, plaster)
-    box(100, 600, 1540, 830, H + 0.25, top, plaster)
-    for a, b in ((341, 458), (709, 822), (1182, 1295)):
-        box(a, 592, b, 600, 0, top, plaster)
-    # Veranda floor, front beam, columns and the parts between the bays
+            box(x, 424, x + 6, 432, 0, TOP, lime)
+            for z0, z1 in ((0, SILL), (PATIO, TOP)) if x in (703, 822) else ((0, TOP),):  # two walls have a picture window
+                box(x, 432, x + 6, 521, z0, z1, lime)
+            box(x, 521, x + 6, 600, 0, TOP, lime)
+        box(a + 1, 424, b - 1, 830, H + 0.25, TOP, plaster)
+    window(698, 433, 698, 520, SILL, PATIO)
+    box(100, 600, 1540, 679, H + 0.25, TOP - 0.002, plaster)
+    box(118, 679, 1522, 830, H + 0.25, TOP - 0.002, plaster)
+    for x in (118, 1512):
+        box(x, 664, x + 10, 830, -0.04, H + 0.25, plaster)
+    # Back walls of the patios: picture windows left and right, the entrance door in the middle
+    for a, b, w0, w1 in ((341, 458, 352, 435), (1182, 1295, 1207, 1290)):
+        for e in ((a, 582, w0, 592, 0, TOP), (w1, 582, b, 592, 0, TOP), (w0, 582, w1, 592, 0, SILL), (w0, 582, w1, 592, PATIO, TOP)):
+            box(*e, lime)
+        window(w0, 585, w1, 585, SILL, PATIO)
+        box(a, 660, b, 664, 0, H, wall)
+        box(a, 592, b, 664, H, H + 0.05, ceil)
+        box(a, 592, b, 664, -0.05, 0, floor)
+        line_glow = P((a + b) / 2, 630, H - 0.15)
+        bpy.ops.object.light_add(type='AREA', location=line_glow)
+        g = bpy.context.object.data
+        g.energy, g.color, g.size = 1.2, WARM, 0.8
+    for e in ((709, 530, 724, 540, 0, TOP), (809, 530, 822, 540, 0, TOP), (724, 530, 809, 540, 2.35, TOP)):
+        box(*e, lime)
+    # Stone end walls
+    for x0, x1, d in ((84, 100, 122), (1540, 1556, 1518)):
+        box(x0, 406, x1, 679, -0.04, TOP - 0.001, cladding())
+        box(min(x1, d), 406, max(x0, d), 414, 0, TOP - 0.001, cladding())
+    # Veranda floor, front beam and columns
     box(85, 316, 1602, 600, -0.2, -0.005, pave)
     box(1602, 362, 1662, 600, -0.2, -0.005, pave)
-    box(-200, 77, 418, 316, -0.2, -0.005, pave)
-    box(-200, 77, 418, 290, -2.4, -0.2, plaster)
+    box(-57, 77, 418, 316, -0.2, -0.005, pave)
+    box(-57, 316, 85, 411, -0.2, -0.005, pave)
+    box(-57, 77, 418, 290, -2.6, -0.2, plaster)
+    west_side(plaster, pave)
     for col in house['plan']['columns']:
         (x0, y0), (x1, y1) = col[0], col[2]
-        box(x0, y0, x1, y1, 0, H, plaster)
-        box(x0, y1, x1, 414, H, top, plaster)
-    box(123.6, 316, 1518, 344, H, top, plaster)
+        box(x0, y0, x1, y1, 0, BEAM, plaster)
+    box(123.6, 316, 1518, 344, BEAM, TOP, plaster)
+    # Roof over the living and learning verandas. The bedroom terraces are open
     for x0, x1 in ((471, 697), (835, 1170)):
-        box(x0 + 34, 344, x1 - 34, 414, H + 0.2, top, plaster)
-        for a in (x0, x1 - 2):
-            box(a, 344, a + 2, 414, H + 0.2, top, plaster)
-    for x0, x1 in ((136, 334), (1308, 1506)):
-        for i in range(11):
-            x = x0 + (i + 0.5) * (x1 - x0) / 11
-            box(x - 2, 344, x + 2, 414, H + 0.15, H + 0.4, timber)
-    # Retaining walls, planting strip and steps
+        box(x0, 344, x1, 414, SOFFIT, TOP, lime)
+    # Retaining walls, flower beds and steps
     box(418, 291, 513, 316, DECK, -0.01, plaster)
-    for a, b in ((513, 818), (1186, 1602)):
-        box(a, 293, b, 316, DECK, -0.03, plaster)
-        box(a, 291.5, b, 316, -0.03, 0, stone)
+    for a, b in ((513, 757), (1247, 1602)):
+        box(a, 293, b, 316, DECK, -0.12, plaster)
+        box(a, 291.5, b, 297, -0.12, 0, stone)
+        flowers(a + 8, b - 8, 307, -0.12)
     tiers = [(759 + i * 14.6, 1245 - i * 14.6, 216 + i * 20) for i in range(6)]
     for i, (a, b, y) in enumerate(tiers):
         z = DECK + 0.15 * (i + 1)
         box(a, y, b, 318, DECK, z - 0.03, plaster)
         box(a - 0.9, y - 0.9, b + 0.9, 318, z - 0.03, z, stone)
+    box(513, 317, 1602, 330, DECK, -0.2, plaster)
     for k in range(6):
         x = 420 + 15.5 * k
         box(418, 77, x, 291, DECK, -0.15 * k - 0.03, plaster)
         box(418, 77, x + 0.9, 291, -0.15 * k - 0.03, -0.15 * k, stone)
         box(1602, 322 + k * 8, 1662, 400, DECK, DECK + 0.15 * (k + 1) - 0.03, plaster)
         box(1602, 321.1 + k * 8, 1662, 400, DECK + 0.15 * (k + 1) - 0.03, DECK + 0.15 * (k + 1), stone)
-    # Pool deck and pool
-    for a in ((513, 112, 1414, 316), (513, 63, 835, 112), (1181, 63, 1414, 112), (513, -140, 562, 63), (1414, -140, 1662, 330)):
+    # Pool deck, with a stone coping around the water
+    for a in ((513, 123, 1426, 316), (513, 75, 824, 123), (1192, 75, 1426, 123), (1426, -128, 1662, 330)):
         box(*a, DECK - 0.12, DECK, pave)
-    box(552, -142, 1424, -126, -3, DECK - 0.04, stone)
-    box(562, -126, 1414, 112, -2.55, -2.45, pool)
-    box(560, -126, 562, 63, -2.5, DECK, pool)
-    box(1414, -126, 1416, 63, -2.5, DECK, pool)
-    box(562, 63, 1414, 65, -2.5, -1.36, pool)
-    box(562, 63, 835, 65, -1.36, DECK, pool)
-    box(1181, 63, 1414, 65, -1.36, DECK, pool)
-    box(835, 63, 1181, 112, -1.40, -1.36, pool)
-    box(835, 112, 1181, 113, -1.4, DECK, pool)
+    for a in ((550.5, 63, 835, 75), (1181, 63, 1426, 75), (824, 75, 835, 123), (1181, 75, 1192, 123), (835, 112, 1181, 123), (1414, -136, 1426, 63)):
+        box(*a, DECK - 0.15, DECK + 0.002, stone)
+    box(513, 63, 550.5, 75, DECK - 0.12, DECK, pave)
+    # Pool: 1.40 m of water, with a bench and steps on the house side
+    box(562, -126, 1414, 112, POOL - 0.1, POOL, pool)
+    box(1414, -126, 1416, 63, POOL, DECK - 0.15, pool)
+    box(562, 63, 835, 65, POOL, DECK - 0.15, pool)
+    box(1181, 63, 1414, 65, POOL, DECK - 0.15, pool)
+    box(835, 63, 1181, 112, POOL, BENCH, pool)
+    box(835, 112, 1181, 113, BENCH, DECK - 0.15, pool)
+    for x in (833, 1181):
+        box(x, 63, x + 2, 112, BENCH, DECK - 0.15, pool)
+    for i, (a, b, y) in enumerate(((821, 1194.5, 47), (807.7, 1208, 34), (793, 1222.7, 20))):
+        box(a, y, b, 63, POOL, BENCH - (i + 1) * (BENCH - POOL) / 4, pool)
+    # Overflow edge on the far side and the planter end, with its channel
+    box(550.5, -136, 1414, -126, -3.5, WATER - 0.004, pool)
+    box(550.5, -136, 562, 63, -3.5, WATER - 0.004, pool)
+    box(514, -175, 1426, -164, -3.5, DECK - 0.49, stone)
+    box(514, -175, 525, 63, -3.5, DECK - 0.49, stone)
+    box(525, -164, 1426, -136, -2.4, -2.3, pool)
+    box(525, -164, 550.5, 63, -2.4, -2.3, pool)
+    lay(-70, -185, 1720, 420, loose=True)
+    lay(341, 400, 822, 600, (2,), ('sand120',))
+    lay(1182, 400, 1295, 600, (2,), ('sand120',))
     w = water()
-    for a in ((562, -126, 1414, 63), (835, 63, 1181, 112)):
-        bpy.ops.mesh.primitive_plane_add(size=1, location=P((a[0] + a[2]) / 2, (a[1] + a[3]) / 2, DECK - 0.05))
+    for a, z in (((562, -126, 1414, 63), WATER), ((835, 63, 1181, 112), WATER), ((525, -164, 1426, -136), -2.0), ((525, -136, 550.5, 63), -2.0)):
+        bpy.ops.mesh.primitive_plane_add(size=1, location=P((a[0] + a[2]) / 2, (a[1] + a[3]) / 2, z))
         o = bpy.context.object
         o.scale = ((a[2] - a[0]) * U, (a[3] - a[1]) * U, 1)
         o.data.materials.append(w)
+    # Glass railings
+    for k in range(5):
+        a = -56 + k * 118.5
+        box(a, 70, a + 116, 70.6, 0.06, 0.92, glass())
+    for a in (72, 190):
+        box(-59, a, -58.4, a + 116, 0.06, 0.92, glass())
+    box(1428, -133, 1660, -132.4, DECK, DECK + 0.95, glass())
     # Furniture on the deck
     for x in (582, 661, 739, 1254, 1357):
         box(x, 109, x + 30, 160, DECK + 0.25, DECK + 0.33, linen, 0.02)
@@ -832,15 +1697,32 @@ def exterior(view):
     box(1690, 60, 1702, 245, DECK, 1.3, plaster)
     box(1660, 80, 1690, 239, DECK, DECK + 0.87, timber)
     box(1658, 78, 1690, 241, DECK + 0.87, DECK + 0.91, stone)
-    box(1660, 80, 1690, 239, 1.18, 1.3, plaster)
-    box(1690, -70, 1702, 10, DECK, 1.3, plaster)
+    box(1660, 80, 1690, 239, 1.18, 1.31, plaster)
+    for y in (76, 239):
+        box(1660, y, 1690, y + 4, DECK, 1.31, plaster)
+    # Outdoor shower, with walls on three sides
+    for a in ((1712, -76, 1720, 0), (1665, -76, 1712, -70), (1665, -6, 1712, 0)):
+        box(*a, DECK, 1.31, plaster)
     # Planters and trees
-    box(-200, -49, 514, 64, -1.9, -1.4, soil)
-    box(-200, 64, 514, 77, -2.4, 0, plaster)
-    box(505, -140, 514, 77, -2.4, DECK, plaster)
-    for i, x in enumerate((170, 300, 440)):
+    box(-57, -49, 505, 64, -3.4, -1.4, soil)
+    box(-66, 61, 514, 77, -3.4, 0.06, plaster)
+    box(-66, -59, -57, 61, -3.4, -1.39, plaster)
+    box(-66, 77, -57, 411, -3.4, 0.06, plaster)
+    box(505, -140, 514, 77, -3.4, DECK, plaster)
+    box(-57, -59, 505, -49, -3.4, -1.39, plaster)
+    box(198, -128, 505, -59, -3.4, -2.06, soil)
+    box(190, -138, 514, -128, -3.4, -1.82, plaster)
+    box(190, -128, 198, -59, -3.4, -1.82, plaster)
+    for i, x in enumerate((186, 456)):
         olive(x, 5, -1.4, 1.35, i)
-    box(-6000, -9000, 9000, 9000, -3.6, -3.4, soil)
+    for i, (x, y, z) in enumerate(((52, 5, -1.4), (120, 18, -1.4), (250, 8, -1.4), (319, 5, -1.4), (385, 14, -1.4), (240, -93, -2.06), (308, -93, -2.06), (380, -93, -2.06), (450, -93, -2.06))):
+        bush(x, y, z, 0.45, 40 + i)
+    box(-6000, -9000, 9000, 9000, -3.0, -2.6, soil)
+    box(-138, -3000, 2400, -181, -2.6, -1.94, mat('lawn', (0.07, 0.13, 0.04), 1))
+    box(-138, -181, 514, -138, -2.6, -1.94, mat('lawn', (0.07, 0.13, 0.04), 1))
+    box(-3000, -3000, -138, 411, -2.6, -2.2, mat('gravel', (0.34, 0.27, 0.22), 1))
+    for a in ((-900, 411, 84, 1300), (1556, 440, 2400, 1300)):
+        box(*a, -2.6, -0.04, mat('concrete', (0.42, 0.42, 0.41), 0.9))
     for i in range(6):
         olive(-150 - i * 170, 480 + (i % 3) * 90, -2.4, 1.8, 10 + i)
         olive(1800 + i * 150, 380 + (i % 3) * 110, -2.0, 1.8, 20 + i)
@@ -891,13 +1773,16 @@ def open_box():
 
 
 CAMERAS = {  # position, target (plan units and metres), lens
-    'living': ((1160, 652, 1.55), (935, 455, 1.55), 17),
-    'dining': ((893, 642, 1.5), (1168, 492, 1.42), 20),
-    'kitchen': ((890, 575, 1.6), (1095, 765, 1.45), 18),
-    'bedroom': ((300, 650, 1.55), (165, 480, 1.62), 16),
-    'bathroom': ((325, 764, 1.6), (178, 672, 1.42), 15),
-    'pool': ((1500, -150, 0.95), (930, 330, 0.35), 21),
+    'living': ((896, 652, 1.6), (1062, 470, 1.4), 17),
+    'dining': ((1135, 560, 1.6), (872, 618, 1.38), 18),
+    'kitchen': ((972, 592, 1.62), (1088, 765, 1.4), 15),
+    'bedroom': ((1342, 578, 1.55), (1515, 535, 1.42), 15),
+    'bathroom': ((1320, 757, 1.62), (1464, 722, 1.2), 14),
+    'learning': ((674, 586, 1.55), (545, 466, 1.42), 14),
+    'bathroom3': ((707, 698, 1.62), (806, 708, 1.15), 14),
+    'pool': ((1010, -335, 1.45), (838, 330, 0.75), 15.5),
     'terrace': ((1290, 100, 0.65), (930, 400, 0.75), 22),
+    'west': ((-235, -120, 2.3), (75, 230, -0.6), 19),
     'deck': ((372, 215, 1.65), (1000, 205, -0.55), 20),
 }
 
@@ -925,12 +1810,19 @@ def setup(view):
             exterior(view)
         elif view in ('living', 'dining', 'kitchen'):
             living_kitchen()
+        elif view == 'learning':
+            learning()
+        elif view == 'bathroom3':
+            bathroom3()
         else:
-            bed_bath(view == 'bedroom')
+            suite(True)
         a, b, cam.lens = CAMERAS[view]
         pos, aim = P(*a), P(*b)
         sky, power = (0.10, 0.20, 0.45), 0.018
-        sc.view_settings.exposure = 3.4 if view == 'bathroom' else 4.4 if evening else 3.9
+        sc.view_settings.exposure = 2.75 if view in ('bathroom', 'bathroom3') else 4.4 if evening else 3.2
+        if not outside:  # as a camera would, take part of the yellow out of the warm light
+            sc.view_settings.use_white_balance = True
+            sc.view_settings.white_balance_temperature = 5600 if evening else 5200
     cam.clip_start = 0.02
     co.location = pos
     co.rotation_euler = (aim - pos).to_track_quat('-Z', 'Y').to_euler()
@@ -945,7 +1837,7 @@ def setup(view):
     r = sc.render
     r.engine = 'CYCLES'
     sc.cycles.device = 'CPU'
-    sc.cycles.samples = 24 if draft else 48 if outside else 72
+    sc.cycles.samples = 24 if draft else 48
     sc.cycles.use_denoising = True
     sc.cycles.max_bounces = 8
     sc.cycles.caustics_reflective = sc.cycles.caustics_refractive = False

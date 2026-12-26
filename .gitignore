@@ -72,3 +72,4 @@ data/
 
 # The web page made by "npm run page"
 dist/
+__pycache__/
