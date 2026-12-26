@@ -31,12 +31,12 @@ function screen(html) {
       const cls = columns <= 3 ? '' : wordy || columns <= 6 ? 'stack' : 'wide';
       return `<div class="scroll"><table class="${cls}">${inner.replaceAll('<th>', '<th scope="col">').replace(/<tr([^>]*)><td>/g, '<tr$1><td class="name">')}</table></div>`;
     })
-    .replace(/<svg class="(?:plan|wiring|chart)[\s\S]*?<\/svg>/g, (svg) => `<div class="draw">${svg}</div>`)
+    .replace(/<svg class="(?:plan|roof|wiring|chart)[\s\S]*?<\/svg>/g, (svg) => `<div class="draw">${svg}</div>`)
     .replace(/<img /g, '<img loading="lazy" ');
 }
 
 // Only the rules for drawings are kept. The page has its own text and table styles.
-const drawing = /^\.(plan|light|feed|key|section|box|panels|dim|compass|chart|wiring)\b/;
+const drawing = /^\.(plan|light|feed|key|section|box|roof|panels|dim|compass|chart|wiring)\b/;
 const drawingCss = (css) => [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter(([, selector]) => drawing.test(selector.trim())).map(([rule]) => rule.trim());
 
 const light = spec('docs/lighting-spec.html', 'light');
