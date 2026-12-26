@@ -3,7 +3,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { planSvg } from '../public/plan.js';
 import { STYLE, euro, link, publish, table } from './page.js';
-import { monthlyYield, simulateYear, yearlySaving } from './solar.js';
+import { airconUse, poolHeat } from './heat.js';
+import { DAYS, monthlyYield, simulateYear, yearlySaving } from './solar.js';
 
 const read = (name) => JSON.parse(fs.readFileSync(path.join(import.meta.dirname, '..', 'config', name), 'utf8'));
 const house = read('house.json');
@@ -19,15 +20,27 @@ const lines = (list, panels) => list.map(([item, quantity, price, basis, note]) 
   const count = quantity === 'panels' ? panels : quantity;
   return { item, count, price, basis, note, total: count * price };
 });
-const priceOf = ({ panels = system.panels, battery = true } = {}) => {
-  const net = sum([...costs.materials, ...costs.work, ...costs.fees].map((x) => lines([x], panels)[0].total)) - (battery ? 0 : costs.batteryPart);
-  return net * (1 + costs.contingency);
+const totalOf = (list, panels = system.panels) => sum(lines(list, panels).map((x) => x.total)) * (1 + costs.contingency);
+const priceOf = ({ panels = system.panels, battery = system.batteryKwh } = {}) => {
+  const [bigger, extra] = costs.biggerBattery;
+  const change = battery === 0 ? -costs.batteryPart : battery === bigger ? extra : 0;
+  return totalOf(costs.solar, panels) + change * (1 + costs.contingency);
 };
 const total = priceOf();
+const airconCost = totalOf(costs.aircon);
+const poolCost = totalOf(costs.pool);
+const all = total + airconCost + poolCost;
 const base = simulateYear(solar);
 const saving = yearlySaving(base, tariff);
 const noBattery = simulateYear(solar, { batteryKwh: 0 });
 const years = (cost, gain) => Math.round(cost / gain);
+const plainTimer = simulateYear(solar, { followSun: false });
+const air = airconUse(use.aircon);
+const heated = poolHeat(use.poolHeat, solar.climate);
+const open = poolHeat(use.poolHeat, solar.climate, { covered: false });
+const electricity = (list) => sum(list.map((x) => x.electricity));
+const skip = 18;
+const noPool = simulateYear(solar, { panels: skip, poolHeating: false });
 const perKwp = sum(monthlyYield(solar.climate, system));
 
 // Roof drawing.
@@ -55,10 +68,10 @@ const NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'O
 const parts = (x) => [x.bought, x.use - x.bought, x.sold];
 const SERIES = [['Bought from the grid', '#257de0'], ['Solar used in the house', '#f47230'], ['Solar sold to the grid', '#00b894']];
 function chart() {
-  const top = 1500;
+  const top = 2150;
   const scale = 190 / top;
   const y = (v) => 205 - v * scale;
-  const grid = [0, 500, 1000, 1500].map((v) => `<path class="grid" d="M48,${y(v)} H740"/><text x="42" y="${y(v) + 3.5}" text-anchor="end">${v.toLocaleString('en-GB')}</text>`).join('');
+  const grid = [0, 500, 1000, 1500, 2000].map((v) => `<path class="grid" d="M48,${y(v)} H740"/><text x="42" y="${y(v) + 3.5}" text-anchor="end">${v.toLocaleString('en-GB')}</text>`).join('');
   const bars = base.months.map((month, i) => {
     let from = 0;
     const x = 62 + i * 57;
@@ -75,38 +88,45 @@ function chart() {
 
 // Wiring diagram.
 const box = (x, y, w, title, lines2, cls = '') => `<g class="${cls}"><rect x="${x}" y="${y}" width="${w}" height="${24 + lines2.length * 13}" rx="3"/><text class="t" x="${x + 9}" y="${y + 16}">${title}</text>${lines2.map((l, i) => `<text x="${x + 9}" y="${y + 31 + i * 13}">${l}</text>`).join('')}</g>`;
-const diagram = `<svg class="wiring" viewBox="0 0 800 262" role="img" aria-label="How the panels, inverter, battery, meters and app are connected">
-<path class="dc" d="M150,46 H190 M330,46 H370 M445,64 V128"/><path class="ac" d="M530,46 H580 M655,64 V128 M655,178 V214"/>
-<path class="data" d="M370,60 H352 V237 H300 M580,166 H545 V237 H300"/>
-${box(10, 14, 140, `${system.panels} panels`, [`${kwp.toFixed(1)} kWp, one string`, 'on the rear roof'])}
-${box(190, 14, 140, 'DC protection', ['Isolator and surge', 'protection'])}
-${box(370, 14, 160, 'Hybrid inverter (INV1)', ['Fronius GEN24 Plus,', `${system.inverterKw} kW, three-phase`], 'strong')}
-${box(370, 128, 150, 'Battery', [`${system.batteryKwh} kWh, high voltage`])}
-${box(580, 14, 210, 'Main switch panel', ['Breaker, RCD, surge protection.', 'Feeds the house and the lighting'], 'strong')}
-${box(580, 128, 210, 'Meters on the supply', ['Shelly Pro 3EM (SM1), for the app', 'Fronius Smart Meter, for the inverter'])}
-${box(580, 214, 210, 'Grid', ['HEDNO meter and supply'])}
-${box(130, 214, 170, 'Domus app', ['Over the home network'], 'app')}
+const diagram = `<svg class="wiring" viewBox="0 0 800 268" role="img" aria-label="How the panels, inverter, battery, meters, heat pumps and app are connected">
+<path class="dc" d="M130,46 H160 M280,46 H310 M385,64 V100"/><path class="ac" d="M460,46 H490 M590,64 V100 M590,151 V190 M690,46 H706 V205 H720 M706,120 H720"/>
+<path class="data" d="M310,58 H296 V236 M490,126 H475 V236 H270 M296,236 H270 M608,236 H475 M700,224 H720"/>
+${box(10, 14, 120, `${system.panels} panels`, [`${kwp.toFixed(1)} kWp, two`, `strings of ${system.panels / 2}`])}
+${box(160, 14, 120, 'DC protection', ['Isolator, surge', 'protection'])}
+${box(310, 14, 150, 'Hybrid inverter (INV1)', ['Fronius GEN24 Plus,', `${system.inverterKw} kW, three-phase`], 'strong')}
+${box(310, 100, 150, 'Battery', [`${system.batteryKwh} kWh, high voltage`])}
+${box(490, 14, 200, 'Main switch panel', ['Breakers, RCDs, surge protection.', 'Feeds house and lighting'], 'strong')}
+${box(490, 100, 200, 'Meters on the supply', ['Shelly Pro 3EM (SM1), for the app', 'Fronius Smart Meter, for the inverter'])}
+${box(490, 190, 112, 'Grid', ['HEDNO meter'])}
+${box(720, 100, 78, 'Air con', ['5 units'])}
+${box(720, 190, 78, 'Pool heat', ['pump, 26T'])}
+${box(608, 190, 92, 'Shelly relays', ['AC1 to AC5,', 'PH1 and PH2'], 'app')}
+${box(100, 212, 170, 'Domus app', ['Over the home network'], 'app')}
 </svg>`;
 
 // Size options.
 const option = (count, battery) => {
-  const run = simulateYear(solar, { panels: count, batteryKwh: battery ? system.batteryKwh : 0 });
+  const run = simulateYear(solar, { panels: count, batteryKwh: battery });
   const cost = priceOf({ panels: count, battery });
   const gain = yearlySaving(run, tariff);
-  return [`${count} panels, ${run.kwp.toFixed(1)} kWp`, battery ? `${system.batteryKwh} kWh` : 'None', `${kwh(run.year.solar)} kWh`, `${Math.round(run.covered * 100)}%`, `${kwh(run.year.sold)} kWh`, hundred(cost), `${euro(Math.round(gain / 10) * 10)}`, `${years(cost, gain)} years`];
+  return [`${count} panels, ${run.kwp.toFixed(1)} kWp`, battery ? `${battery} kWh` : 'None', `${kwh(run.year.solar)} kWh`, `${Math.round(run.covered * 100)}%`, `${kwh(run.year.sold)} kWh`, hundred(cost), `${euro(Math.round(gain / 10) * 10)}`, `${years(cost, gain)} years`];
 };
 const bold = (row) => row.map((c) => `<strong>${c}</strong>`);
 const cases = [
-  ['Expected: 10,500 kWh a year, buying at €0.24 and selling at €0.04', {}, tariff],
-  ['Lower use: 7,200 kWh a year, selling at €0.025', { houseKwh: 6000, poolKwh: 1200 }, { buy: 0.24, sell: 0.025 }],
+  [`Expected: ${kwh(base.year.use, 100)} kWh a year, buying at €0.24 and selling at €0.04`, {}, tariff],
+  ['Lower use: 25% less in the house, selling at €0.025', { houseKwh: use.house * 0.75, pumpKwh: use.pool * 0.75 }, { buy: 0.24, sell: 0.025 }],
+  ['No pool heating', { poolHeating: false }, tariff],
   ['Buying price rises to €0.30', {}, { buy: 0.3, sell: 0.04 }],
 ].map(([name, changes, prices]) => {
   const gain = yearlySaving(simulateYear(solar, changes), prices);
   return [name, euro(Math.round(gain / 10) * 10), `${years(total, gain)} years`];
 });
 const priced = (list) => lines(list, system.panels).map((x) => [x.item, x.count, `€${x.price.toFixed(2)}`, euro(x.total), x.basis, x.note]);
-const subtotal = (list) => sum(lines(list, system.panels).map((x) => x.total));
-const net = subtotal(costs.materials) + subtotal(costs.work) + subtotal(costs.fees);
+const costTable = (list) => table(['Item', 'Quantity', 'Each', 'Cost', 'Basis', 'Note'], [
+  ...priced(list),
+  [`Contingency, ${costs.contingency * 100}%`, '', '', euro(totalOf(list) - totalOf(list) / (1 + costs.contingency)), '', ''],
+  { total: ['Total, VAT included', '', '', euro(totalOf(list)), '', ''] },
+], 'tight');
 const cable = (count) => count * 52.9;
 
 const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Solar extension</title><style>${STYLE}
@@ -116,24 +136,32 @@ const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>
 .wiring { width: 100%; display: block; } .wiring rect { fill: #f7f8f9; stroke: #8a97a5; } .wiring .strong rect { stroke: #1d2630; stroke-width: 1.6; } .wiring .app rect { fill: #fff3dc; stroke: #d9a441; } .wiring text { font-size: 10.5px; fill: #1d2630; } .wiring .t { font-weight: 600; font-size: 11.5px; }
 .wiring path { fill: none; stroke-width: 2; } .wiring .dc { stroke: #d9480f; } .wiring .ac { stroke: #1d2630; } .wiring .data { stroke: #257de0; stroke-width: 1.4; stroke-dasharray: 4 3; }
 </style></head><body>
-<h1>Solar extension: panels, battery and app</h1>
+<h1>Solar extension: panels, battery and pool heating</h1>
 <p class="meta">Optional. An addition to the lighting specification, which does not depend on it. For pricing, and for review by the electrical and structural engineers before anything is ordered.</p>
 
 <h2>What it adds</h2>
-<ul>
-<li><strong>${system.panels} panels on the rear roof, ${kwp.toFixed(1)} kWp.</strong> They lie almost flat, set back from the edges and away from the pool side.</li>
-<li><strong>A ${system.batteryKwh} kWh battery.</strong> It stores the afternoon sun for the evening, when the lights are on.</li>
-<li><strong>About ${Math.round(base.covered * 100)}% of the house’s electricity comes from the roof</strong> over a year, if the house and pool use about ${kwh(use.house + use.pool)} kWh. That figure is an assumption, so check it against a year of bills.</li>
-<li><strong>The Domus app gets an Energy page.</strong> It shows what the panels, battery, grid and house are doing, with no cloud account.</li>
+<ul class="tight">
+<li><strong>${system.panels} panels on the rear roof, ${kwp.toFixed(1)} kWp, and a ${system.batteryKwh} kWh battery.</strong> The panels lie almost flat, away from the pool side. This is the largest size the simplified home procedure allows.</li>
+<li><strong>Solar control for the air conditioning you already have,</strong> assumed to be five units. No new units are included.</li>
+<li><strong>A heat pump that keeps the pool at ${use.poolHeat.target} °C from April to October.</strong> It needs a cover on the pool when nobody is swimming.</li>
+<li><strong>The app runs the heat pumps on spare sun.</strong> Each room and the pool has three settings: Off, Solar and On.</li>
+<li><strong>About ${Math.round(base.covered * 100)}% of all this electricity comes from the roof</strong> over a year. That assumes ${kwh(base.year.use, 100)} kWh a year for the house, pool and heat pumps.</li>
 </ul>
 ${table(['Part', 'Proposal', 'Quantity'], [
-  ['Panels', `${system.panelWatts} W class, ${system.panelSize.map((v) => v.toFixed(2)).join(' × ')} m, glass on both sides`, system.panels],
-  ['Inverter', `Fronius Symo GEN24 6.0 Plus: three-phase, ${system.inverterKw} kW, runs the panels and the battery`, 1],
-  ['Battery', `Fronius Reserva, ${system.batteryKwh} kWh`, 1],
+  ['Panels', `${system.panelWatts} W class, ${system.panelSize.map((v) => v.toFixed(2)).join(' × ')} m, on ballasted frames, ${system.tilt}° tilt`, system.panels],
+  ['Inverter and battery', `Fronius Symo GEN24 10.0 Plus, three-phase, and Fronius Reserva ${system.batteryKwh} kWh`, '1 + 1'],
   ['Meters', 'Shelly Pro 3EM for the app, Fronius Smart Meter for the inverter', '1 + 1'],
-  ['Frames', `Flat-roof system with ballast, ${system.tilt}° tilt`, `${layout.rows} rows of ${perRow}`],
+  ['Air conditioning', 'Already installed. One contact interface for each unit, made for its brand and model', 5],
+  ['Pool heat pump', 'Norsup ProX 26T, three-phase, up to 18.5 kW of heat at 15 °C outside, with an input for solar control', 1],
+  ['Heat pump control', 'Shelly 1 Gen4 relays: one per air conditioner and two for the pool', 7],
 ])}
-<div class="note"><strong>Budget: about ${hundred(total)} including VAT, installation and fees.</strong> Likely range ${hundred(total * 0.8)} to ${hundred(total * 1.25)}. It saves about ${hundred(saving)} a year at today’s prices, so it pays for itself in about ${years(total, saving)} years. No subsidy is assumed.</div>
+${table(['Budget, VAT and installation included', 'Expected', 'Likely range'], [
+  ['Solar panels and battery', hundred(total), `${hundred(total * 0.8)} to ${hundred(total * 1.25)}`],
+  ['Control of the existing air conditioning', hundred(airconCost), `${hundred(airconCost * 0.8)} to ${hundred(airconCost * 1.25)}`],
+  ['Pool heating and cover', hundred(poolCost), `${hundred(poolCost * 0.8)} to ${hundred(poolCost * 1.25)}`],
+  { total: ['All three', hundred(all), `${hundred(all * 0.8)} to ${hundred(all * 1.25)}`] },
+], 'tight')}
+<p>You can order each part alone. The panels and battery save about ${hundred(saving)} a year and pay back in about ${years(total, saving)} years. Pool heating is for comfort, so it has no payback of its own. No subsidy is assumed.</p>
 
 <h2 class="page">Roof layout</h2>
 ${roof}
@@ -143,48 +171,117 @@ ${roof}
 <li><strong>Direction.</strong> The panels follow the building and tilt towards the pool side. From the compass on plan A2.1, that is taken as south-east. The compass symbol has no letters, so check it on site. Facing the opposite way would cost about 8% of the output.</li>
 <li><strong>Tilt.</strong> At ${system.tilt}° the panels stand about 20 cm above their frames’ base, catch less wind and are hard to see from the deck. A steeper tilt facing due south would give only about 3% more over the year.</li>
 <li><strong>Row gap ${Math.round(layout.gap * 100)} cm.</strong> The front row does not shade the one behind after 10:00, even in December. Keep at least ${layout.edge} m to every roof edge.</li>
-<li><strong>Room to grow.</strong> The panels take about ${Math.round((width / m) * (depth / m))} m². The simplified home procedure allows up to 10.8 kWp, or ${Math.floor(10800 / system.panelWatts)} panels, with a larger inverter.</li>
+<li><strong>Size limit.</strong> The panels take about ${Math.round((width / m) * (depth / m))} m². This is exactly the 10.8 kWp limit of the simplified home procedure, so do not swap in stronger panels without using fewer.</li>
 </ul>
 
 <h2 class="page">Choosing the size</h2>
 ${table(['Size', 'Battery', 'Solar a year', 'House covered', 'Sold a year', 'Budget', 'Saved a year', 'Pays back in'], [
-  option(10, false), option(system.panels, false), bold(option(system.panels, true)), option(18, true), option(23, true),
+  option(14, 9.5), option(18, 9.5), option(24, 0), bold(option(24, 9.5)), option(24, 12.6),
 ])}
 <ul>
-<li><strong>The recommended size uses most of its own electricity.</strong> Crete pays little for what you sell, so extra panels earn slowly.</li>
-<li><strong>The battery adds independence more than profit.</strong> Without it, the system covers ${Math.round(noBattery.covered * 100)}% of the house instead of ${Math.round(base.covered * 100)}%. It adds about ${hundred(total - priceOf({ battery: false }))} and saves about ${hundred(saving - yearlySaving(noBattery, tariff))} a year more.</li>
-<li><strong>Go larger if you plan an electric car, or pool heating.</strong> Neither is counted here.</li>
-<li><strong>Run the pool pump from ${use.poolHours[0]}:00 to ${use.poolHours[1]}:00.</strong> It costs nothing to change the timer, and the pump then runs mostly on sun. The figures assume this.</li>
+<li><strong>With air conditioning and a heated pool, the largest home size is worth it.</strong> Going from 18 to 24 panels adds about ${hundred(priceOf() - priceOf({ panels: 18 }))} and saves about ${hundred(saving - yearlySaving(simulateYear(solar, { panels: 18 }), tariff))} a year more.</li>
+<li><strong>The battery adds independence more than profit.</strong> Without it, the system covers ${Math.round(noBattery.covered * 100)}% instead of ${Math.round(base.covered * 100)}%. It costs about ${hundred(total - priceOf({ battery: 0 }))} and saves about ${hundred(saving - yearlySaving(noBattery, tariff))} a year. A larger one adds little.</li>
+<li><strong>If you skip the heated pool,</strong> ${skip} panels are enough. They would cover ${Math.round(noPool.covered * 100)}% of the remaining use.</li>
+<li><strong>Run the pool’s circulation pump from ${use.poolHours[0]}:00 to ${use.poolHours[1]}:00.</strong> The heat pump needs the water moving, and the pump then runs mostly on sun.</li>
 </ul>
 <h3>If the assumptions change, for the recommended size</h3>
 ${table(['Case', 'Saved a year', 'Pays back in'], cases)}
-<p class="meta">The 18 and 23 panel rows use the 6 kW inverter’s output and price. A larger inverter would add to both. Payback ignores repairs, ageing and interest.</p>
+<p class="meta">Payback is for the solar part only, and ignores repairs, ageing and interest. All rows use the 10 kW inverter’s price, so the smaller sizes could cost a little less.</p>
 
 <h2 class="page">Electricity through the year</h2>
 <p class="key">${SERIES.map(([name, colour]) => `<b style="background:${colour}"></b>${name}`).join('')}<span class="meta" style="margin-left:14pt">kWh in each month</span></p>
 ${chart()}
 ${table(['kWh', ...NAMES, 'Year'], [
   ['Solar produced', ...base.months.map((x) => kwh(x.solar)), kwh(base.year.solar)],
-  ['House and pool use', ...base.months.map((x) => kwh(x.use)), kwh(base.year.use)],
+  ['House and pool pump', ...base.months.map((x) => kwh(x.house)), kwh(base.year.house)],
+  ['Air conditioning', ...base.months.map((x) => kwh(x.aircon)), kwh(base.year.aircon)],
+  ['Pool heat pump', ...base.months.map((x) => kwh(x.pool)), kwh(base.year.pool)],
   ['Bought', ...base.months.map((x) => kwh(x.bought)), kwh(base.year.bought)],
   ['Sold', ...base.months.map((x) => kwh(x.sold)), kwh(base.year.sold)],
 ], 'tight')}
 <ul class="tight">
 <li>Each kWp gives about ${kwh(perKwp)} kWh a year. This comes from 25 years of NASA sunshine data for Heraklion, with ${Math.round(system.losses * 100)}% losses. For comparison, the Global Solar Atlas gives 1,615 kWh for panels at their best angle, where this method gives about 5% less.</li>
 <li>The EU’s own calculator, PVGIS, is offline until 4 January 2027. The installer should repeat the figure there for the exact site, with any shade from trees or hills.</li>
-<li>House use is taken as ${kwh(use.house)} kWh, from a Greek industry example of a home heated and cooled by heat pump or air conditioning. The pool pump adds an assumed ${kwh(use.pool)} kWh.</li>
+<li>The house takes an assumed ${kwh(use.house)} kWh without air conditioning, and the circulation pump ${kwh(use.pool)} kWh. House and air conditioning together come to about ${kwh(use.house + base.year.aircon, 100)} kWh, close to a Greek industry example of 8,500 kWh for a home heated and cooled this way.</li>
+</ul>
+
+<h2 class="page">Air conditioning already installed</h2>
+<p>The existing units stay as they are. This extension only adds a way for the app to switch them on and off. No list of the units was available, so the table is an assumption to correct.</p>
+${table(['Relay', 'Room', 'Assumed size', 'Assumed electricity when running', 'Brand and model'], solar.loads.filter((l) => l.kind === 'aircon').map((l) => [l.id, l.name, `${l.kw.toFixed(1)} kW`, `about ${l.levels[1].watts} W`, 'To fill in']), 'tight')}
+<h3>Connecting a unit</h3>
+<ul>
+<li><strong>Find its on/off contact input.</strong> Many brands offer one, on the circuit board or as an extra interface. For Mitsubishi Electric it is the MAC-334IF. Send the technician a photo of each unit’s label.</li>
+<li><strong>A Shelly 1 Gen4 closes that contact.</strong> It fits in a small box by the indoor unit and needs its own 230 V supply.</li>
+<li><strong>Never switch the unit’s power supply with a relay.</strong> Cutting the power while it runs can damage the compressor, and many units do not restart by themselves.</li>
+<li><strong>No contact input?</strong> Keep using that unit’s remote control and leave it out of the app. It still uses the solar power.</li>
+<li><strong>One outdoor unit for several rooms</strong> still needs a contact for each indoor unit. Rooms that share it must all heat or all cool.</li>
+<li><strong>Check</strong> that the remote control still works while the contact is in use, and that the change does not affect the warranty.</li>
+</ul>
+<h3>Electricity</h3>
+<p>The calculation takes about ${kwh(sum(air.map((x) => x.cooling)), 50)} kWh a year for cooling and ${kwh(sum(air.map((x) => x.heating)), 50)} kWh for heating, from ten years of hourly temperatures and a well-insulated house with shaded glass. Your electricity bills already include the real figure, so use them to check it.</p>
+
+<h2 class="page">Pool heating</h2>
+${table(['Electricity for the pool heat pump, kWh', ...use.poolHeat.months.map((i) => NAMES[i]), 'Year'], [
+  ['Covered when nobody swims', ...use.poolHeat.months.map((i) => kwh(heated[i].electricity)), kwh(electricity(heated))],
+  ['Never covered', ...use.poolHeat.months.map((i) => kwh(open[i].electricity)), kwh(electricity(open))],
+  ['Heat lost a day with the cover', ...use.poolHeat.months.map((i) => kwh(heated[i].daily)), ''],
+  ['Heat lost a day without it', ...use.poolHeat.months.map((i) => kwh(open[i].daily)), ''],
+], 'tight')}
+<div class="note"><strong>The cover matters more than the heat pump.</strong> Without it the pool needs about ${(electricity(open) / electricity(heated)).toFixed(1)} times the electricity. In April and October this heat pump could not hold ${use.poolHeat.target} °C at all, because it can give about ${Math.round((use.poolHeat.heatCapacity * (use.poolHeat.hours[1] - use.poolHeat.hours[0])) / 10) * 10} kWh of heat in a day.</div>
+${table(['Item', 'Requirement'], [
+  ['Pool', `About ${use.poolHeat.area} m² of water and ${use.poolHeat.volume} m³, from the levels on the plan. Kept at ${use.poolHeat.target} °C from April to October. The first warm-up in spring takes about two weeks`],
+  ['Heat pump', 'Norsup ProX 26T or equal: inverter type, 400 V three-phase, made for 75 to 130 m³. It gives up to 25 kW of heat at 27 °C outside and 18.5 kW at 15 °C. For each kWh of electricity it moves about 5 to 8 kWh of heat in spring and autumn'],
+  ['Solar input', 'Two plain contacts, called SW1 and SW2 in the manual, set to “Dual Contact PV control” (EM02 = 2). They select off, 50%, 75% or full power. At full power it also heats the water 3 °C above the target, which stores spare sun. Set this to 2 °C or less if the pool gets too warm'],
+  ['Position', 'Outdoors only, with free air around it, on a concrete base. It contains propane (R290), so keep it out of the plant room and away from openings, drains, pits and anything that can spark, at the distances in its manual. Up to 51 dB at 1 m, so not beside a bedroom or the veranda'],
+  ['Pipes', 'After the filter and before the chlorine or salt unit, with a bypass and three valves. Water flow about 10.7 m³ an hour, so check the circulation pump'],
+  ['Electrical', 'Own circuit with the breaker and RCD given in the manual, at least 14.25 A per phase. Outside the pool’s electrical zones, with the metal parts bonded, to ELOT HD 60364-7-702'],
+  ['Cover', 'Insulating bubble cover, 500 micron, on a roller. An automatic slatted cover looks better and is safer, but costs far more. The pool has an overflow edge, so stop the overflow at night: falling water loses heat quickly. Neither type replaces a safety fence'],
+], 'tight')}
+
+<h2 class="page">How the app follows the sun</h2>
+<div class="cols"><div>
+<p>Each air conditioner and the pool heat pump has three settings on the app’s Energy page:</p>
+<ul>
+<li><strong>Off.</strong></li>
+<li><strong>Solar.</strong> Runs only on spare power from the roof.</li>
+<li><strong>On.</strong> Runs whenever the unit needs to, from the battery or the grid too. Use it in the evening, and for the pool’s first warm-up.</li>
+</ul>
+<p>The temperature, and heating or cooling, are set on the unit itself.</p>
+<h3>Who gets the sun first</h3>
+<ol>
+<li>The house and its lights.</li>
+<li>The battery, up to ${solar.control.batteryFirst}%.</li>
+<li>Rooms set to Solar, in the order AC1 to AC5.</li>
+<li>The pool, at low, medium or full power.</li>
+<li>The rest of the battery, then the grid.</li>
+</ol></div><div>
+${table(['Rule', 'Value'], [
+  ['A unit starts when the spare power covers it, plus', `${solar.control.margin} W`],
+  ['One stops when the house draws more than', `${solar.control.tolerance} W from grid or battery`],
+  ['Wait after each change', `${solar.control.settleSeconds / 60} minutes`],
+  ['Shortest time on or off, to protect the compressor', `${solar.control.holdSeconds / 60} minutes`],
+  ['If the meter readings stop, Solar units turn off after', `${solar.control.staleSeconds / 60} minutes`],
+], 'tight')}
+${table(['Pool setting', 'PH1 (SW1)', 'PH2 (SW2)', 'Takes about'], solar.loads.find((l) => l.kind === 'pool').levels.map((l) => [l.name, l.set[0] ? 'closed' : 'open', l.set[1] ? 'closed' : 'open', `${l.watts} W`]), 'tight')}
+</div></div>
+<ul class="tight">
+<li><strong>What it is worth.</strong> In this calculation, following the sun saves about ${euro(Math.round((saving - yearlySaving(plainTimer, tariff)) / 10) * 10)} a year compared with fixed hours. The battery already catches most of the difference. The gain is larger without a battery.</li>
+<li><strong>If the app stops.</strong> An air conditioner started by Solar turns off within 15 minutes. The pool heat pump stays at its last setting, or runs at low power if its relays lose power, so also set its own timer to ${use.poolHeat.hours[0]}:00 to ${use.poolHeat.hours[1]}:00.</li>
+<li><strong>Peak power.</strong> The app does not protect the supply from overload. The electrical engineer must size the supply for the air conditioning, pool, kitchen and lights together.</li>
+<li>The power figures for each setting are estimates. Correct them in <code>config/solar.json</code> after the first week.</li>
 </ul>
 
 <h2 class="page">How it connects</h2>
 ${diagram}
-<p class="key"><b style="background:#d9480f"></b>DC from panels and battery<b style="background:#1d2630"></b>230/400 V AC<b style="background:#257de0"></b>Data</p>
+<p class="key"><b style="background:#d9480f"></b>DC from panels and battery<b style="background:#1d2630"></b>230/400 V AC<b style="background:#257de0"></b>Data and control contacts</p>
 <h3>Equipment requirements</h3>
 ${table(['Part', 'Requirement'], [
-  ['Panels', `At least ${system.panelWatts} W each with a power loss of 0.30% per °C or less, and a salt-mist certificate, because of the sea. Example: Trina Vertex S+ 450 W. One string of ${system.panels}: about ${Math.round(cable(system.panels) / 10) * 10} V open-circuit, or ${Math.round((cable(system.panels) * 1.06) / 10) * 10} V at 0 °C, against the inverter’s limit of 1,000 V. Check with the data sheet of the panel bought`],
+  ['Panels', `At least ${system.panelWatts} W each with a power loss of 0.30% per °C or less, and a salt-mist certificate, because of the sea. Example: Trina Vertex S+ 450 W. Two strings of ${system.panels / 2}: each about ${Math.round(cable(system.panels / 2) / 10) * 10} V open-circuit, or ${Math.round((cable(system.panels / 2) * 1.06) / 10) * 10} V at 0 °C, against the inverter’s limit of 1,000 V. Check with the data sheet of the panel bought`],
   ['Inverter', 'Three-phase hybrid that HEDNO accepts, with a documented way to read it on the home network. The Fronius Solar API does this. Other makes are possible, but the app’s Energy page is written for this one'],
   ['Battery', 'On the inverter maker’s compatibility list. The Reserva and the BYD Battery-Box HVS and HVM are listed for this inverter'],
   ['Fronius Smart Meter', 'On the supply, so that the inverter can fill the battery with spare power only'],
   ['Shelly Pro 3EM (SM1)', 'Clamps for 120 A, one per phase around the supply cables, set to the three-phase profile. Fit them the right way round: selling must show as a negative number'],
+  ['Shelly 1 Gen4 relays', 'Plain contacts, with no voltage on the control side. Never connect 230 V to a heat pump’s control input. The pool pair goes in a sealed box'],
 ], 'tight')}
 
 <h2 class="page">Installation requirements</h2>
@@ -198,15 +295,16 @@ ${table(['Part', 'Requirement'], [
 <li><strong>Cable route.</strong> The route from the roof to the inverter is not on any drawing. Agree on it before work starts, and use an existing shaft if there is one.</li>
 </ul>
 <h3>Power cuts</h3>
-<p>A normal solar system switches off in a power cut, even in full sun. As an extra, a switchover unit lets the battery and panels run the house, at about ${hundred(costs.backupOption)} (estimate, not in the budget). Fronius gives a switchover time of about 10 seconds. The battery then holds one evening of lights, Wi-Fi and fridge, but not air conditioning all night. Decide before installation, because it changes the switch panel.</p>
+<p>A normal solar system switches off in a power cut, even in full sun. As an extra, a switchover unit lets the battery and panels run the house, at about ${hundred(costs.backupOption)} (estimate, not in the budget). Fronius gives a switchover time of about 10 seconds. The battery then holds one evening of lights, Wi-Fi and fridge. Turn the pool heat pump and most of the air conditioning off. Decide before installation, because it changes the switch panel.</p>
 
 <h2 class="page">Rules and application in Greece</h2>
 <p>The current rules are in a ministerial decision of 14 September 2026 (ΦΕΚ Β’ 5573/2026). Many websites still describe the 2024 rules.</p>
 ${table(['Topic', 'Rule', 'This proposal'], [
   ['Size', 'Simplified home procedure: up to 10.8 kWp and 10 kW output on a three-phase supply, or 5 kWp on a single-phase one', `${kwp.toFixed(1)} kWp. It needs a <strong>three-phase supply</strong>, to be confirmed. The drawing’s key includes one`],
-  ['Supply', 'Panel power may not exceed the agreed supply power', 'Agreed power of 8 kVA or more'],
+  ['Supply', 'Panel power may not exceed the agreed supply power', 'At least 10.8 kVA. The heat pumps and kitchen may need more than that anyway'],
   ['Payment', 'Net billing: power you use at the same moment is free, and the rest is sold at a market price. The bill is settled monthly', 'Sale price taken as €0.04 per kWh. The evidence for Crete runs from €0.025 to €0.065'],
   ['Battery', 'Allowed. If the system sells to the grid, a battery on the same inverter <strong>may not charge from the grid</strong>', 'The battery charges from the panels only. Set this in the inverter'],
+  ['Heat pumps', 'Work on the refrigerant circuit needs a licensed technician. Adding the control contacts does not open it', 'Check whether the pool heat pump needs approval on this building'],
   ['Building permit', 'Law 4495/2017, article 30: none for roof systems up to 100 kW, but an engineer files a certificate first', 'Check local rules on height and appearance, and any change in 2026'],
   ['Subsidy', 'No open scheme for Crete was found', 'None counted'],
 ], 'tight')}
@@ -222,8 +320,9 @@ ${table(['Topic', 'Rule', 'This proposal'], [
 <h2 class="page">In the app</h2>
 <div class="boxed"><figure class="plain"><img src="images/app-energy.png" alt="The Energy page of the Domus app"><figcaption class="meta">The Energy page with simulated readings.</figcaption></figure><div>
 <ul>
-<li>The Energy page shows live power for the panels, house, battery and grid. It also shows the energy bought and sold since the meter was installed.</li>
-<li>The app reads the Shelly meter and the inverter directly on the home network, every few seconds. It only reads them. It does not change any setting of the inverter or battery.</li>
+<li>The Energy page shows live power for the panels, house, battery and grid, the setting of each heat pump, and the energy bought and sold since the meter was installed.</li>
+<li>The app talks to the Shelly devices and the inverter directly on the home network. It only reads the inverter, and never changes its settings.</li>
+<li>“Turn all lights off” does not touch the heat pumps.</li>
 <li>The page stays hidden until the extension is switched on, so nothing changes for the lighting-only version.</li>
 </ul>
 <h3>To switch it on</h3>
@@ -231,29 +330,33 @@ ${table(['Topic', 'Rule', 'This proposal'], [
 <li>In the inverter’s web page, turn on the Solar API.</li>
 <li>Reserve a fixed address for the inverter and the meter in the router. Use a network cable for both if possible.</li>
 <li>In <code>config/solar.json</code>, set <code>enabled</code> to <code>true</code> and restart the app.</li>
-<li>Enter the addresses of SM1 and INV1 on the Devices page.</li>
+<li>Enter the addresses of SM1, INV1 and the seven relays on the Devices page. Leave out what you do not install, and delete it from <code>loads</code> and <code>devices</code> in the same file.</li>
+<li>Every heat pump starts as Off.</li>
 </ol></div></div>
-<h3>Acceptance checks</h3>
+<h3 class="page">Acceptance checks</h3>
 <ol class="tight">
 <li>On a sunny day the app shows the grid as “being sold”, and the figure matches the inverter’s own page within about 5%.</li>
 <li>The battery fills from spare solar only. It does not charge at night.</li>
 <li>With the main switch off, the panels stop feeding the house, or the switchover works if it was ordered.</li>
+<li>Each heat pump follows Off, Solar and On. The pool shows the right mode on its own screen at all four settings.</li>
+<li>On Solar, a unit starts within about 10 minutes of enough sun, and stops after the sun goes. With the app stopped, an air conditioner on Solar turns off within 15 minutes.</li>
 <li>The lights, wall buttons and scenes work as before, with the inverter off and with the internet disconnected.</li>
 <li>The installer hands over the string test results, the electrical certificate, the ballast calculation, warranties and the inverter passwords.</li>
 </ol>
 
-<h2 class="page">Cost</h2>
-${table(['Item', 'Quantity', 'Each', 'Cost', 'Basis', 'Note'], [
-  ...priced(costs.materials), ...priced(costs.work), ...priced(costs.fees),
-  [`Contingency, ${costs.contingency * 100}%`, '', '', euro(net * costs.contingency), '', ''],
-  { total: ['Total, VAT included', '', '', euro(total), '', ''] },
-], 'tight')}
+<h2 class="page">Cost: solar panels and battery</h2>
+${costTable(costs.solar)}
 <ul class="tight">
 <li>This is a budget, not a quote. “Shop price” was seen online in ${costs.checked.replace('26 ', '')} at a shop in another EU country, or for the Shelly meter in Shelly’s own shop. Greek prices, delivery to Crete and the shop’s VAT rate will differ.</li>
 <li>As a check, Greek price guides for 2026 give about €1,100 to €1,800 per kWp installed, and €450 to €900 per kWh of battery. For this size that is ${hundred(kwp * 1100 + system.batteryKwh * 450)} to ${hundred(kwp * 1800 + system.batteryKwh * 900)}.</li>
-<li>Not included: roof repairs, a stronger grid supply, a new switch panel, the power-cut option and insurance. An inverter often needs replacing once in the life of the panels.</li>
-<li>These costs are separate from the lighting budget. The work can be done later, but if the ceilings or walls are open for the lighting, put in an empty conduit from the roof to the main switch panel at the same time.</li>
+<li>Not included: roof repairs, a stronger grid supply, a new switch panel, the power-cut option, a slatted cover, chasing cables into walls and insurance. An inverter often needs replacing once in the life of the panels.</li>
+<li>All costs here and on the next page are separate from the lighting budget. The work can be done later, but if the ceilings or walls are open for the lighting, at the same time put in an empty conduit from the roof to the main switch panel, and control cables to the air conditioners.</li>
 </ul>
+<h2 class="page">Cost: air conditioning control, and pool heating</h2>
+<h3>Control of the existing air conditioning</h3>
+${costTable(costs.aircon)}
+<h3>Pool heating and cover</h3>
+${costTable(costs.pool)}
 
 <h2 class="page">Confirm before ordering</h2>
 <ol>
@@ -262,6 +365,8 @@ ${table(['Item', 'Quantity', 'Each', 'Cost', 'Basis', 'Note'], [
 <li><strong>Grid.</strong> Whether HEDNO accepts a new system at this address, and which sale price applies in Crete now.</li>
 <li><strong>Roof.</strong> Size, height, slope, waterproofing, parapets, skylights and what it can carry.</li>
 <li><strong>Direction and shade.</strong> A compass reading, and shade from trees, hills and the higher parts of the roof.</li>
+<li><strong>Air conditioning.</strong> How many units there are, in which rooms, and the brand and model of each. Also how the house and hot water are heated.</li>
+<li><strong>Pool.</strong> Its real volume, the circulation pump’s flow, a place for the heat pump, and which cover you would accept.</li>
 <li><strong>Battery place.</strong> Agreed with the engineer and the insurer.</li>
 <li><strong>Power cuts.</strong> Whether you want the switchover.</li>
 <li><strong>Three quotes</strong> from installers who work in Crete, with the same panel count and battery size.</li>
@@ -273,8 +378,10 @@ ${table(['Item', 'Quantity', 'Each', 'Cost', 'Basis', 'Note'], [
 <li>Rules: ${link('https://www.forin.gr/downloads/download/120682/fek-b-5573-14092026?get=1', 'ΦΕΚ Β’ 5573/14.09.2026')}, ${link('https://anoixtodikaio.gr/domp/arthro-30/', 'Law 4495/2017, article 30')}, ${link('https://www.energymag.gr/energeia/ape/126889_o-neos-odigos-toy-sef-gia-aytokatanalosi-ti-allazei-sto-net-billing-pos', 'industry guide to net billing, with the house example')}</li>
 <li>Sunshine: ${link('https://power.larc.nasa.gov/', 'NASA POWER')}, ${link('https://open-meteo.com/', 'Open-Meteo')}, ${link('https://api.globalsolaratlas.info/data/lta?loc=35.34,25.13', 'Global Solar Atlas')}</li>
 <li>Prices of electricity: ${link('https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/nrg_pc_204?geo=EL', 'Eurostat, first half of 2026')}, ${link('https://news.b2green.gr/75728/', 'special market price for solar*')}. Installed prices: ${link('https://www.dropfix.gr/net-metering-2026-ellada-fotovoltaika-kostos-el/', 'Dropfix')}, ${link('https://selectra.gr/energeia/timologia-reymatos/programmata-paroxon-fotovoltaikon-gia-to-2026', 'Selectra')}</li>
-<li>Inverter: ${link('https://www.fronius.com/~/downloads/Solar%20Energy/Operating%20Instructions/42%2C0410%2C2012.pdf', 'Fronius Solar API')}, ${link('https://www.fronius.com/en/help-center/solar-energy/products/solar-inverters/gen24/symo-gen24-plus/fronius-symo-gen24-6-0-plus', 'Symo GEN24 6.0 Plus*')}, prices ${link('https://www.galaxus.be/en/s4/product/fronius-symo-gen24-60-plus-power-inverters-34937393', 'Galaxus*')} and ${link('https://www.hornbach.at/p/solar-wechselrichter-fronius-symo-gen24-6-0-plus-6-kw-w-lan/12710510/', 'Hornbach*')}. Battery price: ${link('https://geizhals.at/fronius-reserva-9-5-a3455008.html', 'Geizhals*')}</li>
+<li>Inverter: ${link('https://www.fronius.com/~/downloads/Solar%20Energy/Operating%20Instructions/42%2C0410%2C2012.pdf', 'Fronius Solar API')}, ${link('https://www.fronius.com/en/help-center/solar-energy/products/solar-inverters/gen24/symo-gen24-plus/fronius-symo-gen24-10-0-plus', 'Symo GEN24 10.0 Plus*')}, price ${link('https://www.hornbach.at/p/solar-wechselrichter-fronius-symo-gen24-10-0-plus-10-kw-w-lan/12710508/', 'Hornbach*')}. Battery price: ${link('https://geizhals.at/fronius-reserva-9-5-a3455008.html', 'Geizhals*')}</li>
 <li>Panels: ${link('https://www.trinasolar.com/eu/NEG9R.28/', 'Trina Vertex S+*')}, ${link('https://www.wattuneed.com/en/traditional-solar-panels/27881-ht-saae-jupiter-455w-bifacial-n-type-topcon-full-black-premium-high-performance-solar-panel.html', '460 W panel price')}. Ballast: ${link('https://solarsurveys.co.uk/solar-panel-roof-load', 'Solar Surveys*')}, ${link('https://www.solaracks.com/ballasted-pv-mounting-system/', 'Solaracks*')}</li>
+<li>Air conditioning control: ${link('https://wdi.rfwel.com/cdn/techdocs/M_Submittal_MAC-334IF-E.pdf', 'MAC-334IF data sheet')}, ${link('https://library.mitsubishielectric.co.uk/pdf/download_full/4012', 'interface guide')}, ${link('https://www.klimaworld.com/products/mitsubishi-electric-mac-334if-e-interface-zur-integration-der-m-serie', 'interface price*')}</li>
+<li>Pool: ${link('https://catalog.bosta.com/Norsup/Manuals/Norsup_manual_heat_pump_ProX.pdf', 'Norsup ProX manual')}, ${link('https://cdn.asp.events/CLIENT_SPATEX_L_553EFCE2_5056_B733_49AC478C762C1298/sites/spatex-2026/media/libraries/exhibitor-brochures/24842-Norsup-flyer-heat-pump-ProX.pdf', 'data')}, ${link('https://acc.bevo.com/en-lv/norsup-heat-pump-inverter-abs-50-mm-9a-400vac-black-tuev-sued-type-prox-26t-r290-horizontal-7042920', 'price*')}. Cover: ${link('https://www.todoenpiscinas.com/energy-guard-black-pool-cover', 'price per m²*')}. Relay: ${link('https://www.shelly.com/products/shelly-1-gen4', 'Shelly 1 Gen4*')}</li>
 <li>Meter: ${link('https://www.shelly.com/products/shelly-pro-3em-1', 'Shelly Pro 3EM')}, ${link('https://shelly-api-docs.shelly.cloud/gen2/ComponentsAndServices/EM', 'its local interface')}. Battery safety: ${link('https://energylibrary.tesla.com/docs/Public/EnergyStorage/Powerwall/General/Compliance/PAS63100-2024andTeslaPowerwallSafety/en/GUID-1EEEC905-EB2C-4EB6-B1DC-B2F16C2D4D74.html', 'summary of PAS 63100')}</li>
 </ul>
 </body></html>`;

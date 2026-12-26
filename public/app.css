@@ -80,6 +80,10 @@ input[type="range"] { width: 100%; height: 44px; margin: 0; accent-color: var(--
 .tile h3 { color: var(--soft); }
 .tile .figure { font-size: 1.75rem; font-weight: 600; line-height: 1.3; }
 .tile .detail { color: var(--soft); min-height: 1.45em; }
+.list li > .modes { flex: 0 0 auto; display: flex; }
+.modes button { border-radius: 0; margin-left: -1px; min-width: 64px; }
+.modes button:first-child { border-radius: 8px 0 0 8px; } .modes button:last-child { border-radius: 0 8px 8px 0; }
+.modes button[aria-pressed="true"] { background: var(--lamp); border-color: var(--lamp); color: var(--lamp-ink); font-weight: 600; }
 form.card { background: var(--panel); border-radius: 12px; padding: 20px; display: grid; gap: 16px; max-width: 640px; }
 form label { display: grid; gap: 6px; }
 input:not([type="range"], [type="checkbox"]), select { width: 100%; min-height: 44px; padding: 0 12px; background: var(--night); border: 1px solid var(--line); border-radius: 8px; }

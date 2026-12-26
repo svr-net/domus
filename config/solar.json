@@ -2,14 +2,48 @@
   "enabled": false,
   "devices": [
     { "id": "SM1", "model": "Pro 3EM", "role": "meter", "location": "Main switch panel, on the supply cables" },
-    { "id": "INV1", "brand": "Fronius", "model": "Symo GEN24 6.0 Plus", "role": "inverter", "location": "Next to the battery" }
+    { "id": "INV1", "brand": "Fronius", "model": "Symo GEN24 10.0 Plus", "role": "inverter", "location": "Next to the battery" },
+    { "id": "PH1", "model": "1 Gen4", "role": "relay", "location": "Pool plant room. Heat pump contact SW1" },
+    { "id": "PH2", "model": "1 Gen4", "role": "relay", "location": "Pool plant room. Heat pump contact SW2" },
+    { "id": "AC1", "model": "1 Gen4", "role": "relay", "location": "Living space, next to the indoor unit" },
+    { "id": "AC2", "model": "1 Gen4", "role": "relay", "location": "Dining and kitchen, next to the indoor unit" },
+    { "id": "AC3", "model": "1 Gen4", "role": "relay", "location": "Bedroom 1, next to the indoor unit" },
+    { "id": "AC4", "model": "1 Gen4", "role": "relay", "location": "Bedroom 2, next to the indoor unit" },
+    { "id": "AC5", "model": "1 Gen4", "role": "relay", "location": "Learning space, next to the indoor unit" }
   ],
+  "loads": [
+    { "id": "AC1", "name": "Living space", "kind": "aircon", "kw": 5.0, "relays": ["AC1"], "levels": [{ "name": "Off", "watts": 0, "set": [false] }, { "name": "On", "watts": 900, "set": [true] }] },
+    { "id": "AC2", "name": "Dining and kitchen", "kind": "aircon", "kw": 3.5, "relays": ["AC2"], "levels": [{ "name": "Off", "watts": 0, "set": [false] }, { "name": "On", "watts": 600, "set": [true] }] },
+    { "id": "AC3", "name": "Bedroom 1", "kind": "aircon", "kw": 3.5, "relays": ["AC3"], "levels": [{ "name": "Off", "watts": 0, "set": [false] }, { "name": "On", "watts": 600, "set": [true] }] },
+    { "id": "AC4", "name": "Bedroom 2", "kind": "aircon", "kw": 3.5, "relays": ["AC4"], "levels": [{ "name": "Off", "watts": 0, "set": [false] }, { "name": "On", "watts": 600, "set": [true] }] },
+    { "id": "AC5", "name": "Learning space", "kind": "aircon", "kw": 3.5, "relays": ["AC5"], "levels": [{ "name": "Off", "watts": 0, "set": [false] }, { "name": "On", "watts": 600, "set": [true] }] },
+    { "id": "POOL", "name": "Pool heating", "kind": "pool", "relays": ["PH1", "PH2"], "levels": [
+      { "name": "Off", "watts": 0, "set": [true, false] },
+      { "name": "Low", "watts": 1400, "set": [false, false] },
+      { "name": "Medium", "watts": 2400, "set": [false, true] },
+      { "name": "Full", "watts": 3600, "set": [true, true] }
+    ] }
+  ],
+  "control": { "batteryFirst": 40, "margin": 150, "tolerance": 250, "settleSeconds": 300, "holdSeconds": 900, "staleSeconds": 600 },
   "system": {
-    "panels": 14, "panelWatts": 450, "panelSize": [1.762, 1.134], "panelKg": 22,
-    "tilt": 10, "azimuth": -42, "losses": 0.14,
-    "inverterKw": 6, "batteryKwh": 9.5, "batteryKw": 5, "batteryEfficiency": 0.9
+    "panels": 24,
+    "panelWatts": 450,
+    "panelSize": [1.762, 1.134],
+    "panelKg": 22,
+    "tilt": 10,
+    "azimuth": -42,
+    "losses": 0.14,
+    "inverterKw": 10,
+    "batteryKwh": 9.5,
+    "batteryKw": 5,
+    "batteryEfficiency": 0.9
   },
-  "layout": { "rows": 2, "gap": 0.45, "corner": [500, 648], "edge": 0.6 },
+  "layout": {
+    "rows": 2,
+    "gap": 0.45,
+    "corner": [262, 648],
+    "edge": 0.6
+  },
   "climate": {
     "source": "NASA POWER, averages for 2001 to 2025, Heraklion",
     "lat": 35.34,
@@ -17,39 +51,97 @@
     "diffuse": [1.169, 1.5437, 2.0088, 2.4254, 2.5865, 2.3162, 2.1802, 2.0484, 1.8262, 1.591, 1.2742, 1.0534],
     "temperature": [12.91, 12.92, 14.28, 16.39, 19.98, 23.69, 25.89, 26.17, 24.3, 21.12, 17.87, 14.66],
     "daysSource": "Open-Meteo hourly data for 2015 to 2024: each month's days in five groups, dullest to sunniest, against the monthly average",
-    "days": [[0.6, 0.88, 1.03, 1.16, 1.33], [0.61, 0.91, 1.05, 1.14, 1.29], [0.67, 0.91, 1.02, 1.13, 1.27], [0.69, 0.94, 1.05, 1.12, 1.19], [0.76, 0.95, 1.05, 1.1, 1.14], [0.87, 0.98, 1.03, 1.05, 1.07], [0.91, 1.0, 1.02, 1.03, 1.04], [0.88, 0.97, 1.01, 1.05, 1.09], [0.8, 0.95, 1.02, 1.08, 1.16], [0.69, 0.93, 1.02, 1.12, 1.23], [0.71, 0.91, 1.02, 1.11, 1.25], [0.64, 0.88, 1.03, 1.16, 1.29]]
+    "days": [
+      [0.6, 0.88, 1.03, 1.16, 1.33],
+      [0.61, 0.91, 1.05, 1.14, 1.29],
+      [0.67, 0.91, 1.02, 1.13, 1.27],
+      [0.69, 0.94, 1.05, 1.12, 1.19],
+      [0.76, 0.95, 1.05, 1.1, 1.14],
+      [0.87, 0.98, 1.03, 1.05, 1.07],
+      [0.91, 1.0, 1.02, 1.03, 1.04],
+      [0.88, 0.97, 1.01, 1.05, 1.09],
+      [0.8, 0.95, 1.02, 1.08, 1.16],
+      [0.69, 0.93, 1.02, 1.12, 1.23],
+      [0.71, 0.91, 1.02, 1.11, 1.25],
+      [0.64, 0.88, 1.03, 1.16, 1.29]
+    ]
   },
   "use": {
-    "house": 8500, "pool": 2000,
+    "house": 6000,
+    "pool": 2000,
     "houseMonths": [1.15, 1.05, 0.95, 0.75, 0.75, 0.95, 1.25, 1.3, 1.0, 0.8, 0.9, 1.15],
     "houseHours": [0.6, 0.5, 0.45, 0.45, 0.45, 0.5, 0.8, 1.1, 1.1, 1, 1, 1.05, 1.15, 1.2, 1.15, 1.1, 1.1, 1.2, 1.5, 1.7, 1.7, 1.5, 1.2, 0.8],
     "poolMonths": [2, 2, 3, 4, 6, 8, 8, 8, 7, 4, 2, 2],
-    "poolHours": [10, 16]
+    "poolHours": [9, 17],
+    "aircon": {
+      "source": "Degree-hours below 17 °C and above 24 °C from Open-Meteo, 2015 to 2024",
+      "heating": [3931, 3221, 2845, 1307, 288, 16, 0, 0, 5, 111, 827, 2755],
+      "cooling": [1, 1, 6, 110, 437, 1422, 2422, 2345, 1156, 269, 39, 0],
+      "kwhPerDegreeHour": 0.3,
+      "sunHeat": 4000,
+      "heatingCop": 4,
+      "coolingCop": 5,
+      "onSun": 0.4,
+      "heatingHours": [0, 0, 0, 0, 0, 0, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1.5, 1.5, 1.5, 1.5, 1, 0],
+      "coolingHours": [1, 0.5, 0.5, 0.5, 0.5, 0.5, 0.3, 0.3, 0.3, 0.5, 0.6, 0.8, 1, 1, 1, 1, 1, 1, 1.2, 1.5, 1.5, 1.5, 1.5, 1.3]
+    },
+    "poolHeat": {
+      "area": 80,
+      "volume": 110,
+      "target": 28,
+      "months": [3, 4, 5, 6, 7, 8, 9],
+      "start": 16,
+      "openHours": 8,
+      "wind": 1.5,
+      "dewPoint": [8.63, 8.67, 9.72, 11.18, 13.93, 17.02, 19.2, 19.98, 17.99, 15.67, 12.95, 10.13],
+      "dayTemperature": [14.3, 15.4, 16.8, 20.5, 24.1, 28.2, 30.4, 30.2, 27.8, 23.7, 20.3, 16.2],
+      "sunKept": 0.75,
+      "overflow": 1.1,
+      "hours": [9, 17],
+      "maxWatts": 3600,
+      "heatCapacity": 18.5
+    }
   },
-  "tariff": { "buy": 0.24, "sell": 0.04 },
+  "tariff": {
+    "buy": 0.24,
+    "sell": 0.04
+  },
   "costs": {
     "checked": "26 December 2026",
-    "materials": [
+    "contingency": 0.1,
+    "batteryPart": 4200,
+    "biggerBattery": [12.6, 800],
+    "backupOption": 1200,
+    "solar": [
       ["Solar panels, 450 W class, glass on both sides", "panels", 110, "Estimate", "A 460 W panel was seen at €90 in a Belgian shop"],
-      ["Fronius Symo GEN24 6.0 Plus", 1, 2400, "Shop price", "Seen at €2,399 (Belgium) and €2,699 (Austria), local VAT"],
+      ["Fronius Symo GEN24 10.0 Plus", 1, 3199, "Shop price", "Austria, local VAT. Seen lower on a marketplace"],
       ["Battery, 9.5 kWh, Fronius Reserva", 1, 4200, "Shop price", "Seen at €4,044 to €4,249 in Austria, local VAT"],
       ["Fronius Smart Meter, three-phase", 1, 250, "Estimate", "Tells the inverter what the house takes"],
       ["Shelly Pro 3EM, 120 A", 1, 157.9, "Shop price", "For the app, with its own energy counters"],
       ["Flat-roof frames with ballast and mats", "panels", 120, "Estimate", "No holes in the waterproofing"],
-      ["DC cable, plugs, isolator, surge protection", 1, 500, "Estimate", ""],
-      ["AC breaker, RCD, surge protection, meter wiring", 1, 350, "Estimate", ""]
-    ],
-    "work": [
-      ["Electrician and helper, hours", 40, 49.6, "Estimate", "Same hourly rate as the lighting specification"],
-      ["Crane or hoist", 1, 250, "Estimate", ""]
-    ],
-    "fees": [
+      ["DC cable, plugs, isolator, surge protection", 1, 700, "Estimate", ""],
+      ["AC breaker, RCD, surge protection, meter wiring", 1, 400, "Estimate", ""],
+      ["Electrician and helper, hours", 48, 49.6, "Estimate", "Same hourly rate as the lighting specification"],
+      ["Crane or hoist", 1, 300, "Estimate", ""],
       ["Grid connection fee", 1, 370, "Published", "Fixed in the 2026 ministerial decision"],
-      ["Engineer: application and certificates", 1, 600, "Estimate", ""],
+      ["Engineer: application and certificates", 1, 700, "Estimate", ""],
       ["Structural and wind check of the roof", 1, 400, "Estimate", ""]
     ],
-    "contingency": 0.1,
-    "batteryPart": 4200,
-    "backupOption": 1200
+    "aircon": [
+      ["Contact interface for the indoor unit", 5, 199, "Shop price", "Mitsubishi Electric MAC-334IF as the example, German sale price. Depends on your units"],
+      ["Shelly 1 Gen4", 5, 20, "Shop price", ""],
+      ["Small box, cable and terminals, per unit", 5, 30, "Estimate", ""],
+      ["Air conditioning technician and electrician, hours", 10, 49.6, "Estimate", "About two hours a unit"]
+    ],
+    "pool": [
+      ["Norsup ProX 26T heat pump, three-phase", 1, 5254, "Shop price", "Also seen at €4,419. VAT not clear, stock to confirm"],
+      ["Shelly 1 Gen4, in a sealed box", 2, 40, "Estimate", "The relay alone is €20"],
+      ["Pipes, valves and bypass", 1, 450, "Estimate", ""],
+      ["Concrete base and rubber feet", 1, 200, "Estimate", ""],
+      ["Supply cable, breaker and RCD", 1, 400, "Estimate", ""],
+      ["Insulating bubble cover, per m²", 80, 10.5, "Shop price", "Spain, VAT included"],
+      ["Cover roller, made to width", 1, 1200, "Estimate", ""],
+      ["Installer, hours", 24, 49.6, "Estimate", ""]
+    ]
   }
 }

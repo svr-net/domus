@@ -214,6 +214,23 @@ function schedulesView(editing = null) {
 
 const power = (w) => (w === null ? 'No reading' : w < 1000 ? `${Math.round(w)} W` : `${(w / 1000).toFixed(1)} kW`);
 
+const MODE_NAMES = [['off', 'Off'], ['solar', 'Solar'], ['on', 'On']];
+function heatPumpRow({ id, name }) {
+  const status = el('p', { className: 'detail' });
+  const buttons = MODE_NAMES.map(([mode, label]) => el('button', { textContent: label, ariaLabel: `${name}: ${label}`, onclick: async () => {
+    const energy = await attempt(() => api('POST', `heat-pumps/${id}`, { mode }));
+    if (energy) { house.state.energy = energy; updateState(); }
+  } }));
+  const row = el('li', {}, el('div', {}, el('h3', { textContent: name }), status), el('div', { className: 'modes', role: 'group', ariaLabel: `${name} mode` }, ...buttons));
+  row.update = () => {
+    const s = house.state.energy.loads[id];
+    MODE_NAMES.forEach(([mode], i) => buttons[i].setAttribute('aria-pressed', s.mode === mode));
+    status.className = s.error ? 'detail bad' : 'detail';
+    status.textContent = s.error ?? (!s.running ? (s.mode === 'solar' ? 'Waiting for spare sun' : 'Off') : s.level === 'On' ? 'Running' : `Running, ${s.level.toLowerCase()} power`);
+  };
+  return row;
+}
+
 /** The optional solar extension: what the panels, battery, grid and house are doing now. */
 function energyView() {
   const tile = (name, read) => {
@@ -233,6 +250,11 @@ function energyView() {
       tile('House', (e) => [power(e.home), e.home === null ? '' : 'Being used, lights included']),
       tile('Battery', (e) => (e.level === null ? ['No reading', ''] : [`${e.level}% full`, e.battery === null ? '' : flow(e.battery, 'to the house', 'charging', 'Resting').filter((x) => x !== '0 W').join(' ')])),
       tile('Grid', (e) => flow(e.grid, 'Being bought', 'Being sold', 'Nothing bought or sold'))),
+    ...[['aircon', 'Air conditioning'], ['pool', 'Pool']].flatMap(([kind, title]) => {
+      const list = house.heatPumps.filter((x) => x.kind === kind);
+      return list.length ? [el('div', { className: 'section-head' }, el('h2', { textContent: title })), el('ul', { className: 'list' }, ...list.map(heatPumpRow))] : [];
+    }),
+    el('p', { className: 'hint', textContent: 'Solar runs a heat pump only on spare power from the roof. Set the temperature, and heating or cooling, on the unit itself.' }),
     el('div', { className: 'section-head' }, el('h2', { textContent: 'Since the meter was installed' })),
     el('div', { className: 'tiles' },
       tile('Bought from the grid', (e) => [e.bought === null ? 'No reading' : kwh(e.bought), '']),
@@ -253,7 +275,7 @@ function devicesView() {
       house.state.devices[d.id] = result;
       updateState();
     } }, el('input', { name: 'address', value: house.addresses[d.id] ?? '', placeholder: '192.168.1.40', ariaLabel: `${d.id} address`, autocapitalize: 'off', spellcheck: false }), el('button', { textContent: 'Save', ariaLabel: `Save ${d.id} address` }));
-    const item = el('li', {}, el('div', {}, el('h3', { textContent: `${d.id}, ${d.brand ?? 'Shelly'} ${d.model}` }), el('p', { className: 'detail', textContent: `${d.location}. ${d.role === 'meter' ? 'Measures the grid supply' : d.role === 'inverter' ? 'Solar panels and battery' : feeds}` }), status), form);
+    const item = el('li', {}, el('div', {}, el('h3', { textContent: `${d.id}, ${d.brand ?? 'Shelly'} ${d.model}` }), el('p', { className: 'detail', textContent: `${d.location}. ${d.role === 'meter' ? 'Measures the grid supply' : d.role === 'inverter' ? 'Solar panels and battery' : d.role === 'relay' ? 'Switches a heat pump' : feeds}` }), status), form);
     item.update = () => {
       const s = house.state.devices[d.id];
       status.className = s.error ? 'detail bad' : 'detail';

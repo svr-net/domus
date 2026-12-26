@@ -9,6 +9,8 @@ import { isDue, localParts, startScheduler, sunTimes } from '../server/schedule.
 import { isLocalAddress, rpc } from '../server/shelly.js';
 import { Store } from '../server/store.js';
 import { illuminance } from '../tools/illuminance.js';
+import { Loads } from '../server/loads.js';
+import { airconUse, poolHeat } from '../tools/heat.js';
 import { DAYS, monthlyYield, simulateYear } from '../tools/solar.js';
 
 const house = JSON.parse(fs.readFileSync(new URL('../config/house.json', import.meta.url)));
@@ -17,7 +19,7 @@ const listen = (server) => new Promise((ok) => server.listen(0, '127.0.0.1', () 
 
 async function boot(t, { password, demo = true, ...options } = {}) {
   const store = new Store();
-  const hub = new Hub(house, { demo, addresses: () => store.data.addresses, ...options });
+  const hub = new Hub(house, { demo, addresses: () => store.data.addresses, modes: () => store.data.heatPumps, ...options });
   await hub.refresh();
   const { server, runAction } = createApp({ house, hub, store, password });
   const port = await listen(server);
@@ -270,6 +272,8 @@ test('the solar extension is hidden until it is switched on', async (t) => {
   assert.equal(solar.enabled, false);
 });
 
+const readings = (hub) => { const { loads, ...rest } = hub.snapshot().energy; return rest; };
+
 test('energy figures come from the meter and the inverter, and gaps are not guessed', async (t) => {
   const rpc = async (address) => {
     if (address !== '192.168.1.90') throw new Error('Device cannot be reached');
@@ -289,10 +293,10 @@ test('energy figures come from the meter and the inverter, and gaps are not gues
   assert.match(hub.snapshot().devices.INV1.error, /No address/);
   hub.addresses()['INV1'] = `127.0.0.1:${port}`;
   await hub.refresh();
-  assert.deepEqual(hub.snapshot().energy, { grid: -1500, solar: 4000, battery: -1000, level: 55, home: 1500, bought: 5000, sold: 7000 });
+  assert.deepEqual(readings(hub), { grid: -1500, solar: 4000, battery: -1000, level: 55, home: 1500, bought: 5000, sold: 7000 });
   reply = { Body: { Data: { Site: { P_PV: null, P_Akku: null }, Inverters: { 1: {} } } } };
   await hub.refreshDevice('INV1');
-  assert.deepEqual(hub.snapshot().energy, { grid: -1500, solar: 0, battery: null, level: null, home: 0, bought: 5000, sold: 7000 });
+  assert.deepEqual(readings(hub), { grid: -1500, solar: 0, battery: null, level: null, home: 0, bought: 5000, sold: 7000 });
 });
 
 test('the solar calculation is close to published yields and its energy adds up', () => {
@@ -300,11 +304,79 @@ test('the solar calculation is close to published yields and its energy adds up'
   assert.ok(Math.abs(south / 1615 - 1) < 0.06, `${south} kWh/kWp, Global Solar Atlas gives 1615`);
   const none = simulateYear(solar, { batteryKwh: 0 });
   const { year, covered, months } = simulateYear(solar);
-  assert.ok(Math.abs(year.use - 10500) < 1 && months.length === DAYS.length);
+  assert.equal(months.length, DAYS.length);
+  assert.ok(Math.abs(year.use - year.house - year.aircon - year.pool) < 1);
+  assert.ok(Math.abs(year.pool / poolHeat(solar.use.poolHeat, solar.climate).reduce((a, x) => a + x.electricity, 0) - 1) < 0.01, 'the pool gets the heat it needs');
+  const cooling = airconUse(solar.use.aircon).reduce((a, x) => a + x.heating + x.cooling, 0);
+  assert.ok(Math.abs(year.aircon - cooling) < 1);
   assert.ok(Math.abs(none.year.solar + none.year.bought - none.year.use - none.year.sold) < 1);
   const lost = year.solar + year.bought - year.use - year.sold;
   assert.ok(lost > 0 && lost < year.solar * 0.05, `${lost} kWh lost in the battery`);
   assert.ok(covered > none.covered && covered < 1);
   const { system } = solar;
   assert.ok(system.panels * system.panelWatts <= 10_800);
+});
+
+/** Two rooms and the pool on a simulated roof. Power used by the heat pumps comes off the spare power. */
+function plant(modes) {
+  const relays = {};
+  const calls = [];
+  let now = 0;
+  const loads = new Loads({ control: solar.control, loads: solar.loads.filter((l) => ['AC1', 'AC3', 'POOL'].includes(l.id)) }, {
+    modes: () => modes, clock: () => now,
+    call: async (id, _, params) => { calls.push({ ...params, id }); relays[id] = params.on; },
+  });
+  for (const l of loads.loads) l.relays.forEach((id, i) => { relays[id] = l.levels[0].set[i]; });
+  const used = () => loads.loads.reduce((sum, l) => sum + l.levels.find((x) => x.set.every((on, i) => on === relays[l.relays[i]])).watts, 0);
+  const levels = () => Object.fromEntries(Object.entries(loads.snapshot()).map(([id, s]) => [id, s.level]));
+  const run = async (minutes, spare, reading = (w) => ({ grid: -w, battery: 0, level: 100 })) => {
+    for (const end = now + minutes * 60_000; now < end; now += 10_000) {
+      loads.seen(Object.fromEntries(Object.entries(relays).map(([id, output]) => [id, { output }])));
+      await loads.step(spare === null ? { grid: null, battery: null, level: null } : reading(spare - used()));
+    }
+    return levels();
+  };
+  return { run, calls, modes };
+}
+
+test('heat pumps follow the sun: rooms first, then the pool, and off again when it fades', async () => {
+  const { run } = plant({ AC1: 'solar', AC3: 'solar', POOL: 'solar' });
+  assert.deepEqual(await run(20, 300), { AC1: 'Off', AC3: 'Off', POOL: 'Off' });
+  assert.deepEqual(await run(90, 6000), { AC1: 'On', AC3: 'On', POOL: 'Full' });
+  assert.deepEqual(await run(120, 3200), { AC1: 'On', AC3: 'On', POOL: 'Low' });
+  assert.deepEqual(await run(120, 0), { AC1: 'Off', AC3: 'Off', POOL: 'Off' });
+});
+
+test('a room can take power back from the pool', async () => {
+  const { run, modes } = plant({ POOL: 'solar' });
+  assert.equal((await run(60, 2600)).POOL, 'Medium');
+  modes.AC1 = 'solar';
+  assert.deepEqual(await run(90, 2600), { AC1: 'On', AC3: 'Off', POOL: 'Low' });
+});
+
+test('the battery fills to its reserve before the heat pumps use solar power', async () => {
+  const { run } = plant({ POOL: 'solar' });
+  assert.equal((await run(60, 3000, (w) => ({ grid: 0, battery: -w, level: 20 }))).POOL, 'Off');
+  assert.equal((await run(60, 3000, (w) => ({ grid: 0, battery: -w, level: 60 }))).POOL, 'Medium');
+});
+
+test('fixed modes ignore the sun, and solar mode stops when the readings are lost', async () => {
+  const { run, calls, modes } = plant({ AC1: 'on', AC3: 'solar', POOL: 'solar' });
+  assert.equal((await run(5, 0)).AC1, 'On');
+  assert.equal(calls.find((c) => c.id === 'AC1' && c.on).toggle_after, undefined);
+  assert.equal((await run(60, 6000)).POOL, 'Full');
+  assert.equal(calls.find((c) => c.id === 'AC3' && c.on).toggle_after, solar.control.holdSeconds);
+  assert.deepEqual(await run(20, null), { AC1: 'On', AC3: 'Off', POOL: 'Off' });
+  modes.AC1 = 'off';
+  assert.equal((await run(1, 0)).AC1, 'Off');
+});
+
+test('heat pump modes are saved and checked', async (t) => {
+  const { call, store } = await boot(t, { solar });
+  assert.equal((await call('GET', '/api/house')).data.heatPumps.length, 6);
+  const { data } = await call('POST', '/api/heat-pumps/POOL', { mode: 'on' });
+  assert.deepEqual(data.loads.POOL, { mode: 'on', level: 'Full', running: true, error: null });
+  assert.equal(store.data.heatPumps.POOL, 'on');
+  assert.equal((await call('POST', '/api/heat-pumps/POOL', { mode: 'max' })).status, 400);
+  assert.equal((await call('POST', '/api/heat-pumps/X', { mode: 'on' })).status, 404);
 });

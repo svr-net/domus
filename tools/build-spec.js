@@ -574,7 +574,7 @@ ${table(['Summary', 'Indoor lighting', 'Living and dining fittings', 'Fans', 'Ou
 <li><strong>Bathroom 3.</strong> Its two lines cross above the shower screen, so the screen must stop below the ceiling.</li>
 <li><strong>Colour.</strong> 2700 K and 3000 K are proposals. Compare samples in the evening.</li>
 <li><strong>Dining fan.</strong> The pendants replace it. Both cannot hang over the table.</li>
-<li><strong>Scope.</strong> Shutters, skylights and towel radiators are not part of this specification. Solar panels and a battery are in a separate document, the optional solar extension.</li>
+<li><strong>Scope.</strong> Shutters, skylights and towel radiators are not part of this specification. Solar panels, a battery, pool heating and control of the existing air conditioning are in a separate document, the optional solar extension.</li>
 </ol>
 
 <h2>Sources</h2>

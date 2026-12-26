@@ -2,7 +2,10 @@
 //
 // Each month's average day is split into hours (Collares-Pereira and Rabl), turned onto the tilted panel
 // (Liu and Jordan, even sky, 20% ground reflection), then reduced for heat and system losses.
+import { airconUse, poolHeat } from './heat.js';
+
 const rad = Math.PI / 180;
+const sum = (list) => list.reduce((a, b) => a + b, 0);
 const MID = [17, 47, 75, 105, 135, 162, 198, 228, 258, 288, 318, 344]; // a typical day of each month
 export const DAYS = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
 
@@ -38,41 +41,68 @@ export function monthlyYield({ lat, global, diffuse, temperature }, { tilt, azim
 }
 
 /**
- * Runs a year hour by hour: panels first feed the house, then the battery, then the grid.
+ * Runs a year hour by hour: panels first feed the house, then the heat pumps set to follow the sun, the battery and the grid.
  * Each month repeats five kinds of day, from dull to sunny, so that dull spells show up.
+ * Pool heating waits for sun for up to three days. After that the grid helps.
  */
-export function simulateYear({ climate, system, use }, { panels = system.panels, batteryKwh = system.batteryKwh, houseKwh = use.house, poolKwh = use.pool } = {}) {
+export function simulateYear({ climate, system, use, control }, { panels = system.panels, batteryKwh = system.batteryKwh, houseKwh = use.house, pumpKwh = use.pool, aircon = true, poolHeating = true, covered = true, followSun = true } = {}) {
   const kwp = (panels * system.panelWatts) / 1000;
-  const sum = (list) => list.reduce((a, b) => a + b, 0);
   const share = (weights) => { const total = sum(weights.map((w, m) => w * DAYS[m])); return weights.map((w) => w / total); };
+  const spread = (weights) => weights.map((w) => w / sum(weights));
   const house = share(use.houseMonths);
-  const pool = share(use.poolMonths);
-  const hours = use.houseHours.map((h) => h / sum(use.houseHours));
+  const pump = share(use.poolMonths);
+  const hours = spread(use.houseHours);
   const [from, to] = use.poolHours;
+  const air = airconUse(use.aircon);
+  const heat = poolHeat(use.poolHeat, climate, { covered });
+  const heatingHours = spread(use.aircon.heatingHours);
+  const coolingHours = spread(use.aircon.coolingHours);
   const oneWay = Math.sqrt(system.batteryEfficiency);
   const perKwp = monthlyYield(climate, system);
-  const months = perKwp.map(() => ({ solar: 0, use: 0, bought: 0, sold: 0 }));
+  const months = perKwp.map(() => ({ solar: 0, use: 0, bought: 0, sold: 0, house: 0, aircon: 0, pool: 0 }));
   const profiles = perKwp.map((_, m) => hourShape(climate.lat, m));
   let stored = 0;
+  let waiting = 0; // pool heating still to do, kWh of electricity
   const run = (count) => months.forEach((month, m) => {
+    const airDay = aircon ? (air[m].heating + air[m].cooling) / DAYS[m] : 0;
+    const onSun = followSun ? use.aircon.onSun : 0;
+    const poolDay = poolHeating ? heat[m].electricity / DAYS[m] : 0;
     for (let day = 0; day < DAYS[m]; day++) {
       const weather = climate.days[m][[2, 4, 0, 3, 1][day % 5]];
+      let airLeft = airDay * onSun;
+      waiting += poolDay;
+      let forced = followSun ? Math.max(0, waiting - 3 * poolDay) : waiting;
       for (let h = 0; h < 24; h++) {
         const solar = Math.min((perKwp[m] / DAYS[m]) * weather * profiles[m][h] * kwp, system.inverterKw);
-        const load = houseKwh * house[m] * hours[h] + (h >= from && h < to ? (poolKwh * pool[m]) / (to - from) : 0);
-        let left = solar - load;
-        if (left > 0) {
-          const charge = Math.min(left, system.batteryKw, (batteryKwh - stored) / oneWay);
-          stored += charge * oneWay;
-          left -= charge;
-        } else {
+        const daytime = h >= from && h < to;
+        const base = houseKwh * house[m] * hours[h] + (daytime ? (pumpKwh * pump[m]) / (to - from) : 0);
+        const split = air[m].heating + air[m].cooling || 1;
+        let cool = airDay * (1 - onSun) * ((air[m].heating * heatingHours[h] + air[m].cooling * coolingHours[h]) / split);
+        if (h >= 18 && h < 22) cool += airLeft / 4; // what the sun did not cover is made up in the evening
+        let pool = daytime ? forced / (to - from) : 0;
+        let left = solar - base - cool - pool;
+        const take = (wanted) => { const got = Math.max(0, Math.min(wanted, left)); left -= got; return got; };
+        const charge = (limit) => { const got = Math.max(0, Math.min(left, system.batteryKw, (limit - stored) / oneWay)); stored += got * oneWay; left -= got; };
+        if (daytime && followSun) {
+          const early = take(airLeft);
+          cool += early;
+          airLeft -= early;
+          if (left > 0) charge((batteryKwh * control.batteryFirst) / 100);
+          pool += take(Math.max(0, Math.min(waiting - pool, use.poolHeat.maxWatts / 1000 - pool)));
+        }
+        waiting = Math.max(0, waiting - pool);
+        if (left > 0) charge(batteryKwh);
+        else {
           const discharge = Math.min(-left, system.batteryKw, stored * oneWay);
           stored -= discharge / oneWay;
           left += discharge;
         }
         if (!count) continue;
         month.solar += solar;
-        month.use += load;
+        month.house += base;
+        month.aircon += cool;
+        month.pool += pool;
+        month.use += base + cool + pool;
         month.sold += Math.max(left, 0);
         month.bought += Math.max(-left, 0);
       }
@@ -80,7 +110,7 @@ export function simulateYear({ climate, system, use }, { panels = system.panels,
   });
   run(false); // a first year, only to find the battery's level on 1 January
   run(true);
-  const year = Object.fromEntries(['solar', 'use', 'bought', 'sold'].map((k) => [k, sum(months.map((x) => x[k]))]));
+  const year = Object.fromEntries(Object.keys(months[0]).map((k) => [k, sum(months.map((x) => x[k]))]));
   return { kwp, months, year, covered: 1 - year.bought / year.use };
 }
 
