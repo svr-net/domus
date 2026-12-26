@@ -32,6 +32,8 @@ a { color: #1d5f96; } .dense { font-size: 8.3pt; line-height: 1.22; margin: 0 0 
 .products { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7mm 8mm; } .products figure, .render { margin: 0; break-inside: avoid; }
 .products img { display: block; width: 100%; height: 50mm; object-fit: contain; } .products figcaption { font-size: 9pt; margin-top: 4pt; } .products strong { font-size: 10pt; } .products figcaption > strong:first-child { display: block; } .products.five { grid-template-columns: repeat(5, 1fr); gap: 6mm; } .five img { height: 42mm; }
 .render img { display: block; width: 100%; max-width: 228mm; } .render figcaption { margin-top: 5pt; max-width: 228mm; }
+.kelvin { display: inline-block; padding: 0 5pt; border-radius: 6pt; white-space: nowrap; color: #1d2630; } .plan .tone { font-size: 15px; fill: #1d2630; text-anchor: middle; } .plan .tone .big { font-weight: 700; } .section .mid text { font-size: 13px; } .section .mid path { stroke-width: 1; }
+.products.fans { grid-template-columns: 1fr 1fr; } .products.fans img { height: 26mm; }
 .boxed { display: grid; grid-template-columns: 118mm 1fr; gap: 9mm; align-items: start; break-inside: avoid; } .boxed h3 { margin-top: 0; }
 .box { width: 100%; display: block; } .box circle { fill: #1d2630; stroke: #fff; stroke-width: .6; } .box text { fill: #fff; font-size: 5px; font-weight: 600; text-anchor: middle; }
 `;

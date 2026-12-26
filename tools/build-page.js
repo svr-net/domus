@@ -10,6 +10,9 @@ const out = path.join(root, 'dist', 'domus.html');
 const read = (file) => fs.readFileSync(path.join(root, file), 'utf8');
 const need = (value, what) => { if (!value) throw new Error(`Not found: ${what}`); return value; };
 
+// The page is dark and the printed specifications are light, so the drawings change colour.
+const DARK = { '#1d2630': '#e6ebf5', '#f7f8f9': '#1a2443', '#e2ecdf': '#1d3a35', '#8a97a5': '#7383a8', '#d5dade': '#33406a', '#566372': '#aab3cf', '#6b7885': '#aab3cf', '#55616d': '#8a96b8', '#fbfaf6': '#141c38', '#c9cfd5': '#33406a', '#c9d1d9': '#33406a', '#aab4be': '#5a688f', '#3d7fb8': '#6db3ec', '#b83a08': '#ffa277', '#d9480f': '#ff8a50', '#7a3e9d': '#c79af0', '#5b6b7c': '#93a1c4', '#fff3dc': '#3a3150', '#d9d6cc': '#3a4670', '#f7f6f2': '#1a2443', '#1f3f66': '#2c5c96', '#0b7285': '#4cc3d6', '#bcdde6': '#1f4f68', '#257de0': '#6aaef5', '#c92a2a': '#ff7a7a' };
+
 /** Splits a specification into its h2 sections, and adapts the print layout to a screen. */
 function spec(file, prefix) {
   const html = read(file);
@@ -32,14 +35,19 @@ function screen(html) {
       return `<div class="scroll"><table class="${cls}">${inner.replaceAll('<th>', '<th scope="col">').replace(/<tr([^>]*)><td>/g, '<tr$1><td class="name">')}</table></div>`;
     })
     .replace(/<svg class="(?:plan|roof|wiring|chart)[\s\S]*?<\/svg>/g, (svg) => `<div class="draw">${svg}</div>`)
+    .replace(/<p class="key">[\s\S]*?<\/p>/g, (key) => key.replace(/#[0-9a-f]{6}/g, (c) => DARK[c] ?? c))
     .replace(/<img /g, '<img loading="lazy" ');
 }
 
 // Only the rules for drawings are kept. The page has its own text and table styles.
-const drawing = /^\.(plan|light|feed|key|section|box|roof|panels|dim|compass|chart|wiring)\b/;
-const drawingCss = (css) => [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter(([, selector]) => drawing.test(selector.trim())).map(([rule]) => rule.trim());
+const drawing = /^\.(plan|light|feed|key|section|box|roof|panels|dim|compass|chart|wiring|kelvin|tile)\b/;
+// Labels on a coloured patch stay dark.
+const onColour = /^\.(kelvin|tile-code|tile-mark|box|plan \.tone)\b/;
+const darken = (rule) => (onColour.test(rule) ? rule : rule.replace(/^\.compass circle \{ fill: #fff/, '.compass circle { fill: #1a2443').replace(/#[0-9a-f]{6}/g, (c) => DARK[c] ?? c));
+const drawingCss = (css) => [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter(([, selector]) => drawing.test(selector.trim())).map(([rule]) => darken(rule.trim()));
 
 const light = spec('docs/lighting-spec.html', 'light');
+const tiling = spec('docs/tiling-spec.html', 'tiling');
 const solar = spec('docs/solar-extension.html', 'solar');
 const plantRoom = spec('docs/pool-plant-room.html', 'plant');
 
@@ -63,7 +71,7 @@ if (shots.length !== 11) throw new Error(`Expected 11 renders, found ${shots.len
 const amounts = (text) => [...text.matchAll(/€([\d,]+)/g)].map((m) => Number(m[1].replaceAll(',', '')));
 const totals = (s) => s.sections.flatMap((x) => [...x.html.matchAll(/<tr class="total">([\s\S]*?)<\/tr>/g)].map((m) => m[1]).filter((row) => row.includes('Total, VAT included')).map(amounts));
 const lightTotals = need(totals(light).find((t) => t.length === 4), 'the lighting totals');
-const tileTotals = need(totals(light).find((t) => t.length === 3), 'the tiling totals');
+const tileTotals = need(totals(tiling).find((t) => t.length === 3), 'the tiling totals');
 const solarTotals = totals(solar).flat();
 if (solarTotals.length !== 3) throw new Error('Expected 3 solar totals');
 const plantTotals = totals(plantRoom).flat();
@@ -80,7 +88,7 @@ const saving = need(read('docs/solar-extension.html').match(/save about (€[\d,
 const view = ({ intro, sections }) => `${screen(intro)}<div class="spec"><nav class="toc" aria-label="Sections">${sections.map((s) => `<a href="#${s.id}">${s.title}</a>`).join('')}</nav><div>${sections.map((s) => `<section id="${s.id}"><h2>${s.title}</h2>${s.html}</section>`).join('\n')}</div></div>`;
 const hundreds = (v) => euro(Math.round(v / 100) * 100);
 const fill = {
-  SVGCSS: [...new Set([...drawingCss(light.css), ...drawingCss(solar.css), ...drawingCss(plantRoom.css)])].join('\n'),
+  SVGCSS: [...new Set([...drawingCss(light.css), ...drawingCss(tiling.css), ...drawingCss(solar.css), ...drawingCss(plantRoom.css)])].join('\n'),
   INTRO: 'New linear lighting for the house, veranda and pool, the tiling, the pool plant room, and solar power and a heated pool as options.',
   TOTAL: hundreds(costs.reduce((sum, c) => sum + c[1], 0)),
   SAVING: saving,
@@ -88,6 +96,7 @@ const fill = {
   SHOTS: shots.map((s) => `<figure><button aria-label="Enlarge: ${s.title}"><img src="${s.src}" alt="${s.alt}" width="1440" height="900" loading="lazy" style="height:auto"></button><figcaption><strong>${s.title}</strong>${s.caption}</figcaption></figure>`).join(''),
   RENDERNOTE: need(renderNote, 'the note about the renders'),
   LIGHT: view(light),
+  TILING: view(tiling),
   SOLAR: view(solar),
   PLANT: view(plantRoom),
 };

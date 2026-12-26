@@ -1,0 +1,178 @@
+// Builds the tiling specification from config/: docs/tiling-spec.html and .pdf.
+import fs from 'node:fs';
+import path from 'node:path';
+import { budget, prices, priceTable, unitEuro } from './costs.js';
+import { STYLE, euro, link, publish, table } from './page.js';
+
+const read = (file) => JSON.parse(fs.readFileSync(path.join(import.meta.dirname, '..', 'config', file), 'utf8'));
+const [tiling, model, house] = ['tiling.json', 'tiles.json', 'house.json'].map(read);
+const n = (v, d = 1) => v.toFixed(d);
+const sum = (list, f) => list.reduce((a, x) => a + f(x), 0);
+
+// Tiling: tiles with waste, then laying, adhesive and waterproofing per square metre.
+const TILE_GROUPS = [['indoor', 'Indoor tiles'], ['terraces', 'Terrace tiles'], ['pool', 'Pool tiles']];
+const tileCost = Object.fromEntries(TILE_GROUPS.map(([group]) => {
+  const rows = tiling.areas.filter((a) => a.group === group);
+  const items = [...new Set(rows.map((a) => a.tile))].map((name) => {
+    const tile = tiling.tiles[name];
+    if (!tile) throw new Error(`No tile ${name}`);
+    const net = sum(rows.filter((a) => a.tile === name), (a) => a.area);
+    const quantity = Math.ceil(net * (1 + tiling.waste));
+    return { item: name, quantity, unit: 'm²', price: tile.price, listed: tile.listed, total: quantity * tile.price, note: `${n(net)} m² net${tile.note ? `. ${tile.note}` : ''}` };
+  });
+  const area = sum(rows, (a) => a.area);
+  const tasks = [...new Set(rows.map((a) => a.laying))].map((key) => {
+    const { name, price } = tiling.laying[key];
+    const metres2 = sum(rows.filter((a) => a.laying === key), (a) => a.area);
+    return { task: name, quantity: metres2, each: price, total: metres2 * price };
+  });
+  const glue = tiling[group === 'pool' ? 'pool adhesive' : 'adhesive'];
+  tasks.push({ task: 'Adhesive and grout', quantity: area, each: glue, total: area * glue });
+  if (group === 'indoor') tasks.push({ task: 'Waterproofing of bathroom floors and showers', quantity: tiling.waterproofing.area, each: tiling.waterproofing.price, total: tiling.waterproofing.area * tiling.waterproofing.price });
+  return [group, { area, items, tasks, ...budget(items, tasks, 0) }];
+}));
+const tileTotal = sum(Object.values(tileCost), (b) => b.total);
+const tileMargin = sum(Object.values(tileCost), (b) => b.margin);
+const hundred = (v) => euro(Math.round(v / 100) * 100);
+const rangeOf = (b) => `${hundred(b.total - b.margin)} to ${hundred(b.total + b.margin)}`;
+
+// Each category is a part of the house, and each colour a collection. The code of a tile is its place in this list.
+const COLOURS = { Skyline: '#d29a5f', 'Limestone Ice': '#a9c6d6', 'Limestone Beige': '#ecd08f', 'Limestone Ash': '#7f8b96', 'Cortina Stone Avorio': '#e8c4d2', 'Cortina Stone Millerighe': '#b4467a', 'Universal Provence': '#2563a8' };
+const CATEGORIES = [
+  ['Bedrooms and learning space', 'Warm wood look, laid as long planks.', ['Skyline Native 20×120']],
+  ['Hall, living, kitchen and laundry', 'One pale veined stone through all open rooms, in three sizes.', ['Limestone Ice 120×120', 'Limestone Ice 60×120', 'Limestone Ice 60×60']],
+  ['Bathrooms and toilets', 'Ivory stone on the floor, fine ribs on the walls, and one patterned accent.', ['Cortina Stone Avorio 120×120', 'Cortina Stone Avorio 60×120', 'Cortina Stone Millerighe Avorio 60×120', 'Universal Provence 60×120']],
+  ['Terraces and porch', 'Beige stone around the house and pool. The porch continues the indoor floor.', ['Limestone Beige 120×120', 'Limestone Beige 60×120 outdoor', 'Limestone Ice 60×120 outdoor']],
+  ['Pool', 'Grey floor and pale walls.', ['Limestone Ash 80×160', 'Limestone Ice 80×160']],
+];
+const order = CATEGORIES.flatMap(([, , names]) => names);
+const missing = Object.keys(tiling.tiles).filter((name) => !order.includes(name));
+if (missing.length) throw new Error(`Tiles without a category: ${missing}`);
+const codeOf = (name) => `T${order.indexOf(name) + 1}`;
+const colourOf = (name) => Object.entries(COLOURS).find(([start]) => name.startsWith(start))[1];
+const dark = (name) => /Ash|Millerighe|Provence/.test(name);
+const badge = (name) => `<span class="tile-code" style="background:${colourOf(name)}${dark(name) ? ';color:#fff' : ''}">${codeOf(name)}</span>`;
+
+const card = (name) => {
+  const tile = tiling.tiles[name];
+  const [w, h] = tile.size.split(' × ').map(Number).sort((a, b) => b - a);
+  const areas = tiling.areas.filter((a) => a.tile === name);
+  const patterns = [...new Set(areas.map((a) => a.pattern).filter((p) => p !== 'The same'))];
+  return `<figure class="tile-card"><img src="images/${tile.image}.jpg" alt="Computer render of ${name.replace(' outdoor', '')} as laid"><figcaption>
+<strong>${badge(name)} ${name.replace(' outdoor', '')}</strong>
+<div class="tile-size"><svg class="tile-shape" viewBox="0 0 162 126" role="img" aria-label="${w} by ${h} centimetres"><rect x="1" y="${n((126 - h) / 2)}" width="${w}" height="${h}" style="fill:${colourOf(name)}"/></svg><span>${tile.size} cm<br>${tile.finish}</span></div>
+<p>${tile.look}. ${patterns.join('. ')}.</p>
+<ul>${areas.map((a) => `<li>${a.place}: <b>${n(a.area)}&nbsp;m²</b></li>`).join('')}</ul>
+<p class="tile-price"><b>${unitEuro(tile.price)}</b> per m², ${tile.listed ? 'shop price' : 'estimate'}</p></figcaption></figure>`;
+};
+
+// The plans show every tile of the model, coloured by collection.
+const KINDS = { plank: 'Skyline', stone120: 'Limestone Ice', stone120x60: 'Limestone Ice', grip60: 'Limestone Ice', steps: 'Limestone Ice', sand120: 'Limestone Beige', poolgrey: 'Limestone Ash', marblefloor: 'Cortina Stone Avorio' };
+const floors = {};
+for (const [kind, axis, , , points] of model.tiles) {
+  if (axis !== 2 || !KINDS[kind]) continue;
+  (floors[KINDS[kind]] ??= []).push(`M${points.map(([x, y]) => `${n(x)},${n(y)}`).join('L')}z`);
+}
+// Tiled walls, seen from above as lines.
+const wallLines = [['marblewall', 'Cortina Stone Millerighe'], ['pattern', 'Universal Provence']].map(([kind, name]) => {
+  const lines = new Set(model.tiles.filter(([k, axis]) => k === kind && axis < 2).map(([, axis, , at, points]) => {
+    const along = points.map((p) => p[0]);
+    const [a, b] = [Math.min(...along), Math.max(...along)].map((v) => n(v, 0));
+    return axis === 0 ? `M${n(at, 0)},${a}V${b}` : `M${a},${n(at, 0)}H${b}`;
+  }));
+  return `<path d="${[...lines].join('')}" style="fill:none;stroke:${COLOURS[name]};stroke-width:6"/>`;
+}).join('');
+const mark = (name, x, y) => `<g transform="translate(${x} ${y})"><rect x="-19" y="-12" width="38" height="24" rx="12" style="fill:${colourOf(name)};stroke:#1d2630;stroke-width:1.2"/><text class="tile-mark" y="6" style="fill:${dark(name) ? '#fff' : '#1d2630'}">${codeOf(name)}</text></g>`;
+const middle = (id) => {
+  const { outline } = house.rooms.find((r) => r.id === id);
+  return [0, 1].map((k) => (Math.min(...outline.map((p) => p[k])) + Math.max(...outline.map((p) => p[k]))) / 2);
+};
+const [WOOD, ICE120, ICE60120, ICE60, AVORIO120, AVORIO60, RIBS, PATTERN, BEIGE120, BEIGE60, ICEOUT, ASH, ICE80] = order;
+const row = (names, x, y) => names.map((name, i) => mark(name, x + (i - (names.length - 1) / 2) * 42, y)).join('');
+const marks = [
+  ...['bed1', 'learning', 'bed2'].map((id) => row([WOOD], ...middle(id))),
+  row([ICE120, ICE60120], 1000, 560), row([ICE120, ICE60120], 1060, 735), row([ICE120, ICE60120], 560, 627),
+  ...['utility', 'pantry'].map((id) => row([ICE60], ...middle(id))),
+  row([ICEOUT], 560, 818), row([ICEOUT], 900, 818),
+  ...['bath1', 'bath2'].map((id) => row([AVORIO120], ...middle(id))),
+  ...['bath3', 'wc1', 'wc2'].map((id) => row([AVORIO60], ...middle(id))),
+];
+const plan = (view, extra, label) => `<svg class="plan" viewBox="${view.join(' ')}" role="img" aria-label="${label}">${Object.entries(floors).map(([name, d]) => `<path d="${d.join('')}" style="fill:${COLOURS[name]};stroke:#fff;stroke-width:1"/>`).join('')}${house.rooms.map((r) => `<polygon points="${r.outline.map((p) => p.join(',')).join(' ')}" style="fill:none;stroke:#1d2630;stroke-width:2"/>`).join('')}${wallLines}${extra}</svg>`;
+const key = (names) => `<p class="key">${names.map((name) => `<b class="${/Millerighe|Provence/.test(name) ? '' : 'dot'}" style="background:${COLOURS[name]}"></b>${name}${/Millerighe|Provence/.test(name) ? ' on walls' : ''}`).join('')}</p>`;
+const housePlan = plan([85, 374, 1470, 466], marks.join(''), 'Floor plan with every floor tile, coloured by collection');
+const outsidePlan = plan([-145, -190, 1880, 790], [row([BEIGE60], 240, 180), row([BEIGE60], 1560, 0), row([BEIGE120], 584, 370), row([BEIGE120], 1240, 480), row([BEIGE120], 404, 480), row([BEIGE120], 765, 470), row([ASH, ICE80], 988, -40)].join(''), 'Plan of the terraces and pool with every floor tile, coloured by collection');
+
+const CSS = `
+.tile-code { display: inline-block; min-width: 18pt; padding: 0 5pt; border-radius: 8pt; text-align: center; font-weight: 700; color: #1d2630; white-space: nowrap; }
+.tile-mark { font-size: 16px; font-weight: 700; text-anchor: middle; }
+.tile-cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6mm; margin: 4pt 0 0; } h2.page { margin-top: 0; }
+.tile-card { margin: 0; break-inside: avoid; border: .5pt solid #c9d1d9; border-radius: 4pt; overflow: hidden; }
+.tile-card img { display: block; width: 100%; height: 24mm; object-fit: cover; }
+.tile-card figcaption { margin: 0; padding: 5pt 7pt 6pt; font-size: 8.6pt; line-height: 1.3; }
+.tile-card figcaption > strong { display: block; font-size: 9.6pt; margin-bottom: 4pt; }
+.tile-card p { margin: 0 0 3pt; } .tile-card ul { margin: 0 0 3pt; padding-left: 11pt; } .tile-card li { margin: 0; }
+.tile-size { display: flex; gap: 7pt; align-items: center; margin-bottom: 4pt; } .tile-shape { flex: none; width: 52pt; height: 40pt; } .tile-shape rect { stroke: #55616d; stroke-width: 1; }
+`;
+
+await publish('tiling-spec', `<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Tiling specification</title>
+<style>${STYLE}${CSS}</style></head><body>
+<h1>Tiling specification</h1>
+<p class="meta">Indoor floors and walls, terraces and pool. Positions, sizes and patterns follow your SketchUp model (December 2026). For pricing and for the tiler.</p>
+<p>All tiles are porcelain by ${tiling.maker}. The names come from your short list, matched to the tile pictures in the model. Tiles on the list but not in the model are left out. Each tile has a code, T1 to T${order.length}, and each collection a colour. They are the same on the plans, cards and tables. The tile pictures are computer renders, not photos, so compare real samples before ordering. All size drawings are at one scale. Areas are net, without waste.</p>
+<p class="note"><strong>Budget: about ${hundred(tileTotal)}, tiles, laying and VAT included.</strong> ${hundred(tileCost.indoor.total)} indoors, ${hundred(tileCost.terraces.total)} for the terraces and ${hundred(tileCost.pool.total)} for the pool. Likely range ${hundred(tileTotal - tileMargin)} to ${hundred(tileTotal + tileMargin)}.</p>
+
+<h2>Where each tile goes: the house</h2>
+${housePlan}
+${key(['Skyline', 'Limestone Ice', 'Limestone Beige', 'Cortina Stone Avorio', 'Cortina Stone Millerighe', 'Universal Provence'])}
+
+<h2 class="page">Where each tile goes: terraces and pool</h2>
+${outsidePlan}
+${key(['Limestone Beige', 'Limestone Ash', 'Limestone Ice'])}
+<p class="meta">T13 is on the pool walls and step fronts, which the plan shows only from above. The house is shown for orientation.</p>
+
+${CATEGORIES.map(([title, text, names], i) => `<h2${[1, 4].includes(i) ? '' : ' class="page"'}>${title}</h2>
+<p style="margin:0">${text}</p>
+<div class="tile-cards">${names.map(card).join('\n')}</div>`).join('\n')}
+
+<h2 class="page">Tiling schedule</h2>
+${table(['Code', 'Place', 'Tile', 'Finish', 'Pattern', 'Area'], TILE_GROUPS.flatMap(([group]) => [
+  ...tiling.areas.filter((a) => a.group === group).map((a) => [badge(a.tile), a.place, a.tile.replace(' outdoor', ''), tiling.tiles[a.tile].finish, a.pattern, `${n(a.area)} m²`]),
+  { total: ['', { indoor: 'Indoor', terraces: 'Terraces', pool: 'Pool' }[group], '', '', '', `${n(tileCost[group].area)} m²`] },
+]), 'tight dense')}
+<p class="meta">Areas are measured from the SketchUp model, without waste. Skirting outside the bathrooms, the garden stairs and the side path have no tiles in the model and are not counted.</p>
+
+<h2 class="page">Tiling prices</h2>
+${TILE_GROUPS.map(([group, name]) => `<h3>${name}</h3>\n${priceTable(tileCost[group].items.map((x) => ({ ...x, item: `${badge(x.item)} ${x.item}` })), tileCost[group])}`).join('\n')}
+
+<h2 class="page">Tiling cost</h2>
+${table(['Work', 'Area', 'Per m²', 'Cost'], TILE_GROUPS.flatMap(([group]) => tileCost[group].tasks.map((x) => [`${{ indoor: 'Indoor', terraces: 'Terraces', pool: 'Pool' }[group]}: ${x.task[0].toLowerCase()}${x.task.slice(1)}`, `${n(x.quantity)} m²`, unitEuro(x.each), euro(x.total)])), 'tight')}
+${table(['Summary', 'Indoor', 'Terraces', 'Pool', 'Basis'], [
+  ['Tiles', ...TILE_GROUPS.map(([g]) => euro(tileCost[g].materials)), `With ${tiling.waste * 100}% waste`],
+  ['Laying, adhesive, waterproofing', ...TILE_GROUPS.map(([g]) => euro(tileCost[g].labour)), 'Estimate per m², with 24% VAT'],
+  ['Contingency', ...TILE_GROUPS.map(([g]) => euro(tileCost[g].contingency)), `${prices.contingency * 100}% of the above`],
+  { total: ['Total, VAT included', ...TILE_GROUPS.map(([g]) => euro(tileCost[g].total)), ''] },
+  ['Likely range', ...TILE_GROUPS.map(([g]) => rangeOf(tileCost[g])), `${prices.estimateMargin * 100}% either way, except on shop prices`],
+], 'tight')}
+<ul class="tight">
+<li>Together about <strong>${hundred(tileTotal)}</strong>, likely between ${hundred(tileTotal - tileMargin)} and ${hundred(tileTotal + tileMargin)}. This is a budget, not a quote.</li>
+<li>Tile prices are from one Italian online shop on 26 December 2026, with Italian VAT. Delivery to the house is not included, and the load is heavy, so ask a Greek dealer for a delivered price.</li>
+<li>Laying rates are assumptions based on published Greek prices. No published price was found for tiling a pool, so that rate is the least certain.</li>
+<li>Removing old tiles, levelling or screed, waterproofing the pool shell and terraces, skirting outside the bathrooms, step edges, trims and mosaics are not included.</li>
+</ul>
+
+<h2 class="page">Confirm before ordering</h2>
+<ul>
+<li><strong>Sizes not on your short list.</strong> 80×160 cm in the pool, and 120×120 cm Cortina Stone Avorio on the bathroom floors. Ask the dealer whether Limestone Ice is made in 80×160 cm.</li>
+<li><strong>Pool finish.</strong> The Ash tile on your list has an indoor finish. Ask for tiles, adhesive and grout suitable for a salt-water pool, and a non-slip finish for the steps, bench and coping.</li>
+<li><strong>Wet floors.</strong> The bathroom tiles are rated R10, which is a rating for shoes. Ask for the barefoot rating (DIN 51097) for the showers and the pool deck.</li>
+<li><strong>Areas.</strong> Measure on site before ordering. The areas come from the model.</li>
+<li><strong>One batch.</strong> Order each tile from one production batch, and keep one box of each for repairs.</li>
+</ul>
+
+<h2>Sources</h2>
+<ul class="tight">
+<li>Tiles: ${[['limestone', 'Limestone'], ['cortina-stone', 'Cortina Stone'], ['skyline', 'Skyline'], ['universal', 'Universal']].map(([q, t]) => link(`https://tuscaniagres.it/en/collezioni/${q}/`, t)).join(', ')}</li>
+<li>Prices: ${[['limestone', 'Limestone'], ['cortina', 'Cortina Stone'], ['skyline', 'Skyline'], ['universal', 'Universal']].map(([q, t]) => link(`https://www.grexpo.it/?s=${q}+tuscania`, `Grexpo, ${t}`)).join(', ')}</li>
+</ul>
+</body></html>`);
