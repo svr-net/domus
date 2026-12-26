@@ -57,7 +57,7 @@ const compass = '<g class="compass" transform="translate(48,372)"><circle r="26"
 const label = ([x, y], text) => `<text x="${x}" y="${y}">${text}</text>`;
 const [living, learning, corridor] = layout.groups.map(({ corner }) => corner);
 const roof = `<svg class="roof" viewBox="10 296 1560 588" role="img" aria-label="Roof plan with the solar panels">
-${poly([layout.outline], 'wall')}${poly(layout.areas, 'gravel')}${poly(layout.open, 'void')}${poly(layout.skylights, 'sky')}
+${poly([layout.outline], 'wall')}${poly(layout.areas, 'gravel')}${poly(layout.open, 'void')}
 <g class="panels">${placed.map(([x, y]) => `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${(long * m).toFixed(1)}" height="${(deep * m).toFixed(1)}"/>`).join('')}</g>
 <g class="lab">${label([800, 310], 'Pool side, south-east')}${label([800, 864], 'Entrance side, north-west')}${label([240, 560], 'Bedroom 1')}${label([1405, 560], 'Bedroom 2')}${label([living[0] + 130, living[1] - 40], 'Living space: 15')}${label([learning[0] + 114, learning[1] - 40], 'Learning space: 8')}${label([corridor[0] + 57, corridor[1] + 130], 'Corridor: 1')}</g>${compass}</svg>`;
 
@@ -129,7 +129,7 @@ const cable = (count) => count * 52.9;
 
 const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Solar extension</title><style>${STYLE}
 .panels rect { fill: #1f3f66; stroke: #fff; stroke-width: 1; } .dim path { fill: none; stroke: #1d2630; stroke-width: 1.3; } .dim text { font-size: 15px; text-anchor: middle; }
-.roof { width: 100%; display: block; } .roof .wall { fill: #d9d6cc; stroke: #1d2630; stroke-width: 2; } .roof .gravel { fill: #f7f6f2; stroke: #8a97a5; } .roof .void { fill: #e2ecdf; stroke: #8a97a5; } .roof .sky { fill: #55616d; stroke: #1d2630; } .roof .lab text { font-size: 15px; fill: #1d2630; text-anchor: middle; }
+.roof { width: 100%; display: block; } .roof .wall { fill: #d9d6cc; stroke: #1d2630; stroke-width: 2; } .roof .gravel { fill: #f7f6f2; stroke: #8a97a5; } .roof .void { fill: #e2ecdf; stroke: #8a97a5; } .roof .lab text { font-size: 15px; fill: #1d2630; text-anchor: middle; }
 .compass circle { fill: #fff; stroke: #1d2630; stroke-width: 2; } .compass path { stroke: #c92a2a; stroke-width: 6; } .compass .thin { stroke: #8a97a5; stroke-width: 1.5; } .compass text { font-size: 16px; text-anchor: middle; }
 .chart { width: 100%; display: block; } .chart text { font-size: 10px; fill: #566372; } .chart .grid { stroke: #d5dade; stroke-width: .6; }
 ${WIRING}
@@ -163,9 +163,9 @@ ${table(['Budget, VAT and installation included', 'Expected', 'Likely range'], [
 
 <h2 class="page">Roof layout</h2>
 ${roof}
-<p class="key"><b style="background:#1f3f66"></b>Solar panel<b style="background:#d9d6cc"></b>Low roof wall<b style="background:#e2ecdf"></b>Open to below<b style="background:#55616d"></b>Skylight</p>
+<p class="key"><b style="background:#1f3f66"></b>Solar panel<b style="background:#d9d6cc"></b>Low roof wall<b style="background:#e2ecdf"></b>Open to below</p>
 <ul class="tight">
-<li><strong>Drawn on roof plan A2.2.</strong> Low walls divide the roof into separate areas, so the panels sit in three groups: ${layout.groups.map((g) => g.columns * g.rows).join(', ')}. All of them fit without using the bedroom roofs, which have skylights.</li>
+<li><strong>Drawn on roof plan A2.2.</strong> Low walls divide the roof into separate areas, so the panels sit in three groups: ${layout.groups.map((g) => g.columns * g.rows).join(', ')}. All of them fit without using the bedroom roofs. The plan also shows a skylight over each main bathroom. This design leaves them out.</li>
 <li><strong>The permit drawing shows 10 panels, not ${system.panels}.</strong> They have no label or power on them, and are turned to face due south on the living space roof. The engineer must say whether ${system.panels} panels need a change to the permit.</li>
 <li><strong>Direction.</strong> The elevations confirm that the pool side faces south-east. The panels follow the building and tilt that way. Turning them due south, as drawn, would fit fewer panels.</li>
 <li><strong>Height.</strong> The walls stand about 30 cm above the gravel. At ${system.tilt}° the panels rise about 20 cm above their frames, so the walls mostly hide them. A frame base about 10 cm high also keeps the panels out of the wall’s shade.</li>

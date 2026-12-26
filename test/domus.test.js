@@ -97,6 +97,14 @@ test('every room is bright enough, and fans are only where they belong', () => {
   assert.deepEqual(house.circuits.filter((c) => c.kind === 'fan').map((c) => c.room), ['bed1', 'bed2', 'living', 'living']);
   // One light colour for each purpose, and one for lights that are seen together.
   for (const c of house.circuits) assert.equal(Boolean(c.kelvin), ['linear', 'lamp'].includes(c.kind), c.id);
+  // Bathrooms have a closed frame on the ceiling and mirrors with their own light. The study is lit from its ceiling edges.
+  for (const id of ['bath1', 'bath2', 'bath3']) {
+    const list = house.circuits.filter((c) => c.room === id);
+    const [frame] = list.find((c) => c.name === 'Ceiling frame').fixtures;
+    assert.ok(frame.length === 5 && frame[0].join() === frame[4].join(), id);
+    assert.equal(list.filter((c) => c.mount === 'mirror').length, 1, id);
+  }
+  assert.equal(house.circuits.find((c) => c.id === '54.1').mount, 'corner');
   const hanging = house.circuits.filter((c) => c.mount === 'pendant').flatMap((c) => c.fixtures);
   for (const f of house.circuits.filter((c) => c.kind === 'fan')) {
     for (const p of hanging) assert.ok(Math.hypot(p[0] - f.fixtures[0][0], p[1] - f.fixtures[0][1]) * house.plan.metresPerUnit > 1.2, `${f.id} is too close to a pendant`);
@@ -141,12 +149,14 @@ test('rpc signs in to a password-protected Shelly', async (t) => {
 test('lights switch, dim and reject bad input', async (t) => {
   const { call, hub } = await boot(t);
   const on = await call('POST', '/api/circuits/55.4', { on: true, brightness: 50 });
-  assert.deepEqual(on.data, { on: true, brightness: 50, watts: 28.8, online: true });
+  assert.deepEqual(on.data, { on: true, brightness: 50, watts: 43.2, online: true });
   assert.equal((await call('POST', '/api/circuits/52.4', { on: true })).data.on, true);
   assert.equal((await call('POST', '/api/circuits/52.4', { brightness: 10 })).status, 400);
   assert.equal((await call('POST', '/api/circuits/55.4', { brightness: 0 })).status, 400);
   assert.equal((await call('POST', '/api/circuits/55.4', {})).status, 400);
   assert.equal((await call('POST', '/api/circuits/99.9', { on: true })).status, 404);
+  assert.equal((await call('POST', '/api/circuits/55.3', { on: true })).data.watts, 60, 'two mirrors on one relay');
+  assert.equal((await call('POST', '/api/circuits/55.3', { brightness: 50 })).status, 400, 'mirrors do not dim');
   await call('POST', '/api/off', { room: 'bath1' });
   assert.equal(hub.state['55.4'].on, false);
   assert.equal(hub.state['52.4'].on, true);
@@ -163,16 +173,16 @@ test('commands use the documented Shelly methods and one dead device does not bl
   const rpcFake = async (address, method, params) => {
     if (address === '10.0.0.9') throw new Error('Device did not answer');
     if (method !== 'Shelly.GetStatus') sent.push([address, method, params]);
-    return { 'light:0': { output: true, brightness: 20, apower: 5 }, 'light:1': { output: true, brightness: 20, apower: 5 }, 'switch:0': { output: false } };
+    return { 'light:0': { output: true, brightness: 20, apower: 5 }, 'light:1': { output: true, brightness: 20, apower: 5 }, 'light:2': { output: true, brightness: 20, apower: 5 }, 'switch:0': { output: false } };
   };
   const { store, hub, call } = await boot(t, { demo: false, rpc: rpcFake });
   store.data.addresses = { RL524: '10.0.0.2', CU523: '10.0.0.9', CU541: '10.0.0.1' };
   await call('POST', '/api/off', { room: 'learning' }); // the wall light there has no address
   const { data } = await call('POST', '/api/off', { room: 'living' });
   assert.deepEqual(data.failed.map((f) => f.id).sort(), ['52.1', '52.2', '52.3', '52.6', '52.7', '52.8', '52.9', 'L1']);
-  assert.deepEqual(sent.sort(), [['10.0.0.1', 'Light.Set', { id: 0, on: false }], ['10.0.0.1', 'Light.Set', { id: 1, on: false }], ['10.0.0.2', 'Switch.Set', { id: 0, on: false }]]);
+  assert.deepEqual(sent.sort(), [['10.0.0.1', 'Light.Set', { id: 0, on: false }], ['10.0.0.1', 'Light.Set', { id: 1, on: false }], ['10.0.0.1', 'Light.Set', { id: 2, on: false }], ['10.0.0.2', 'Switch.Set', { id: 0, on: false }]]);
   assert.equal(hub.state['54.1'].brightness, 20);
-  assert.equal(hub.state['54.1'].watts, 10);
+  assert.equal(hub.state['54.1'].watts, 15);
   assert.equal(hub.state['52.2'].online, false);
 });
 
