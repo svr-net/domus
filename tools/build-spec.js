@@ -323,7 +323,7 @@ const html = `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Lighting specification: linear LED and Shelly control</title>
 <style>${STYLE}</style></head><body>
 <h1>Lighting specification: linear LED and Shelly control</h1>
-<p class="meta">Ground floor, veranda and pool area. Based on electrical drawing ΗΛ02 (October 2022) and architectural plan A2.1 (January 2026), both 1:50. For pricing, and for review by the electrical engineer before installation.</p>
+<p class="meta">Ground floor, veranda and pool area. Based on electrical drawing ΗΛ02 (October 2022) and the architect’s drawings of January 2026. For pricing, and for review by the electrical engineer before installation.</p>
 
 <h2>What changes</h2>
 <ul style="margin-bottom:4pt">
@@ -376,7 +376,7 @@ ${table(['Room', 'Area', 'Target', 'Light needed', 'Light installed', 'Average l
 </ul></div></div>
 ${table(['Recess', 'Assumed size', 'Strip', 'Load', 'Existing light points', 'Fan'], RECESSES, 'tight')}
 <p>The living space has hidden light on two sides only. See the next page.</p>
-<p class="note"><strong>The recess sizes are assumed.</strong> No drawing shows the recesses. This document takes the edge to be 0.60 m from the walls and wardrobes, the recess 10 cm deep, and the main ceiling at 3.10 m. Measure each recess before ordering. The strip lengths, light levels and driver sizes follow from it.</p>
+<p class="note"><strong>Check the recesses first: the drawings show something different.</strong> Section A2.4 gives a main ceiling at 3.00 m. In both bedrooms it shows a channel about 15 cm wide and 10 cm deep along the two side walls, and no recess in the middle. This document follows your description instead: a square recess, 0.60 m from the walls and wardrobes and 10 cm deep. If the wall channels were built, put the strip in them and the fan on the flat ceiling. Measure each recess before ordering. The strip lengths, light levels and driver sizes follow from it.</p>
 
 <h2 class="page">Living and dining room</h2>
 <div class="boxed">${coveSection}<div>
@@ -565,7 +565,7 @@ ${table(['Summary', 'Indoor lighting', 'Living and dining fittings', 'Fans', 'Ou
 
 <h2 class="page">Confirm before ordering</h2>
 <ol>
-<li><strong>Ceiling recesses.</strong> The size and depth of each, and whether they are in exactly these rooms: both bedrooms, learning space, living space and kitchen.</li>
+<li><strong>Ceiling recesses.</strong> Whether they are in the middle of the room or along the walls, as section A2.4 shows in the bedrooms. The size and depth of each, and whether they are in exactly these rooms: both bedrooms, learning space, living space and kitchen.</li>
 <li><strong>Fan fixings.</strong> What is above the middle of each recess, and whether it can carry a fan.</li>
 <li><strong>What is installed.</strong> This assumes the lights, cables and switches were built as on the 2022 electrical drawing. The 2026 plan shows no electrical points, so check them on site, especially in the bedrooms, where the furniture has moved.</li>
 <li><strong>Outdoor work.</strong> Whether the paving, steps and pool are built and tiled, and where a new outdoor supply can start.</li>

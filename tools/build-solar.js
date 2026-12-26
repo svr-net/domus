@@ -47,21 +47,19 @@ const perKwp = sum(monthlyYield(solar.climate, system));
 const m = 1 / house.plan.metresPerUnit;
 const [long, short] = system.panelSize;
 const deep = short * Math.cos((system.tilt * Math.PI) / 180);
-const perRow = system.panels / layout.rows;
-const step = (long + 0.02) * m;
-const [x0, y0] = layout.corner;
-const panels = Array.from({ length: system.panels }, (_, i) => {
-  const row = Math.floor(i / perRow);
-  return `<rect x="${(x0 + (i % perRow) * step).toFixed(1)}" y="${(y0 + row * (deep + layout.gap) * m).toFixed(1)}" width="${(long * m).toFixed(1)}" height="${(deep * m).toFixed(1)}"/>`;
-}).join('');
-const width = perRow * step;
-const depth = (layout.rows * deep + (layout.rows - 1) * layout.gap) * m;
-const compass = `<g class="compass" transform="translate(1610,520)"><circle r="30"/><path d="M0,0 L-20,21"/><path class="thin" d="M0,0 L20,-21"/><text x="-32" y="42">N</text><text x="32" y="-28">S</text></g>`;
-const rooms = house.rooms.filter((r) => !r.outdoor || r.id === 'veranda');
-const roof = planSvg({ ...house, rooms, circuits: [], plan: { ...house.plan, steps: [], water: [], planters: [] } }, {
-  view: [85, 270, 1610, 580],
-  extra: `<g class="panels">${panels}</g><g class="dim"><path d="M${x0},${y0 + depth + 16} h${width.toFixed(1)} M${x0},${y0 + depth + 10} v12 M${(x0 + width).toFixed(1)},${y0 + depth + 10} v12"/><text x="${x0 + width / 2}" y="${y0 + depth + 34}">${(perRow * (long + 0.02)).toFixed(1)} m</text><path d="M${x0 - 14},${y0} v${depth.toFixed(1)} M${x0 - 20},${y0} h12 M${x0 - 20},${(y0 + depth).toFixed(1)} h12"/><text x="${x0 - 46}" y="${y0 + depth / 2 + 5}">${(depth / m).toFixed(1)} m</text></g>${compass}`,
-});
+const step = long + 0.02;
+const pitch = deep + layout.gap;
+const placed = layout.groups.flatMap(({ corner, offset, columns, rows }) => Array.from({ length: columns * rows }, (_, i) =>
+  [corner[0] + (offset[0] + (i % columns) * step) * m, corner[1] + (offset[1] + Math.floor(i / columns) * pitch) * m]));
+if (placed.length !== system.panels || sum(layout.strings) !== system.panels) throw new Error('The roof layout does not hold the chosen number of panels');
+const poly = (list, cls) => list.map((p) => `<polygon class="${cls}" points="${p.join(' ')}"/>`).join('');
+const compass = '<g class="compass" transform="translate(48,372)"><circle r="26"/><path d="M0,0 L-18,18"/><path class="thin" d="M0,0 L18,-18"/><text x="-28" y="38">N</text><text x="28" y="-26">S</text></g>';
+const label = ([x, y], text) => `<text x="${x}" y="${y}">${text}</text>`;
+const [living, learning, corridor] = layout.groups.map(({ corner }) => corner);
+const roof = `<svg class="roof" viewBox="10 296 1560 588" role="img" aria-label="Roof plan with the solar panels">
+${poly([layout.outline], 'wall')}${poly(layout.areas, 'gravel')}${poly(layout.open, 'void')}${poly(layout.skylights, 'sky')}
+<g class="panels">${placed.map(([x, y]) => `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${(long * m).toFixed(1)}" height="${(deep * m).toFixed(1)}"/>`).join('')}</g>
+<g class="lab">${label([800, 310], 'Pool side, south-east')}${label([800, 864], 'Entrance side, north-west')}${label([240, 560], 'Bedroom 1')}${label([1405, 560], 'Bedroom 2')}${label([living[0] + 130, living[1] - 40], 'Living space: 15')}${label([learning[0] + 114, learning[1] - 40], 'Learning space: 8')}${label([corridor[0] + 57, corridor[1] + 130], 'Corridor: 1')}</g>${compass}</svg>`;
 
 // Chart: where each month's electricity goes.
 const NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -91,7 +89,7 @@ const box = (x, y, w, title, lines2, cls = '') => `<g class="${cls}"><rect x="${
 const diagram = `<svg class="wiring" viewBox="0 0 800 268" role="img" aria-label="How the panels, inverter, battery, meters, heat pumps and app are connected">
 <path class="dc" d="M130,46 H160 M280,46 H310 M385,64 V100"/><path class="ac" d="M460,46 H490 M590,64 V100 M590,151 V190 M690,46 H706 V205 H720 M706,120 H720"/>
 <path class="data" d="M310,58 H296 V236 M490,126 H475 V236 H270 M296,236 H270 M608,236 H475 M700,224 H720"/>
-${box(10, 14, 120, `${system.panels} panels`, [`${kwp.toFixed(1)} kWp, two`, `strings of ${system.panels / 2}`])}
+${box(10, 14, 120, `${system.panels} panels`, [`${kwp.toFixed(1)} kWp, two`, `strings, ${layout.strings.join(' and ')}`])}
 ${box(160, 14, 120, 'DC protection', ['Isolator, surge', 'protection'])}
 ${box(310, 14, 150, 'Hybrid inverter (INV1)', ['Fronius GEN24 Plus,', `${system.inverterKw} kW, three-phase`], 'strong')}
 ${box(310, 100, 150, 'Battery', [`${system.batteryKwh} kWh, high voltage`])}
@@ -131,6 +129,7 @@ const cable = (count) => count * 52.9;
 
 const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Solar extension</title><style>${STYLE}
 .panels rect { fill: #1f3f66; stroke: #fff; stroke-width: 1; } .dim path { fill: none; stroke: #1d2630; stroke-width: 1.3; } .dim text { font-size: 15px; text-anchor: middle; }
+.roof { width: 100%; display: block; } .roof .wall { fill: #d9d6cc; stroke: #1d2630; stroke-width: 2; } .roof .gravel { fill: #f7f6f2; stroke: #8a97a5; } .roof .void { fill: #e2ecdf; stroke: #8a97a5; } .roof .sky { fill: #55616d; stroke: #1d2630; } .roof .lab text { font-size: 15px; fill: #1d2630; text-anchor: middle; }
 .compass circle { fill: #fff; stroke: #1d2630; stroke-width: 2; } .compass path { stroke: #c92a2a; stroke-width: 6; } .compass .thin { stroke: #8a97a5; stroke-width: 1.5; } .compass text { font-size: 16px; text-anchor: middle; }
 .chart { width: 100%; display: block; } .chart text { font-size: 10px; fill: #566372; } .chart .grid { stroke: #d5dade; stroke-width: .6; }
 .wiring { width: 100%; display: block; } .wiring rect { fill: #f7f8f9; stroke: #8a97a5; } .wiring .strong rect { stroke: #1d2630; stroke-width: 1.6; } .wiring .app rect { fill: #fff3dc; stroke: #d9a441; } .wiring text { font-size: 10.5px; fill: #1d2630; } .wiring .t { font-weight: 600; font-size: 11.5px; }
@@ -165,13 +164,14 @@ ${table(['Budget, VAT and installation included', 'Expected', 'Likely range'], [
 
 <h2 class="page">Roof layout</h2>
 ${roof}
-<p class="key"><b style="background:#1f3f66"></b>Solar panel</p>
+<p class="key"><b style="background:#1f3f66"></b>Solar panel<b style="background:#d9d6cc"></b>Low roof wall<b style="background:#e2ecdf"></b>Open to below<b style="background:#55616d"></b>Skylight</p>
 <ul class="tight">
-<li><strong>There is no roof plan.</strong> The layout is drawn over the ground floor. It assumes a flat, clear roof over the rear rooms. The kitchen extractor, pipes, skylights and parapets may move it.</li>
-<li><strong>Direction.</strong> The panels follow the building and tilt towards the pool side. From the compass on plan A2.1, that is taken as south-east. The compass symbol has no letters, so check it on site. Facing the opposite way would cost about 8% of the output.</li>
-<li><strong>Tilt.</strong> At ${system.tilt}° the panels stand about 20 cm above their frames’ base, catch less wind and are hard to see from the deck. A steeper tilt facing due south would give only about 3% more over the year.</li>
-<li><strong>Row gap ${Math.round(layout.gap * 100)} cm.</strong> The front row does not shade the one behind after 10:00, even in December. Keep at least ${layout.edge} m to every roof edge.</li>
-<li><strong>Size limit.</strong> The panels take about ${Math.round((width / m) * (depth / m))} m². This is exactly the 10.8 kWp limit of the simplified home procedure, so do not swap in stronger panels without using fewer.</li>
+<li><strong>Drawn on roof plan A2.2.</strong> Low walls divide the roof into separate areas, so the panels sit in three groups: ${layout.groups.map((g) => g.columns * g.rows).join(', ')}. All of them fit without using the bedroom roofs, which have skylights.</li>
+<li><strong>The permit drawing shows 10 panels, not ${system.panels}.</strong> They have no label or power on them, and are turned to face due south on the living space roof. The engineer must say whether ${system.panels} panels need a change to the permit.</li>
+<li><strong>Direction.</strong> The elevations confirm that the pool side faces south-east. The panels follow the building and tilt that way. Turning them due south, as drawn, would fit fewer panels.</li>
+<li><strong>Height.</strong> The walls stand about 30 cm above the gravel. At ${system.tilt}° the panels rise about 20 cm above their frames, so the walls mostly hide them. A frame base about 10 cm high also keeps the panels out of the wall’s shade.</li>
+<li><strong>Spacing.</strong> Rows are ${Math.round(layout.gap * 100)} cm apart, and the front row starts 50 cm from the wall. The wall shades it only when the sun is low. A free strip beside the living space group gives access.</li>
+<li><strong>Size limit.</strong> The panels take about ${Math.round(system.panels * long * short)} m². This is exactly the 10.8 kWp limit of the simplified home procedure, so do not swap in stronger panels without using fewer.</li>
 </ul>
 
 <h2 class="page">Choosing the size</h2>
@@ -229,13 +229,13 @@ ${table(['Electricity for the pool heat pump, kWh', ...use.poolHeat.months.map((
 ], 'tight')}
 <div class="note"><strong>The cover matters more than the heat pump.</strong> Without it the pool needs about ${(electricity(open) / electricity(heated)).toFixed(1)} times the electricity. In April and October this heat pump could not hold ${use.poolHeat.target} °C at all, because it can give about ${Math.round((use.poolHeat.heatCapacity * (use.poolHeat.hours[1] - use.poolHeat.hours[0])) / 10) * 10} kWh of heat in a day.</div>
 ${table(['Item', 'Requirement'], [
-  ['Pool', `About ${use.poolHeat.area} m² of water and ${use.poolHeat.volume} m³, from the levels on the plan. Kept at ${use.poolHeat.target} °C from April to October. The first warm-up in spring takes about two weeks`],
+  ['Pool', `About ${use.poolHeat.area} m² of water and ${use.poolHeat.volume} m³ with the overflow channel and tank, from the pool drawings. The water is 1.45 m deep, and 0.35 m over the bench. Kept at ${use.poolHeat.target} °C from April to October. The first warm-up in spring takes about two weeks`],
   ['Heat pump', 'Norsup ProX 26T or equal: inverter type, 400 V three-phase, made for 75 to 130 m³. It gives up to 25 kW of heat at 27 °C outside and 18.5 kW at 15 °C. For each kWh of electricity it moves about 5 to 8 kWh of heat in spring and autumn'],
   ['Solar input', 'Two plain contacts, called SW1 and SW2 in the manual, set to “Dual Contact PV control” (EM02 = 2). They select off, 50%, 75% or full power. At full power it also heats the water 3 °C above the target, which stores spare sun. Set this to 2 °C or less if the pool gets too warm'],
-  ['Position', 'Outdoors only, with free air around it, on a concrete base. It contains propane (R290), so keep it out of the plant room and away from openings, drains, pits and anything that can spark, at the distances in its manual. Up to 51 dB at 1 m, so not beside a bedroom or the veranda'],
+  ['Position', 'Outdoors only, with free air around it, on a concrete base. It contains propane (R290), so keep it out of the underground plant room and its sunken entrance, where leaking gas would collect, and away from openings, drains, pits and anything that can spark, at the distances in its manual. Up to 51 dB at 1 m, so not beside a bedroom or the veranda'],
   ['Pipes', 'After the filter and before the chlorine or salt unit, with a bypass and three valves. Water flow about 10.7 m³ an hour, so check the circulation pump'],
   ['Electrical', 'Own circuit with the breaker and RCD given in the manual, at least 14.25 A per phase. Outside the pool’s electrical zones, with the metal parts bonded, to ELOT HD 60364-7-702'],
-  ['Cover', 'Insulating bubble cover, 500 micron, on a roller. An automatic slatted cover looks better and is safer, but costs far more. The pool has an overflow edge, so stop the overflow at night: falling water loses heat quickly. Neither type replaces a safety fence'],
+  ['Cover', 'Insulating bubble cover, 500 micron, on a roller. An automatic slatted cover looks better and is safer, but costs far more. The pool has an overflow edge, so stop the overflow at night: falling water loses heat quickly. The cover does not reach the overflow channel, about 12 m² more water. Neither type replaces a safety fence'],
 ], 'tight')}
 
 <h2 class="page">How the app follows the sun</h2>
@@ -276,7 +276,7 @@ ${diagram}
 <p class="key"><b style="background:#d9480f"></b>DC from panels and battery<b style="background:#1d2630"></b>230/400 V AC<b style="background:#257de0"></b>Data and control contacts</p>
 <h3>Equipment requirements</h3>
 ${table(['Part', 'Requirement'], [
-  ['Panels', `At least ${system.panelWatts} W each with a power loss of 0.30% per °C or less, and a salt-mist certificate, because of the sea. Example: Trina Vertex S+ 450 W. Two strings of ${system.panels / 2}: each about ${Math.round(cable(system.panels / 2) / 10) * 10} V open-circuit, or ${Math.round((cable(system.panels / 2) * 1.06) / 10) * 10} V at 0 °C, against the inverter’s limit of 1,000 V. Check with the data sheet of the panel bought`],
+  ['Panels', `At least ${system.panelWatts} W each with a power loss of 0.30% per °C or less, and a salt-mist certificate, because of the sea. Example: Trina Vertex S+ 450 W. Two strings: ${layout.strings[0]} on the living space roof, ${layout.strings[1]} on the rest. The longer is ${Math.round(cable(layout.strings[0]) / 10) * 10} V open, ${Math.round((cable(layout.strings[0]) * 1.06) / 10) * 10} V at 0 °C, and the inverter’s limit is 1,000 V. Check with the data sheet of the panel bought`],
   ['Inverter', 'Three-phase hybrid that HEDNO accepts, with a documented way to read it on the home network. The Fronius Solar API does this. Other makes are possible, but the app’s Energy page is written for this one'],
   ['Battery', 'On the inverter maker’s compatibility list. The Reserva and the BYD Battery-Box HVS and HVM are listed for this inverter'],
   ['Fronius Smart Meter', 'On the supply, so that the inverter can fill the battery with spare power only'],
@@ -291,7 +291,7 @@ ${table(['Part', 'Requirement'], [
 <li><strong>Standard.</strong> A licensed electrician must install and certify the work to ELOT HD 60364, including part 7-712 for solar systems. The engineer must confirm which edition applies.</li>
 <li><strong>DC side.</strong> Fit an isolator near the inverter, and surge protection as the engineer’s calculation requires. Run the cables in UV-resistant conduit, both poles side by side, and label them “live in daylight”. Use plugs of one make only.</li>
 <li><strong>AC side.</strong> Use a separate breaker and RCD in the main switch panel, of the type given in the inverter manual, with surge protection. Connect the frames to the building’s earth. The engineer decides about lightning protection.</li>
-<li><strong>Inverter and battery place.</strong> Proposed: on a shaded outside wall by the laundry door, close to the main switch panel. Keep them out of the sun, off escape routes and away from bedrooms. The utility room is the second choice. No Greek rule for home batteries was found. The British guide PAS 63100 prefers outdoors, and asks for 30-minute fire separation indoors.</li>
+<li><strong>Inverter and battery place.</strong> Proposed: on a shaded outside wall by the laundry door, close to the main switch panel, which plan A2.1 shows in the corridor by toilet 1. This wall faces north-west. Keep them out of the sun, off escape routes and away from bedrooms. The utility room is the second choice. No Greek rule for home batteries was found. The British guide PAS 63100 prefers outdoors, and asks for 30-minute fire separation indoors.</li>
 <li><strong>Cable route.</strong> The route from the roof to the inverter is not on any drawing. Agree on it before work starts, and use an existing shaft if there is one.</li>
 </ul>
 <h3>Power cuts</h3>
@@ -363,10 +363,10 @@ ${costTable(costs.pool)}
 <li><strong>A year of electricity bills.</strong> The size and savings depend on the real use, by month.</li>
 <li><strong>Supply.</strong> Whether it is three-phase, and the agreed power in kVA. A single-phase supply is limited to 5 kWp and needs a different inverter.</li>
 <li><strong>Grid.</strong> Whether HEDNO accepts a new system at this address, and which sale price applies in Crete now.</li>
-<li><strong>Roof.</strong> Size, height, slope, waterproofing, parapets, skylights and what it can carry.</li>
-<li><strong>Direction and shade.</strong> A compass reading, and shade from trees, hills and the higher parts of the roof.</li>
+<li><strong>Roof.</strong> What it can carry, the waterproofing and drains, and whether ${system.panels} panels need a change to the permit, which shows 10.</li>
+<li><strong>Shade.</strong> From trees and hills, mainly in the morning and in winter.</li>
 <li><strong>Air conditioning.</strong> How many units there are, in which rooms, and the brand and model of each. Also how the house and hot water are heated.</li>
-<li><strong>Pool.</strong> Its real volume, the circulation pump’s flow, a place for the heat pump, and which cover you would accept.</li>
+<li><strong>Pool.</strong> The circulation pump’s flow, a place for the heat pump, and which cover you would accept.</li>
 <li><strong>Battery place.</strong> Agreed with the engineer and the insurer.</li>
 <li><strong>Power cuts.</strong> Whether you want the switchover.</li>
 <li><strong>Three quotes</strong> from installers who work in Crete, with the same panel count and battery size.</li>
