@@ -1,6 +1,6 @@
-"""Pictures for the interior renders, drawn by this script: patchwork tiles and two wall murals.
+"""Pictures for the interior renders, drawn by this script: two wall murals.
 
-They stand in for the tiles and wallpapers in the owner's design and are not copies of them.
+They stand in for the wallpapers in the owner's design and are not copies of them.
 Needs numpy and Pillow. Each function returns a Pillow image.
 """
 import math, random
@@ -19,56 +19,6 @@ def noise(w, h, cell, seed, octaves=4):
         total += 1 / 2 ** i
     out /= total
     return np.clip((out - out.min()) / (out.max() - out.min()), 0, 1)
-
-
-def patchwork(across=7, up=15, px=150, seed=3):
-    """Worn cement tiles, 20 cm each, no two rows alike."""
-    rng = random.Random(seed)
-    cream = (0.80, 0.75, 0.66)
-    inks = [(0.13, 0.22, 0.36), (0.24, 0.37, 0.52), (0.45, 0.56, 0.66), (0.55, 0.33, 0.14), (0.66, 0.46, 0.22), (0.16, 0.16, 0.19), (0.42, 0.36, 0.30)]
-    g = (np.arange(px) + 0.5) / px * 2 - 1
-    x, y = np.meshgrid(g, g)
-    ax, ay, r, t = abs(x), abs(y), np.hypot(x, y), np.arctan2(y, x)
-    corner = np.hypot(1 - ax, 1 - ay)
-
-    def motif():
-        k = rng.randrange(8)
-        n = rng.choice((4, 8))
-        if k == 0:  # rosette
-            return np.sin(9 * r + 1.6 * np.cos(n * t)) + 0.9 * (corner < 0.45) * np.sign(np.sin(14 * corner))
-        if k == 1:  # star in a ring
-            return np.where(r < 0.55 + 0.22 * np.cos(n * t), np.sin(16 * r), np.sin(10 * corner))
-        if k == 2:  # diamonds
-            return np.sin(11 * (ax + ay)) * np.where(ax + ay < 1, 1, -1)
-        if k == 3:  # zigzag
-            return np.sin(13 * (y + 0.28 * abs((x * 3) % 2 - 1)))
-        if k == 4:  # scrolls
-            return np.sin(12 * corner + 2.2 * np.sin(3 * t)) - 0.7 * (r < 0.3)
-        if k == 5:  # lattice
-            return np.cos(9 * x) * np.cos(9 * y) + 0.5 * np.cos(4 * t) * (r < 0.8)
-        if k == 6:  # petals
-            return np.cos(n * t) - 2.2 * abs(r - 0.5) + (r < 0.16) * 2
-        return np.sin(8 * ax + 5 * np.cos(4 * ay)) + np.sin(8 * ay + 5 * np.cos(4 * ax)) * 0.8
-    W, H = across * px, up * px
-    out = np.zeros((H, W, 3))
-    for i in range(up):
-        for j in range(across):
-            m = motif()
-            a, b = rng.sample(inks, 2)
-            base = np.array(cream) * rng.uniform(0.84, 1.08)
-            tile = np.where((m > 0.15)[..., None], np.array(a), base)
-            tile = np.where((m > 0.85)[..., None], np.array(b), tile)
-            out[i * px:(i + 1) * px, j * px:(j + 1) * px] = tile
-    # Wear: the pattern fades in patches, and blue or ochre clouds run across the tiles
-    worn = np.clip((noise(W, H, 170, seed, 5) - 0.42) * 3.2, 0, 0.8)[..., None]
-    cloud = noise(W, H, 330, seed + 1, 3)[..., None]
-    out = out * (1 - worn) + np.array((0.70, 0.64, 0.55)) * worn
-    tint = np.where(cloud > 0.5, np.array((0.36, 0.45, 0.55)), np.array((0.62, 0.47, 0.32)))
-    out = out * 0.86 + tint * 0.14
-    out *= 0.88 + 0.2 * noise(W, H, 9, seed + 2, 2)[..., None]
-    out[::px, :] *= 0.8
-    out[:, ::px] *= 0.8
-    return Image.fromarray((np.clip(out, 0, 1) * 255).astype('uint8')).filter(ImageFilter.GaussianBlur(0.8))
 
 
 def mix(a, b, k):

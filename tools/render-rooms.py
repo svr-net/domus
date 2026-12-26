@@ -5,7 +5,9 @@ Needs Blender's Python module and Pillow (pip install bpy pillow). Run from the 
 Views: living dining kitchen bedroom bathroom learning bathroom3 box pool terrace deck west
 
 Room, window and door positions are read off plan A2.1 and agree with the owner's SketchUp model
-within 10 cm. Heights, windows, roof, terraces, stairs and pool levels follow that model. Interior finishes and furniture follow the owner's design images. The size of the
+within 10 cm. Heights, windows, roof, terraces, stairs and pool levels follow that model. Every tile is laid as in the model, from config/tiles.json.
+Tile pictures are not in the repository: put them in a folder as <kind>.jpg and name it in DOMUS_TILES. Without them, tiles are one colour.
+Other finishes and furniture follow the owner's design images. The size of the
 ceiling recesses and the planting are assumed. Coordinates are plan units, as in house.json, with y pointing down the drawing.
 Heights are in metres above the finished ground floor, which is 0.15 m above level 0.00.
 """
@@ -15,9 +17,11 @@ import bpy
 import textures
 from bpy_extras.object_utils import world_to_camera_view
 from mathutils import Vector
+from mathutils.geometry import tessellate_polygon
 
 house = json.load(open('config/house.json'))
 U = house['plan']['metresPerUnit']
+tiling = json.load(open('config/tiles.json'))
 H = house['ceiling']['height']
 BEAM, SOFFIT, TOP = 3.42, 3.42, 3.72  # front beam, veranda ceiling, top of the roof walls
 OPENING = HEAD = 2.49  # top of the terrace windows
@@ -219,8 +223,7 @@ def materials():
     steel = mat('steel', (0.62, 0.62, 0.62), 0.22, 1.0)
     alu = mat('alu', (0.75, 0.75, 0.75), 0.35, 1.0)
     ceramic = mat('ceramic', (0.85, 0.85, 0.84), 0.12)
-    floor = slabs('floor', (0.66, 0.64, 0.60), 1.2, 1.2, rough=0.3)
-    timberfloor = slabs('timberfloor', (0.42, 0.32, 0.23), 1.2, 0.3, rough=0.45)
+    floor, timberfloor = grout('stone120'), grout('plank')
     sage = mat('sage', (0.40, 0.47, 0.35), 0.9)
     cream = mat('cream', (0.70, 0.65, 0.57), 0.9)
     brown = mat('brown', (0.055, 0.028, 0.018), 0.9)
@@ -435,6 +438,86 @@ def panel(axis, a, b, at, z0, z1, m, crop=(0, 0, 1, 1)):
         loop.uv = uv
     me.materials.append(m)
     bpy.context.collection.objects.link(bpy.data.objects.new('panel', me))
+
+
+def linear(rgb, k=1.0):
+    return tuple(k * (c / 255) ** 2.2 for c in rgb)
+
+
+def tile_mat(kind):
+    """One tile of this kind, with its picture if there is one."""
+    key = f'tile {kind}'
+    if key in mats:
+        return mats[key]
+    rough = {'plank': 0.5, 'pattern': 0.35, 'marblefloor': 0.32, 'marblewall': 0.35, 'marbleskirt': 0.35}.get(kind, 0.42 if kind.startswith('stone') else 0.7)
+    m = mat(key, linear(tiling['kinds'][kind]['rgb']), rough)
+    path = os.path.join(os.environ.get('DOMUS_TILES', ''), f'{kind}.jpg')
+    if os.path.exists(path):
+        nt = m.node_tree
+        t = nt.nodes.new('ShaderNodeTexImage')
+        t.image = bpy.data.images.load(os.path.abspath(path), check_existing=True)
+        nt.links.new(t.outputs['Color'], nt.nodes['Principled BSDF'].inputs['Base Color'])
+    return m
+
+
+def grout(kind, k=0.62):
+    return mat(f'grout {kind}', linear(tiling['kinds'][kind]['rgb'], k), 0.9)
+
+
+def lay(x0, y0, x1, y1, axes=(0, 1, 2), kinds=None, loose=False):
+    """Lay the tiles of the model inside this part of the plan on the surfaces that are there now.
+
+    Each tile moves up to 12 cm to meet its floor or wall. A tile with no surface behind it is left out, or stays put if loose.
+    """
+    bpy.context.view_layer.update()
+    deps, sc = bpy.context.evaluated_depsgraph_get(), bpy.context.scene
+    made, laid = {}, 0
+    for kind, axis, side, at, points in tiling['tiles']:
+        if axis not in axes or (kinds and kind not in kinds):
+            continue
+        xyz = [Vector((at, p, q) if axis == 0 else (p, at, q) if axis == 1 else (p, q, at)) for p, q, _, _ in points]
+        if not all(x0 <= p.x <= x1 and y0 <= p.y <= y1 for p in xyz):
+            continue
+        v = [Vector((p.x * U, -p.y * U, p.z)) for p in xyz]
+        n = Vector([side if i == axis else 0 for i in range(3)])
+        order = tessellate_polygon([v])
+        shift = 0 if loose else None
+        for t in sorted(order, key=lambda t: -(v[t[1]] - v[t[0]]).cross(v[t[2]] - v[t[0]]).length):
+            c = sum((v[i] for i in t), Vector()) / 3
+            hit, where, facing, *_ = sc.ray_cast(deps, c + n * 0.12, -n, distance=0.24)
+            if hit and abs(facing.dot(n)) > 0.9:
+                shift = (where - c).dot(n) + 0.0015
+                break
+        if shift is None:
+            continue
+        laid += 1
+        shift += laid % 40 * 2e-5  # where tiles of the model overlap, they must not share a plane
+        # Draw the edges in by 1.2 mm for the joint
+        mid = sum(v, Vector()) / len(v)
+        a, b = [i for i in range(3) if i != axis]
+        turn = sum(p[a] * q[b] - q[a] * p[b] for p, q in zip(v, v[1:] + v[:1]))
+        out = []
+        for i, p in enumerate(v):
+            q = p.copy()
+            for d in (p - v[i - 1], v[(i + 1) % len(v)] - p):
+                l = math.hypot(d[a], d[b]) or 1
+                s = 0.0012 if turn > 0 else -0.0012
+                q[a] -= s * d[b] / l
+                q[b] += s * d[a] / l
+            out.append(tuple(q + n * shift))
+        vs, fs, uv = made.setdefault(kind, ([], [], []))
+        k = len(vs)
+        vs += out
+        for t in order:
+            fs.append([k + i for i in t])
+            uv += [c for i in t for c in points[i][2:]]
+    for kind, (vs, fs, uv) in made.items():
+        me = bpy.data.meshes.new(f'tiles {kind}')
+        me.from_pydata(vs, [], fs)
+        me.uv_layers.new().data.foreach_set('uv', uv)
+        me.materials.append(tile_mat(kind))
+        bpy.context.collection.objects.link(bpy.data.objects.new(f'tiles {kind}', me))
+    return sum(len(m[1]) for m in made.values())
 
 
 def slabs(name, color, w, h, wall=False, rough=0.35):
@@ -746,6 +829,7 @@ def living_kitchen():
     box(1205, 655, 1302, 662, 0, H, wall)
     box(1211, 598, 1309, 660, -0.05, 0, floor)
     box(1211, 598, 1309, 660, H, H + 0.1, ceil)
+    lay(330, 420, 1312, 830, (2,), ('stone120', 'stone120x60'))
     kitchen()
     # Dining table by the picture window
     rug(858, 446, 952, 592)
@@ -989,6 +1073,7 @@ def learning():
             box(e - 0.9, 592.6, e + 0.9, 596, z0, z1, dark)
         for z in (z0, z1):
             box(a, 592.6, b, 596, z - 0.02, z + 0.02, dark)
+    lay(460, 415, 712, 602, (2,), ('plank',))
     rug(520, 452, 642, 548)
     # Leather sofa in a steel frame
     hide = mat('hide', (0.045, 0.028, 0.022), 0.45)
@@ -1066,34 +1151,35 @@ def cage():
 
 def bathroom3():
     """Shower room: vanity on the end wall, toilet under the window, patterned shower wall."""
-    tile, wet = slabs('walltile', (0.52, 0.51, 0.47), 0.75, 1.5, True), slabs('wetfloor', (0.36, 0.33, 0.30), 0.75, 0.75)
-    shell(683, 662, 814, 746, slabs('bathfloor', (0.55, 0.54, 0.50), 0.75, 0.75))
+    tile = grout('marblewall', 0.85)
+    shell(683, 662, 814, 746, grout('marblefloor'))
     box(676, 655, 683, 753, 0, H, tile)
     box(814, 655, 821, 753, 0, H, tile)
     box(676, 655, 821, 662, 0, H, tile)
-    box(676, 746, 716, 753, 0, H, tile)
-    box(735, 746, 821, 753, 0, H, tile)
-    box(716, 746, 735, 753, 0, 1.50, tile)
-    window(716, 749.5, 735, 749.5, 1.50, 2.60)
-    box(716, 746, 735, 753, 2.61, H, tile)
+    box(676, 746, 737, 753, 0, H, tile)
+    box(754.5, 746, 821, 753, 0, H, tile)
+    box(737, 746, 754.5, 753, 0, 1.50, tile)
+    box(676, 737.7, 710.5, 746, 0, H, tile)
+    box(710.5, 741.3, 766.5, 746, 0, 1.18, tile)
+    window(737, 749.5, 754.5, 749.5, 1.50, 2.60)
+    box(737, 746, 754.5, 753, 2.61, H, tile)
+    lay(676, 655, 821, 753)
     vanity('y', 676, 730, 683, 1, (670.9, 727.1))
     bpy.ops.mesh.primitive_torus_add(location=P(684.5, 668, 1.05), rotation=(0, math.pi / 2, 0), major_radius=0.08, minor_radius=0.005)
     bpy.context.object.data.materials.append(steel)
     box(684, 665.5, 685.6, 670.5, 0.62, 0.99, brown, 0.012)
-    toilet('x', 726, 746, -1)
+    toilet('x', 745, 741.3, -1)
     doorset('x', 701, 744, 662, 1, -1)
     radiator('x', 781, 662, 1)
     # Shower
-    box(764, 662, 814, 746, 0, 0.003, wet)
-    panel('x', 764, 814, 745.7, 0, H, picture('patchwork', rough=0.35), (0, 0, 0.76, 1))
     rain_shower(789, 745.7, -1)
     box(770, 737, 808, 740, 0.003, 0.006, steel, 0.001)
     box(764, 694, 764.5, 746, 0.01, 2.15, glass())
     box(763.3, 692.5, 765.2, 694.5, 0, 2.17, steel, 0.003)
     box(761.8, 700, 762.8, 702, 0.95, 1.25, steel, 0.004)
     # Scent sticks on the sill
-    box(724, 747, 727, 749, 1.50, 1.57, dark, 0.004)
-    rods([(P(725.5, 748, 1.56), P(725.5 + d, 748, 1.74)) for d in (-2, -1, 0.3, 1.2, 2.2)], 0.0015, dark)
+    box(740, 747, 743, 749, 1.50, 1.57, dark, 0.004)
+    rods([(P(741.5, 748, 1.56), P(741.5 + d, 748, 1.74)) for d in (-2, -1, 0.3, 1.2, 2.2)], 0.0015, dark)
     for c in ('53.4',):
         line(c, 0.9)
 
@@ -1105,6 +1191,7 @@ def suite(mirrored):
     beige = mat('beige', (0.66, 0.61, 0.55), 0.9)
     closet = mat('closet', (0.62, 0.55, 0.46), 0.55)
     shell(107, 431, 333, 822, timberfloor)
+    lay(*((1290, 418, 1545, 664) if flip else (95, 418, 350, 664)), (2,), ('plank',))
     T = 7
     box(100, 431 - T, 153, 431, 0, H, beige)
     box(297, 431 - T, 340, 431, 0, H, beige)
@@ -1174,9 +1261,8 @@ def suite(mirrored):
         plate(107.4, y, 1, (1, 0), 0.8)
     plate(206, 656, 3, (0, -1))
     # Bathroom
-    tile, patch = slabs('walltile', (0.52, 0.51, 0.47), 0.75, 1.5, True), picture('patchwork', rough=0.35)
-    box(134, 662, 333, 822, 0, 0.004, slabs('bathfloor', (0.55, 0.54, 0.50), 0.75, 0.75))
-    box(134, 766, 333, 822, 0.004, 0.006, slabs('wetfloor', (0.36, 0.33, 0.30), 0.75, 0.75))
+    tile = grout('marblewall', 0.85)
+    box(134, 662, 333, 822, 0, 0.004, grout('marblefloor'))
     box(134, 661.8, 333, 662.4, 0, H, tile)
     box(332.6, 662, 333.2, 822, 0, H, tile)
     box(127, 662, 134, 697, 0, H, tile)
@@ -1190,16 +1276,14 @@ def suite(mirrored):
         window(a, 824, b, 824, 0.45)
     for a, b in ((134, 151), (316, 333)):
         box(a, 817, b, 822, 0, H, tile)
-    # Patterned tiles behind the vanities and in the shower
-    for a, b in ((136, 205), (264, 332)):
-        panel('x', b, a, 662.7, 0, H, patch)
-    panel('x', 202, 266, 821.6, 0, H, patch, (0, 0, 0.96, 1))
+    # Half-height wall between the bath and the shower
+    box(184, 760, 276, 766, 0, 1.15, tile)
+    box(183.6, 759.6, 276.4, 766.4, 1.15, 1.165, tile)
+    lay(*((1300, 655, 1515, 832) if flip else (125, 655, 340, 832)), kinds=('marblefloor', 'marblewall', 'marbleskirt', 'pattern'))
     doorset('x', 212, 255, 662.4, 1, -1)
     for a, b in ((136.6, 199.4), (269.1, 331.9)):
         vanity('x', a + 2, b - 2, 662.8, 1, (a, b))
     # Free-standing bath against a half-height wall, with the shower behind it
-    box(184, 760, 276, 766, 0, 1.15, tile)
-    box(183.6, 759.6, 276.4, 766.4, 1.15, 1.165, tile)
     turned(P(230, 738, 0.004), [(0, 0), (0.62, 0), (0.74, 0.06), (0.88, 0.26), (0.98, 0.52), (1.0, 0.575), (0.985, 0.59), (0.955, 0.575), (0.87, 0.34), (0.70, 0.17), (0, 0.15)], ceramic, 0.86, 0.41, 72)
     rods([(P(d, 756.5, 0), P(d, 756.5, 0.86)) for d in (229, 231.4)], 0.010, steel)
     cable([P(230.2, 756.5, 0.86), P(230.2, 756.5, 0.98), P(230.2, 752, 1.0), P(230.2, 747, 0.92)], 0.011, steel)
@@ -1477,11 +1561,11 @@ def lantern(x, y, z):
 
 
 def exterior(view):
-    plaster = mat('plaster', (0.62, 0.56, 0.46), 0.95)  # earth-coloured render
-    lime = mat('lime', (0.80, 0.79, 0.75), 0.95)  # white render
-    pave = mat('paving', (0.52, 0.48, 0.41), 0.75, tex='tile')
+    plaster = mat('plaster', (0.62, 0.57, 0.49), 0.95)  # the two renders of the model
+    lime = mat('lime', (0.68, 0.64, 0.55), 0.95)
+    pave, stone = grout('sand120', 0.8), grout('sand120', 0.95)
     timber = mat('timber', (0.40, 0.25, 0.14), 0.6, tex='upright')
-    pool = mat('pooltile', (0.10, 0.33, 0.38), 0.4)
+    pool = grout('poolgrey')
     soil = mat('soil', (0.07, 0.09, 0.05), 1)
     # House
     living_kitchen()
@@ -1579,6 +1663,9 @@ def exterior(view):
     box(514, -175, 525, 63, -3.5, DECK - 0.49, stone)
     box(525, -164, 1426, -136, -2.4, -2.3, pool)
     box(525, -164, 550.5, 63, -2.4, -2.3, pool)
+    lay(-70, -185, 1720, 420, loose=True)
+    lay(341, 400, 822, 600, (2,), ('sand120',))
+    lay(1182, 400, 1295, 600, (2,), ('sand120',))
     w = water()
     for a, z in (((562, -126, 1414, 63), WATER), ((835, 63, 1181, 112), WATER), ((525, -164, 1426, -136), -2.0), ((525, -136, 550.5, 63), -2.0)):
         bpy.ops.mesh.primitive_plane_add(size=1, location=P((a[0] + a[2]) / 2, (a[1] + a[3]) / 2, z))
@@ -1690,7 +1777,7 @@ CAMERAS = {  # position, target (plan units and metres), lens
     'bedroom': ((1342, 578, 1.55), (1515, 535, 1.42), 15),
     'bathroom': ((1320, 757, 1.62), (1464, 722, 1.2), 14),
     'learning': ((674, 586, 1.55), (545, 466, 1.42), 14),
-    'bathroom3': ((811, 706, 1.6), (690, 706, 1.28), 14),
+    'bathroom3': ((707, 698, 1.62), (806, 708, 1.15), 14),
     'pool': ((1010, -335, 1.45), (838, 330, 0.75), 15.5),
     'terrace': ((1290, 100, 0.65), (930, 400, 0.75), 22),
     'west': ((-235, -120, 2.3), (75, 230, -0.6), 19),
@@ -1730,7 +1817,7 @@ def setup(view):
         a, b, cam.lens = CAMERAS[view]
         pos, aim = P(*a), P(*b)
         sky, power = (0.10, 0.20, 0.45), 0.018
-        sc.view_settings.exposure = 3.4 if view in ('bathroom', 'bathroom3') else 4.4 if evening else 3.5
+        sc.view_settings.exposure = 2.75 if view in ('bathroom', 'bathroom3') else 4.4 if evening else 3.2
         if not outside:  # as a camera would, take part of the yellow out of the warm light
             sc.view_settings.use_white_balance = True
             sc.view_settings.white_balance_temperature = 5600 if evening else 5200

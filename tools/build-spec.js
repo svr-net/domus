@@ -15,6 +15,7 @@ const outside = house.circuits.filter((c) => outdoorIds.has(c.room));
 const fans = circuits.filter((c) => c.kind === 'fan');
 const outdoorDevices = house.devices.filter((d) => outside.some((c) => c.device === d.id));
 const devices = house.devices.filter((d) => !outdoorDevices.includes(d));
+const tiling = JSON.parse(fs.readFileSync(path.join(root, 'config/tiling.json'), 'utf8'));
 const prices = JSON.parse(fs.readFileSync(path.join(root, 'config/prices.json'), 'utf8'));
 
 const RATING = { 'Pro RGBWW PM': { ch: 6, total: 16 }, 'Plus RGBW PM': { ch: 4, total: 10 } };
@@ -219,6 +220,30 @@ const budget = (items, tasks, extras) => {
 const repairs = totalSpots * prices.work['spot hole repair'];
 const certificate = prices.work['electrical certificate'];
 const cost = { light: budget(lightItems, lightTasks, repairs + certificate), style: budget(styleItems, styleTasks, 0), fan: budget(fanItems, fanTasks, 0), outdoor: budget(outdoorItems, outdoorTasks, certificate) };
+// Tiling: tiles with waste, then laying, adhesive and waterproofing per square metre.
+const TILE_GROUPS = [['indoor', 'Indoor tiles'], ['terraces', 'Terrace tiles'], ['pool', 'Pool tiles']];
+const tileCost = Object.fromEntries(TILE_GROUPS.map(([group]) => {
+  const rows = tiling.areas.filter((a) => a.group === group);
+  const items = [...new Set(rows.map((a) => a.tile))].map((name) => {
+    const tile = tiling.tiles[name];
+    if (!tile) throw new Error(`No tile ${name}`);
+    const net = sum(rows.filter((a) => a.tile === name), (a) => a.area);
+    const quantity = Math.ceil(net * (1 + tiling.waste));
+    return { item: name, quantity, unit: 'm²', price: tile.price, listed: tile.listed, total: quantity * tile.price, note: `${n(net)} m² net${tile.note ? `. ${tile.note}` : ''}` };
+  });
+  const area = sum(rows, (a) => a.area);
+  const tasks = [...new Set(rows.map((a) => a.laying))].map((key) => {
+    const { name, price } = tiling.laying[key];
+    const metres2 = sum(rows.filter((a) => a.laying === key), (a) => a.area);
+    return { task: name, quantity: metres2, each: price, total: metres2 * price };
+  });
+  const glue = tiling[group === 'pool' ? 'pool adhesive' : 'adhesive'];
+  tasks.push({ task: 'Adhesive and grout', quantity: area, each: glue, total: area * glue });
+  if (group === 'indoor') tasks.push({ task: 'Waterproofing of bathroom floors and showers', quantity: tiling.waterproofing.area, each: tiling.waterproofing.price, total: tiling.waterproofing.area * tiling.waterproofing.price });
+  return [group, { area, items, tasks, ...budget(items, tasks, 0) }];
+}));
+const tileTotal = sum(Object.values(tileCost), (b) => b.total);
+const tileMargin = sum(Object.values(tileCost), (b) => b.margin);
 const hundred = (v) => euro(round(v, 100));
 const rangeOf = (b) => `${hundred(b.total - b.margin)} to ${hundred(b.total + b.margin)}`;
 const indoorTotal = cost.light.total + cost.style.total + cost.fan.total;
@@ -327,9 +352,9 @@ const coveSection = `<svg class="section" viewBox="-70 -40 470 260" role="img" a
 <g class="lab big"><text x="170" y="60">Lip, 55 mm high</text><text x="66" y="112">Shelf, 150 mm deep, level with the ceiling</text><path d="M51,80 L30,150"/><text x="-60" y="166">COB strip on flat aluminium</text><text x="250" y="22" text-anchor="middle">Light on the recess ceiling</text><text x="-60" y="-14">Recess ceiling</text><path d="M360,0 V100 M350,0 H370 M350,100 H370"/><text x="352" y="118" text-anchor="end">Recess 100 mm</text><text x="-60" y="196">Not to scale for the finishes. Measure the recess first.</text></g></svg>`;
 
 const html = `<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Lighting specification: linear LED and Shelly control</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Lighting and tiling specification</title>
 <style>${STYLE}</style></head><body>
-<h1>Lighting specification: linear LED and Shelly control</h1>
+<h1>Lighting and tiling specification</h1>
 <p class="meta">Ground floor, veranda and pool area. Based on electrical drawing ΗΛ02 (2022), the architect’s drawings (January 2026) and your SketchUp model (December 2026), which decides where they differ. For pricing and for the electrical engineer’s review.</p>
 
 <h2>What changes</h2>
@@ -338,7 +363,7 @@ const html = `<!doctype html>
 <li><strong>Recessed ceilings.</strong> In the bedrooms, learning space and kitchen, the strip runs around the inside edge of the ceiling recess. A fan hangs in the middle, except in the kitchen, where the pendants take its place. There are ${fans.length} fans.</li>
 <li><strong>Living and dining room.</strong> The strip is hidden on two sides of the recess. Softer lights follow your interior design.</li>
 <li><strong>No new cables inside the ceilings or walls.</strong> Lights and fans use the existing light points. The sideboard, television wall and hall shelving lights need a socket near by.</li>
-<li>All lights and fans work from the wall buttons and from the Domus web app over the home Wi-Fi. No cloud account is needed.</li>
+<li>All lights and fans work from the wall buttons and from the Domus web app, without a cloud account.</li>
 <li><strong>Outdoor lighting is a separate proposal</strong> for the terraces, stairs, BBQ, shower and pool. It needs a new supply, because the electrical drawing shows none there.</li>
 </ul>
 ${table(['Function', 'Recommended product', 'Quantity'], [
@@ -350,14 +375,14 @@ ${table(['Function', 'Recommended product', 'Quantity'], [
   ['Terrace wall lights', 'Existing fittings, switched by a Shelly 1L Gen4, which needs no neutral wire', count('1L Gen4')],
   ['Wall buttons', '250 V push buttons with a Shelly i4 Gen4 next to a socket. Battery-powered Shelly BLU Wall Switch 4 elsewhere', `${i4.length} + ${blu.length}`],
 ], 'tight')}
-<p class="note"><strong>Indoor budget: about ${hundred(indoorTotal)} including VAT and installation</strong>, of which ${hundred(cost.fan.total)} is for the fans and ${hundred(cost.style.total)} for the pendants, arc lamp and plasterwork. Likely range ${hundred(indoorTotal - indoorMargin)} to ${hundred(indoorTotal + indoorMargin)}. The outdoor proposal adds about ${hundred(cost.outdoor.total)}.</p>
+<p class="note"><strong>Indoor budget: about ${hundred(indoorTotal)} including VAT and installation</strong>, of which ${hundred(cost.fan.total)} is for the fans and ${hundred(cost.style.total)} for the pendants, arc lamp and plasterwork. Likely range ${hundred(indoorTotal - indoorMargin)} to ${hundred(indoorTotal + indoorMargin)}. The outdoor proposal adds about ${hundred(cost.outdoor.total)}. <strong>Tiling is a separate budget of about ${hundred(tileTotal)}</strong>: ${hundred(tileCost.indoor.total)} indoors, ${hundred(tileCost.terraces.total)} for the terraces and ${hundred(tileCost.pool.total)} for the pool.</p>
 
 <h2 class="page">Indoor layout</h2>
 ${drawing}
 <p class="key"><b style="background:#d9480f"></b>New linear LED<b style="background:#3d7fb8"></b>LED strip already drawn<b class="dot" style="background:#1d2630"></b>Existing light point<b style="background:#7a3e9d"></b>Ceiling fan<b style="background:#5b6b7c"></b>Terrace wall light<b class="dot" style="background:#d9480f"></b>Pendant or lamp</p>
 <p class="meta">Schematic, not for setting out. Numbers are circuit numbers without the “A.” prefix. 51.4, 51.5, 52.6 to 52.9, 53.8, 53.9, 55.5, 55.6, 55.7, 56.5, 56.6 and 56.7 are new names, for new lights or for parts of the original circuits. F1 to F4 are the fans. L1 is the plug-in arc lamp.</p>
 
-${figures(RENDERS, 'How it could look: ', 'These are computer renders, not photos. Rooms and windows follow the plan, and furniture and finishes follow your interior design images. Tile and wallpaper patterns are stand-ins. The size of the ceiling recesses is assumed, and brightness is approximate. The living and dining views show evening dimming, so they look darker than full light.')}
+${figures(RENDERS, 'How it could look: ', 'These are computer renders, not photos. Rooms and windows follow the plan, and furniture and finishes follow your interior design images. Tiles, sizes and laying patterns follow your SketchUp model. Wallpaper patterns are stand-ins. The size of the ceiling recesses is assumed, and brightness is approximate. The living and dining views show evening dimming, so they look darker than full light.')}
 
 <h2 class="page">Light needed in each room</h2>
 ${table(['Room', 'Area', 'Target', 'Light needed', 'Light installed', 'Average level', 'Lowest point', 'With all lights in the room', 'Target met?'], lightRows, 'tight')}
@@ -567,7 +592,34 @@ ${table(['Summary', 'Indoor lighting', 'Pendants, lamp and plasterwork', 'Fans',
 <ul class="tight">
 <li>This is a budget, not a quote. “Shop price” is a price seen online on 25 or 26 December 2026, VAT included, without delivery. Everything marked “Estimate” is an assumption to replace with real quotes. The electrician rate starts from a published Greek rate of about €40 with 24% VAT added.</li>
 <li>If the mirror, worktop and island strips are already installed and can stay, materials cost about ${hundred(existingSaving)} less.</li>
-<li>Strip and profile quantities include 10% waste, except the pool strip, which is made to length. Repainting whole ceilings, lifting paving, emptying or retiling the pool, builder’s work for fan fixings, furniture, trees, design fees and hidden problems are not included.</li>
+<li>Strip and profile quantities include 10% waste, except the pool strip, which is made to length. Repainting whole ceilings, lifting paving, emptying the pool, builder’s work for fan fixings, furniture, trees, design fees and hidden problems are not included. The tiling has its own budget below.</li>
+</ul>
+
+<h2 class="page">Tiles</h2>
+<p>All tiles are porcelain by ${tiling.maker}. The names come from your short list, matched to the tile pictures in your SketchUp model. Sizes are nominal: a 60×120 cm tile measures 61 × 122.2 cm.</p>
+${table(['Place', 'Tile', 'Look', 'Finish', 'Pattern', 'Area'], TILE_GROUPS.flatMap(([group]) => [
+  ...tiling.areas.filter((a) => a.group === group).map((a) => [a.place, a.tile.replace(' outdoor', ''), tiling.tiles[a.tile].look, tiling.tiles[a.tile].finish, a.pattern, `${n(a.area)} m²`]),
+  { total: [{ indoor: 'Indoor', terraces: 'Terraces', pool: 'Pool' }[group], '', '', '', '', `${n(tileCost[group].area)} m²`] },
+]), 'tight dense')}
+<p class="meta">Areas are measured from the SketchUp model, without waste. Skirting outside the bathrooms, the garden stairs and the side path have no tiles in the model and are not counted.</p>
+
+<h2 class="page">Tiling prices</h2>
+${TILE_GROUPS.map(([group, name]) => `<h3>${name}</h3>\n${priceTable(tileCost[group].items, tileCost[group])}`).join('\n')}
+
+<h2 class="page">Tiling cost</h2>
+${table(['Work', 'Area', 'Per m²', 'Cost'], TILE_GROUPS.flatMap(([group]) => tileCost[group].tasks.map((x) => [`${{ indoor: 'Indoor', terraces: 'Terraces', pool: 'Pool' }[group]}: ${x.task[0].toLowerCase()}${x.task.slice(1)}`, `${n(x.quantity)} m²`, unitEuro(x.each), euro(x.total)])), 'tight')}
+${table(['Summary', 'Indoor', 'Terraces', 'Pool', 'Basis'], [
+  ['Tiles', ...TILE_GROUPS.map(([g]) => euro(tileCost[g].materials)), `With ${tiling.waste * 100}% waste`],
+  ['Laying, adhesive, waterproofing', ...TILE_GROUPS.map(([g]) => euro(tileCost[g].labour)), 'Estimate per m², with 24% VAT'],
+  ['Contingency', ...TILE_GROUPS.map(([g]) => euro(tileCost[g].contingency)), `${prices.contingency * 100}% of the above`],
+  { total: ['Total, VAT included', ...TILE_GROUPS.map(([g]) => euro(tileCost[g].total)), ''] },
+  ['Likely range', ...TILE_GROUPS.map(([g]) => rangeOf(tileCost[g])), `${prices.estimateMargin * 100}% either way, except on shop prices`],
+], 'tight')}
+<ul class="tight">
+<li>Together about <strong>${hundred(tileTotal)}</strong>, likely between ${hundred(tileTotal - tileMargin)} and ${hundred(tileTotal + tileMargin)}. This is a budget, not a quote.</li>
+<li>Tile prices are from one Italian online shop on 26 December 2026, with Italian VAT. Delivery to the house is not included, and the load is heavy, so ask a Greek dealer for a delivered price.</li>
+<li>Laying rates are assumptions based on published Greek prices. No published price was found for tiling a pool, so that rate is the least certain.</li>
+<li>Removing old tiles, levelling or screed, waterproofing the pool shell and terraces, skirting outside the bathrooms, step edges, trims and mosaics are not included.</li>
 </ul>
 
 <h2 class="page">Confirm before ordering</h2>
@@ -575,7 +627,11 @@ ${table(['Summary', 'Indoor lighting', 'Pendants, lamp and plasterwork', 'Fans',
 <li><strong>Ceiling recesses.</strong> The size and depth of each, and whether these are all of them: both bedrooms, learning space, living space and kitchen.</li>
 <li><strong>Fan fixings.</strong> What is above the middle of each recess, and whether it can carry a fan.</li>
 <li><strong>What is installed.</strong> This assumes the lights, cables and switches were built as on the 2022 electrical drawing. Later drawings show no electrical points, so check them on site.</li>
-<li><strong>SketchUp model.</strong> Its glass patio door is about 0.7 m further in than on the architect’s plan. It has no wall between the learning space and that patio, and no beams over the bedroom terraces. Confirm all three.</li>
+<li><strong>SketchUp model.</strong> It has no beams over the bedroom terraces, which the architect’s plan shows, and it does not show the ceilings or their recesses. Confirm the beams.</li>
+<li><strong>Tile sizes.</strong> The model shows 80×160 cm tiles in the pool, but your short list has 60×120 cm, which is priced here. It also shows Cortina Stone Avorio floors in 120×120 cm, which are not on the short list.</li>
+<li><strong>Tiles without a place.</strong> Limestone Ash 60×60 and Cortina Stone Cenere are on your short list but not in the model. Plain Cortina Stone Avorio is on the list only in the outdoor finish. Say where each goes, for example the shower floors.</li>
+<li><strong>Slip resistance and pool use.</strong> Limestone Beige 120×120 is rated R10, not outdoor. Check it for the veranda and patios. Ask the maker which tiles, adhesive and grout suit continuous use under water.</li>
+<li><strong>Patterned wall in bathroom 3.</strong> The model has it at the end of the shower. Your picture has it on the window wall.</li>
 <li><strong>Outdoor work.</strong> Whether the paving, steps and pool are built and tiled, and where a new outdoor supply can start.</li>
 <li><strong>Mirror, worktop and island strips.</strong> If they are already installed, check their voltage and condition. Keep them if they are 24 V, and replace only the driver.</li>
 <li><strong>Appearance.</strong> Boxes and profiles are visible. Approve one bedroom before ordering the rest.</li>
@@ -594,6 +650,8 @@ ${table(['Summary', 'Indoor lighting', 'Pendants, lamp and plasterwork', 'Fans',
 <li>Push buttons: ${link('https://www.elektro-wandelt.de/GIRA-315500-Wipptaster-Wechsler-2f-Einsatz.html', 'Gira 315500 insert')}, ${link('https://www.elektro-wandelt.de/GIRA-329503-Wippe-2f-System-55-Reinweiss.html', 'Gira 329503 rocker')}. Fan: ${link('https://www.meidanis.gr/', 'Meidanis, code 205.0200317')}</li>
 <li>Drivers: ${['XLG-75', 'XLG-150', 'XLG-200', 'HLG-480H'].map((w) => link(`https://www.meanwell.com/Upload/PDF/${w}/${w}-SPEC.PDF`, w)).join(', ')}, ${link('https://www.longlife-led.de/Mean-Well-XLG-75-24-A-LED-Netzteil-74.4W-24V-3.1A-IP67-Schaltnetzteil-CV/4336', 'XLG-75-24-A price')}</li>
 <li>Pool strip: ${link('https://www.xpropool.com/en/neon-swimming-pool-strip/proline-ip68-l-series-24v-neon-led-strip-for-swimming-pools', 'XPRO POOL PROLINE L Series')}. Pool rules: ${link('https://standards.iteh.ai/catalog/standards/iec/cfce5465-be96-4923-8e6b-807179069cd1/iec-60364-7-702-1997', 'summary of IEC 60364-7-702, 1997 edition')}</li>
+<li>Tiles: ${link('https://tuscaniagres.it/en/collezioni/limestone/', 'Limestone')}, ${link('https://tuscaniagres.it/en/collezioni/cortina-stone/', 'Cortina Stone')}, ${link('https://tuscaniagres.it/en/collezioni/skyline/', 'Skyline')}, ${link('https://tuscaniagres.it/en/collezioni/universal/', 'Universal')}. Tile prices: ${[['limestone', 'Limestone'], ['cortina', 'Cortina Stone'], ['skyline', 'Skyline'], ['universal', 'Universal']].map(([q, t]) => link(`https://www.grexpo.it/?s=${q}+tuscania`, `Grexpo, ${t}`)).join(', ')}</li>
+<li>Tiling rates: ${link('https://www.anakainisis-spitiou.gr/topothetisi-plakidion-timi-ana-tetrag/', 'Anakainisis Spitiou')}, ${link('https://www.psaxnwmastora.gr/blog/poso-kostizei-topothetisi-plakidion-2026', 'Psaxnw Mastora')}. Adhesive: ${link('https://youbath.gr/kostos-topothetisis-plakidion/', 'Youbath')}</li>
 <li>Electrician rates: ${link('https://electrologos365.gr/ilektrologikes-ergasies-times/', 'Electrologos365')}</li>
 </ul>
 </body></html>`;

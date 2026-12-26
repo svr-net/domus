@@ -1,0 +1,50 @@
+{
+  "maker": "Tuscania Ceramiche",
+  "waste": 0.1,
+  "tiles": {
+    "Skyline Native 20×120": { "size": "20.2 × 122.2", "finish": "R10", "price": 28.9, "listed": true, "look": "Wood look" },
+    "Limestone Ice 120×120": { "size": "122.2 × 122.2", "finish": "R10", "price": 36.91, "listed": false, "look": "Pale veined stone", "note": "Price of Beige in this size" },
+    "Limestone Ice 60×120": { "size": "61 × 122.2", "finish": "R10", "price": 29.9, "listed": true, "look": "Pale veined stone" },
+    "Limestone Ice 60×60": { "size": "61 × 61", "finish": "R10", "price": 25.9, "listed": false, "look": "Pale veined stone", "note": "Price of Beige and Ash in this size" },
+    "Limestone Ice 60×120 outdoor": { "size": "61 × 122.2", "finish": "Outdoor", "price": 30.9, "listed": true, "look": "Pale veined stone" },
+    "Limestone Beige 120×120": { "size": "122.2 × 122.2", "finish": "R10", "price": 36.91, "listed": true, "look": "Beige stone" },
+    "Limestone Beige 60×120 outdoor": { "size": "61 × 122.2", "finish": "Outdoor", "price": 30.9, "listed": true, "look": "Beige stone" },
+    "Limestone Ash 60×120 outdoor": { "size": "61 × 122.2", "finish": "Outdoor", "price": 30.9, "listed": true, "look": "Grey stone" },
+    "Cortina Stone Avorio 120×120": { "size": "122.2 × 122.2", "finish": "R10", "price": 36.91, "listed": false, "look": "Ivory stone, fine veins", "note": "Price of Limestone in this size" },
+    "Cortina Stone Avorio 60×120": { "size": "61 × 122.2", "finish": "R10", "price": 26.72, "listed": true, "look": "Ivory stone, fine veins", "note": "Regular price, before discount" },
+    "Cortina Stone Millerighe Avorio 60×120": { "size": "61 × 122.2", "finish": "Ribbed, walls", "price": 34.9, "listed": true, "look": "Ivory stone, fine ribs" },
+    "Universal Provence 60×120": { "size": "61 × 122.2", "finish": "R9", "price": 49.9, "listed": true, "look": "Patchwork of old patterned tiles" }
+  },
+  "laying": {
+    "small floor": { "name": "Floor, 60×60 cm", "price": 31 },
+    "plank": { "name": "Floor, wood look 20×120 cm", "price": 37 },
+    "large floor": { "name": "Floor, 60×120 and 120×120 cm", "price": 45 },
+    "wall": { "name": "Walls and risers, 60×120 cm", "price": 43 },
+    "pool": { "name": "Pool floor, walls and steps", "price": 75 }
+  },
+  "adhesive": 9,
+  "pool adhesive": 18,
+  "waterproofing": { "price": 15, "area": 65 },
+  "areas": [
+    { "group": "indoor", "place": "Bedrooms 1 and 2", "tile": "Skyline Native 20×120", "area": 47.2, "laying": "plank", "pattern": "Lengthwise north–south, joints staggered" },
+    { "group": "indoor", "place": "Learning space", "tile": "Skyline Native 20×120", "area": 18, "laying": "plank", "pattern": "The same" },
+    { "group": "indoor", "place": "Hall, living, dining and kitchen", "tile": "Limestone Ice 120×120", "area": 57, "laying": "large floor", "pattern": "Mixed sizes: 120×120, 120×60 and 60×60 cm" },
+    { "group": "indoor", "place": "Hall, living, dining and kitchen", "tile": "Limestone Ice 60×120", "area": 22.8, "laying": "large floor", "pattern": "Part of the same pattern" },
+    { "group": "indoor", "place": "Laundry and pantry", "tile": "Limestone Ice 60×60", "area": 14.3, "laying": "small floor", "pattern": "Straight grid" },
+    { "group": "indoor", "place": "Bathrooms 1 and 2, floor", "tile": "Cortina Stone Avorio 120×120", "area": 29.3, "laying": "large floor", "pattern": "Straight grid, smaller pieces in the showers" },
+    { "group": "indoor", "place": "Bathroom 3 and toilets, floor", "tile": "Cortina Stone Avorio 60×120", "area": 10.7, "laying": "small floor", "pattern": "Cut to 60×60 cm, straight grid" },
+    { "group": "indoor", "place": "Bathrooms and toilets, skirting bands", "tile": "Cortina Stone Avorio 60×120", "area": 3.4, "laying": "wall", "pattern": "Cut to about 15 cm high" },
+    { "group": "indoor", "place": "Bathrooms 1 and 2, walls", "tile": "Cortina Stone Millerighe Avorio 60×120", "area": 80.1, "laying": "wall", "pattern": "Upright, full height, ribs vertical" },
+    { "group": "indoor", "place": "Bathroom 3, walls", "tile": "Cortina Stone Millerighe Avorio 60×120", "area": 24.7, "laying": "wall", "pattern": "The same" },
+    { "group": "indoor", "place": "Toilets, walls", "tile": "Cortina Stone Millerighe Avorio 60×120", "area": 39.1, "laying": "wall", "pattern": "The same" },
+    { "group": "indoor", "place": "Bathrooms 1 and 2, patterned walls", "tile": "Universal Provence 60×120", "area": 22.6, "laying": "wall", "pattern": "Behind the vanities and in the showers" },
+    { "group": "indoor", "place": "Bathroom 3, shower end wall", "tile": "Universal Provence 60×120", "area": 3.8, "laying": "wall", "pattern": "Upright" },
+    { "group": "terraces", "place": "Veranda and patios", "tile": "Limestone Beige 120×120", "area": 92, "laying": "large floor", "pattern": "Straight grid" },
+    { "group": "terraces", "place": "Pool deck, west terrace and outdoor steps", "tile": "Limestone Beige 60×120 outdoor", "area": 206.1, "laying": "large floor", "pattern": "Staggered by about a third" },
+    { "group": "terraces", "place": "Outdoor risers and low walls", "tile": "Limestone Beige 60×120 outdoor", "area": 7.7, "laying": "wall", "pattern": "Cut to height" },
+    { "group": "terraces", "place": "Front porch and laundry terrace", "tile": "Limestone Ice 60×120 outdoor", "area": 17.2, "laying": "large floor", "pattern": "Continues the indoor floor" },
+    { "group": "pool", "place": "Pool floor, coping and bench", "tile": "Limestone Ash 60×120 outdoor", "area": 140, "laying": "pool", "pattern": "Straight grid" },
+    { "group": "pool", "place": "Pool walls", "tile": "Limestone Ice 60×120 outdoor", "area": 92.2, "laying": "pool", "pattern": "Straight grid" },
+    { "group": "pool", "place": "Pool step fronts", "tile": "Limestone Ice 60×120 outdoor", "area": 13.7, "laying": "pool", "pattern": "Cut to height" }
+  ]
+}
