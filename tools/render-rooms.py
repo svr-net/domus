@@ -1517,7 +1517,7 @@ def exterior(view):
         bpy.ops.object.light_add(type='AREA', location=line_glow)
         g = bpy.context.object.data
         g.energy, g.color, g.size = 1.2, WARM, 0.8
-    for e in ((709, 530, 724, 540, 0, TOP), (809, 530, 822, 540, 0, TOP), (709, 530, 822, 540, 2.35, TOP)):
+    for e in ((709, 530, 724, 540, 0, TOP), (809, 530, 822, 540, 0, TOP), (724, 530, 809, 540, 2.35, TOP)):
         box(*e, lime)
     # Stone end walls
     for x0, x1, d in ((84, 100, 122), (1540, 1556, 1518)):
