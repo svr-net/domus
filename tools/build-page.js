@@ -56,7 +56,7 @@ light.sections = light.sections.filter((s) => {
   s.html = s.html.replace(RENDER, '');
   return s.html.replace(/<[^>]+>/g, '').trim() !== '';
 });
-if (shots.length !== 8) throw new Error(`Expected 8 renders, found ${shots.length}`);
+if (shots.length !== 10) throw new Error(`Expected 10 renders, found ${shots.length}`);
 
 // The budget chart takes its totals from the cost tables.
 const amounts = (text) => [...text.matchAll(/€([\d,]+)/g)].map((m) => Number(m[1].replaceAll(',', '')));
@@ -65,7 +65,7 @@ const lightTotals = need(totals(light).find((t) => t.length === 4), 'the lightin
 const solarTotals = totals(solar).flat();
 if (solarTotals.length !== 3) throw new Error('Expected 3 solar totals');
 const costs = [
-  ...['Indoor lighting', 'Living and dining fittings', 'Ceiling fans', 'Outdoor and pool lighting'].map((name, i) => [name, lightTotals[i], '']),
+  ...['Indoor lighting', 'Pendants, lamp and plasterwork', 'Ceiling fans', 'Outdoor and pool lighting'].map((name, i) => [name, lightTotals[i], '']),
   ...['Solar panels and battery', 'Air conditioning control', 'Pool heating and cover'].map((name, i) => [name, solarTotals[i], 'sun']),
 ];
 const most = Math.max(...costs.map((c) => c[1]));
