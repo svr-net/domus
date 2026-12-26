@@ -12,6 +12,7 @@
     "demo": "DOMUS_DEMO=1 node server/index.js",
     "test": "node --test test/*.test.js",
     "spec": "node tools/build-spec.js && node tools/build-solar.js",
+    "page": "node tools/build-page.js",
     "demo:solar": "DOMUS_DEMO=1 DOMUS_SOLAR=1 node server/index.js"
   }
 }

@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Domus house plan</title>
+<meta name="claude:search" content="A house project page with computer renders, a full lighting specification, an optional solar, battery and pool heating specification, costs, and a working demo of the lighting and energy app. Tabs switch between the overview, the app, the lighting pages and the solar pages. Dusk blue and pool teal, led by an evening render of the house and pool.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@500;600&family=Instrument+Sans:wght@400;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#10172e);--ink:light-dark(#1a2240,#e9ecf6);--soft:light-dark(#545d7c,#aab3cf);--line:light-dark(#d5d9e6,#33406a);--deep:#26345f;--teal:light-dark(#0a7078,#62cdd2);--sand:light-dark(#fbe6d6,#3a3150);--raise:light-dark(#eef0f7,#1a2443)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html{scroll-padding-top:76px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Instrument Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Jost,Futura,"Century Gothic",sans-serif;font-weight:600;line-height:1.1;text-wrap:balance}
+h1{font-size:clamp(34px,5vw,52px);margin:0 0 12px}h2{font-size:clamp(24px,3vw,32px);margin:0 0 14px}h3{font-size:19px;margin:22px 0 8px}
+code{overflow-wrap:anywhere}p,ul,ol{margin:0 0 14px;max-width:68ch}li{margin-bottom:6px}a{color:var(--teal)}img{max-width:100%;display:block}
+:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+.w{max-width:1240px;margin-inline:auto}.band{padding:clamp(28px,4vw,56px) max(4vw,16px)}
+.tabs{position:sticky;top:0;z-index:5;background:var(--deep);padding:0 max(4vw,16px)}
+.tabs div{display:flex;gap:4px;overflow-x:auto}
+.tabs a{flex:none;color:#cfd6ec;text-decoration:none;padding:15px 14px 12px;border-bottom:4px solid transparent}
+.tabs a[aria-current]{color:#fff;font-weight:600;border-color:#6fd6da}
+.tabs a:focus-visible{outline-color:#fff;outline-offset:-4px}
+.hero{background:linear-gradient(#26345f,#4a5c91 78%)}
+.hero .t{padding-block:clamp(28px,5vw,60px) 8px;color:#fff}.hero>div{margin-inline:max(4vw,16px)}@media(min-width:1348px){.hero>div{margin-inline:auto}}.hero .t p{font-size:18px;margin:12px 0 0;color:#e6eaf7}
+.hero img{width:100%;max-height:78vh;object-fit:cover;object-position:50% 80%;-webkit-mask:linear-gradient(transparent,#000 22%);mask:linear-gradient(transparent,#000 22%)}
+.shots{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px 24px}.shots figure,.products figure{margin:0}
+.shots button{padding:0;border:0;background:none;cursor:zoom-in;width:100%;display:block}
+figcaption{margin-top:8px;font-size:15px;color:var(--soft)}figcaption strong{display:block;color:var(--ink)}
+.cost{display:grid;grid-template-columns:minmax(150px,1.1fr) 76px 3fr;gap:9px 14px;align-items:center;margin:0 0 18px}
+.cost i{display:block;height:26px;background:var(--teal)}.cost i.sun{background:light-dark(#e08a55,#f0a878)}.cost b{text-align:right;font-variant-numeric:tabular-nums}
+.sand{background:var(--sand)}.raise{background:var(--raise)}
+.go{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}.go h3{margin-top:0}
+.btn{display:inline-block;background:var(--deep);color:#fff;text-decoration:none;padding:11px 18px;border-radius:4px}
+:root[data-theme=dark] .btn{background:#40508a}
+iframe{display:block;width:100%;height:min(82vh,980px);min-height:560px;border:0;border-radius:10px;background:#141b24}
+.spec{display:grid;grid-template-columns:230px minmax(0,1fr);gap:48px;align-items:start}
+.toc{position:sticky;top:76px;max-height:calc(100vh - 96px);overflow-y:auto;font-size:14px}.toc a{display:block;padding:5px 8px;color:var(--soft);text-decoration:none}.toc a:hover{color:var(--teal);text-decoration:underline}
+.spec section{padding-bottom:44px}.scroll{overflow-x:auto;margin:0 0 18px}
+table{border-collapse:collapse;width:100%;font-size:14.5px;line-height:1.4;font-variant-numeric:tabular-nums}
+th{text-align:start;vertical-align:bottom;border-bottom:2px solid var(--ink)}th,td{padding:7px 14px 7px 0}td{border-bottom:1px solid var(--line);vertical-align:top}.total td{font-weight:600}
+.wide{min-width:760px}.meta{color:var(--soft);font-size:15px}
+.note{background:var(--sand);padding:14px 16px;max-width:none;border-radius:4px;margin:0 0 18px}
+.cols,.boxed{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:32px;align-items:start;margin-bottom:18px}
+.products{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:24px;margin-bottom:18px}.products img{width:100%;height:170px;object-fit:contain;background:#fff;border-radius:4px;padding:6px}
+main svg{background:#fff;border-radius:4px;color:#1d2630}.draw{overflow-x:auto;margin-bottom:12px}.draw svg{min-width:680px;padding:8px}
+main .key{max-width:none;font-size:14.5px;background:#fff;color:#1d2630;border-radius:4px;padding:8px 12px}
+dialog{border:0;padding:0;background:#0c1226;color:#fff;width:100vw;height:100vh;max-width:none;max-height:none}dialog::backdrop{background:#0c1226}
+dialog[open]{display:grid;grid-template-rows:minmax(0,1fr) auto}dialog img{width:100%;height:100%;object-fit:contain}dialog div{display:flex;gap:10px;align-items:center;padding:12px 16px}dialog p{flex:1;margin:0;font-size:15px;max-width:none}
+dialog button{min-height:44px;padding:0 16px;font:inherit;color:#fff;background:#33436f;border:0;border-radius:4px;cursor:pointer}
+@media(max-width:1000px){.spec{display:block}.toc{position:static;display:flex;overflow-x:auto;max-height:none;margin-bottom:28px;background:var(--raise)}.toc a{flex:none;padding:12px}}
+@media(max-width:700px){.shots,.cols,.boxed,.go{grid-template-columns:minmax(0,1fr)}.cost{grid-template-columns:minmax(0,1fr) auto}.cost i{grid-column:1/-1;height:16px;margin-bottom:8px}.tabs a{padding-inline:9px}.hero img{object-position:62% 80%;min-height:46vh}
+table{font-size:13.5px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0 3px 8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--soft)}.stack td:empty{display:none}
+.wide .name{position:sticky;inset-inline-start:0;width:34vw;background:var(--bg)}dialog div{flex-wrap:wrap}dialog p{flex-basis:100%}}
+/* Drawings, from the printed specifications */
+@@SVGCSS@@
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<nav class="tabs" aria-label="Pages"><div class="w"><a href="#overview">Overview</a><a href="#app">App</a><a href="#lighting">Lighting</a><a href="#solar">Solar and pool</a></div></nav>
+<main>
+<div data-view="overview" id="overview">
+<div class="hero"><div class="w t"><h1>Light, sun and water, run from one app</h1><p>@@INTRO@@</p></div><img src="images/render-pool.jpg" alt="Computer render of the house at dusk, with lit steps and a lit pool"></div>
+<div class="band"><div class="w"><h2>What it could cost: about @@TOTAL@@ for everything</h2>
+<div class="cost">@@BARS@@</div>
+<p>VAT and installation are included. These are budgets, not quotes: expect up to about 25% either way. Each part can be ordered alone. The solar panels and battery should save about @@SAVING@@ a year.</p></div></div>
+<div class="band raise" id="renders"><div class="w"><h2>How it could look</h2><div class="shots">@@SHOTS@@</div>
+<p class="meta" style="margin-top:24px">@@RENDERNOTE@@</p></div></div>
+<div class="band"><div class="w go">
+<div><h3>Try the app</h3><p>Switch lights on the floor plan, run scenes, and watch the heat pumps follow the sun.</p><a class="btn" href="#app">Open the app</a></div>
+<div><h3>Read the lighting specification</h3><p>Every room and the outside: light levels, products, wiring, switches, prices and sources.</p><a class="btn" href="#lighting">Open lighting</a></div>
+<div><h3>Read the solar specification</h3><p>Panels, battery, pool heating and control of the air conditioning you already have.</p><a class="btn" href="#solar">Open solar and pool</a></div>
+</div></div>
+<div class="band sand"><div class="w"><h2>Check these first</h2><ul>
+<li>Size and depth of the ceiling recesses, and whether they can carry a fan. <a href="#light-confirm-before-ordering">All lighting checks</a></li>
+<li>Whether the electricity supply is three-phase, and its agreed power. <a href="#solar-confirm-before-ordering">All solar checks</a></li>
+<li>Number, rooms, brand and model of the existing air conditioners.</li>
+<li>Real volume of the pool, and the flow of its pump.</li></ul>
+<p class="meta">Printable versions: <a href="https://github.com/svr-net/domus/blob/main/docs/lighting-spec.pdf">lighting PDF</a> and <a href="https://github.com/svr-net/domus/blob/main/docs/solar-extension.pdf">solar PDF</a>, on GitHub.</p></div></div>
+</div>
+<div data-view="app" id="app" hidden><div class="band"><div class="w"><h1>The house app</h1>
+<p style="margin-top:12px">This is the real app with simulated devices, so nothing in a house will change. Time runs fast: one second is one minute, starting on a June morning, so the Energy page moves through the day. Changes are lost when you reload.</p>
+<iframe id="demo" title="Domus app demo" data-src="app/index.html"></iframe></div></div></div>
+<div data-view="lighting" id="lighting" hidden><div class="band"><div class="w"><h1>Lighting specification</h1>@@LIGHT@@</div></div></div>
+<div data-view="solar" id="solar" hidden><div class="band"><div class="w"><h1>Solar, battery and pool heating</h1>@@SOLAR@@</div></div></div>
+</main>
+<dialog id="big" aria-label="Render"><img alt=""><div><p></p><button data-step="-1">Previous</button><button data-step="1">Next</button><button data-close>Close</button></div></dialog>
+<script>
+{
+  const views = [...document.querySelectorAll('[data-view]')];
+  const show = () => {
+    const target = document.getElementById(location.hash.slice(1)) ?? views[0];
+    const view = target.closest('[data-view]') ?? views[0];
+    for (const v of views) v.hidden = v !== view;
+    for (const a of document.querySelectorAll('.tabs a')) a.hash.slice(1) === view.id ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current');
+    const demo = document.getElementById('demo');
+    if (view.id === 'app' && !demo.src) demo.src = demo.dataset.src;
+    if (target === view) scrollTo(0, 0); else target.scrollIntoView();
+  };
+  addEventListener('hashchange', show);
+  show();
+
+  const shots = [...document.querySelectorAll('.shots figure')];
+  const big = document.getElementById('big');
+  let at = 0;
+  const open = (i) => {
+    at = (i + shots.length) % shots.length;
+    const img = shots[at].querySelector('img');
+    big.querySelector('img').src = img.src;
+    big.querySelector('img').alt = img.alt;
+    big.querySelector('p').textContent = shots[at].querySelector('strong').textContent;
+    if (!big.open) big.showModal();
+  };
+  shots.forEach((f, i) => f.querySelector('button').addEventListener('click', () => open(i)));
+  big.addEventListener('click', (e) => { if (e.target.dataset.step) open(at + Number(e.target.dataset.step)); else if ('close' in e.target.dataset) big.close(); });
+  big.addEventListener('keydown', (e) => { if (e.key === 'ArrowLeft') open(at - 1); if (e.key === 'ArrowRight') open(at + 1); });
+}
+</script>
+</body>
+</html>
