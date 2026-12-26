@@ -17,19 +17,19 @@
     "Universal Provence 60×120": { "image": "tile-provence", "sample": {"size": [0.6, 1.2], "kinds": ["pattern"], "wall": true}, "size": "61 × 122.2", "finish": "R9", "price": 49.9, "listed": true, "look": "Patchwork of old patterned tiles" }
   },
   "laying": {
-    "small floor": { "name": "Floor, 60×60 cm", "price": 31 },
-    "plank": { "name": "Floor, wood look 20×120 cm", "price": 37 },
-    "large floor": { "name": "Floor, 60×120 and 120×120 cm", "price": 45 },
-    "wall": { "name": "Walls and risers, 60×120 cm", "price": 43 },
-    "pool": { "name": "Pool floor, walls and steps", "price": 75 }
+    "small floor": { "name": "Floor, 60×60 cm", "price": 20 },
+    "plank": { "name": "Floor, wood look 20×120 cm", "price": 25 },
+    "large floor": { "name": "Floor, 60×120 and 120×120 cm", "price": 31 },
+    "wall": { "name": "Walls and risers, 60×120 cm", "price": 31 },
+    "pool": { "name": "Pool floor, walls and steps", "price": 50 }
   },
   "products": {
-    "H40 Gel": { "class": "C2TE S1", "what": "Flexible adhesive", "pack": 25, "unit": "bag", "price": 22, "listed": true },
-    "H40 Advanced": { "class": "C2F TE S1", "what": "Fast, flexible adhesive", "pack": 25, "unit": "bag", "price": 29, "listed": false },
-    "Fugabella Color": { "class": "CG2 WA", "what": "Cement grout", "pack": 3, "unit": "pack", "price": 15, "listed": false },
-    "Fugalite Color": { "class": "RG", "what": "Epoxy grout", "pack": 3, "unit": "pack", "price": 33, "listed": true },
-    "Aquastop Nanoflex": { "class": "CM O1P", "what": "Waterproofing under tiles", "pack": 20, "unit": "bag", "price": 69, "listed": true },
-    "Planogel Rheo": { "class": "CT-C30-F7", "what": "Self-levelling, indoors only", "pack": 25, "unit": "bag", "price": 30, "listed": true }
+    "H40 Gel": { "class": "C2TE S1", "what": "Flexible adhesive", "pack": 25, "unit": "bag", "price": 18.5, "listed": true, "shop": "Aggelakis, Chania" },
+    "H40 Advanced": { "class": "C2F TE S1", "what": "Fast, flexible adhesive", "pack": 25, "unit": "bag", "price": 22, "listed": false, "shop": "Aggelakis, Chania: price of the older H40 Eco Rapid" },
+    "Fugabella Color": { "class": "CG2 WA", "what": "Cement grout", "pack": 3, "unit": "pack", "price": 10.5, "listed": false, "shop": "Lemonakis, Heraklion: price of Fugabella Living" },
+    "Fugalite Color": { "class": "RG", "what": "Epoxy grout", "pack": 3, "unit": "pack", "price": 34.3, "listed": true, "shop": "Lemonakis, Heraklion" },
+    "Aquastop Nanoflex": { "class": "CM O1P", "what": "Waterproofing under tiles", "pack": 20, "unit": "bag", "price": 67, "listed": true, "shop": "Lemonakis, Heraklion" },
+    "Planogel Rheo": { "class": "CT-C30-F7", "what": "Self-levelling, indoors only", "pack": 25, "unit": "bag", "price": 30, "listed": false, "shop": "No price found in Crete, so an Italian shop price" }
   },
   "product waste": 0.1,
   "systems": {
@@ -42,6 +42,19 @@
   },
   "membrane": { "product": "Aquastop Nanoflex", "kg": 2.9, "price": 22 },
   "level": { "product": "Planogel Rheo", "kg": 12.8, "price": 22 },
+  "lookalikes": {
+    "Skyline Native 20×120": ["Baron Grey 20×120", 17.99, "Greyer wood look"],
+    "Limestone Ice 120×120": ["Austral Ivory 60×120", 21.45, "Smaller size"],
+    "Limestone Ice 60×120": ["Austral Ivory 60×120", 21.45, ""],
+    "Limestone Ice 60×60": ["Danbury Crema 60×60", 14.9, "Beige stone"],
+    "Cortina Stone Avorio 120×120": ["Austral Ivory 60×120", 21.45, "Smaller size"],
+    "Cortina Stone Avorio 60×120": ["Austral Ivory 60×120", 21.45, ""],
+    "Limestone Beige 120×120": ["Glamstone Beige In/Out 120×120", 31.9, ""],
+    "Limestone Beige 60×120 outdoor": ["Claire Arena Antislip 60×120", 22, "Sand colour"],
+    "Limestone Ice 60×120 outdoor": ["Austral Ivory Antislip 60×120", 24.99, ""],
+    "Limestone Ash 80×160": ["Homestone Argent In/Out 60×120", 22.9, "Smaller size. Confirm for use under water"],
+    "Limestone Ice 80×160": ["Austral Ivory 60×120", 21.45, "Smaller size. Confirm for use under water"]
+  },
   "areas": [
     { "group": "indoor", "place": "Bedrooms 1 and 2", "tile": "Skyline Native 20×120", "area": 47.2, "laying": "plank", "system": "dry floor", "pattern": "Lengthwise north–south, joints staggered" },
     { "group": "indoor", "place": "Learning space", "tile": "Skyline Native 20×120", "area": 18, "laying": "plank", "system": "dry floor", "pattern": "The same" },
