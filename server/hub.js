@@ -1,6 +1,7 @@
 import { EventEmitter } from 'node:events';
 import { Energy } from './energy.js';
 import { HttpError } from './error.js';
+import { Pool } from './pool.js';
 import { rpc as realRpc } from './shelly.js';
 
 /** Stands in for real devices in demo mode, answering the same RPC calls. */
@@ -36,7 +37,7 @@ export function createSimulator(house) {
 
 /** Keeps the last known state of every circuit and sends commands to the devices. */
 export class Hub extends EventEmitter {
-  constructor(house, { addresses = () => ({}), password, demo = false, rpc = realRpc, pollMs = 3000, solar = null, modes } = {}) {
+  constructor(house, { addresses = () => ({}), password, demo = false, rpc = realRpc, pollMs = 3000, solar = null, modes, pool = null, poolSettings, clock } = {}) {
     super();
     this.setMaxListeners(0);
     this.house = house;
@@ -47,7 +48,15 @@ export class Hub extends EventEmitter {
     this.circuits = new Map(house.circuits.map((c) => [c.id, c]));
     this.state = Object.fromEntries(house.circuits.map((c) => [c.id, { on: false, brightness: null, watts: null, online: false }]));
     const lightWatts = () => Object.values(this.state).reduce((sum, s) => sum + (s.on ? s.watts ?? 0 : 0), 0);
-    this.energy = solar && new Energy(solar, { addresses, password, demo, rpc, timeZone: house.timeZone, lightWatts, modes });
+    const shared = { addresses, password, demo, rpc, timeZone: house.timeZone, clock };
+    // The pool heat pump may only run while the circulation pump moves water.
+    const blocked = () => (this.pool && !this.pool.ready ? { POOL: 'Waiting for the circulation pump' } : {});
+    this.energy = solar && new Energy(solar, { ...shared, lightWatts, modes, blocked });
+    this.pool = pool && new Pool(pool, {
+      ...shared, settings: poolSettings,
+      heating: () => Boolean(this.energy?.loads.snapshot().POOL?.running),
+      stopHeating: async () => this.energy?.control(),
+    });
     const simulate = demo && createSimulator(house);
     this.call = async (deviceId, method, params) => {
       if (simulate) return simulate(deviceId, method, params);
@@ -74,8 +83,9 @@ export class Hub extends EventEmitter {
     return {
       demo: this.demo,
       circuits: this.state,
-      devices: Object.fromEntries([...this.devices, ...(this.energy?.devices ?? [])].map(([id, d]) => [id, { online: d.online, error: d.error }])),
+      devices: Object.fromEntries([...this.devices, ...(this.energy?.devices ?? []), ...(this.pool?.devices ?? [])].map(([id, d]) => [id, { online: d.online, error: d.error }])),
       ...(this.energy && { energy: this.energy.snapshot() }),
+      ...(this.pool && { pool: this.pool.snapshot() }),
     };
   }
 
@@ -88,18 +98,19 @@ export class Hub extends EventEmitter {
   }
 
   async refresh() {
-    await Promise.all([...this.devices.keys()].map((id) => this.refreshDevice(id)).concat(this.energy ? this.energy.refresh() : []));
+    await Promise.all([...this.devices.keys()].map((id) => this.refreshDevice(id)).concat(this.energy?.refresh() ?? [], this.pool?.refresh() ?? []));
     this.changed();
   }
 
   hasDevice(id) {
-    return this.devices.has(id) || Boolean(this.energy?.devices.has(id));
+    return this.devices.has(id) || Boolean(this.energy?.devices.has(id) || this.pool?.devices.has(id));
   }
 
   async refreshDevice(id) {
-    if (this.energy?.devices.has(id)) {
-      await this.energy.refreshDevice(id);
-      await this.energy.control();
+    const part = [this.energy, this.pool].find((x) => x?.devices.has(id));
+    if (part) {
+      await part.refreshDevice(id);
+      await part.control();
       return this.changed();
     }
     const device = this.devices.get(id);

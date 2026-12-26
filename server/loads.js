@@ -8,10 +8,11 @@ export const MODES = ['off', 'solar', 'on'];
  * Loads are listed by importance: the first ones start first and stop last.
  */
 export class Loads {
-  constructor({ loads, control }, { call, modes = () => ({}), clock = () => Date.now() }) {
+  constructor({ loads, control }, { call, modes = () => ({}), blocked = () => ({}), clock = () => Date.now() }) {
     this.control = control;
     this.call = call;
     this.modes = modes;
+    this.blocked = blocked; // loads that must stay off for now, with the reason
     this.clock = clock;
     this.loads = loads.map((l) => ({ ...l, level: null, changed: -Infinity, error: null }));
     this.settled = -Infinity;
@@ -83,11 +84,11 @@ export class Loads {
     // Fixed modes first.
     for (const load of this.loads) {
       const mode = this.mode(load);
-      const wanted = mode === 'on' ? load.levels.length - 1 : mode === 'off' ? 0 : null;
+      const wanted = this.blocked()[load.id] ? 0 : mode === 'on' ? load.levels.length - 1 : mode === 'off' ? 0 : null;
       if (wanted !== null && load.error === null && (load.level !== wanted || (load.expires && wanted))) await this.setLevel(load, wanted);
     }
 
-    const solar = this.loads.filter((l) => this.mode(l) === 'solar' && l.error === null);
+    const solar = this.loads.filter((l) => this.mode(l) === 'solar' && l.error === null && !this.blocked()[l.id]);
     const move = async (load, level) => { await this.setLevel(load, level); this.settled = now + settleSeconds * 1000; this.samples = []; };
     for (const load of solar) if (load.level === null) await this.setLevel(load, 0);
     if (now - this.goodReading > staleSeconds * 1000) {
@@ -121,6 +122,7 @@ export class Loads {
   }
 
   snapshot() {
-    return Object.fromEntries(this.loads.map((l) => [l.id, { mode: this.mode(l), level: l.level === null ? null : l.levels[l.level].name, running: l.level === null ? null : l.level > 0, error: l.error }]));
+    const blocked = this.blocked();
+    return Object.fromEntries(this.loads.map((l) => [l.id, { mode: this.mode(l), level: l.level === null ? null : l.levels[l.level].name, running: l.level === null ? null : l.level > 0, error: l.error, ...(blocked[l.id] && { waiting: blocked[l.id] }) }]));
   }
 }

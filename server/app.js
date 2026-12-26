@@ -98,7 +98,7 @@ export function createApp({ house, hub, store, password }) {
   };
 
   const routes = [
-    ['GET', /^\/api\/house$/, () => ({ ...house, energyDevices: [...(hub.energy?.devices.values() ?? [])].map(({ id, brand = 'Shelly', model, role, location }) => ({ id, brand, model, role, location })), heatPumps: (hub.energy?.loads.loads ?? []).map(({ id, name, kind }) => ({ id, name, kind })), needsLogin: Boolean(password), state: hub.snapshot(), scenes: store.data.scenes, schedules: schedules(), addresses: store.data.addresses })],
+    ['GET', /^\/api\/house$/, () => ({ ...house, energyDevices: [...(hub.energy?.devices.values() ?? [])].map(({ id, brand = 'Shelly', model, role, location }) => ({ id, brand, model, role, location })), heatPumps: (hub.energy?.loads.loads ?? []).map(({ id, name, kind }) => ({ id, name, kind })), poolDevices: [...(hub.pool?.devices.values() ?? [])].map(({ id, model, role, location, purpose }) => ({ id, model, role, location, purpose })), needsLogin: Boolean(password), state: hub.snapshot(), scenes: store.data.scenes, schedules: schedules(), addresses: store.data.addresses })],
     ['POST', /^\/api\/circuits\/([\w.]+)$/, async ([id], body) => {
       await hub.set(id, { on: body.on, brightness: body.brightness });
       return hub.state[id];
@@ -113,6 +113,15 @@ export function createApp({ house, hub, store, password }) {
       hub.changed();
       if (load.error) throw new HttpError(502, `${load.name}: ${load.error}`);
       return hub.snapshot().energy;
+    }],
+    ['POST', /^\/api\/pool$/, async (_, body) => {
+      if (!hub.pool) throw new HttpError(404, 'The pool is not set up');
+      store.data.pool = hub.pool.change(body);
+      store.save();
+      await hub.pool.control();
+      await hub.energy?.control();
+      hub.changed();
+      return hub.snapshot();
     }],
     ['POST', /^\/api\/off$/, (_, body) => {
       if (body.room !== undefined && !house.rooms.some((r) => r.id === body.room)) throw new HttpError(404, 'Unknown room');

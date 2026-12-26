@@ -18,9 +18,10 @@ if (!password && !['127.0.0.1', 'localhost', '::1'].includes(host)) {
 
 const house = JSON.parse(fs.readFileSync(path.join(root, 'config', 'house.json'), 'utf8'));
 const solar = JSON.parse(fs.readFileSync(path.join(root, 'config', 'solar.json'), 'utf8'));
+const pool = JSON.parse(fs.readFileSync(path.join(root, 'config', 'pool.json'), 'utf8'));
 const withSolar = solar.enabled || process.env.DOMUS_SOLAR === '1';
 const store = new Store(process.env.DOMUS_DATA || path.join(root, 'data', demo ? 'demo.json' : 'domus.json'));
-const hub = new Hub(house, { addresses: () => store.data.addresses, password: process.env.SHELLY_PASSWORD, demo, solar: withSolar ? solar : null, modes: () => store.data.heatPumps });
+const hub = new Hub(house, { addresses: () => store.data.addresses, password: process.env.SHELLY_PASSWORD, demo, solar: withSolar ? solar : null, modes: () => store.data.heatPumps, pool: pool.enabled ? pool : null, poolSettings: () => store.data.pool });
 const { server, runAction } = createApp({ house, hub, store, password });
 
 server.listen(port, host, () => {

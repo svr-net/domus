@@ -1,0 +1,57 @@
+{
+  "enabled": true,
+  "devices": [
+    { "id": "PP1", "model": "Pro 2", "role": "pump", "location": "Pool plant room, control panel", "purpose": "Selects the speed of the circulation pump" },
+    { "id": "PP2", "model": "Pro 2PM", "role": "power", "location": "Pool plant room, control panel", "purpose": "Switches the salt unit and the fan" },
+    { "id": "PP3", "model": "Plus i4 DC with Plus Add-on", "role": "sensors", "location": "Pool plant room, control panel", "purpose": "Reads the flow, water levels and temperatures" }
+  ],
+  "speeds": {
+    "filter": { "name": "Filter", "output": 0, "flow": 12, "watts": 350 },
+    "overflow": { "name": "Overflow", "output": 1, "flow": 24, "watts": 1200 }
+  },
+  "outputs": { "salt": 0, "fan": 1 },
+  "inputs": { "flow": 0, "tankFilled": 1, "tankBelowTop": 2, "floorDry": 3 },
+  "temperatures": { "water": 100, "room": 101 },
+  "control": { "flowWaitSeconds": 180, "saltDelaySeconds": 60, "heatRunOnSeconds": 120, "fanMinutesEachHour": 10 },
+  "hours": { "filter": ["09:00", "17:00"], "overflow": ["19:00", "22:00"] },
+  "water": { "volume": 105, "area": 80, "tankArea": 4.35, "saltGramsPerLitre": 4, "backwashMinutes": 4, "backwashFlow": 28 },
+  "room": { "area": 19.88, "height": "2.05 to 2.40" },
+  "costs": {
+    "checked": "26 December 2026",
+    "contingency": 0.1,
+    "water": [
+      ["Circulation pump, Speck BADU Delta Eco VS, 230 V", 1, 1389, "Shop price", "For pools up to 125 m³ and filters up to 900 mm"],
+      ["Filter, W’eau SPO-900, 90 cm, side valve", 1, 849, "Shop price", "32 m³ an hour, 6-way valve included. Out of stock when checked"],
+      ["Filter glass, 20 kg", 20, 22.95, "Shop price", "The filter holds 400 kg"],
+      ["Pipes, valves, unions and non-return valves, 63 mm PVC", 1, 900, "Estimate", "Inside the plant room only"],
+      ["Balance tank level controller with probes", 1, 300, "Estimate", "Fills the tank, and stops the pump when the tank is low"],
+      ["Filling valve, strainer, bypass and air gap", 1, 150, "Estimate", ""]
+    ],
+    "treatment": [
+      ["Salt unit, Innowater SMC 30, 30 g an hour", 1, 1890, "Shop price", "Rated for 150 m³. Has its own flow protection, to be confirmed"],
+      ["pH and redox controller with dosing pump, Microdos MP2-HT", 1, 530, "Shop price", "Also stops the salt unit in time. Regular price, before discount"],
+      ["Pool salt, 25 kg", 17, 26, "Shop price", "First fill, 4 g per litre"],
+      ["Spill trays, chemical store, eyewash and gloves", 1, 150, "Estimate", ""]
+    ],
+    "room": [
+      ["Extractor fan, duct and grilles", 1, 350, "Estimate", "Fresh air low, exhaust to the open air"],
+      ["Drain pump with float switch", 1, 90, "Estimate", "Works by itself, without the app"],
+      ["Control panel, IP65, with breakers, RCDs and stop button", 1, 650, "Estimate", ""]
+    ],
+    "control": [
+      ["Shelly Pro 2 (PP1)", 1, 70.9, "Shop price", "Out of stock when checked"],
+      ["Shelly Pro 2PM (PP2)", 1, 99.9, "Shop price", ""],
+      ["Shelly Plus i4 DC (PP3)", 1, 18.9, "Shop price", "Discounted, last one in that shop"],
+      ["Shelly Plus Add-on", 1, 17.9, "Shop price", "Out of stock in that shop when checked"],
+      ["Temperature sensor DS18B20, waterproof", 2, 8, "Estimate", "Water pipe and room"],
+      ["Flow switch", 1, 34, "Shop price", "Discounted. For the app, apart from the salt unit’s own"],
+      ["Float switches for the floor and the top of the tank", 2, 25, "Estimate", ""],
+      ["24 V DC supply for the sensors", 1, 25, "Estimate", ""]
+    ],
+    "labour": [
+      ["Pool technician, hours", 40, 49.6, "Estimate", "Fit, connect, fill, test and set the water"],
+      ["Electrician, hours", 18, 49.6, "Estimate", "Panel, wiring, bonding and app setup"],
+      ["Electrical certificate", 1, 200, "Estimate", "For the plant room"]
+    ]
+  }
+}

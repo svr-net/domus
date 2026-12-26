@@ -3,6 +3,7 @@
 Lighting for the house: a specification for replacing the spots and ceiling lights with COB linear LED, with ceiling fans and a proposal for the veranda and pool area, and a web app that controls every light and fan through Shelly devices on the home Wi-Fi.
 
 - **Specification:** [`docs/lighting-spec.pdf`](docs/lighting-spec.pdf)
+- **Pool plant room:** [`docs/pool-plant-room.pdf`](docs/pool-plant-room.pdf), with the pump, filter, salt unit, balance tank, safety contacts and cost. The app's Pool page runs it.
 - **Optional solar extension:** [`docs/solar-extension.pdf`](docs/solar-extension.pdf), with panels, a battery, pool heating and control of the existing air conditioning. The app gets an Energy page that can run the heat pumps on spare solar power. The lighting does not depend on it.
 - **App:** plan view, dimming, scenes, and schedules by time, sunrise or sunset. It talks to the Shelly devices directly, with no cloud account.
 
@@ -14,7 +15,7 @@ Needs Node.js 22 or newer. There is nothing to install.
 npm run demo
 ```
 
-Open http://localhost:8080. The lights are simulated. To see the Energy page of the solar extension as well, use this instead:
+Open http://localhost:8080. The lights and the pool plant are simulated. To see the Energy page of the solar extension as well, use this instead:
 
 ```bash
 npm run demo:solar
@@ -49,7 +50,7 @@ Wall buttons work without the app and without the internet, but the ones for LED
 
 ## Change the house
 
-`config/house.json` holds the rooms, circuits, devices and plan geometry. The app and the specification both use it. `config/prices.json` holds the prices and labour estimates for the cost page. `config/tiling.json` holds the tile names, areas and prices, and `config/tiles.json` the position of every tile for the renders. Set `DOMUS_TILES` to a folder with the tile pictures to render the real tiles; without it, plain colours are used. `tools/illuminance.js` calculates the light level in each room. `config/solar.json` holds the size, heat pumps, control rules, assumptions and prices of the solar extension. `tools/solar.js` calculates its yearly output and `tools/heat.js` the electricity the heat pumps need. The renders come from `tools/render-rooms.py`, which needs Blender's Python module and Pillow (`pip install bpy pillow`). `tools/textures.py` draws the tiles and wall murals for them. After a change:
+`config/house.json` holds the rooms, circuits, devices and plan geometry. The app and the specification both use it. `config/prices.json` holds the prices and labour estimates for the cost page. `config/tiling.json` holds the tile names, areas and prices, and `config/tiles.json` the position of every tile for the renders. Set `DOMUS_TILES` to a folder with the tile pictures to render the real tiles; without it, plain colours are used. `tools/illuminance.js` calculates the light level in each room. `config/solar.json` holds the size, heat pumps, control rules, assumptions and prices of the solar extension. `config/pool.json` holds the devices, hours, safety times and prices of the pool plant room. Set `enabled` to `false` there to hide the Pool page. `tools/solar.js` calculates the solar extension's yearly output and `tools/heat.js` the electricity the heat pumps need. The renders come from `tools/render-rooms.py`, which needs Blender's Python module and Pillow (`pip install bpy pillow`). `tools/textures.py` draws the tiles and wall murals for them. After a change:
 
 ```bash
 npm test
@@ -60,6 +61,6 @@ npm run spec
 npm run page
 ```
 
-`npm run spec` rebuilds the specification and the solar extension. The PDF also needs Playwright. Without it, only the HTML file is updated.
+`npm run spec` rebuilds the three specifications. The PDF also needs Playwright. Without it, only the HTML file is updated.
 
-`npm run page` then puts the renders, both specifications and a working demo of the app into one web page, `dist/domus.html`, which needs no other files. The demo runs the real app and server files in the browser with simulated devices. Every push to `main` publishes this page at https://svr-net.github.io/domus/ through `.github/workflows/pages.yml`.
+`npm run page` then puts the renders, the specifications and a working demo of the app into one web page, `dist/domus.html`, which needs no other files. The demo runs the real app and server files in the browser with simulated devices. Every push to `main` publishes this page at https://svr-net.github.io/domus/ through `.github/workflows/pages.yml`.

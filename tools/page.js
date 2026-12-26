@@ -1,4 +1,4 @@
-// Page style and file writing shared by the lighting specification and the solar extension.
+// Page style and file writing shared by the specifications.
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
@@ -35,6 +35,10 @@ a { color: #1d5f96; } .dense { font-size: 8.3pt; line-height: 1.22; margin: 0 0 
 .boxed { display: grid; grid-template-columns: 118mm 1fr; gap: 9mm; align-items: start; break-inside: avoid; } .boxed h3 { margin-top: 0; }
 .box { width: 100%; display: block; } .box circle { fill: #1d2630; stroke: #fff; stroke-width: .6; } .box text { fill: #fff; font-size: 5px; font-weight: 600; text-anchor: middle; }
 `;
+
+// Block diagrams.
+export const WIRING = `.wiring { width: 100%; display: block; } .wiring rect { fill: #f7f8f9; stroke: #8a97a5; } .wiring .strong rect { stroke: #1d2630; stroke-width: 1.6; } .wiring .app rect { fill: #fff3dc; stroke: #d9a441; } .wiring text { font-size: 10.5px; fill: #1d2630; } .wiring .t { font-weight: 600; font-size: 11.5px; }
+.wiring path { fill: none; stroke-width: 2; } .wiring .dc { stroke: #d9480f; } .wiring .ac { stroke: #1d2630; } .wiring .data { stroke: #257de0; stroke-width: 1.4; stroke-dasharray: 4 3; }`;
 
 // Keeps a number and its unit on one line.
 const cell = (c) => String(c).replace(/(\d) (m|W|A|lm|lx|kW|kWp|kWh|V)\b/g, '$1&nbsp;$2');

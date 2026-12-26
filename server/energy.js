@@ -39,7 +39,7 @@ function createSimulator(config, timeZone, lightWatts, clock) {
 
 /** The optional solar extension: a Shelly meter on the supply, the inverter, and relays for the heat pumps. */
 export class Energy {
-  constructor(config, { addresses = () => ({}), password, demo = false, rpc = realRpc, inverter = readInverter, timeZone = 'UTC', lightWatts = () => 0, modes, clock = () => new Date() } = {}) {
+  constructor(config, { addresses = () => ({}), password, demo = false, rpc = realRpc, inverter = readInverter, timeZone = 'UTC', lightWatts = () => 0, modes, blocked, clock = () => new Date() } = {}) {
     this.devices = new Map(config.devices.map((d) => [d.id, { ...d, online: false, error: null, data: null }]));
     const simulate = demo && createSimulator(config, timeZone, lightWatts, clock);
     this.read = async (d) => {
@@ -57,7 +57,7 @@ export class Energy {
       device.turn = (device.turn ?? 0) + 1; // drop any reading still in flight from before the command
       device.data = { output: params.on };
     };
-    this.loads = new Loads(config, { call: command, modes, clock: () => clock().getTime() });
+    this.loads = new Loads(config, { call: command, modes, blocked, clock: () => clock().getTime() });
   }
 
   async refresh() {
