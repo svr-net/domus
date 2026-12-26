@@ -39,6 +39,8 @@ const air = airconUse(use.aircon);
 const heated = poolHeat(use.poolHeat, solar.climate);
 const open = poolHeat(use.poolHeat, solar.climate, { covered: false });
 const electricity = (list) => sum(list.map((x) => x.electricity));
+const skip = 18;
+const noPool = simulateYear(solar, { panels: skip, poolHeating: false });
 const perKwp = sum(monthlyYield(solar.climate, system));
 
 // Roof drawing.
@@ -102,10 +104,6 @@ ${box(608, 190, 92, 'Shelly relays', ['AC1 to AC5,', 'PH1 and PH2'], 'app')}
 ${box(100, 212, 170, 'Domus app', ['Over the home network'], 'app')}
 </svg>`;
 
-// Air conditioning plan.
-const units = Object.entries(layout.aircon).map(([id, [a, b]]) => `<path d="M${a} L${b}"/><text x="${(a[0] + b[0]) / 2 + (a[0] === b[0] ? (id === 'AC2' ? -26 : 26) : 0)}" y="${(a[1] + b[1]) / 2 + (a[0] === b[0] ? 5 : -10)}">${id}</text>`).join('');
-const airconPlan = planSvg({ ...house, rooms: house.rooms.filter((r) => !r.outdoor), circuits: [], plan: { ...house.plan, steps: [], water: [], planters: [], columns: [] } }, { view: [85, 415, 1470, 420], extra: `<g class="aircon">${units}</g>` });
-
 // Size options.
 const option = (count, battery) => {
   const run = simulateYear(solar, { panels: count, batteryKwh: battery });
@@ -134,18 +132,17 @@ const cable = (count) => count * 52.9;
 const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Solar extension</title><style>${STYLE}
 .panels rect { fill: #1f3f66; stroke: #fff; stroke-width: 1; } .dim path { fill: none; stroke: #1d2630; stroke-width: 1.3; } .dim text { font-size: 15px; text-anchor: middle; }
 .compass circle { fill: #fff; stroke: #1d2630; stroke-width: 2; } .compass path { stroke: #c92a2a; stroke-width: 6; } .compass .thin { stroke: #8a97a5; stroke-width: 1.5; } .compass text { font-size: 16px; text-anchor: middle; }
-.aircon path { fill: none; stroke: #257de0; stroke-width: 11; stroke-linecap: round; } .aircon text { font-size: 15px; font-weight: 700; fill: #1b64be; text-anchor: middle; }
 .chart { width: 100%; display: block; } .chart text { font-size: 10px; fill: #566372; } .chart .grid { stroke: #d5dade; stroke-width: .6; }
 .wiring { width: 100%; display: block; } .wiring rect { fill: #f7f8f9; stroke: #8a97a5; } .wiring .strong rect { stroke: #1d2630; stroke-width: 1.6; } .wiring .app rect { fill: #fff3dc; stroke: #d9a441; } .wiring text { font-size: 10.5px; fill: #1d2630; } .wiring .t { font-weight: 600; font-size: 11.5px; }
 .wiring path { fill: none; stroke-width: 2; } .wiring .dc { stroke: #d9480f; } .wiring .ac { stroke: #1d2630; } .wiring .data { stroke: #257de0; stroke-width: 1.4; stroke-dasharray: 4 3; }
 </style></head><body>
-<h1>Solar extension: panels, battery, air conditioning and pool heating</h1>
+<h1>Solar extension: panels, battery and pool heating</h1>
 <p class="meta">Optional. An addition to the lighting specification, which does not depend on it. For pricing, and for review by the electrical and structural engineers before anything is ordered.</p>
 
 <h2>What it adds</h2>
 <ul class="tight">
 <li><strong>${system.panels} panels on the rear roof, ${kwp.toFixed(1)} kWp, and a ${system.batteryKwh} kWh battery.</strong> The panels lie almost flat, away from the pool side. This is the largest size the simplified home procedure allows.</li>
-<li><strong>Air conditioning in five rooms</strong> that heats and cools with heat pumps.</li>
+<li><strong>Solar control for the air conditioning you already have,</strong> assumed to be five units. No new units are included.</li>
 <li><strong>A heat pump that keeps the pool at ${use.poolHeat.target} °C from April to October.</strong> It needs a cover on the pool when nobody is swimming.</li>
 <li><strong>The app runs the heat pumps on spare sun.</strong> Each room and the pool has three settings: Off, Solar and On.</li>
 <li><strong>About ${Math.round(base.covered * 100)}% of all this electricity comes from the roof</strong> over a year. That assumes ${kwh(base.year.use, 100)} kWh a year for the house, pool and heat pumps.</li>
@@ -154,17 +151,17 @@ ${table(['Part', 'Proposal', 'Quantity'], [
   ['Panels', `${system.panelWatts} W class, ${system.panelSize.map((v) => v.toFixed(2)).join(' × ')} m, on ballasted frames, ${system.tilt}° tilt`, system.panels],
   ['Inverter and battery', `Fronius Symo GEN24 10.0 Plus, three-phase, and Fronius Reserva ${system.batteryKwh} kWh`, '1 + 1'],
   ['Meters', 'Shelly Pro 3EM for the app, Fronius Smart Meter for the inverter', '1 + 1'],
-  ['Air conditioning', 'Mitsubishi Electric MSZ-AY wall units: one of 5.0 kW and four of 3.5 kW, each with a contact interface', 5],
+  ['Air conditioning', 'Already installed. One contact interface for each unit, made for its brand and model', 5],
   ['Pool heat pump', 'Norsup ProX 26T, three-phase, up to 18.5 kW of heat at 15 °C outside, with an input for solar control', 1],
   ['Heat pump control', 'Shelly 1 Gen4 relays: one per air conditioner and two for the pool', 7],
 ])}
 ${table(['Budget, VAT and installation included', 'Expected', 'Likely range'], [
   ['Solar panels and battery', hundred(total), `${hundred(total * 0.8)} to ${hundred(total * 1.25)}`],
-  ['Air conditioning', hundred(airconCost), `${hundred(airconCost * 0.8)} to ${hundred(airconCost * 1.25)}`],
+  ['Control of the existing air conditioning', hundred(airconCost), `${hundred(airconCost * 0.8)} to ${hundred(airconCost * 1.25)}`],
   ['Pool heating and cover', hundred(poolCost), `${hundred(poolCost * 0.8)} to ${hundred(poolCost * 1.25)}`],
   { total: ['All three', hundred(all), `${hundred(all * 0.8)} to ${hundred(all * 1.25)}`] },
 ], 'tight')}
-<p>You can order each part alone. The panels and battery save about ${hundred(saving)} a year and pay back in about ${years(total, saving)} years. Air conditioning and pool heating are for comfort, so they have no payback of their own. No subsidy is assumed.</p>
+<p>You can order each part alone. The panels and battery save about ${hundred(saving)} a year and pay back in about ${years(total, saving)} years. Pool heating is for comfort, so it has no payback of its own. No subsidy is assumed.</p>
 
 <h2 class="page">Roof layout</h2>
 ${roof}
@@ -184,7 +181,7 @@ ${table(['Size', 'Battery', 'Solar a year', 'House covered', 'Sold a year', 'Bud
 <ul>
 <li><strong>With air conditioning and a heated pool, the largest home size is worth it.</strong> Going from 18 to 24 panels adds about ${hundred(priceOf() - priceOf({ panels: 18 }))} and saves about ${hundred(saving - yearlySaving(simulateYear(solar, { panels: 18 }), tariff))} a year more.</li>
 <li><strong>The battery adds independence more than profit.</strong> Without it, the system covers ${Math.round(noBattery.covered * 100)}% instead of ${Math.round(base.covered * 100)}%. It costs about ${hundred(total - priceOf({ battery: 0 }))} and saves about ${hundred(saving - yearlySaving(noBattery, tariff))} a year. A larger one adds little.</li>
-<li><strong>If you skip the heated pool and most of the air conditioning,</strong> 14 panels are enough.</li>
+<li><strong>If you skip the heated pool,</strong> ${skip} panels are enough. They would cover ${Math.round(noPool.covered * 100)}% of the remaining use.</li>
 <li><strong>Run the pool’s circulation pump from ${use.poolHours[0]}:00 to ${use.poolHours[1]}:00.</strong> The heat pump needs the water moving, and the pump then runs mostly on sun.</li>
 </ul>
 <h3>If the assumptions change, for the recommended size</h3>
@@ -208,18 +205,20 @@ ${table(['kWh', ...NAMES, 'Year'], [
 <li>The house takes an assumed ${kwh(use.house)} kWh without air conditioning, and the circulation pump ${kwh(use.pool)} kWh. House and air conditioning together come to about ${kwh(use.house + base.year.aircon, 100)} kWh, close to a Greek industry example of 8,500 kWh for a home heated and cooled this way.</li>
 </ul>
 
-<h2 class="page">Air conditioning</h2>
-${airconPlan}
-<p class="key"><b style="background:#257de0"></b>Wall unit, proposed position</p>
-${table(['Unit', 'Room', 'Size', 'Electricity when running'], solar.loads.filter((l) => l.kind === 'aircon').map((l) => [l.id, l.name, `${l.kw.toFixed(1)} kW`, `about ${l.levels[1].watts} W`]), 'dense')}
-<ul class="tight">
-<li><strong>Electricity:</strong> about ${kwh(sum(air.map((x) => x.cooling)), 50)} kWh a year for cooling and ${kwh(sum(air.map((x) => x.heating)), 50)} kWh for heating. This uses ten years of hourly temperatures and assumes a well-insulated house with shaded glass. An engineer must check the size of each unit with a heat calculation.</li>
-<li><strong>Positions:</strong> above eye level, not blowing at the beds, the dining table or the ceiling fans. The pipes need a route to the outside and the drain a steady fall. Agree on these with the architect.</li>
-<li><strong>Fans first.</strong> With a ceiling fan on, a room feels cool at a higher setting, for example 26 or 27 °C instead of 24 °C.</li>
-<li><strong>Outdoor units:</strong> on the rear side, on rubber feet, away from bedroom windows and clear of the solar panels.</li>
-<li><strong>Control:</strong> each unit gets the maker’s MAC-334IF interface, which has an on/off input for a plain contact. A Shelly 1 Gen4 closes it. Confirm that it fits the chosen model, and that the remote control still works while the contact is in use.</li>
-<li><strong>If you already have air conditioning or another heating system,</strong> keep it. Any unit with a contact input can be used in the same way, and only the control parts are needed.</li>
+<h2 class="page">Air conditioning already installed</h2>
+<p>The existing units stay as they are. This extension only adds a way for the app to switch them on and off. No list of the units was available, so the table is an assumption to correct.</p>
+${table(['Relay', 'Room', 'Assumed size', 'Assumed electricity when running', 'Brand and model'], solar.loads.filter((l) => l.kind === 'aircon').map((l) => [l.id, l.name, `${l.kw.toFixed(1)} kW`, `about ${l.levels[1].watts} W`, 'To fill in']), 'tight')}
+<h3>Connecting a unit</h3>
+<ul>
+<li><strong>Find its on/off contact input.</strong> Many brands offer one, on the circuit board or as an extra interface. For Mitsubishi Electric it is the MAC-334IF. Send the technician a photo of each unit’s label.</li>
+<li><strong>A Shelly 1 Gen4 closes that contact.</strong> It fits in a small box by the indoor unit and needs its own 230 V supply.</li>
+<li><strong>Never switch the unit’s power supply with a relay.</strong> Cutting the power while it runs can damage the compressor, and many units do not restart by themselves.</li>
+<li><strong>No contact input?</strong> Keep using that unit’s remote control and leave it out of the app. It still uses the solar power.</li>
+<li><strong>One outdoor unit for several rooms</strong> still needs a contact for each indoor unit. Rooms that share it must all heat or all cool.</li>
+<li><strong>Check</strong> that the remote control still works while the contact is in use, and that the change does not affect the warranty.</li>
 </ul>
+<h3>Electricity</h3>
+<p>The calculation takes about ${kwh(sum(air.map((x) => x.cooling)), 50)} kWh a year for cooling and ${kwh(sum(air.map((x) => x.heating)), 50)} kWh for heating, from ten years of hourly temperatures and a well-insulated house with shaded glass. Your electricity bills already include the real figure, so use them to check it.</p>
 
 <h2 class="page">Pool heating</h2>
 ${table(['Electricity for the pool heat pump, kWh', ...use.poolHeat.months.map((i) => NAMES[i]), 'Year'], [
@@ -305,7 +304,7 @@ ${table(['Topic', 'Rule', 'This proposal'], [
   ['Supply', 'Panel power may not exceed the agreed supply power', 'At least 10.8 kVA. The heat pumps and kitchen may need more than that anyway'],
   ['Payment', 'Net billing: power you use at the same moment is free, and the rest is sold at a market price. The bill is settled monthly', 'Sale price taken as €0.04 per kWh. The evidence for Crete runs from €0.025 to €0.065'],
   ['Battery', 'Allowed. If the system sells to the grid, a battery on the same inverter <strong>may not charge from the grid</strong>', 'The battery charges from the panels only. Set this in the inverter'],
-  ['Heat pumps', 'The air conditioning must be installed by a licensed refrigerant technician', 'Check whether outdoor units need approval on this building, and any support for heat pumps announced for 2027'],
+  ['Heat pumps', 'Work on the refrigerant circuit needs a licensed technician. Adding the control contacts does not open it', 'Check whether the pool heat pump needs approval on this building'],
   ['Building permit', 'Law 4495/2017, article 30: none for roof systems up to 100 kW, but an engineer files a certificate first', 'Check local rules on height and appearance, and any change in 2026'],
   ['Subsidy', 'No open scheme for Crete was found', 'None counted'],
 ], 'tight')}
@@ -350,11 +349,11 @@ ${costTable(costs.solar)}
 <ul class="tight">
 <li>This is a budget, not a quote. “Shop price” was seen online in ${costs.checked.replace('26 ', '')} at a shop in another EU country, or for the Shelly meter in Shelly’s own shop. Greek prices, delivery to Crete and the shop’s VAT rate will differ.</li>
 <li>As a check, Greek price guides for 2026 give about €1,100 to €1,800 per kWp installed, and €450 to €900 per kWh of battery. For this size that is ${hundred(kwp * 1100 + system.batteryKwh * 450)} to ${hundred(kwp * 1800 + system.batteryKwh * 900)}.</li>
-<li>Not included: roof repairs, a stronger grid supply, a new switch panel, the power-cut option, a slatted cover, chasing pipes into walls and insurance. An inverter often needs replacing once in the life of the panels.</li>
-<li>All costs here and on the next page are separate from the lighting budget. The work can be done later, but if the ceilings or walls are open for the lighting, at the same time put in an empty conduit from the roof to the main switch panel, and the pipe routes for the air conditioning.</li>
+<li>Not included: roof repairs, a stronger grid supply, a new switch panel, the power-cut option, a slatted cover, chasing cables into walls and insurance. An inverter often needs replacing once in the life of the panels.</li>
+<li>All costs here and on the next page are separate from the lighting budget. The work can be done later, but if the ceilings or walls are open for the lighting, at the same time put in an empty conduit from the roof to the main switch panel, and control cables to the air conditioners.</li>
 </ul>
-<h2 class="page">Cost: air conditioning, and pool heating</h2>
-<h3>Air conditioning</h3>
+<h2 class="page">Cost: air conditioning control, and pool heating</h2>
+<h3>Control of the existing air conditioning</h3>
 ${costTable(costs.aircon)}
 <h3>Pool heating and cover</h3>
 ${costTable(costs.pool)}
@@ -366,7 +365,7 @@ ${costTable(costs.pool)}
 <li><strong>Grid.</strong> Whether HEDNO accepts a new system at this address, and which sale price applies in Crete now.</li>
 <li><strong>Roof.</strong> Size, height, slope, waterproofing, parapets, skylights and what it can carry.</li>
 <li><strong>Direction and shade.</strong> A compass reading, and shade from trees, hills and the higher parts of the roof.</li>
-<li><strong>Existing heating and cooling.</strong> What is installed or already designed, including hot water and the towel radiators.</li>
+<li><strong>Air conditioning.</strong> How many units there are, in which rooms, and the brand and model of each. Also how the house and hot water are heated.</li>
 <li><strong>Pool.</strong> Its real volume, the circulation pump’s flow, a place for the heat pump, and which cover you would accept.</li>
 <li><strong>Battery place.</strong> Agreed with the engineer and the insurer.</li>
 <li><strong>Power cuts.</strong> Whether you want the switchover.</li>
@@ -381,7 +380,7 @@ ${costTable(costs.pool)}
 <li>Prices of electricity: ${link('https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/nrg_pc_204?geo=EL', 'Eurostat, first half of 2026')}, ${link('https://news.b2green.gr/75728/', 'special market price for solar*')}. Installed prices: ${link('https://www.dropfix.gr/net-metering-2026-ellada-fotovoltaika-kostos-el/', 'Dropfix')}, ${link('https://selectra.gr/energeia/timologia-reymatos/programmata-paroxon-fotovoltaikon-gia-to-2026', 'Selectra')}</li>
 <li>Inverter: ${link('https://www.fronius.com/~/downloads/Solar%20Energy/Operating%20Instructions/42%2C0410%2C2012.pdf', 'Fronius Solar API')}, ${link('https://www.fronius.com/en/help-center/solar-energy/products/solar-inverters/gen24/symo-gen24-plus/fronius-symo-gen24-10-0-plus', 'Symo GEN24 10.0 Plus*')}, price ${link('https://www.hornbach.at/p/solar-wechselrichter-fronius-symo-gen24-10-0-plus-10-kw-w-lan/12710508/', 'Hornbach*')}. Battery price: ${link('https://geizhals.at/fronius-reserva-9-5-a3455008.html', 'Geizhals*')}</li>
 <li>Panels: ${link('https://www.trinasolar.com/eu/NEG9R.28/', 'Trina Vertex S+*')}, ${link('https://www.wattuneed.com/en/traditional-solar-panels/27881-ht-saae-jupiter-455w-bifacial-n-type-topcon-full-black-premium-high-performance-solar-panel.html', '460 W panel price')}. Ballast: ${link('https://solarsurveys.co.uk/solar-panel-roof-load', 'Solar Surveys*')}, ${link('https://www.solaracks.com/ballasted-pv-mounting-system/', 'Solaracks*')}</li>
-<li>Air conditioning: ${link('https://climamania.com/en/air-conditioner-mitsubishi-electric-msz-ay50vgk.html', 'MSZ-AY50*')}, ${link('https://groupsumi.es/en/climate-control/air-conditioning/split-air-conditioning/mitsubishi-air-conditioner-with-wifi-3-5-kw-12000-btu-msz-ay35vgk', 'MSZ-AY35*')}, ${link('https://wdi.rfwel.com/cdn/techdocs/M_Submittal_MAC-334IF-E.pdf', 'MAC-334IF data sheet')}, ${link('https://library.mitsubishielectric.co.uk/pdf/download_full/4012', 'interface guide')}, ${link('https://www.klimaworld.com/products/mitsubishi-electric-mac-334if-e-interface-zur-integration-der-m-serie', 'interface price*')}</li>
+<li>Air conditioning control: ${link('https://wdi.rfwel.com/cdn/techdocs/M_Submittal_MAC-334IF-E.pdf', 'MAC-334IF data sheet')}, ${link('https://library.mitsubishielectric.co.uk/pdf/download_full/4012', 'interface guide')}, ${link('https://www.klimaworld.com/products/mitsubishi-electric-mac-334if-e-interface-zur-integration-der-m-serie', 'interface price*')}</li>
 <li>Pool: ${link('https://catalog.bosta.com/Norsup/Manuals/Norsup_manual_heat_pump_ProX.pdf', 'Norsup ProX manual')}, ${link('https://cdn.asp.events/CLIENT_SPATEX_L_553EFCE2_5056_B733_49AC478C762C1298/sites/spatex-2026/media/libraries/exhibitor-brochures/24842-Norsup-flyer-heat-pump-ProX.pdf', 'data')}, ${link('https://acc.bevo.com/en-lv/norsup-heat-pump-inverter-abs-50-mm-9a-400vac-black-tuev-sued-type-prox-26t-r290-horizontal-7042920', 'price*')}. Cover: ${link('https://www.todoenpiscinas.com/energy-guard-black-pool-cover', 'price per m²*')}. Relay: ${link('https://www.shelly.com/products/shelly-1-gen4', 'Shelly 1 Gen4*')}</li>
 <li>Meter: ${link('https://www.shelly.com/products/shelly-pro-3em-1', 'Shelly Pro 3EM')}, ${link('https://shelly-api-docs.shelly.cloud/gen2/ComponentsAndServices/EM', 'its local interface')}. Battery safety: ${link('https://energylibrary.tesla.com/docs/Public/EnergyStorage/Powerwall/General/Compliance/PAS63100-2024andTeslaPowerwallSafety/en/GUID-1EEEC905-EB2C-4EB6-B1DC-B2F16C2D4D74.html', 'summary of PAS 63100')}</li>
 </ul>

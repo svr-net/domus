@@ -41,7 +41,7 @@
   "layout": {
     "rows": 2,
     "gap": 0.45,
-    "corner": [262, 648], "aircon": { "AC1": [[848, 470], [848, 515]], "AC2": [[1190, 700], [1190, 740]], "AC3": [[262, 649], [302, 649]], "AC4": [[1338, 649], [1378, 649]], "AC5": [[480, 584], [520, 584]] },
+    "corner": [262, 648],
     "edge": 0.6
   },
   "climate": {
@@ -128,13 +128,10 @@
       ["Structural and wind check of the roof", 1, 400, "Estimate", ""]
     ],
     "aircon": [
-      ["Mitsubishi Electric MSZ-AY50, 5.0 kW set", 1, 1649, "Shop price", "Living space"],
-      ["Mitsubishi Electric MSZ-AY35, 3.5 kW set", 4, 991, "Shop price", "Dining and kitchen, two bedrooms, learning space. Spain"],
-      ["MAC-334IF contact interface", 5, 199, "Shop price", "German sale price, VAT not stated"],
+      ["Contact interface for the indoor unit", 5, 199, "Shop price", "Mitsubishi Electric MAC-334IF as the example, German sale price. Depends on your units"],
       ["Shelly 1 Gen4", 5, 20, "Shop price", ""],
-      ["Pipes, drains, brackets, trunking, per unit", 5, 200, "Estimate", ""],
-      ["Breaker and supply cable, per unit", 5, 90, "Estimate", ""],
-      ["Installer, hours", 40, 49.6, "Estimate", "A licensed refrigerant technician"]
+      ["Small box, cable and terminals, per unit", 5, 30, "Estimate", ""],
+      ["Air conditioning technician and electrician, hours", 10, 49.6, "Estimate", "About two hours a unit"]
     ],
     "pool": [
       ["Norsup ProX 26T heat pump, three-phase", 1, 5254, "Shop price", "Also seen at €4,419. VAT not clear, stock to confirm"],

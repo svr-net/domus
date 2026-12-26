@@ -3,7 +3,7 @@
 Lighting for the house: a specification for replacing the spots and ceiling lights with COB linear LED, with ceiling fans and a proposal for the veranda and pool area, and a web app that controls every light and fan through Shelly devices on the home Wi-Fi.
 
 - **Specification:** [`docs/lighting-spec.pdf`](docs/lighting-spec.pdf)
-- **Optional solar extension:** [`docs/solar-extension.pdf`](docs/solar-extension.pdf), with panels, a battery, air conditioning and pool heating. The app gets an Energy page that can run the heat pumps on spare solar power. The lighting does not depend on it.
+- **Optional solar extension:** [`docs/solar-extension.pdf`](docs/solar-extension.pdf), with panels, a battery, pool heating and control of the existing air conditioning. The app gets an Energy page that can run the heat pumps on spare solar power. The lighting does not depend on it.
 - **App:** plan view, dimming, scenes, and schedules by time, sunrise or sunset. It talks to the Shelly devices directly, with no cloud account.
 
 ## Try it without any hardware
