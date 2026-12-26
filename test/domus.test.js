@@ -88,14 +88,13 @@ test('house config is consistent with the drawing and the device ratings', () =>
   assert.deepEqual([total('replacesSpots'), total('replacesCeiling'), walls], [26, 14, 6]);
 });
 
-test('every room is bright enough, and recess and fans are only where they belong', () => {
+test('every room is bright enough, and fans are only where they belong', () => {
   const general = illuminance(house);
   const all = illuminance(house, () => true);
   for (const r of house.rooms.filter((x) => !x.outdoor)) {
     assert.ok(general[r.id].lux >= r.target * 0.85 && all[r.id].lux >= r.target * 0.9, `${r.id}: ${general[r.id].lux.toFixed(0)} lx`);
   }
-  assert.deepEqual(house.rooms.filter((r) => r.recess).map((r) => r.id), ['living']);
-  assert.deepEqual(house.circuits.filter((c) => c.kind === 'fan').map((c) => c.room), ['bed1', 'bed2', 'living']);
+  assert.deepEqual(house.circuits.filter((c) => c.kind === 'fan').map((c) => c.room), ['bed1', 'bed2', 'living', 'living']);
   // One light colour for each purpose, and one for lights that are seen together.
   for (const c of house.circuits) assert.equal(Boolean(c.kelvin), ['linear', 'lamp'].includes(c.kind), c.id);
   const hanging = house.circuits.filter((c) => c.mount === 'pendant').flatMap((c) => c.fixtures);

@@ -8,7 +8,7 @@ Room, window and door positions are read off plan A2.1 and agree with the owner'
 within 10 cm. Heights, windows, roof, terraces, stairs and pool levels follow that model. Every tile is laid as in the model, from config/tiles.json.
 Tile pictures are not in the repository: put them in a folder as <kind>.jpg and name it in DOMUS_TILES. Without them, tiles are one colour.
 Other finishes and furniture follow the owner's design images. The size of the
-ceiling recesses and the planting are assumed. Coordinates are plan units, as in house.json, with y pointing down the drawing.
+planting is assumed. Coordinates are plan units, as in house.json, with y pointing down the drawing.
 Heights are in metres above the finished ground floor, which is 0.15 m above level 0.00.
 """
 import json, math, os, random, sys, tempfile
@@ -34,7 +34,7 @@ outside = False
 evening = False  # house lights dimmed for the evening
 DECK = -0.90
 WATER, BENCH, POOL = DECK - 0.15, DECK - 0.40, DECK - 1.55
-DEEP = house['ceiling']['recessDepth']
+DEEP = 0.1  # thickness of the ceiling board
 WARM = (1.0, 0.80, 0.58)
 WARMER = (1.0, 0.74, 0.48)  # 2700 K
 LIGHT = {2700: WARMER, 3000: WARM, 4000: (1.0, 0.90, 0.78)}
@@ -269,7 +269,8 @@ def edge(c, dim):
     s = 0.024
     m = lit('line' + c['id'], c['wattsPerMetre'] * 70, s * 1.3, dim, LIGHT[c['kelvin']])
     pts = [P(*p, H) for p in c['fixtures'][0]]
-    mid = sum(pts, Vector()) / len(pts)
+    outline = next(r for r in house['rooms'] if r['id'] == c['room'])['outline']
+    mid = sum((P(*p, H) for p in outline), Vector()) / len(outline)
     for a, b in zip(pts, pts[1:]):
         t = (b - a).normalized()
         n = Vector((-t.y, t.x, 0))
@@ -281,28 +282,31 @@ def edge(c, dim):
             me.from_pydata([tuple(p) for p in v], [], [(1, 4, 5, 2)] if material is m else [(0, 1, 2), (3, 5, 4), (0, 3, 4, 1), (0, 2, 5, 3)])
             me.materials.append(material)
             bpy.context.collection.objects.link(bpy.data.objects.new('profile', me))
+    if 'feed' not in c:
+        return
     x, y = c['feed']
     wall_y = c['fixtures'][0][1][1]
     box(x - 6.2, wall_y + 2, x + 6.2, wall_y + 7.2, H - 0.055, H, white, 0.004)
 
 
 def fan(circuit, turn=0.3):
-    """White three-blade fan by Lucci Air. Londo sits close under a flat ceiling. Whitehaven, in the recess, has a short neck."""
+    """White three-blade fan by Lucci Air: Climate IV in the bedrooms, Whitehaven in the living room."""
     c = next(c for c in house['circuits'] if c['id'] == circuit)
-    top = H + (DEEP if any('recess' in r for r in house['rooms'] if r['id'] == c['room']) else 0)
     p, big = P(*c['fixtures'][0]), c['diameter'] / 2
     gloss = mat('fan', (0.84, 0.84, 0.83), 0.3)
-    if top > H:
-        z = top - 0.27
-        turned(p + Vector((0, 0, top - 0.07)), [(0, 0), (0.065, 0), (0.078, 0.02), (0.085, 0.07)], gloss)
-        cyl(p + Vector((0, 0, top - 0.08)), 0.013, 0.08, gloss)
-        turned(p + Vector((0, 0, z + 0.01)), [(0.105, 0), (0.105, 0.07), (0.06, 0.145), (0, 0.155)], gloss)
-    else:
-        z = top - 0.20
-        turned(p + Vector((0, 0, z + 0.015)), [(0.07, 0), (0.07, 0.185)], gloss)
-    turned(p + Vector((0, 0, z - 0.03)), [(0, 0), (0.06, 0.002), (0.082, 0.018), (0.085, 0.04), (0, 0.045)], gloss)
+    z = H - 0.265
     # Half widths before and behind the middle line, from the hub to the tip, and the height of the middle line
-    shape = [(0.0, 0.060, 0.060, 0.0), (0.10, 0.052, 0.060, 0.002), (0.2, 0.046, 0.066, 0.006), (0.35, 0.050, 0.088, 0.010), (0.5, 0.058, 0.100, 0.012), (0.65, 0.060, 0.098, 0.016), (0.8, 0.056, 0.080, 0.024), (0.9, 0.046, 0.060, 0.032), (0.97, 0.028, 0.034, 0.039), (1.0, 0.006, 0.008, 0.043)]
+    if c['room'] == 'living':
+        turned(p + Vector((0, 0, H - 0.07)), [(0, 0), (0.065, 0), (0.078, 0.02), (0.085, 0.07)], gloss)
+        cyl(p + Vector((0, 0, H - 0.08)), 0.013, 0.08, gloss)
+        turned(p + Vector((0, 0, z + 0.01)), [(0.105, 0), (0.105, 0.07), (0.06, 0.145), (0, 0.155)], gloss)
+        turned(p + Vector((0, 0, z - 0.03)), [(0, 0), (0.06, 0.002), (0.082, 0.018), (0.085, 0.04), (0, 0.045)], gloss)
+        shape = [(0.0, 0.060, 0.060, 0.0), (0.10, 0.052, 0.060, 0.002), (0.2, 0.046, 0.066, 0.006), (0.35, 0.050, 0.088, 0.010), (0.5, 0.058, 0.100, 0.012), (0.65, 0.060, 0.098, 0.016), (0.8, 0.056, 0.080, 0.024), (0.9, 0.046, 0.060, 0.032), (0.97, 0.028, 0.034, 0.039), (1.0, 0.006, 0.008, 0.043)]
+    else:
+        turned(p + Vector((0, 0, H - 0.065)), [(0, 0), (0.066, 0), (0.072, 0.006), (0.072, 0.065)], gloss)
+        cyl(p + Vector((0, 0, H - 0.11)), 0.012, 0.12, gloss)
+        turned(p + Vector((0, 0, z - 0.05)), [(0, 0), (0.076, 0), (0.081, 0.005), (0.081, 0.095), (0.074, 0.102), (0.024, 0.104), (0.024, 0.13), (0, 0.13)], gloss)
+        shape = [(0.0, 0.044, 0.044, 0.0), (0.3, 0.050, 0.050, 0.0), (0.6, 0.056, 0.056, 0.0), (0.9, 0.062, 0.062, 0.0), (0.93, 0.063, 0.062, 0.0), (0.99, 0.064, -0.030, 0.0), (1.0, 0.064, -0.050, 0.0)]
     for i in range(3):
         a = turn + i * math.tau / 3
         u, v = Vector((math.cos(a), math.sin(a), 0)), Vector((-math.sin(a), math.cos(a), 0))
@@ -381,18 +385,13 @@ def shell(x0, y0, x1, y1, fl):
             if y < e and lo < hi:
                 box(lo, y, hi, e, z0, z1, m)
     slab(x0 - 14, y0 - 14, x1 + 14, y1 + 14, -0.05, 0, fl)
-    holes = []
-    for r in (r['recess'] for r in house['rooms'] if 'recess' in r):
-        a, b = sorted(1640 - r[i][0] if flip else r[i][0] for i in (0, 2))
-        if x0 <= a <= x1 and y0 <= r[0][1] <= y1:
-            holes.append((a, r[0][1], b, r[2][1]))
     # Skylight over the bath, 1.0 x 1.0 m
     sky = [s for s in ((207.5, 711, 253.7, 757),) if x0 <= s[0] <= x1]
-    xs = sorted({x0 - 14, x1 + 14, *(v for h in holes for v in (h[0], h[2])), *(v for h in sky for v in (h[0], h[2]))})
-    ys = sorted({y0 - 14, y1 + 14, *(v for h in holes for v in (h[1], h[3])), *(v for h in sky for v in (h[1], h[3]))})
+    xs = sorted({x0 - 14, x1 + 14, *(v for h in sky for v in (h[0], h[2]))})
+    ys = sorted({y0 - 14, y1 + 14, *(v for h in sky for v in (h[1], h[3]))})
     for a, b in zip(xs, xs[1:]):
         for c, d in zip(ys, ys[1:]):
-            if not any(h[0] <= a and b <= h[2] and h[1] <= c and d <= h[3] for h in holes + sky):
+            if not any(h[0] <= a and b <= h[2] and h[1] <= c and d <= h[3] for h in sky):
                 slab(a, c, b, d, H, H + DEEP, ceil)
     if not sky:
         slab(x0 - 14, y0 - 14, x1 + 14, y1 + 14, H + DEEP, H + DEEP + 0.1, ceil)
@@ -1336,26 +1335,15 @@ def quilt():
     return m
 
 
-def cove(x0, y0, x1, y1, inner, dim):
-    """Plaster shelf along one side of the recess, level with the ceiling. The strip lies on it behind a 55 mm lip."""
-    ix, iy = inner
-    m = lit('cove', 1248, 0.010, dim, WARMER)
-    d = 0.15 / U
-    box(x0, y0, x1 + ix * d, y1 + iy * d, H, H + 0.010, ceil)
-    box(x0 + ix * (d - 0.5), y0 + iy * (d - 0.5), x1 + ix * d, y1 + iy * d, H + 0.010, H + 0.055, ceil)
-    box(x0 + ix * 2.2, y0 + iy * 2.2, x1 + ix * (2.2 + 0.47), y1 + iy * (2.2 + 0.47), H + 0.010, H + 0.013, m)
-
-
 def bulb(name, lumens, radius):
     return mat(name, WARMER, emit=lumens / (4 * math.pi * radius ** 2 * math.pi * 683))
 
 
 def living_lights():
-    """Hidden light on two sides, a lit television wall, pendants on the island and light in the hall."""
-    cove(870, 627, 1140, 627, (0, -1), 0.2)
-    cove(870, 461, 870, 627 - 0.15 / U, (1, 0), 0.2)
+    """Light along the ceiling edge above the window, a lit television wall, pendants on the island and light in the hall."""
     fan('F4', 0.5)
-    for c, d in (('51.1', 0.12 if evening else 0.5), ('53.1', 0.15), ('53.9', 0.15)):
+    fan('F5', 0.9)
+    for c, d in (('52.2', 0.25), ('52.3', 0.25), ('51.1', 0.12 if evening else 0.5), ('53.1', 0.15), ('53.9', 0.15)):
         line(c, d)
     # Three bottle-shaped pendants over the island
     hung = next(c for c in house['circuits'] if c['id'] == '51.4')

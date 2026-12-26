@@ -91,12 +91,11 @@ const roomRows = rooms.map((r) => {
 });
 
 // Nudges for labels that would sit on top of something: [dx, dy, anchor].
-const NUDGE = { '51.2': [0, 13, 'middle'], '53.8': [8, 38, 'start'], '55.3': [-18, 15, 'middle'], '55.7': [14, 15, 'middle'], '56.3': [-18, 15, 'middle'], '56.7': [16, 15, 'middle'], '51.3': [0, -6, 'middle'], E11: [0, 19, 'middle'], E12: [-6, 0, 'end'], 52.9: [0, 14, 'middle'], 51.1: [0, 88, 'middle'], 51.4: [34, 19, 'middle'], 51.5: [-7, 0, 'end'], 52.2: [0, -8, 'middle'], 52.3: [0, -8, 'middle'], 52.6: [-7, 60, 'end'], 52.7: [-8, 4, 'end'], 52.8: [8, 24, 'start'], L1: [12, 5, 'start'], E9: [12, -14, 'middle'], E1: [0, 18, 'middle'], E2: [0, 18, 'middle'], E3: [0, -8, 'middle'], E7: [0, -8, 'middle'], E6: [-8, 4, 'end'], E8: [0, -10, 'middle'], E4: [-34, 4, 'end'], E5: [-36, 24, 'end'] };
+const NUDGE = { '51.2': [0, 13, 'middle'], '53.8': [8, 38, 'start'], '55.3': [-18, 15, 'middle'], '55.7': [14, 15, 'middle'], '56.3': [-18, 15, 'middle'], '56.7': [16, 15, 'middle'], '51.3': [0, -6, 'middle'], E11: [0, 19, 'middle'], E12: [-6, 0, 'end'], 52.9: [0, 14, 'middle'], 51.1: [0, 88, 'middle'], 51.4: [34, 19, 'middle'], 51.5: [-7, 0, 'end'], 52.2: [-20, 16, 'middle'], 52.3: [0, 16, 'middle'], 52.6: [-7, 60, 'end'], 52.7: [-8, 4, 'end'], 52.8: [8, 24, 'start'], L1: [12, 5, 'start'], E9: [12, -14, 'middle'], E1: [0, 18, 'middle'], E2: [0, 18, 'middle'], E3: [0, -8, 'middle'], E7: [0, -8, 'middle'], E6: [-8, 4, 'end'], E8: [0, -10, 'middle'], E4: [-34, 4, 'end'], E5: [-36, 24, 'end'] };
 const idLabels = (list) => list
   .map((c) => {
     const f = c.kind === 'linear' ? c.fixtures[0] : c.fixtures;
-    const k = c.id === '52.3' ? 1 : 0;
-    const [x, y] = c.kind === 'linear' ? [(f[k][0] + f[k + 1][0]) / 2, (f[k][1] + f[k + 1][1]) / 2] : f[0];
+    const [x, y] = c.kind === 'linear' ? [(f[0][0] + f[1][0]) / 2, (f[0][1] + f[1][1]) / 2] : f[0];
     const vertical = c.kind === 'linear' && f[0][0] === f[1][0];
     const [dx, dy, anchor] = NUDGE[c.id] ?? (c.kind === 'fan' ? [9, 5, 'start'] : vertical ? [8, 4, 'start'] : c.kind === 'wall' ? [0, -13, 'middle'] : [0, 15, 'middle']);
     return `<text class="cid${added.includes(c) || c.kind === 'fan' || c.kind === 'lamp' || outside.includes(c) ? ' cnew' : ''}" x="${x + dx}" y="${y + dy}" style="text-anchor:${anchor}">${c.id}</text>`;
@@ -110,7 +109,7 @@ const wiredCount = points.filter((p) => p.by !== 'BLU Wall Switch 4').length;
 // Bill of materials: [item, quantity, unit, price key, note].
 const boxes = (pattern) => controllers.filter((d) => pattern.test(d.location)).length;
 const existing = linear.filter((c) => c.existing);
-const hidden = added.filter((c) => ['cove', 'wash', 'low'].includes(c.mount));
+const hidden = added.filter((c) => ['wash', 'low'].includes(c.mount));
 const cornerUnits = controllers.filter((d) => linear.some((c) => c.device === d.id && c.mount === 'corner')).length;
 const plainUnits = boxes(/^Ceiling box/) - cornerUnits;
 const surface = added.filter((c) => c.mount !== 'corner' && !hidden.includes(c));
@@ -130,11 +129,11 @@ const lightItems = priced([
   ['Shelly BLU Wall Switch 4', blu.length, '', 'BLU Wall Switch 4', `${blu.filter((p) => p.new).length} of them at new positions`],
   ...['XLG-75-24', 'XLG-150-24', 'XLG-200-24'].map((d) => [`MEAN WELL ${d}`, drivers(d), '', d, '24 V driver']),
   ...[['IP20', 'Dry rooms, 2700 K and 4000 K'], ['IP44', 'Laundry 4000 K, worktop 3000 K, island 2700 K'], ['IP65', 'Mirrors, bathroom lines and toilets, 3000 K'], ['IP67', 'Showers and bathroom 3, 3000 K, and front porch, 2700 K']].map(([ip, where]) => [`COB strip, ${ip}`, order(metresOf(ip)), 'm', `strip ${ip}`, `${where}, ${n(metresOf(ip))} m net`]),
-  ['45° corner profile, opal cover', order(cornerMetres), 'm', 'profile corner', `Bedroom ceiling edges, ${n(cornerMetres)} m net`],
+  ['45° corner profile, opal cover', order(cornerMetres), 'm', 'profile corner', `Ceiling edges in the bedrooms and living room, ${n(cornerMetres)} m net`],
   ['Surface profile, opal cover', order(sum(surface, (c) => c.length)), 'm', 'profile', `Other new lines, ${n(sum(surface, (c) => c.length))} m net`],
   ['Flat aluminium strip, no cover', order(sum(hidden, (c) => c.length)), 'm', 'profile small', `Hidden light in the living space, ${n(sum(hidden, (c) => c.length))} m net`],
   ['Profile for mirrors, worktop, island', order(sum(existing, (c) => c.length)), 'm', 'profile small', 'Reuse what is installed where possible'],
-  ['Ceiling boxes, bedrooms', cornerUnits, '', 'box recess', 'At the edge light'],
+  ['Ceiling boxes, bedrooms and living room', cornerUnits, '', 'box recess', 'At the edge light'],
   ['Ceiling boxes, dry rooms', plainUnits, '', 'box', ''],
   ['Ceiling boxes, IP65', boxes(/^Sealed/), '', 'box IP65', 'Bathrooms and toilets'],
   ['Double push buttons, 250 V', modules230, '', 'button module', 'Insert and rocker, two buttons each'],
@@ -144,25 +143,23 @@ const lightItems = priced([
   ['Raspberry Pi or similar', 1, '', 'app computer', 'Runs the Domus app'],
   ['Wire, connectors, blank plates', 1, 'set', 'sundries', ''],
 ]);
-// The fan cables run inside the ceiling: from each bedroom light point to its box, and about 2 m in the living room.
-const fanCable = Math.ceil(sum(linear, (c) => c.hiddenCable ?? 0) + 2);
+// The fan and edge light cables run inside the ceiling: from each light point to its box, and 0.6 m to the lounge fan.
+const fanCable = Math.ceil(sum(linear, (c) => c.hiddenCable ?? 0) + 0.6);
 const fanItems = priced([
-  ['Lucci Air Londo, 132 cm, white, no light', fans.filter((f) => f.diameter === 1.32).length, '', 'fan Londo 132', 'Bedrooms. Remote control included'],
+  ['Lucci Air Climate IV, 132 cm, white, no light', fans.filter((f) => f.diameter === 1.32).length, '', 'fan Climate IV 132', 'Bedrooms. Remote control included'],
   ['Lucci Air Whitehaven, 142 cm, white, no light', fans.filter((f) => f.diameter === 1.42).length, '', 'fan Whitehaven 142', 'Living room. Remote control included'],
   ['Shelly 1 Mini Gen4', fans.length, '', '1 Mini Gen4', 'One per fan'],
-  ['Fixings and cable', fans.length, 'set', 'fan sundries', ''],
-  ['Hidden cable run in the ceiling, closed and painted', fanCable, 'm', 'ceiling groove', 'By a plasterer. Length assumed for the living room'],
+  ['Concrete anchors, fixings and cable', fans.length, 'set', 'fan sundries', 'Anchors approved for ceilings'],
+  ['Hidden cable run in the ceiling, closed and painted', fanCable, 'm', 'ceiling groove', 'By a plasterer'],
 ]);
 const { hours } = prices.work;
 const work = (list) => list.map(([task, quantity, each]) => ({ task, quantity, each, hours: quantity * each, total: quantity * each * prices.work['hourly rate'] }));
 // Pendants, lamp and building work for the living space and kitchen.
-const coveMetres = sum(linear.filter((c) => c.mount === 'cove'), (c) => c.length);
 const tvWall = circuits.find((c) => c.id === '52.6').length;
 const pendants = circuits.find((c) => c.id === '51.4');
 const styleItems = priced([
   ['Pendants, slim white, about 20 cm wide', pendants.fixtures.length, '', 'pendant', 'With 8 W dimmable bulbs, 2700 K'],
   ['Arc lamp with a white shade', 1, '', 'arc lamp', 'With a 12 W bulb, 2700 K'],
-  ['Plaster lip for the hidden light, fitted', Math.ceil(coveMetres), 'm', 'plaster lip', 'By a plasterer, painted'],
   ['Plaster pelmet above the television wall, fitted', Math.ceil(tvWall), 'm', 'pelmet', '9 cm high, painted'],
 ]);
 const styleTasks = work([['Fit the pendants and arc lamp', 1, prices.work.hours.pendants]]);
@@ -196,14 +193,14 @@ const outdoorItems = priced([
 const ceilingUnits = boxes(/^Ceiling box|^Sealed/);
 const lightTasks = work([
   ['Site survey and checks', 1, hours.survey],
-  ['Bedroom edge lights and living recess: remove old light, fit strip, driver and controller', cornerUnits + 1, hours['recess unit']],
+  ['Edge lights, bedrooms and living room: remove old light, fit strip, driver and controller', cornerUnits, hours['recess unit']],
   ['Other ceiling lines: the same', ceilingUnits - cornerUnits, hours['ceiling unit']],
-  ['Drivers and controllers at mirrors, worktop, island, sideboard and hall shelving', controllers.length - ceilingUnits - 1, hours['other unit']],
+  ['Drivers and controllers at mirrors, worktop, island, sideboard and hall shelving', controllers.length - ceilingUnits, hours['other unit']],
   ['Convert wired switch positions', wiredCount, hours['wired switch position']],
   ['Fit battery switches and blank plates', blu.length, hours['battery switch position']],
   ['Set up and test the Wi-Fi devices', wifi - fans.length, hours['set-up per Wi-Fi device']],
 ]);
-const fanTasks = work([['Fix, wire and set up the fans', fans.length, hours.fan]]);
+const fanTasks = work([['Anchor the fans to the concrete, wire and set up', fans.length, hours.fan]]);
 const outdoorTasks = work([
   ['New supply, ducts and cables', 1, hours['outdoor supply']],
   ['Fit and wire the cabinets', outdoorDevices.length, hours['outdoor cabinet']],
@@ -228,7 +225,7 @@ const colourOf = (id) => kelvins(circuits.filter((c) => c.room === id)).map(chip
 // The purpose of a room decides its light colour and level.
 const PURPOSES = [
   ['Rest and dressing', ['bed1', 'bed2'], 'Warm and low. Full level for dressing and cleaning, about 30% in the evening. Reading in bed: 300 lx from the bedside lamps'],
-  ['Relaxing and dining', ['living'], 'Hidden light and lit walls, dimmed to about 25% in the evening'],
+  ['Relaxing and dining', ['living'], 'A line above the window and lit walls, dimmed to about 25% in the evening'],
   ['Cooking and meeting', ['kitchen'], 'Warm like the living room, because they are one view. The worktop strips are 3000 K and brighter, to see food clearly'],
   ['Study and play', ['learning'], 'Neutral and brighter, to stay alert. Add a desk lamp for 500 lx on the desk. Dim it before bedtime'],
   ['Washing and grooming', ['bath1', 'bath2', 'bath3'], 'Soft white with CRI 90 for natural skin colours. Turn on the mirror strips for shaving and make-up'],
@@ -258,7 +255,7 @@ const lightRows = suites.map((s) => {
 // Photos, renders (tools/render-rooms.py) and the numbered parts of the ceiling box.
 const PRODUCTS = [
   ['cob-strip', 'COB LED strip, 24 V', `${n(sum(linear, (c) => c.length))} m in the house. Example: Ledtek, 12 W/m, CRI 90, 1248 lm/m in 3000 K, the version in the photo`],
-  ['corner-profile', '45° corner profile', `${n(cornerMetres)} m, where wall and ceiling meet in the bedrooms. Example of the type`],
+  ['corner-profile', '45° corner profile', `${n(cornerMetres)} m, where wall and ceiling meet in the bedrooms and living room. Example of the type`],
   ['profile-example', 'Surface profile, opal cover', `${n(sum(surface, (c) => c.length))} m, for the other rooms. Example of the type`],
   ['plus-rgbw-pm', 'Shelly Plus RGBW PM', `Dims the strips. ${count('Plus RGBW PM')} pieces, 42 × 37 × 12 mm`],
   ['pro-rgbww-pm', 'Shelly Pro RGBWW PM', `Dims the island strip. ${count('Pro RGBWW PM')} piece, and ${outdoorDevices.length} more outdoors`],
@@ -275,12 +272,12 @@ const SWITCHES = [
 ];
 const gallery = (list) => `<div class="products">${list.map(([file, name, text]) => `<figure><img src="images/product-${file}.jpg" alt="${name}"><figcaption><strong>${name}</strong>${text}</figcaption></figure>`).join('')}</div>`;
 const RENDERS = [
-  ['living', 'Living and dining in the evening', 'This is the only room with a recessed ceiling. Its light (A.52.2 and A.52.3) is hidden behind a lip on two sides. The green television wall is lit from above (A.52.6), with a glow under the sideboard (A.52.7). The arc lamp (L1) hangs over the dining table, and the fan (F4) is over the sofa.'],
-  ['dining', 'Dining table and hall', 'The hidden light (A.52.3) runs above the dining table. The walnut hall shelving has its own light under the top shelf (A.52.8), and the corridor line (A.53.1) is dimmed.'],
+  ['living', 'Living and dining in the evening', 'The ceiling is flat. A line of warm light (A.52.2 and A.52.3) follows its edge above the terrace window. The green television wall is lit from above (A.52.6), with a glow under the sideboard (A.52.7). The arc lamp (L1) hangs over the dining table, and the fans are over the sofa (F4) and the dining table (F5).'],
+  ['dining', 'Dining table and hall', 'The second fan (F5) hangs over the dining table, clear of the arc lamp. The walnut hall shelving has its own light under the top shelf (A.52.8), and the corridor line (A.53.1) is dimmed.'],
   ['kitchen', 'Kitchen', 'A frame of light (A.51.1) on the flat ceiling surrounds the three pendants (A.51.4) over the island. The worktop is lit from under the window sill (A.51.2) and under the wall cabinets (A.51.5). The island strip (A.51.3) is under the top.'],
   ['bedroom', 'Bedroom 2', 'Warm light (A.56.1, 2700 K) follows the ceiling edge above the bed and the window. The fan (F2) hangs at the light point, close under the flat ceiling. Bedroom 1 mirrors this room.'],
   ['bathroom', 'Bathroom 2', 'A ceiling line (A.56.4) on each side replaces the spots, and each round mirror has a strip above it (A.56.3 and A.56.7). The shower line (A.56.5) is behind the half-height wall. Bathroom 1 mirrors this room.'],
-  ['learning', 'Learning space', 'A frame of neutral white light (A.54.1, 4000 K) for reading and study. There is no fan and no recess.'],
+  ['learning', 'Learning space', 'A frame of neutral white light (A.54.1, 4000 K) for reading and study. There is no fan.'],
   ['bathroom3', 'Bathroom 3', 'Two ceiling lines (A.53.4) cross above the shower screen, and the round mirror has a strip above it (A.53.8).'],
 ];
 const OUTDOOR_RENDERS = [
@@ -325,14 +322,12 @@ const CHECK = [1, 15];
 const edgeSection = `<svg class="section" viewBox="-12 -28 470 356" role="img" aria-label="Section through a bedroom with the edge light and fan">
 <path class="slab" d="M-12,-14 H458 V0 H-12 z M-12,0 H0 V300 H-12 z M-12,300 H458 V312 H-12 z"/><path class="board" d="M420,0 H458 V300 H420 z"/>
 <path class="glow" d="M3,3 L20,300 H330 L400,60 z"/><path class="lamp" d="M0,0 h9 l-9,9 z"/>
-<rect class="hub" x="257" y="0" width="14" height="20" rx="2"/><path class="blade" d="M198,20 L257,18 L257,23 z M330,20 L271,18 L271,23 z"/>
+<rect class="hub" x="257" y="0" width="14" height="20" rx="2"/><path class="wire" d="M259,0 V-9 M269,0 V-9"/><path class="blade" d="M198,20 L257,18 L257,23 z M330,20 L271,18 L271,23 z"/>
 <path class="plaster" d="M6,244 H205 V282 H6 z M0,195 H9 V282 H0 z"/>
-<g class="lab mid"><path d="M8,8 L40,44"/><text x="44" y="54">Strip in a 45° profile</text><text x="264" y="40" text-anchor="middle">Fan at the light point</text><path d="M360,20 V300 M354,20 H366 M354,300 H366"/><text x="354" y="170" text-anchor="end">about 2.8 m</text><text x="439" y="160" text-anchor="middle" transform="rotate(-90 439 160)" style="fill:#fff">Wardrobe</text><text x="105" y="268" text-anchor="middle">Bed</text><text x="220" y="-17" text-anchor="middle">Flat ceiling, 3.00 m</text></g></svg>`;
+<g class="lab mid"><path d="M8,8 L40,44"/><text x="44" y="54">Strip in a 45° profile</text><text x="264" y="40" text-anchor="middle">Fan bolted to the concrete</text><path d="M360,20 V300 M354,20 H366 M354,300 H366"/><text x="354" y="170" text-anchor="end">about 2.8 m</text><text x="439" y="160" text-anchor="middle" transform="rotate(-90 439 160)" style="fill:#fff">Wardrobe</text><text x="105" y="268" text-anchor="middle">Bed</text><text x="220" y="-17" text-anchor="middle">Concrete slab, flat ceiling at 3.00 m</text></g></svg>`;
 
-// Cross-section of the hidden light in the living space: 1 unit = 1 mm.
-const coveSection = `<svg class="section" viewBox="-70 -40 470 260" role="img" aria-label="Section through the hidden light in the living space">
-<path class="slab" d="M-70,-40 H400 V0 H-70 z"/><path class="board" d="M-70,0 H0 V100 H-70 z"/><path class="plaster" d="M0,90 H150 V35 H140 V80 H0 z"/><path class="glow" style="opacity:.35" d="M50,78 L-0,0 H330 L145,36 z"/><rect class="lamp" x="45" y="76" width="12" height="4"/>
-<g class="lab big"><text x="170" y="60">Lip, 55 mm high</text><text x="66" y="112">Shelf, 150 mm deep</text><path d="M51,80 L30,150"/><text x="-60" y="166">COB strip on flat aluminium</text><text x="250" y="22" text-anchor="middle">Light on the recess ceiling</text><text x="-60" y="-14">Recess ceiling</text><path d="M360,0 V100 M350,0 H370 M350,100 H370"/><text x="352" y="118" text-anchor="end">Recess 100 mm</text><text x="-60" y="196">Not to scale for the finishes. Measure the recess first.</text></g></svg>`;
+// Ceiling plan of the living room.
+const livingPlan = planSvg({ ...house, rooms, circuits }, { extra: idLabels(circuits) + feeds, view: [826, 398, 356, 274] });
 
 const html = `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Lighting specification</title>
@@ -344,10 +339,10 @@ const html = `<!doctype html>
 <ul style="margin-bottom:4pt">
 <li>All ${totalSpots} spots and ${totalCeiling} ceiling lights on the electrical drawing are replaced by COB linear LED, ${n(sum(suites, (s) => s.metres))} m in total, in all ${rooms.length} indoor spaces, and by three pendants over the kitchen island.</li>
 <li><strong>Light for the purpose of each room.</strong> Warm light where you rest, neutral white where you study and work, with a target level for each room.</li>
-<li><strong>Recessed ceiling only in the living room</strong>, with hidden light on two sides. The other ceilings stay flat: a line along the edge in the bedrooms, a frame of light in the learning space and kitchen.</li>
-<li><strong>Lucci Air fans in the living room and the two bedrooms only.</strong></li>
-<li><strong>Fan cables are hidden in the ceiling.</strong> No trunking shows. This needs about ${fanCable} m of new cable runs, closed and painted. All other indoor lights use the existing light points. The sideboard, television wall and hall shelving lights need a socket near by.</li>
-<li>All lights and fans work from the wall buttons and from the Domus web app, without a cloud account.</li>
+<li><strong>All ceilings are flat.</strong> No recesses. Light follows the ceiling edge in the living room and bedrooms, and forms a frame in the learning space and kitchen.</li>
+<li><strong>Four Lucci Air fans without lights:</strong> two Whitehaven 142 cm in the living room and a Climate IV 132 cm in each bedroom. They are anchored straight into the concrete.</li>
+<li><strong>Fan cables are hidden in the ceiling.</strong> No trunking shows. This needs about ${fanCable} m of new cable runs, closed and painted. The sideboard, television wall and hall shelving lights need a socket near by.</li>
+<li>All lights and fans work from the wall buttons and the Domus web app, without a cloud account.</li>
 <li><strong>Outdoor lighting is a separate proposal</strong> for the terraces, stairs, BBQ, shower and pool. It needs a new supply, because the electrical drawing shows none there.</li>
 </ul>
 ${table(['Function', 'Recommended product', 'Quantity'], [
@@ -355,7 +350,7 @@ ${table(['Function', 'Recommended product', 'Quantity'], [
   ['Dimming', 'Shelly Plus RGBW PM (4 A per channel). Shelly Pro RGBWW PM for the island, which takes 4.1 A', `${count('Plus RGBW PM')} + ${count('Pro RGBWW PM')}`],
   ['24 V drivers', 'MEAN WELL XLG-75-24, XLG-150-24 and XLG-200-24', `${drivers('XLG-75-24')} + ${drivers('XLG-150-24')} + ${drivers('XLG-200-24')}`],
   ['Pendants and lamp', '3 pendants on a Shelly Dimmer Gen3 and an arc lamp on a Shelly Plug S Gen3', sum(lampsIn, (c) => c.fixtures.length)],
-  ['Ceiling fans', 'Lucci Air Londo 132 cm in the bedrooms and Whitehaven 142 cm in the living room, without lights. Shelly 1 Mini Gen4 for on and off', fans.length],
+  ['Ceiling fans', 'Lucci Air, no lights: 2 Whitehaven 142 cm and 2 Climate IV 132 cm. Shelly 1 Mini Gen4 for on and off', fans.length],
   ['Terrace wall lights', 'Existing fittings, switched by a Shelly 1L Gen4, which needs no neutral wire', count('1L Gen4')],
   ['Wall buttons', '250 V push buttons with a Shelly i4 Gen4 next to a socket. Battery-powered Shelly BLU Wall Switch 4 elsewhere', `${i4.length} + ${blu.length}`],
 ], 'tight')}
@@ -364,9 +359,9 @@ ${table(['Function', 'Recommended product', 'Quantity'], [
 <h2 class="page">Indoor layout</h2>
 ${drawing}
 <p class="key"><b style="background:#d9480f"></b>New linear LED<b style="background:#3d7fb8"></b>LED strip already drawn<b class="dot" style="background:#1d2630"></b>Existing light point<b style="background:#7a3e9d"></b>Ceiling fan<b style="background:#5b6b7c"></b>Terrace wall light<b class="dot" style="background:#d9480f"></b>Pendant or lamp</p>
-<p class="meta">Schematic, not for setting out. Numbers are circuit numbers without the “A.” prefix. 51.4, 51.5, 52.6 to 52.9, 53.8, 53.9, 55.5, 55.6, 55.7, 56.5, 56.6 and 56.7 are new names, for new lights or for parts of the original circuits. F1, F2 and F4 are the fans. L1 is the plug-in arc lamp.</p>
+<p class="meta">Schematic, not for setting out. Numbers are circuit numbers without the “A.” prefix. 51.4, 51.5, 52.6 to 52.9, 53.8, 53.9, 55.5, 55.6, 55.7, 56.5, 56.6 and 56.7 are new names, for new lights or for parts of the original circuits. F1, F2, F4 and F5 are the fans. L1 is the plug-in arc lamp.</p>
 
-${figures(RENDERS, 'How it could look: ', 'These are computer renders, not photos. Tiles follow your SketchUp model, and furniture your interior design images. The size of the living room recess is assumed, and brightness is approximate. The living and dining views are dimmed for the evening.')}
+${figures(RENDERS, 'How it could look: ', 'These are computer renders, not photos. Tiles follow your SketchUp model, and furniture your interior design images. Brightness is approximate. The living and dining views are dimmed for the evening.')}
 
 <h2 class="page">Light for each purpose</h2>
 ${colourPlan}
@@ -384,8 +379,8 @@ ${table(['Room', 'Colour', 'Target', 'Light needed', 'Light installed', 'Average
 <li><strong>Colour and output:</strong> strips in 2700 K usually give a little less light than in 4000 K. The same output is assumed for all.</li>
 </ul></div>
 <div><h3>Method</h3>
-<p>Direct light is added up from every 10 cm of strip at points 15 cm apart, at table height (floor level in the corridor and hall). Light reflected from the surfaces is added as an even amount. Assumed: ${ASSUMED.lumensPerWatt} lm/W, ${ASSUMED.cover * 100}% through the cover, ${ASSUMED.maintenance * 100}% left after ageing and dust, reflectance ${ASSUMED.reflect.ceiling * 100}% ceiling, ${ASSUMED.reflect.wall * 100}% walls and ${ASSUMED.reflect.floor * 100}% floor, no furniture. Of the light from a hidden strip, ${ASSUMED.cove * 100}% is taken to reach the room, from the lit television wall ${ASSUMED.wash * 100}%, from a pendant ${ASSUMED.dome * 100}% and from a lampshade ${ASSUMED.shade * 100}%. Light near the floor is not counted.</p>
-<p>An earlier ray-tracing check of straight lines and recess lights in six rooms gave results between ${CHECK[0]}% lower and ${CHECK[1]}% higher than this method. The hidden light, the bedroom edge lights and the ceiling frames were not checked this way, so test them on site. The lumens are at the cover, when new.</p></div></div>
+<p>Direct light is added up from every 10 cm of strip at points 15 cm apart, at table height (floor level in the corridor and hall). Light reflected from the surfaces is added as an even amount. Assumed: ${ASSUMED.lumensPerWatt} lm/W, ${ASSUMED.cover * 100}% through the cover, ${ASSUMED.maintenance * 100}% left after ageing and dust, reflectance ${ASSUMED.reflect.ceiling * 100}% ceiling, ${ASSUMED.reflect.wall * 100}% walls and ${ASSUMED.reflect.floor * 100}% floor, no furniture. Of the light sent out, this share is taken to reach the room: from the lit television wall ${ASSUMED.wash * 100}%, from a pendant ${ASSUMED.dome * 100}% and from a lampshade ${ASSUMED.shade * 100}%. Light near the floor is not counted.</p>
+<p>An earlier ray-tracing check of ceiling lights in six rooms gave results between ${CHECK[0]}% lower and ${CHECK[1]}% higher than this method. The edge lights and the ceiling frames were not checked this way, so test them on site. The lumens are at the cover, when new.</p></div></div>
 
 <h2 class="page">Bedrooms, learning space and kitchen</h2>
 <div class="boxed">${edgeSection}<div>
@@ -402,24 +397,24 @@ ${table(['Room', 'Colour', 'Target', 'Light needed', 'Light installed', 'Average
 <li>Each frame passes the existing light point, where the box stands just outside it. Two outputs feed half of the frame each. Order the corners cut to 45°.</li>
 </ul></div></div>
 ${table(['Room', 'Ceiling', 'Light', 'Strip', 'Load', 'Colour', 'Fan'], ['bed1', 'bed2', 'learning', 'kitchen', 'living'].map((id) => {
-  const list = circuits.filter((c) => c.room === id && c.general && (id !== 'living' || c.mount === 'cove'));
-  const fan = fans.find((f) => f.room === id);
-  return [room(id).name, room(id).recess ? '<strong>Recessed</strong>, about 10 cm' : 'Flat', { corner: 'Line along two edges', cove: 'Hidden on two sides' }[list[0].mount] ?? 'Frame', `${n(sum(list, (c) => c.length))} m`, `${n(sum(list, watts), 0)} W`, chip(list[0].kelvin), fan ? `${fan.id}, ${n(fan.diameter, 2)} m` : 'None'];
+  const list = circuits.filter((c) => c.room === id && c.general && (id !== 'living' || c.mount === 'corner'));
+  const own = fans.filter((f) => f.room === id);
+  return [room(id).name, 'Flat', list[0].mount !== 'corner' ? 'Frame' : id === 'living' ? 'Line along the window edge' : 'Line along two edges', `${n(sum(list, (c) => c.length))} m`, `${n(sum(list, watts), 0)} W`, chip(list[0].kelvin), own.length ? `${own.map((f) => f.id).join(' and ')}, ${n(own[0].diameter, 2)} m` : 'None'];
 }), 'tight')}
-<p class="note"><strong>These ceilings must be flat at 3.00 m.</strong> If recesses are already built, closing them is not in this budget. Section A2.4 also shows a 15 cm channel along the bedroom side walls. Leave it out, because the edge light needs that corner.</p>
+<p class="note"><strong>All ceilings, the living room included, must be flat at 3.00 m.</strong> If recesses are already built, closing them is not in this budget. Section A2.4 also shows a 15 cm channel along the bedroom side walls. Leave it out, because the edge light needs that corner.</p>
 
 <h2 class="page">Living and dining room</h2>
-<div class="boxed">${coveSection}<div>
-<h3>Light the surfaces, hide the source</h3>
+<div class="boxed">${livingPlan}<div>
+<h3>A quiet edge, lit walls and two fans</h3>
 <ul>
-<li>This is the only recessed ceiling. The strip lies on a plaster shelf along two sides of the recess, the corridor side and the kitchen side, behind a lip. It lights the ceiling, and nobody sits where they can see it.</li>
-<li>One driver and one controller (CU523) serve both parts. They sit on the shelf behind the lip, out of sight. If the shelf is too tight for them, use a cabinet near by.</li>
-<li>The two light points on the television side feed the fan, over the sofa. The third light point feeds CU523. Nothing hangs from the ceiling over the dining table, because the arc lamp reaches over it.</li>
+<li>A strip in a 45° profile, as in the bedrooms, runs along the ceiling edge above the terrace window. It lights the room from the side and leaves the middle of the ceiling to the fans.</li>
+<li>It has two outputs, for the lounge (A.52.2) and the dining side (A.52.3). One driver and controller (CU523) serve both, in a box at the ceiling edge, ${n(circuits.find((c) => c.id === '52.2').hiddenCable)} m from the lounge light point. The cable is hidden in the ceiling.</li>
+<li>One fan (F4) hangs over the sofa and one (F5) over the dining table, ${n(lineLength([fans.find((f) => f.id === 'F4').fixtures[0], fans.find((f) => f.id === 'F5').fixtures[0]]))} m apart. Place the foot of the arc lamp so that its arm stays at least 30 cm from the blades.</li>
 <li>The pelmet hides the strip above the television wall. The light falls down the wall behind the screen, so it does not shine on the picture.</li>
 <li>Use 2700 K for every light in this room. The kitchen ceiling, pendants and island are part of the same view, so they are 2700 K too.</li>
 </ul></div></div>
 ${table(['Light', 'What it does', 'Size', 'Load', 'Evening scene'], [
-  ['A.52.3', 'Over the dining table, and half of the kitchen side'], ['A.52.2', 'The other half of the kitchen side'],
+  ['A.52.3', 'Ceiling edge above the window, dining side'], ['A.52.2', 'Ceiling edge above the window, lounge side'],
   ['A.52.6', 'Strip behind a 9 cm pelmet at the top of the television wall'], ['A.52.7', 'Under the sideboard, facing the floor'], ['A.52.8', 'Under the top shelf of the walnut hall shelving'], ['L1', 'Over the dining table, on a switched plug'],
 ].map(([label, text]) => {
   const c = circuits.find((x) => circuitLabel(x.id) === label);
@@ -430,10 +425,10 @@ ${table(['Light', 'What it does', 'Size', 'Load', 'Evening scene'], [
 
 <h2 class="page">Ceiling fans</h2>
 <div class="cols"><div>
-<div class="products fans"><figure><img src="images/product-fan-londo.jpg" alt="White three-blade fan close under the ceiling"><figcaption><strong>Londo, 132 cm: bedrooms (F1, F2)</strong>White, no light, 35 W DC, 6 speeds, 4 kg. €296 each</figcaption></figure><figure><img src="images/product-fan-whitehaven.jpg" alt="White three-blade fan with a short neck"><figcaption><strong>Whitehaven, 142 cm: living room (F4)</strong>White, no light, 35 W DC, 6 speeds, 4.8 kg, 30 cm high. €329</figcaption></figure></div>
+<div class="products fans"><figure><img src="images/product-fan-climate-iv.jpg" alt="White three-blade fan with straight blades"><figcaption><strong>Climate IV, 132 cm: bedrooms (F1, F2)</strong>White NL (no light), 35 W DC, 6 speeds, 4.4 kg, 31.5 cm high. €259 each</figcaption></figure><figure><img src="images/product-fan-whitehaven.jpg" alt="White three-blade fan with a short neck"><figcaption><strong>Whitehaven, 142 cm: living room (F4, F5)</strong>White, no light, 35 W DC, 6 speeds, 4.8 kg, 30 cm high. €329 each</figcaption></figure></div>
 ${table(['Item', 'Requirement'], [
-  ['Where', 'Living room, over the sofa, and both bedrooms, over the foot of the bed. Nowhere else'],
-  ['Height', 'Lucci Air asks for blades at least 2.3 m above the floor. Here they are at about 2.8 m'],
+  ['Where', 'Living room, over the sofa and over the dining table. Both bedrooms, over the foot of the bed'],
+  ['Height', 'Lucci Air asks for blades at least 2.3 m above the floor. Here they are at about 2.7 m'],
   ['Space', 'At least 0.3 m from the blade tips to any wall or object. This plan leaves 0.9 m or more'],
   ['Control', 'Remote control for speed and direction, included. A Shelly 1 Mini Gen4 switches the power, from the app or by holding the light button. <strong>No dimmer</strong>'],
   ['After a power cut', '<strong>Ask whether the fan restarts at its last speed.</strong> The manuals we found do not say. If it does not, the wall button and app can only stop it, and the remote must start it. Test one before buying the rest'],
@@ -441,13 +436,14 @@ ${table(['Item', 'Requirement'], [
 </div><div>
 <h3>For the electrician to check</h3>
 <ul>
-<li><strong>Fixing.</strong> Lucci Air asks for a ceiling that can carry 30 kg. Fix into the slab or a joist, not into plasterboard. The supplied screws are for wood only.</li>
+<li><strong>Fixing: straight into the concrete.</strong> Bolt each fan bracket to the concrete slab with metal anchors approved for ceilings, able to carry 30 kg, as Lucci Air asks. Do not use the supplied screws, which are for wood only. Never hang a fan from plaster, plasterboard, a light box or its hook.</li>
+<li><strong>Drilling.</strong> First find the steel, cables and pipes in the slab with a detector, and drill beside them. If there is plasterboard below the slab, use a steel spacer or threaded rods, so that the slab still carries the fan.</li>
 <li><strong>Supply.</strong> There must be a permanent live, a neutral and an earth at the light point. The light and the fan share it.</li>
 <li><strong>Isolation.</strong> The manual asks for a switch that cuts all poles, and for a separate one per fan, so that each remote can be paired on its own. The Shelly switches only the live wire, so the breaker must provide the full cut.</li>
-<li><strong>Shelly.</strong> Place it in the light box at the edge light, not inside the fan. Take its switched output back to the fan in the same hidden conduit. In the living room, use the box above the lip.</li>
-<li><strong>Hidden cables.</strong> Every fan cable runs in conduit inside the ceiling and comes out under the fan’s own cover. Above plasterboard, pull it through the space. In a plastered concrete ceiling, cut the groove only in the plaster. <strong>Never cut into the concrete or its steel</strong> without the structural engineer. If the plaster is too thin, use a thin plasterboard layer over the run.</li>
+<li><strong>Shelly.</strong> Place it in the light box at the edge light, not inside the fan. Take its switched output back to the fan in the same hidden conduit. In the living room, use the box at the window edge for both fans.</li>
+<li><strong>Hidden cables.</strong> Every fan cable runs in conduit inside the plaster and comes out under the fan’s own cover. <strong>Never cut a groove into the concrete or its steel</strong> without the structural engineer. If the plaster is too thin, use a thin plasterboard layer over the run.</li>
 </ul></div></div>
-<p class="meta">The 2.3 m, 0.3 m, 30 kg and isolation rules come from Lucci Air manuals for similar DC fans. Follow the booklet in the box. The Whitehaven was chosen for the larger room. A 152 cm Lucci Air Monza (€449, five blades) moves more air if the whole living and dining area must be cooled.</p>
+<p class="meta">The 2.3 m, 0.3 m, 30 kg and isolation rules come from Lucci Air manuals for similar DC fans. Follow the booklet in the box. Order the “NL” (no light) versions. The Climate IV with a light looks the same and has a different code. Greek shops list the Climate IV white NL as 8021610330.</p>
 
 <h2 class="page">Wall switches</h2>
 <div class="products five">${gallery(SWITCHES).replace(/^<div class="products">|<\/div>$/g, '')}</div>
@@ -488,11 +484,11 @@ ${table(['Item', 'Requirement'], [
   ['Strip', 'COB type, 24 V DC, single colour, 12 W/m, at least 1200 lm/m. COB strips have a continuous line of light, so no dots show behind the cover'],
   ['Colour', '2700, 3000 or 4000 K as listed for each room, CRI 90 or higher, R9 50 or higher, one production batch per room (3-step MacAdam)'],
   ['Protection', 'IP67 in showers and bathroom 3, IP65 in the other bathrooms, toilets and mirrors, IP44 or better in the laundry and on the worktop and island, IP20 in the other rooms'],
-  ['Corner profile', '45° aluminium with opal cover, for the bedroom ceiling edges, rated for at least 12 W/m, with matching corner pieces'],
-  ['Hidden strip', 'On a flat aluminium strip for cooling, without a cover. 12 W/m in the recess and above the television wall, 5 W/m under the sideboard and in the hall shelving. Mark it so that later painters do not paint over it'],
+  ['Corner profile', '45° aluminium with opal cover, for the ceiling edges, rated for at least 12 W/m, with matching corner pieces'],
+  ['Hidden strip', 'On a flat aluminium strip for cooling, without a cover. 12 W/m above the television wall, 5 W/m under the sideboard and in the hall shelving. Mark it so that later painters do not paint over it'],
   ['Surface profile', 'Aluminium with opal cover, screwed or clipped to the ceiling, rated for at least 12 W/m. Sealed end caps in bathrooms'],
   ['Feeding', 'No strip piece longer than 5 m from one feed point. Feed the island strip as two halves, and the lounge strip at its corner'],
-  ['Ceiling box, bedrooms', 'White plastic, about 320 × 100 × 55 mm inside, at the edge light. Holds the driver, the light controller and the fan relay'],
+  ['Ceiling box, edge light', 'White plastic, about 320 × 100 × 55 mm inside, at the edge light. Holds the driver, the light controller and the fan relay'],
   ['Ceiling box, other rooms', 'White plastic, at least 260 × 110 × 60 mm, or 300 mm long for an XLG-150. Fixed over the light point. Sealed IP65 in bathrooms and toilets'],
   ['All boxes', 'Plastic, so that the Wi-Fi signal gets out, and they must open for service'],
 ])}
@@ -596,16 +592,16 @@ ${table(['Summary', 'Indoor lighting', 'Pendants, lamp and plasterwork', 'Fans',
 <ul class="tight">
 <li>This is a budget, not a quote. “Shop price” is a price seen online on 25 or 26 December 2026, VAT included, without delivery. Everything marked “Estimate” is an assumption to replace with real quotes. The electrician rate starts from a published Greek rate of about €40 with 24% VAT added.</li>
 <li>If the mirror, worktop and island strips are already installed and can stay, materials cost about ${hundred(existingSaving)} less.</li>
-<li>Strip and profile quantities include 10% waste, except the pool strip, which is made to length. Repainting whole ceilings, lifting paving, emptying the pool, builder’s work for fan fixings, furniture, trees, design fees and hidden problems are not included.</li>
+<li>Strip and profile quantities include 10% waste, except the pool strip, which is made to length. Repainting whole ceilings, lifting paving, emptying the pool, furniture, trees, design fees and hidden problems are not included.</li>
 </ul>
 
 <h2 class="page">Confirm before ordering</h2>
 <ol>
-<li><strong>Ceilings.</strong> The size and depth of the living room recess, and that all other ceilings are flat.</li>
-<li><strong>Fan fixings.</strong> What is above the three fan positions, and whether it can carry 30 kg.</li>
+<li><strong>Ceilings.</strong> That all ceilings are flat, the living room included.</li>
+<li><strong>Fan fixings.</strong> What is above the four fan positions, and whether it is solid concrete that can carry 30 kg.</li>
 <li><strong>What is installed.</strong> This assumes the lights, cables and switches were built as on the 2022 electrical drawing. Later drawings show no electrical points, so check them on site.</li>
 <li><strong>SketchUp model.</strong> It has no beams over the bedroom terraces, which the architect’s plan shows, and it does not show the ceilings. Confirm the beams.</li>
-<li><strong>Outdoor work.</strong> Whether the paving, steps and pool are built and tiled, and where a new outdoor supply can start.</li>
+<li><strong>Outdoor work.</strong> Whether paving, steps and pool are already tiled, and where a new supply can start.</li>
 <li><strong>Mirror, worktop and island strips.</strong> If they are already installed, check their voltage and condition. Keep them if they are 24 V, and replace only the driver.</li>
 <li><strong>Appearance.</strong> Boxes and profiles are visible. Approve one bedroom before ordering the rest.</li>
 <li><strong>Bathroom 3.</strong> Its two lines cross above the shower screen, so the screen must stop below the ceiling.</li>
@@ -615,12 +611,12 @@ ${table(['Summary', 'Indoor lighting', 'Pendants, lamp and plasterwork', 'Fans',
 </ol>
 
 <h2>Sources</h2>
-<p>Checked on 25 and 26 December 2026. Check current versions and availability when ordering.</p>
+<p>Checked on 25 and 26 December 2026.</p>
 <ul class="tight dense">
 <li>Shelly: ${[['Plus RGBW PM', 'shelly-plus-rgbw-pm'], ['Pro RGBWW PM', 'shelly-pro-rgbww-pm'], ['1L Gen4', 'shelly-1l-gen4'], ['i4 Gen4', 'shelly-i4-gen4'], ['BLU Wall Switch 4', 'shelly-blu-wall-switch-4']].map(([t, u]) => link(`https://www.shelly.com/blogs/documentation/${u}`, t)).join(', ')}, ${link('https://kb.shelly.cloud/knowledge-base/shelly-wall-switch-1-2-and-4', 'Wall Switch 1, 2 and 4 rating')}, ${link('https://www.shelly.com/de/products/shelly-dimmer-gen3', 'Dimmer Gen3')}, ${link('https://www.shelly.com/es/products/shelly-plug-s-gen3-2', 'Plug S Gen3')}, ${link('https://www.shelly.com/', 'prices')}</li>
 <li>Shelly guides: ${link('https://shelly.guide/en/application-guide/led-strip-control/', 'LED strip control')}, ${link('https://shelly-api-docs.shelly.cloud/gen2/ComponentsAndServices/HTTP', 'passwords in addresses')}</li>
 <li>Strip and profiles: ${link('https://ledtek.fi/en/product/cri90-cob-led-nauha-3000k-12w-24v-luxus-2/', 'Ledtek COB strip')}, ${link('https://simplelighting.co.uk/corner-aluminium-led-profile-angled-45-degree', 'Simple Lighting corner profile')}, ${link('https://toled.gr/shop/led-strip-mounting-kit-with-diffuser-surface-20001510mm-v-tac-24296vt/', 'toLED surface profile')}</li>
-<li>Push buttons: ${link('https://www.elektro-wandelt.de/GIRA-315500-Wipptaster-Wechsler-2f-Einsatz.html', 'Gira 315500 insert')}, ${link('https://www.elektro-wandelt.de/GIRA-329503-Wippe-2f-System-55-Reinweiss.html', 'Gira 329503 rocker')}. Fans: ${link('https://www.skroutz.gr/s/40962161/Lucci-Air-Londo-Anemistiras-Orofis-132cm-Leykos.html', 'Londo price')}, ${link('https://www.beacon.gr/en/xoris-fota/lucci-air-Whitehaven%20-dc-white-nl.html', 'Whitehaven price')}, ${link('https://beaconlighting-europe.com/collections/lucci-air-deckenventilator', 'Beacon Lighting Europe')}, ${link('https://www.meerdanlicht.nl/media/user_manuals/510523_IM.pdf', 'Lucci Air DC manual')}</li>
+<li>Push buttons: ${link('https://www.elektro-wandelt.de/GIRA-315500-Wipptaster-Wechsler-2f-Einsatz.html', 'Gira 315500 insert')}, ${link('https://www.elektro-wandelt.de/GIRA-329503-Wippe-2f-System-55-Reinweiss.html', 'Gira 329503 rocker')}. Fans: ${link('https://www.e-lucehabitat.gr/showprod.php?id=10644', 'Climate IV price')}, ${link('https://pyrostia.gr/anemistiras-orofis-climate-iv-white-lucci-air', 'Climate IV data')}, ${link('https://www.beacon.gr/en/xoris-fota/lucci-air-Whitehaven%20-dc-white-nl.html', 'Whitehaven price')}, ${link('https://beaconlighting-europe.com/collections/lucci-air-deckenventilator', 'Beacon Lighting Europe')}, ${link('https://www.meerdanlicht.nl/media/user_manuals/510523_IM.pdf', 'Lucci Air DC manual')}</li>
 <li>Drivers: ${['XLG-75', 'XLG-150', 'XLG-200', 'HLG-480H'].map((w) => link(`https://www.meanwell.com/Upload/PDF/${w}/${w}-SPEC.PDF`, w)).join(', ')}, ${link('https://www.longlife-led.de/Mean-Well-XLG-75-24-A-LED-Netzteil-74.4W-24V-3.1A-IP67-Schaltnetzteil-CV/4336', 'XLG-75-24-A price')}</li>
 <li>Pool strip: ${link('https://www.xpropool.com/en/neon-swimming-pool-strip/proline-ip68-l-series-24v-neon-led-strip-for-swimming-pools', 'XPRO POOL PROLINE L Series')}. Pool rules: ${link('https://standards.iteh.ai/catalog/standards/iec/cfce5465-be96-4923-8e6b-807179069cd1/iec-60364-7-702-1997', 'summary of IEC 60364-7-702, 1997 edition')}</li>
 <li>Light colour and level: ${link('https://www.homebuilding.co.uk/advice/cool-light-vs-warm-light', 'Homebuilding')}, ${link('https://www.loxone.com/enen/blog/guide-to-lighting-basics/', 'Loxone')}, ${link('https://www.ledyilighting.com/residential-recommended-lighting-levels/', 'LEDYi')}</li>
