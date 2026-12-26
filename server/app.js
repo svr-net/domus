@@ -97,7 +97,7 @@ export function createApp({ house, hub, store, password }) {
   };
 
   const routes = [
-    ['GET', /^\/api\/house$/, () => ({ ...house, needsLogin: Boolean(password), state: hub.snapshot(), scenes: store.data.scenes, schedules: schedules(), addresses: store.data.addresses })],
+    ['GET', /^\/api\/house$/, () => ({ ...house, energyDevices: [...(hub.energy?.devices.values() ?? [])].map(({ id, brand = 'Shelly', model, role, location }) => ({ id, brand, model, role, location })), needsLogin: Boolean(password), state: hub.snapshot(), scenes: store.data.scenes, schedules: schedules(), addresses: store.data.addresses })],
     ['POST', /^\/api\/circuits\/([\w.]+)$/, async ([id], body) => {
       await hub.set(id, { on: body.on, brightness: body.brightness });
       return hub.state[id];
@@ -146,7 +146,7 @@ export function createApp({ house, hub, store, password }) {
       return schedules();
     }],
     ['PUT', /^\/api\/devices\/([\w-]+)$/, async ([id], body) => {
-      if (!hub.devices.has(id)) throw new HttpError(404, 'Unknown device');
+      if (!hub.hasDevice(id)) throw new HttpError(404, 'Unknown device');
       const address = typeof body.address === 'string' ? body.address.trim() : '';
       if (address && !isLocalAddress(address)) throw bad('Use a home network address, such as 192.168.1.40');
       const taken = Object.entries(store.data.addresses).find(([other, a]) => address && a === address && other !== id);
@@ -154,7 +154,7 @@ export function createApp({ house, hub, store, password }) {
       if (address) store.data.addresses[id] = address;
       else delete store.data.addresses[id];
       store.save();
-      hub.devices.get(id).revision++; // drop any reading still in flight from the old address
+      if (hub.devices.has(id)) hub.devices.get(id).revision++; // drop any reading still in flight from the old address
       await hub.refreshDevice(id);
       return hub.snapshot().devices[id];
     }],

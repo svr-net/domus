@@ -1,4 +1,5 @@
 import { EventEmitter } from 'node:events';
+import { Energy } from './energy.js';
 import { rpc as realRpc } from './shelly.js';
 
 export class HttpError extends Error {
@@ -41,7 +42,7 @@ export function createSimulator(house) {
 
 /** Keeps the last known state of every circuit and sends commands to the devices. */
 export class Hub extends EventEmitter {
-  constructor(house, { addresses = () => ({}), password, demo = false, rpc = realRpc, pollMs = 3000 } = {}) {
+  constructor(house, { addresses = () => ({}), password, demo = false, rpc = realRpc, pollMs = 3000, solar = null } = {}) {
     super();
     this.setMaxListeners(0);
     this.house = house;
@@ -51,6 +52,8 @@ export class Hub extends EventEmitter {
     this.devices = new Map(house.devices.map((d) => [d.id, { ...d, online: false, error: null, revision: 0, queue: Promise.resolve() }]));
     this.circuits = new Map(house.circuits.map((c) => [c.id, c]));
     this.state = Object.fromEntries(house.circuits.map((c) => [c.id, { on: false, brightness: null, watts: null, online: false }]));
+    const lightWatts = () => Object.values(this.state).reduce((sum, s) => sum + (s.on ? s.watts ?? 0 : 0), 0);
+    this.energy = solar && new Energy(solar, { addresses, password, demo, rpc, timeZone: house.timeZone, lightWatts });
     const simulate = demo && createSimulator(house);
     this.call = async (deviceId, method, params) => {
       if (simulate) return simulate(deviceId, method, params);
@@ -77,7 +80,8 @@ export class Hub extends EventEmitter {
     return {
       demo: this.demo,
       circuits: this.state,
-      devices: Object.fromEntries([...this.devices].map(([id, d]) => [id, { online: d.online, error: d.error }])),
+      devices: Object.fromEntries([...this.devices, ...(this.energy?.devices ?? [])].map(([id, d]) => [id, { online: d.online, error: d.error }])),
+      ...(this.energy && { energy: this.energy.snapshot() }),
     };
   }
 
@@ -90,10 +94,18 @@ export class Hub extends EventEmitter {
   }
 
   async refresh() {
-    await Promise.all([...this.devices.keys()].map((id) => this.refreshDevice(id)));
+    await Promise.all([...this.devices.keys(), ...(this.energy?.devices.keys() ?? [])].map((id) => this.refreshDevice(id)));
+  }
+
+  hasDevice(id) {
+    return this.devices.has(id) || Boolean(this.energy?.devices.has(id));
   }
 
   async refreshDevice(id) {
+    if (this.energy?.devices.has(id)) {
+      await this.energy.refreshDevice(id);
+      return this.#changed();
+    }
     const device = this.devices.get(id);
     const { revision } = device;
     let status = null;

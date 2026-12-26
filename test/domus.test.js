@@ -9,8 +9,10 @@ import { isDue, localParts, startScheduler, sunTimes } from '../server/schedule.
 import { isLocalAddress, rpc } from '../server/shelly.js';
 import { Store } from '../server/store.js';
 import { illuminance } from '../tools/illuminance.js';
+import { DAYS, monthlyYield, simulateYear } from '../tools/solar.js';
 
 const house = JSON.parse(fs.readFileSync(new URL('../config/house.json', import.meta.url)));
+const solar = JSON.parse(fs.readFileSync(new URL('../config/solar.json', import.meta.url)));
 const listen = (server) => new Promise((ok) => server.listen(0, '127.0.0.1', () => ok(server.address().port)));
 
 async function boot(t, { password, demo = true, ...options } = {}) {
@@ -257,4 +259,52 @@ test('files outside the public folder are not served and device addresses are ch
   assert.equal((await call('PUT', '/api/devices/CU551', { address: '8.8.8.8' })).status, 400);
   assert.equal((await call('PUT', '/api/devices/CU551', { address: '192.168.1.40' })).status, 200);
   assert.equal((await call('PUT', '/api/devices/CU561', { address: '192.168.1.40' })).status, 409);
+});
+
+test('the solar extension is hidden until it is switched on', async (t) => {
+  const { call } = await boot(t);
+  const { data } = await call('GET', '/api/house');
+  assert.deepEqual(data.energyDevices, []);
+  assert.equal(data.state.energy, undefined);
+  assert.equal((await call('PUT', '/api/devices/SM1', { address: '192.168.1.90' })).status, 404);
+  assert.equal(solar.enabled, false);
+});
+
+test('energy figures come from the meter and the inverter, and gaps are not guessed', async (t) => {
+  const rpc = async (address) => {
+    if (address !== '192.168.1.90') throw new Error('Device cannot be reached');
+    return { 'em:0': { total_act_power: -1500.4 }, 'emdata:0': { total_act: 5000, total_act_ret: 7000 } };
+  };
+  const { hub, call } = await boot(t, { demo: false, solar, rpc });
+  let reply = { Body: { Data: { Site: { P_PV: 4000, P_Akku: -1000 }, Inverters: { 1: { SOC: 55 } } } } };
+  let port;
+  const inverter = http.createServer((req, res) => {
+    assert.equal(req.url, '/solar_api/v1/GetPowerFlowRealtimeData.fcgi');
+    res.end(JSON.stringify(reply));
+  });
+  port = await listen(inverter);
+  t.after(() => inverter.close());
+  assert.equal((await call('PUT', '/api/devices/SM1', { address: '192.168.1.90' })).data.online, true);
+  assert.equal(hub.snapshot().energy.home, null);
+  assert.match(hub.snapshot().devices.INV1.error, /No address/);
+  hub.addresses()['INV1'] = `127.0.0.1:${port}`;
+  await hub.refresh();
+  assert.deepEqual(hub.snapshot().energy, { grid: -1500, solar: 4000, battery: -1000, level: 55, home: 1500, bought: 5000, sold: 7000 });
+  reply = { Body: { Data: { Site: { P_PV: null, P_Akku: null }, Inverters: { 1: {} } } } };
+  await hub.refreshDevice('INV1');
+  assert.deepEqual(hub.snapshot().energy, { grid: -1500, solar: 0, battery: null, level: null, home: 0, bought: 5000, sold: 7000 });
+});
+
+test('the solar calculation is close to published yields and its energy adds up', () => {
+  const south = monthlyYield(solar.climate, { tilt: 26, azimuth: 0, losses: 0.14 }).reduce((a, b) => a + b);
+  assert.ok(Math.abs(south / 1615 - 1) < 0.06, `${south} kWh/kWp, Global Solar Atlas gives 1615`);
+  const none = simulateYear(solar, { batteryKwh: 0 });
+  const { year, covered, months } = simulateYear(solar);
+  assert.ok(Math.abs(year.use - 10500) < 1 && months.length === DAYS.length);
+  assert.ok(Math.abs(none.year.solar + none.year.bought - none.year.use - none.year.sold) < 1);
+  const lost = year.solar + year.bought - year.use - year.sold;
+  assert.ok(lost > 0 && lost < year.solar * 0.05, `${lost} kWh lost in the battery`);
+  assert.ok(covered > none.covered && covered < 1);
+  const { system } = solar;
+  assert.ok(system.panels * system.panelWatts <= 10_800);
 });

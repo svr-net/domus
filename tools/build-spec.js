@@ -1,10 +1,10 @@
 // Builds docs/lighting-spec.html and .pdf from config/house.json, so quantities always match the app.
 import fs from 'node:fs';
-import { createRequire } from 'node:module';
 import path from 'node:path';
 import { circuitLabel, planSvg } from '../public/plan.js';
 import { ASSUMED, illuminance, stripLumens } from './illuminance.js';
 import { defaults } from '../server/store.js';
+import { STYLE, euro, link, publish, table } from './page.js';
 
 const root = path.join(import.meta.dirname, '..');
 const house = JSON.parse(fs.readFileSync(path.join(root, 'config/house.json'), 'utf8'));
@@ -31,11 +31,6 @@ const inRecess = (c) => c.recess || c.mount === 'cove';
 const controllers = devices.filter((d) => d.driver);
 const count = (model) => devices.filter((d) => d.model === model).length;
 const drivers = (model) => controllers.filter((d) => d.driver === model).length;
-
-// Keeps a number and its unit on one line.
-const cell = (c) => String(c).replace(/(\d) (m|W|A|lm|lx)\b/g, '$1&nbsp;$2');
-const table = (head, rows, cls = '') =>
-  `<table class="${cls}"><thead><tr>${head.map((h) => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.map((r) => `<tr${r.total ? ' class="total"' : ''}>${(r.total ?? r).map((c) => `<td>${cell(c)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
 
 const outlineArea = ({ outline: p }) =>
   (Math.abs(sum(p.map((a, i) => [a, p[(i + 1) % p.length]]), ([a, b]) => a[0] * b[1] - b[0] * a[1])) / 2) * house.plan.metresPerUnit ** 2;
@@ -111,8 +106,6 @@ const idLabels = (list) => list
 const feeds = linear.filter((c) => c.feed).map((c) => `<circle class="feed" cx="${c.feed[0]}" cy="${c.feed[1]}" r="5"/>`).join('');
 const drawing = planSvg({ ...house, rooms, circuits }, { extra: idLabels(circuits) + feeds, view: house.plan.indoor });
 const outdoorDrawing = planSvg({ ...house, circuits: outside }, { extra: idLabels(outside), view: house.plan.outdoor }).replace('class="plan"', 'class="plan large"');
-const link = (href, text) => `<a href="${href}">${text}</a>`;
-const euro = (v) => `€${Math.round(v).toLocaleString('en-GB')}`;
 const unitEuro = (v) => `€${v.toFixed(2)}`;
 
 const wiredCount = points.filter((p) => p.by !== 'BLU Wall Switch 4').length;
@@ -328,39 +321,7 @@ const coveSection = `<svg class="section" viewBox="-70 -40 470 260" role="img" a
 
 const html = `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Lighting specification: linear LED and Shelly control</title>
-<style>
-@page { size: A4 landscape; margin: 11mm 15mm 11mm; }
-body { font: 10.5pt/1.45 "Helvetica Neue", Arial, sans-serif; color: #1d2630; max-width: 267mm; margin: 0 auto; }
-@media screen { body { padding: 24px; } }
-h1 { font-size: 21pt; line-height: 1.15; margin: 0 0 4pt; font-weight: 600; }
-h2 { font-size: 14pt; margin: 18pt 0 6pt; break-after: avoid; font-weight: 600; }
-h3 { font-size: 11pt; margin: 12pt 0 3pt; break-after: avoid; }
-p, ul, ol { margin: 0 0 7pt; max-width: 190mm; } li { margin-bottom: 3pt; }
-.meta { color: #566372; }
-table { border-collapse: collapse; width: 100%; margin: 6pt 0 10pt; font-size: 9.5pt; font-variant-numeric: tabular-nums; }
-th { text-align: left; font-weight: 600; border-bottom: 1.2pt solid #1d2630; vertical-align: bottom; }
-th, td { padding: 2.5pt 8pt 2.5pt 0; } td { border-bottom: .5pt solid #c9d1d9; vertical-align: top; }
-.keep, tr { break-inside: avoid; } thead { display: table-header-group; } .total td { font-weight: 600; border-bottom: 0; }
-.note { break-inside: avoid; background: #fff3dc; padding: 8pt 11pt; max-width: none; border-radius: 3pt; }
-.rooms td:first-child { white-space: nowrap; } .rooms th:nth-child(2) { width: 15%; }
-.tight { font-size: 9pt; } .tight th, .tight td { padding-top: 1.6pt; padding-bottom: 1.6pt; } .rooms th:last-child { width: 10%; }
-.page { break-before: page; }
-.plan { width: 100%; display: block; } .plan polygon { fill: #f7f8f9; stroke: #8a97a5; stroke-width: 1.5; } .plan .patio { fill: #e2ecdf; stroke: none; }
-.light { fill: none; stroke: #5b6b7c; stroke-width: 2; } .light.linear { stroke: #3d7fb8; stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; } .light.linear.new { stroke: #d9480f; } .light.lamp { stroke: #fff; fill: #d9480f; } .light.fan { stroke: #7a3e9d; stroke-width: 3; stroke-linecap: round; } .plan [data-circuit^=E].linear { stroke: #d9480f; stroke-width: 4; } .plan [data-circuit=E8].linear { stroke: #0b7285; }
-.plan .water { fill: #bcdde6; stroke: #5f98a8; } .plan .column { fill: #55616d; stroke: none; } .plan .step { fill: none; stroke: #aab4be; stroke-width: 1; } .plan .outside polygon { fill: #fbfaf6; stroke: #c9cfd5; }
-.plan .room text { font-size: 11px; fill: #6b7885; text-anchor: middle; } .plan .cid { font-size: 12px; fill: #1d2630; } .plan .cnew { fill: #b83a08; font-weight: 700; }
-.plan.large .cid { font-size: 19px; } .plan.large .room text { font-size: 17px; }
-.feed { fill: #1d2630; stroke: #fff; stroke-width: 1.5; }
-.key { max-width: none; } .key b { display: inline-block; width: 18pt; height: 4pt; border-radius: 2pt; vertical-align: middle; margin: 0 4pt 0 14pt; } .key b:first-child { margin-left: 0; } .key b.dot { width: 7pt; height: 7pt; border-radius: 50%; }
-a { color: #1d5f96; } .dense { font-size: 8.3pt; line-height: 1.22; margin: 0 0 6pt; } .dense th, .dense td { padding-top: .9pt; padding-bottom: .9pt; } ul.tight li { margin-bottom: 1.5pt; }
-.cols { display: grid; grid-template-columns: 1fr 1fr; gap: 10mm; break-inside: avoid; } .plain { margin: 0; } .plain img { width: 100%; }
-.section { width: 100%; display: block; } .section .slab { fill: #d5dade; } .section .board { fill: #8a97a5; } .section .lamp { fill: #d9480f; } .section .glow { fill: #ffb45e; opacity: .22; } .section .boxy { fill: #1d2630; } .section .wire, .section .rod { fill: none; stroke: #1d2630; stroke-width: 1.2; } .section .hub { fill: #7a3e9d; } .section .blade { fill: #7a3e9d; } .section .lab path { fill: none; stroke: #566372; stroke-width: .6; } .section text { font-size: 7px; fill: #1d2630; } .section .plaster { fill: #aab4be; } .section .big text { font-size: 12px; } .section .big path { stroke-width: 1; }
-.products { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7mm 8mm; } .products figure, .render { margin: 0; break-inside: avoid; }
-.products img { display: block; width: 100%; height: 50mm; object-fit: contain; } .products figcaption { font-size: 9pt; margin-top: 4pt; } .products strong { font-size: 10pt; } .products figcaption > strong:first-child { display: block; } .products.five { grid-template-columns: repeat(5, 1fr); gap: 6mm; } .five img { height: 42mm; }
-.render img { display: block; width: 100%; max-width: 228mm; } .render figcaption { margin-top: 5pt; max-width: 228mm; }
-.boxed { display: grid; grid-template-columns: 118mm 1fr; gap: 9mm; align-items: start; break-inside: avoid; } .boxed h3 { margin-top: 0; }
-.box { width: 100%; display: block; } .box circle { fill: #1d2630; stroke: #fff; stroke-width: .6; } .box text { fill: #fff; font-size: 5px; font-weight: 600; text-anchor: middle; }
-</style></head><body>
+<style>${STYLE}</style></head><body>
 <h1>Lighting specification: linear LED and Shelly control</h1>
 <p class="meta">Ground floor, veranda and pool area. Based on electrical drawing ΗΛ02 (October 2022) and architectural plan A2.1 (January 2026), both 1:50. For pricing, and for review by the electrical engineer before installation.</p>
 
@@ -613,7 +574,7 @@ ${table(['Summary', 'Indoor lighting', 'Living and dining fittings', 'Fans', 'Ou
 <li><strong>Bathroom 3.</strong> Its two lines cross above the shower screen, so the screen must stop below the ceiling.</li>
 <li><strong>Colour.</strong> 2700 K and 3000 K are proposals. Compare samples in the evening.</li>
 <li><strong>Dining fan.</strong> The pendants replace it. Both cannot hang over the table.</li>
-<li><strong>Scope.</strong> Shutters, skylights and towel radiators are not part of this specification.</li>
+<li><strong>Scope.</strong> Shutters, skylights and towel radiators are not part of this specification. Solar panels and a battery are in a separate document, the optional solar extension.</li>
 </ol>
 
 <h2>Sources</h2>
@@ -629,22 +590,4 @@ ${table(['Summary', 'Indoor lighting', 'Living and dining fittings', 'Fans', 'Ou
 </ul>
 </body></html>`;
 
-const out = path.join(root, 'docs', 'lighting-spec');
-fs.mkdirSync(path.dirname(out), { recursive: true });
-fs.writeFileSync(`${out}.html`, html);
-console.log(`Wrote ${out}.html`);
-
-let chromium;
-try {
-  ({ chromium } = createRequire(import.meta.url)('playwright'));
-} catch {
-  console.log('Playwright is not installed, so the PDF was not updated. Open the HTML file and print it to PDF.');
-}
-if (chromium) {
-  const browser = await chromium.launch();
-  const page = await browser.newPage();
-  await page.goto(`file://${out}.html`);
-  await page.pdf({ path: `${out}.pdf`, preferCSSPageSize: true, printBackground: true });
-  await browser.close();
-  console.log(`Wrote ${out}.pdf`);
-}
+await publish('lighting-spec', html);
