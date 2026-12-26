@@ -45,13 +45,6 @@ const tileMargin = sum(Object.values(tileCost), (b) => b.margin);
 const hundred = (v) => euro(Math.round(v / 100) * 100);
 const rangeOf = (b) => `${hundred(b.total - b.margin)} to ${hundred(b.total + b.margin)}`;
 
-// Similar tiles sold in Crete, for the same areas.
-const lookalikes = TILE_GROUPS.flatMap(([group]) => tileCost[group].items).filter((x) => tiling.lookalikes[x.item]).map((x) => {
-  const [name, price, note] = tiling.lookalikes[x.item];
-  return { ...x, name, now: price, note, saving: x.quantity * (x.price - price) };
-});
-const lookalikeSaving = sum(lookalikes, (x) => x.saving);
-
 // Quantities of each product, with waste, in whole packs.
 const amounts = {};
 for (const a of tiling.areas) {
@@ -226,23 +219,13 @@ ${table(['Area', 'Adhesive', 'Grout', 'Under the tiles', 'Net area'], Object.ent
 
 <h2 class="page">Adhesive and grout to order</h2>
 ${table(['Product', 'Use', 'Class', 'Quantity', 'Pack price', 'Price from'], Object.entries(products).map(([name, x]) => [name, x.what, x.class, `${Math.ceil(amounts[name] / x.pack)} ${x.unit}s of ${x.pack} kg`, unitEuro(x.price), x.shop]), 'tight')}
-<p class="meta">With ${tiling['product waste'] * 100}% waste. Keralevel, primer, tape, clips and sealant depend on the site, so the tiler should count them. Planogel Rheo is only for covering new floor heating in the bathrooms and toilets, 8 mm on average. Aquastop Nanoflex is only for the terraces. The prices come from saved search pages and may have changed. Delivery is not included.</p>
+<p class="meta">With ${tiling['product waste'] * 100}% waste. Keralevel, primer, tape, clips and sealant depend on the site, so the tiler should count them. Planogel Rheo is only for covering new floor heating in the bathrooms and toilets, 8 mm on average. Aquastop Nanoflex is only for the terraces. The prices come from saved search pages and may have changed. Delivery is not included. Shops: Lemonakis Home, Heraklion, 2810 299217, and Ioannis Aggelakis, Chania, 28210 92108.</p>
 ${table(['Area', 'Adhesive', 'Grout', 'Clips and sealant', 'Material per m²'], Object.values(systems).map((s) => [s.name, `${s.adhesive[1]} kg/m²`, `${s.grout[1]} kg/m²`, unitEuro(s.extras), unitEuro(fixing(s))]), 'tight')}
 <p><strong>If a floor is not flat,</strong> allow about €2 per m² of leveller for each millimetre indoors, plus labour and primer. This is not in the budget, because the floors have not been measured.</p>
 <p class="note"><strong>Before ordering for the pool:</strong> ask Kerakoll to confirm in writing that the adhesive and grout suit your existing waterproofing and a salt-water pool with about 4 g of salt per litre. The data sheets cover swimming pools but do not mention salt.</p>
 
 <h2 class="page">Tiling prices</h2>
 ${TILE_GROUPS.map(([group, name]) => `<h3>${name}</h3>\n${priceTable(tileCost[group].items.map((x) => ({ ...x, item: `${badge(x.item)} ${x.item}` })), tileCost[group])}`).join('\n')}
-
-<h2 class="page">Similar tiles sold in Crete</h2>
-<p>No shop in Crete was found showing your exact Tuscania tiles online. These are the closest and cheapest matches at Lemonakis Home in Heraklion. They are an option, and the budget keeps your own tiles.</p>
-${table(['Your tile', 'Price', 'Similar tile in Crete', 'Price', 'Quantity', 'Saving', 'Difference'], [...lookalikes.map((x) => [`${badge(x.item)} ${x.item.replace(' outdoor', '')}`, unitEuro(x.price), x.name, unitEuro(x.now), `${x.quantity} m²`, euro(x.saving), x.note]), { total: ['All of them', '', '', '', '', euro(lookalikeSaving), ''] }], 'tight')}
-<ul class="tight">
-<li>With contingency, the budget would drop by about <strong>${hundred(lookalikeSaving * (1 + prices.contingency))}</strong>, to about ${hundred(tileTotal - lookalikeSaving * (1 + prices.contingency))}.</li>
-<li>No match was found for the ribbed and patterned bathroom walls, ${codeOf('Cortina Stone Millerighe Avorio 60×120')} and ${codeOf('Universal Provence 60×120')}.</li>
-<li>The prices come from saved search pages, and some are more than two years old. Confirm the price per m², VAT, stock and slip rating with the shop, and look at samples. The matches are by description only.</li>
-<li>Lemonakis Home: Heraklion, 2810 299217. Ioannis Aggelakis: Chania, 28210 92108, also sells 60×120 cm tiles from about €19 per m². Ask both for a price for the whole quantity, delivered.</li>
-</ul>
 
 <h2 class="page">Tiling cost</h2>
 ${table(['Work', 'Area', 'Per m²', 'Cost'], TILE_GROUPS.flatMap(([group]) => tileCost[group].tasks.map((x) => [`${{ indoor: 'Indoor', terraces: 'Terraces', pool: 'Pool' }[group]}: ${x.task[0].toLowerCase()}${x.task.slice(1)}`, `${n(x.quantity)} m²`, unitEuro(x.each), euro(x.total)])), 'tight')}
@@ -275,7 +258,7 @@ ${table(['Summary', 'Indoor', 'Terraces', 'Pool', 'Basis'], [
 <li>Tiles: ${[['limestone', 'Limestone'], ['cortina-stone', 'Cortina Stone'], ['skyline', 'Skyline'], ['universal', 'Universal']].map(([q, t]) => link(`https://tuscaniagres.it/en/collezioni/${q}/`, t)).join(', ')}</li>
 <li>Prices: ${[['limestone', 'Limestone'], ['cortina', 'Cortina Stone'], ['skyline', 'Skyline'], ['universal', 'Universal']].map(([q, t]) => link(`https://www.grexpo.it/?s=${q}+tuscania`, `Grexpo, ${t}`)).join(', ')}</li>
 <li>Kerakoll data sheets: ${[['UK_Nordics_NL/KK_UK/Tiling_system/3_Posa_Ceramica/H40%20Gel_UK-EN_2026.pdf', 'H40 Gel'], ['International/3_Posa_ceramica/H40%20Advanced_2025_en.pdf', 'H40 Advanced'], ['International/3_Posa_ceramica/H40%20Extreme_2026_en.pdf', 'H40 Extreme'], ['International/3_Posa_ceramica/Fugabella%20Color_2026_en.pdf', 'Fugabella Color'], ['Apac/KK_India/3_Posa_Ceramica/Fugalite%20Color_IN_2026.pdf', 'Fugalite Color'], ['International/3_Posa_ceramica/Silicone%20Color_2026_en.pdf', 'Silicone Color'], ['International/2_Impermeabilizzazione/Aquastop%20Nanoflex_0922_II_en.pdf', 'Aquastop Nanoflex'], ['International/1_Preparazione_Fondi_di_posa/Planogel%20Rheo_2026_en.pdf', 'Planogel Rheo'], ['International/1_Preparazione_Fondi_di_posa/Keralevel_2026_en.pdf', 'Keralevel']].map(([q, t]) => link(`https://media.kerakoll.com/Sito_Web/techSheet/${q}`, t)).join(', ')}, and the ${link('https://media.kerakoll.com/Sito_Web/techSiteGuide/International/Guida_Posa_2025_EN-pw.pdf', 'laying guide')}</li>
-<li>Prices in Crete: ${[['https://www.iaggelakis.gr/p/524/kolla-h-40-eco-rapid-kerakoll-25kg.html', 'Aggelakis, adhesives'], ['https://lemonakishome.gr/en/brand/kerakoll-en/', 'Lemonakis, Kerakoll'], ['https://www.lemonakishome.gr/p/monotiko-aquastop-nanoflex-20kg-kerakoll/', 'Lemonakis, waterproofing'], ['https://lemonakishome.gr/en/product-category/tiles-en/floor-tiles/', 'Lemonakis, tiles'], ['https://ktizosimera.eu/plakakia-kata-periochi/plakakia-dapedoy-sto-irakleio-topikes-lyseis', 'laying in Heraklion']].map(([q, t]) => link(q, t)).join(', ')}. National: ${link('https://www.anakainisis-spitiou.gr/topothetisi-plakidion-timi-ana-tetrag/', 'laying large tiles')}. Italy: ${link('https://www.comedilgrazioli.it/malte-pronte-sabbie/9054-kerakoll-planogel-rheo-25-kg-gel-autolivellante.html', 'Planogel Rheo')}</li>
+<li>Prices in Crete: ${[['https://www.iaggelakis.gr/p/524/kolla-h-40-eco-rapid-kerakoll-25kg.html', 'Aggelakis, adhesives'], ['https://lemonakishome.gr/en/brand/kerakoll-en/', 'Lemonakis, Kerakoll'], ['https://www.lemonakishome.gr/p/monotiko-aquastop-nanoflex-20kg-kerakoll/', 'Lemonakis, waterproofing'], ['https://ktizosimera.eu/plakakia-kata-periochi/plakakia-dapedoy-sto-irakleio-topikes-lyseis', 'laying in Heraklion']].map(([q, t]) => link(q, t)).join(', ')}. National: ${link('https://www.anakainisis-spitiou.gr/topothetisi-plakidion-timi-ana-tetrag/', 'laying large tiles')}. Italy: ${link('https://www.comedilgrazioli.it/malte-pronte-sabbie/9054-kerakoll-planogel-rheo-25-kg-gel-autolivellante.html', 'Planogel Rheo')}</li>
 <li>Outdoor joint width: ${link('https://www.gomila-ceramica.com/en/porcelanico/laying-porcelain-floor-tiles-guide/', 'Gomila')}</li>
 </ul>
 </body></html>`);

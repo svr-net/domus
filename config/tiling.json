@@ -42,19 +42,6 @@
   },
   "membrane": { "product": "Aquastop Nanoflex", "kg": 2.9, "price": 22 },
   "level": { "product": "Planogel Rheo", "kg": 12.8, "price": 22 },
-  "lookalikes": {
-    "Skyline Native 20×120": ["Baron Grey 20×120", 17.99, "Greyer wood look"],
-    "Limestone Ice 120×120": ["Austral Ivory 60×120", 21.45, "Smaller size"],
-    "Limestone Ice 60×120": ["Austral Ivory 60×120", 21.45, ""],
-    "Limestone Ice 60×60": ["Danbury Crema 60×60", 14.9, "Beige stone"],
-    "Cortina Stone Avorio 120×120": ["Austral Ivory 60×120", 21.45, "Smaller size"],
-    "Cortina Stone Avorio 60×120": ["Austral Ivory 60×120", 21.45, ""],
-    "Limestone Beige 120×120": ["Glamstone Beige In/Out 120×120", 31.9, ""],
-    "Limestone Beige 60×120 outdoor": ["Claire Arena Antislip 60×120", 22, "Sand colour"],
-    "Limestone Ice 60×120 outdoor": ["Austral Ivory Antislip 60×120", 24.99, ""],
-    "Limestone Ash 80×160": ["Homestone Argent In/Out 60×120", 22.9, "Smaller size. Confirm for use under water"],
-    "Limestone Ice 80×160": ["Austral Ivory 60×120", 21.45, "Smaller size. Confirm for use under water"]
-  },
   "areas": [
     { "group": "indoor", "place": "Bedrooms 1 and 2", "tile": "Skyline Native 20×120", "area": 47.2, "laying": "plank", "system": "dry floor", "pattern": "Lengthwise north–south, joints staggered" },
     { "group": "indoor", "place": "Learning space", "tile": "Skyline Native 20×120", "area": 18, "laying": "plank", "system": "dry floor", "pattern": "The same" },
