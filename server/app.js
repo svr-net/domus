@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 import { HttpError } from './hub.js';
+import { MODES } from './loads.js';
 import { isLocalAddress } from './shelly.js';
 import { localParts, runTime } from './schedule.js';
 
@@ -97,10 +98,21 @@ export function createApp({ house, hub, store, password }) {
   };
 
   const routes = [
-    ['GET', /^\/api\/house$/, () => ({ ...house, energyDevices: [...(hub.energy?.devices.values() ?? [])].map(({ id, brand = 'Shelly', model, role, location }) => ({ id, brand, model, role, location })), needsLogin: Boolean(password), state: hub.snapshot(), scenes: store.data.scenes, schedules: schedules(), addresses: store.data.addresses })],
+    ['GET', /^\/api\/house$/, () => ({ ...house, energyDevices: [...(hub.energy?.devices.values() ?? [])].map(({ id, brand = 'Shelly', model, role, location }) => ({ id, brand, model, role, location })), heatPumps: (hub.energy?.loads.loads ?? []).map(({ id, name, kind }) => ({ id, name, kind })), needsLogin: Boolean(password), state: hub.snapshot(), scenes: store.data.scenes, schedules: schedules(), addresses: store.data.addresses })],
     ['POST', /^\/api\/circuits\/([\w.]+)$/, async ([id], body) => {
       await hub.set(id, { on: body.on, brightness: body.brightness });
       return hub.state[id];
+    }],
+    ['POST', /^\/api\/heat-pumps\/(\w+)$/, async ([id], body) => {
+      if (!hub.energy) throw new HttpError(404, 'Unknown heat pump');
+      const load = hub.energy.loads.find(id);
+      if (!MODES.includes(body.mode)) throw bad('Choose off, solar or on');
+      store.data.heatPumps[id] = body.mode;
+      store.save();
+      await hub.energy.control();
+      hub.changed();
+      if (load.error) throw new HttpError(502, `${load.name}: ${load.error}`);
+      return hub.snapshot().energy;
     }],
     ['POST', /^\/api\/off$/, (_, body) => {
       if (body.room !== undefined && !house.rooms.some((r) => r.id === body.room)) throw new HttpError(404, 'Unknown room');

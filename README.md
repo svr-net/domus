@@ -3,7 +3,7 @@
 Lighting for the house: a specification for replacing the spots and ceiling lights with COB linear LED, with ceiling fans and a proposal for the veranda and pool area, and a web app that controls every light and fan through Shelly devices on the home Wi-Fi.
 
 - **Specification:** [`docs/lighting-spec.pdf`](docs/lighting-spec.pdf)
-- **Optional solar extension:** [`docs/solar-extension.pdf`](docs/solar-extension.pdf), with panels, a battery and an Energy page in the app. The lighting does not depend on it.
+- **Optional solar extension:** [`docs/solar-extension.pdf`](docs/solar-extension.pdf), with panels, a battery, air conditioning and pool heating. The app gets an Energy page that can run the heat pumps on spare solar power. The lighting does not depend on it.
 - **App:** plan view, dimming, scenes, and schedules by time, sunrise or sunset. It talks to the Shelly devices directly, with no cloud account.
 
 ## Try it without any hardware
@@ -49,7 +49,7 @@ Wall buttons work without the app and without the internet, but the ones for LED
 
 ## Change the house
 
-`config/house.json` holds the rooms, circuits, devices and plan geometry. The app and the specification both use it. `config/prices.json` holds the prices and labour estimates for the cost page. `tools/illuminance.js` calculates the light level in each room. `config/solar.json` holds the size, assumptions and prices of the solar extension, and `tools/solar.js` calculates its yearly output. The renders come from `tools/render-rooms.py`, which needs Blender's Python module (`pip install bpy`). After a change:
+`config/house.json` holds the rooms, circuits, devices and plan geometry. The app and the specification both use it. `config/prices.json` holds the prices and labour estimates for the cost page. `tools/illuminance.js` calculates the light level in each room. `config/solar.json` holds the size, heat pumps, control rules, assumptions and prices of the solar extension. `tools/solar.js` calculates its yearly output and `tools/heat.js` the electricity the heat pumps need. The renders come from `tools/render-rooms.py`, which needs Blender's Python module (`pip install bpy`). After a change:
 
 ```bash
 npm test

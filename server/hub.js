@@ -42,7 +42,7 @@ export function createSimulator(house) {
 
 /** Keeps the last known state of every circuit and sends commands to the devices. */
 export class Hub extends EventEmitter {
-  constructor(house, { addresses = () => ({}), password, demo = false, rpc = realRpc, pollMs = 3000, solar = null } = {}) {
+  constructor(house, { addresses = () => ({}), password, demo = false, rpc = realRpc, pollMs = 3000, solar = null, modes } = {}) {
     super();
     this.setMaxListeners(0);
     this.house = house;
@@ -53,7 +53,7 @@ export class Hub extends EventEmitter {
     this.circuits = new Map(house.circuits.map((c) => [c.id, c]));
     this.state = Object.fromEntries(house.circuits.map((c) => [c.id, { on: false, brightness: null, watts: null, online: false }]));
     const lightWatts = () => Object.values(this.state).reduce((sum, s) => sum + (s.on ? s.watts ?? 0 : 0), 0);
-    this.energy = solar && new Energy(solar, { addresses, password, demo, rpc, timeZone: house.timeZone, lightWatts });
+    this.energy = solar && new Energy(solar, { addresses, password, demo, rpc, timeZone: house.timeZone, lightWatts, modes });
     const simulate = demo && createSimulator(house);
     this.call = async (deviceId, method, params) => {
       if (simulate) return simulate(deviceId, method, params);
@@ -85,7 +85,7 @@ export class Hub extends EventEmitter {
     };
   }
 
-  #changed() {
+  changed() {
     const next = JSON.stringify(this.snapshot());
     if (next !== this.last) {
       this.last = next;
@@ -94,7 +94,8 @@ export class Hub extends EventEmitter {
   }
 
   async refresh() {
-    await Promise.all([...this.devices.keys(), ...(this.energy?.devices.keys() ?? [])].map((id) => this.refreshDevice(id)));
+    await Promise.all([...this.devices.keys()].map((id) => this.refreshDevice(id)).concat(this.energy ? this.energy.refresh() : []));
+    this.changed();
   }
 
   hasDevice(id) {
@@ -104,7 +105,8 @@ export class Hub extends EventEmitter {
   async refreshDevice(id) {
     if (this.energy?.devices.has(id)) {
       await this.energy.refreshDevice(id);
-      return this.#changed();
+      await this.energy.control();
+      return this.changed();
     }
     const device = this.devices.get(id);
     const { revision } = device;
@@ -137,7 +139,7 @@ export class Hub extends EventEmitter {
         online: true,
       };
     }
-    this.#changed();
+    this.changed();
   }
 
   dimmable(circuitId) {

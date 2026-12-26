@@ -1,3 +1,4 @@
+import { Loads } from './loads.js';
 import { localParts } from './schedule.js';
 import { rpc as realRpc } from './shelly.js';
 
@@ -14,39 +15,64 @@ async function readInverter(address) {
 }
 
 /** Stands in for the meter and inverter in demo mode, following the time of day. */
-function createSimulator(timeZone, lightWatts, clock) {
+function createSimulator(config, timeZone, lightWatts, clock) {
+  const relays = new Map(config.devices.filter((d) => d.role === 'relay').map((d) => [d.id, false]));
+  const heatPumps = () => config.loads.reduce((sum, l) => sum + (l.levels.find((x) => x.set.every((on, i) => on === relays.get(l.relays[i])))?.watts ?? 0), 0);
   const now = () => {
     const [h, m] = localParts(clock(), timeZone).time.split(':').map(Number);
     const hour = h + m / 60;
-    const solar = Math.round(4600 * Math.max(0, Math.sin((Math.PI * (hour - 7)) / 10.5)) * (hour > 7 && hour < 17.5 ? 1 : 0));
-    const home = 600 + lightWatts();
+    const solar = Math.round(7800 * Math.max(0, Math.sin((Math.PI * (hour - 7)) / 10.5)) * (hour > 7 && hour < 17.5 ? 1 : 0));
+    const home = 600 + lightWatts() + heatPumps();
     // Charge is positive when the battery fills. It is full by early afternoon and nearly empty by morning.
     const level = hour < 8 ? 45 - hour * 4 : hour < 14 ? 13 + (hour - 8) * 14.5 : hour < 17.5 ? 100 : 100 - (hour - 17.5) * 8;
     const spare = solar - home;
-    const battery = spare > 0 ? (level < 100 ? -Math.min(spare, 2500) : 0) : Math.min(-spare, 3000);
+    const battery = spare > 0 ? (level < 100 ? -Math.min(spare, 4000) : 0) : Math.min(-spare, 3000);
     return { solar, battery, level: Math.round(level), grid: home - solar - battery };
   };
   return {
     meter: () => ({ 'em:0': { total_act_power: now().grid }, 'emdata:0': { total_act: 1_284_000, total_act_ret: 962_000 } }),
+    relay: (id) => ({ 'switch:0': { output: relays.get(id) } }),
+    set: (id, on) => { relays.set(id, on); },
     inverter: () => { const x = now(); return { Body: { Data: { Site: { P_PV: x.solar || null, P_Akku: x.battery }, Inverters: { 1: { SOC: x.level } } } } }; },
   };
 }
 
-/** Live energy figures for the optional solar extension: one Shelly meter on the supply and one inverter. */
+/** The optional solar extension: a Shelly meter on the supply, the inverter, and relays for the heat pumps. */
 export class Energy {
-  constructor(config, { addresses = () => ({}), password, demo = false, rpc = realRpc, inverter = readInverter, timeZone = 'UTC', lightWatts = () => 0, clock = () => new Date() } = {}) {
+  constructor(config, { addresses = () => ({}), password, demo = false, rpc = realRpc, inverter = readInverter, timeZone = 'UTC', lightWatts = () => 0, modes, clock = () => new Date() } = {}) {
     this.devices = new Map(config.devices.map((d) => [d.id, { ...d, online: false, error: null, data: null }]));
-    const simulate = demo && createSimulator(timeZone, lightWatts, clock);
+    const simulate = demo && createSimulator(config, timeZone, lightWatts, clock);
     this.read = async (d) => {
-      if (simulate) return simulate[d.role]();
+      if (simulate) return simulate[d.role](d.id);
       const address = addresses()[d.id];
       if (!address) throw new Error('No address set for this device');
-      return d.role === 'meter' ? rpc(address, 'Shelly.GetStatus', undefined, { password }) : inverter(address);
+      return d.role !== 'inverter' ? rpc(address, 'Shelly.GetStatus', undefined, { password }) : inverter(address);
     };
+    const command = async (id, method, params) => {
+      const address = addresses()[id];
+      if (simulate) simulate.set(id, params.on);
+      else if (!address) throw new Error('No address set for this device');
+      else await rpc(address, method, params, { password });
+      const device = this.devices.get(id);
+      device.turn = (device.turn ?? 0) + 1; // drop any reading still in flight from before the command
+      device.data = { output: params.on };
+    };
+    this.loads = new Loads(config, { call: command, modes, clock: () => clock().getTime() });
   }
 
   async refresh() {
     await Promise.all([...this.devices.keys()].map((id) => this.refreshDevice(id)));
+    await this.control();
+  }
+
+  /** Lets the heat pumps follow the latest readings. Runs one at a time. */
+  control() {
+    this.controlling = (this.controlling ?? Promise.resolve()).then(async () => {
+      const relays = [...this.devices.values()].filter((d) => d.role === 'relay');
+      this.loads.seen(Object.fromEntries(relays.map((d) => [d.id, { ...d.data, error: d.error }])));
+      await this.loads.step(this.snapshot());
+    }).catch((err) => console.error(err));
+    return this.controlling;
   }
 
   async refreshDevice(id) {
@@ -56,7 +82,7 @@ export class Energy {
     let error = null;
     try {
       const raw = await this.read(device);
-      data = device.role === 'meter' ? fromMeter(raw) : fromInverter(raw);
+      data = { meter: fromMeter, inverter: fromInverter, relay: fromRelay }[device.role](raw);
     } catch (err) {
       error = err.message;
     }
@@ -70,7 +96,7 @@ export class Energy {
     const { solar = null, battery = null, level = null } = data('inverter') ?? {};
     // The two devices are read a moment apart, so a small negative result means zero.
     const home = grid === null || solar === null ? null : Math.max(0, grid + solar + (battery ?? 0));
-    return { grid, solar, battery, level, home, bought, sold };
+    return { grid, solar, battery, level, home, bought, sold, loads: this.loads.snapshot() };
   }
 }
 
@@ -79,6 +105,12 @@ function fromMeter(status) {
   if (typeof power !== 'number') throw new Error('No three-phase reading: set the meter to the three-phase profile');
   const total = status['emdata:0'];
   return { grid: Math.round(power), bought: total?.total_act ?? null, sold: total?.total_act_ret ?? null };
+}
+
+function fromRelay(status) {
+  const output = status?.['switch:0']?.output;
+  if (typeof output !== 'boolean') throw new Error('The relay sent no switch position');
+  return { output };
 }
 
 function fromInverter(reply) {
