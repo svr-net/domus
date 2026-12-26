@@ -5,7 +5,6 @@
 // floor and walls is spread evenly over the room, using average reflectances. Furniture is ignored.
 export const ASSUMED = {
   lumensPerWatt: 100, // COB strip, 3000 K, CRI 90
-  cove: 0.5, // share that leaves a hidden strip by way of the ceiling above it
   wash: 0.35, // share that a lit painted wall sends back into the room
   dome: 0.7, // share that leaves a pendant, straight down
   shade: 0.6, // share that leaves a lampshade, half of it up and half down
@@ -41,7 +40,7 @@ function lamps(u, c) {
 
 function pieces(house, room, circuits) {
   const u = house.plan.metresPerUnit;
-  const { height, recessDepth } = house.ceiling;
+  const { height } = house.ceiling;
   const out = [];
   for (const c of circuits) {
     if (c.kind === 'lamp') {
@@ -63,7 +62,7 @@ function pieces(house, room, circuits) {
           normal = [nx * side * Math.SQRT1_2, ny * side * Math.SQRT1_2, -Math.SQRT1_2];
         }
         if (c.mount === 'wash') normal = [Math.sign(room.label[0] * u - ax), 0, 0];
-        const z = c.mount === 'cove' ? height + recessDepth - 0.01 : c.mount === 'wash' ? height / 2 : height - 0.02;
+        const z = c.mount === 'wash' ? height / 2 : height - 0.02;
         for (let j = 0; j < k; j++) {
           const t = (j + 0.5) / k;
           out.push({ x: ax + (bx - ax) * t, y: ay + (by - ay) * t, z, normal, lumens: (stripLumens(c) * length) / k });
