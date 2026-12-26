@@ -41,11 +41,12 @@ export function monthlyYield({ lat, global, diffuse, temperature }, { tilt, azim
 }
 
 /**
- * Runs a year hour by hour: panels first feed the house, then the heat pumps set to follow the sun, the battery and the grid.
+ * Runs a year hour by hour: panels first feed the house, then the heat pumps set to follow the sun, the car, the battery and the grid.
  * Each month repeats five kinds of day, from dull to sunny, so that dull spells show up.
+ * The car charges on spare sun on the days it is at home. When it falls too far behind, it charges from the grid at night.
  * Pool heating waits for sun for up to three days. After that the grid helps.
  */
-export function simulateYear({ climate, system, use, control }, { panels = system.panels, batteryKwh = system.batteryKwh, houseKwh = use.house, pumpKwh = use.pool, aircon = true, poolHeating = true, covered = true, followSun = true } = {}) {
+export function simulateYear({ climate, system, use, control }, { panels = system.panels, batteryKwh = system.batteryKwh, houseKwh = use.house, pumpKwh = use.pool, aircon = true, poolHeating = true, covered = true, followSun = true, car = true } = {}) {
   const kwp = (panels * system.panelWatts) / 1000;
   const share = (weights) => { const total = sum(weights.map((w, m) => w * DAYS[m])); return weights.map((w) => w / total); };
   const spread = (weights) => weights.map((w) => w / sum(weights));
@@ -59,10 +60,12 @@ export function simulateYear({ climate, system, use, control }, { panels = syste
   const coolingHours = spread(use.aircon.coolingHours);
   const oneWay = Math.sqrt(system.batteryEfficiency);
   const perKwp = monthlyYield(climate, system);
-  const months = perKwp.map(() => ({ solar: 0, use: 0, bought: 0, sold: 0, house: 0, aircon: 0, pool: 0 }));
+  const months = perKwp.map(() => ({ solar: 0, use: 0, bought: 0, sold: 0, house: 0, aircon: 0, pool: 0, car: 0, carSun: 0 }));
   const profiles = perKwp.map((_, m) => hourShape(climate.lat, m));
   let stored = 0;
   let waiting = 0; // pool heating still to do, kWh of electricity
+  let empty = 0; // what the car still needs, kWh
+  const carDay = car ? (use.car.km * use.car.kwhPerKm) / 365 : 0;
   const run = (count) => months.forEach((month, m) => {
     const airDay = aircon ? (air[m].heating + air[m].cooling) / DAYS[m] : 0;
     const onSun = followSun ? use.aircon.onSun : 0;
@@ -72,6 +75,9 @@ export function simulateYear({ climate, system, use, control }, { panels = syste
       let airLeft = airDay * onSun;
       waiting += poolDay;
       let forced = followSun ? Math.max(0, waiting - 3 * poolDay) : waiting;
+      empty += carDay;
+      const night = Math.max(0, empty - (followSun ? use.car.reserve : 0)) / 5; // from 1:00 to 6:00, past the house battery
+      const carHome = followSun && use.car.homeDays.includes(day % 7);
       for (let h = 0; h < 24; h++) {
         const solar = Math.min((perKwp[m] / DAYS[m]) * weather * profiles[m][h] * kwp, system.inverterKw);
         const daytime = h >= from && h < to;
@@ -91,6 +97,10 @@ export function simulateYear({ climate, system, use, control }, { panels = syste
           pool += take(Math.max(0, Math.min(waiting - pool, use.poolHeat.maxWatts / 1000 - pool)));
         }
         waiting = Math.max(0, waiting - pool);
+        const fast = h >= 1 && h < 6 ? night : 0;
+        const wanted = carHome && h >= use.car.hours[0] && h < use.car.hours[1] ? Math.min(empty, use.car.maxKw) : 0;
+        const slow = left >= use.car.minKw ? take(wanted) : 0;
+        empty = Math.max(0, empty - fast - slow);
         if (left > 0) charge(batteryKwh);
         else {
           const discharge = Math.min(-left, system.batteryKw, stored * oneWay);
@@ -102,9 +112,11 @@ export function simulateYear({ climate, system, use, control }, { panels = syste
         month.house += base;
         month.aircon += cool;
         month.pool += pool;
-        month.use += base + cool + pool;
+        month.car += fast + slow;
+        month.carSun += slow;
+        month.use += base + cool + pool + fast + slow;
         month.sold += Math.max(left, 0);
-        month.bought += Math.max(-left, 0);
+        month.bought += Math.max(-left, 0) + fast;
       }
     }
   });

@@ -313,10 +313,10 @@ test('energy figures come from the meter and the inverter, and gaps are not gues
   assert.match(hub.snapshot().devices.INV1.error, /No address/);
   hub.addresses()['INV1'] = `127.0.0.1:${port}`;
   await hub.refresh();
-  assert.deepEqual(readings(hub), { grid: -1500, solar: 4000, battery: -1000, level: 55, home: 1500, bought: 5000, sold: 7000 });
+  assert.deepEqual(readings(hub), { grid: -1500, solar: 4000, battery: -1000, level: 55, home: 1500, car: null, bought: 5000, sold: 7000 });
   reply = { Body: { Data: { Site: { P_PV: null, P_Akku: null }, Inverters: { 1: {} } } } };
   await hub.refreshDevice('INV1');
-  assert.deepEqual(readings(hub), { grid: -1500, solar: 0, battery: null, level: null, home: 0, bought: 5000, sold: 7000 });
+  assert.deepEqual(readings(hub), { grid: -1500, solar: 0, battery: null, level: null, home: 0, car: null, bought: 5000, sold: 7000 });
 });
 
 test('the solar calculation is close to published yields and its energy adds up', () => {
@@ -325,8 +325,10 @@ test('the solar calculation is close to published yields and its energy adds up'
   const none = simulateYear(solar, { batteryKwh: 0 });
   const { year, covered, months } = simulateYear(solar);
   assert.equal(months.length, DAYS.length);
-  assert.ok(Math.abs(year.use - year.house - year.aircon - year.pool) < 1);
+  assert.ok(Math.abs(year.use - year.house - year.aircon - year.pool - year.car) < 1);
   assert.ok(Math.abs(year.pool / poolHeat(solar.use.poolHeat, solar.climate).reduce((a, x) => a + x.electricity, 0) - 1) < 0.01, 'the pool gets the heat it needs');
+  assert.ok(Math.abs(year.car / (solar.use.car.km * solar.use.car.kwhPerKm) - 1) < 0.02 && year.carSun < year.car, 'the car gets what it needs');
+  assert.equal(simulateYear(solar, { car: false }).year.car, 0);
   const cooling = airconUse(solar.use.aircon).reduce((a, x) => a + x.heating + x.cooling, 0);
   assert.ok(Math.abs(year.aircon - cooling) < 1);
   assert.ok(Math.abs(none.year.solar + none.year.bought - none.year.use - none.year.sold) < 1);
@@ -378,6 +380,22 @@ test('the battery fills to its reserve before the heat pumps use solar power', a
   const { run } = plant({ POOL: 'solar' });
   assert.equal((await run(60, 3000, (w) => ({ grid: 0, battery: -w, level: 20 }))).POOL, 'Off');
   assert.equal((await run(60, 3000, (w) => ({ grid: 0, battery: -w, level: 60 }))).POOL, 'Medium');
+});
+
+test('the car gives way to the heat pumps', async () => {
+  // The charger takes everything the roof has to spare, so nothing reaches the grid.
+  const { run } = plant({ POOL: 'solar' });
+  assert.equal((await run(60, 3000, (w) => ({ grid: 0, battery: 0, level: 100, car: w }))).POOL, 'Medium');
+  // A car on grid power leaves no spare sun.
+  const night = plant({ POOL: 'solar' });
+  assert.equal((await night.run(60, 0, () => ({ grid: 7000, battery: 0, level: 100, car: 7000 }))).POOL, 'Off');
+});
+
+test('the energy page shows the car, and the house total includes it', async (t) => {
+  const { hub } = await boot(t, { solar, clock: () => new Date('2026-06-15T10:00:00Z') });
+  const { car, home, grid, solar: sun, battery } = readings(hub);
+  assert.ok(car >= 1400 && home > car);
+  assert.ok(Math.abs(home - grid - sun - battery) < 2);
 });
 
 test('fixed modes ignore the sun, and solar mode stops when the readings are lost', async () => {

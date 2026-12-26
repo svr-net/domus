@@ -2,6 +2,7 @@
   "enabled": false,
   "devices": [
     { "id": "SM1", "model": "Pro 3EM", "role": "meter", "location": "Main switch panel, on the supply cables" },
+    { "id": "SM2", "model": "Pro 3EM", "role": "car", "location": "Main switch panel, on the car charger circuit" },
     { "id": "INV1", "brand": "Fronius", "model": "Symo GEN24 10.0 Plus", "role": "inverter", "location": "Next to the battery" },
     { "id": "PH1", "model": "1 Gen4", "role": "relay", "location": "Pool plant room. Heat pump contact SW1" },
     { "id": "PH2", "model": "1 Gen4", "role": "relay", "location": "Pool plant room. Heat pump contact SW2" },
@@ -34,7 +35,7 @@
     "azimuth": -42,
     "losses": 0.14,
     "inverterKw": 10,
-    "batteryKwh": 9.5,
+    "batteryKwh": 12.6,
     "batteryKw": 5,
     "batteryEfficiency": 0.9
   },
@@ -91,6 +92,15 @@
       "heatingHours": [0, 0, 0, 0, 0, 0, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1.5, 1.5, 1.5, 1.5, 1, 0],
       "coolingHours": [1, 0.5, 0.5, 0.5, 0.5, 0.5, 0.3, 0.3, 0.3, 0.5, 0.6, 0.8, 1, 1, 1, 1, 1, 1, 1.2, 1.5, 1.5, 1.5, 1.5, 1.3]
     },
+    "car": {
+      "km": 15000,
+      "kwhPerKm": 0.2,
+      "homeDays": [0, 2, 5],
+      "hours": [9, 17],
+      "minKw": 1.4,
+      "maxKw": 11,
+      "reserve": 20
+    },
     "poolHeat": {
       "area": 80,
       "volume": 105,
@@ -115,13 +125,13 @@
   "costs": {
     "checked": "26 December 2026",
     "contingency": 0.1,
-    "batteryPart": 4200,
-    "biggerBattery": [12.6, 800],
+    "batteryPart": 5000,
+    "otherBattery": [9.5, -800],
     "backupOption": 1200,
     "solar": [
       ["Solar panels, 450 W class, glass on both sides", "panels", 110, "Estimate", "A 460 W panel was seen at €90 in a Belgian shop"],
       ["Fronius Symo GEN24 10.0 Plus", 1, 3199, "Shop price", "Austria, local VAT. Seen lower on a marketplace"],
-      ["Battery, 9.5 kWh, Fronius Reserva", 1, 4200, "Shop price", "Seen at €4,044 to €4,249 in Austria, local VAT"],
+      ["Battery, 12.6 kWh, Fronius Reserva", 1, 5000, "Estimate", "Seen on a trade marketplace at €4,200, taken as before VAT"],
       ["Fronius Smart Meter, three-phase", 1, 250, "Estimate", "Tells the inverter what the house takes"],
       ["Shelly Pro 3EM, 120 A", 1, 157.9, "Shop price", "For the app, with its own energy counters"],
       ["Flat-roof frames with ballast and mats", "panels", 120, "Estimate", "No holes in the waterproofing"],
@@ -132,6 +142,15 @@
       ["Grid connection fee", 1, 370, "Published", "Fixed in the 2026 ministerial decision"],
       ["Engineer: application and certificates", 1, 700, "Estimate", ""],
       ["Structural and wind check of the roof", 1, 400, "Estimate", ""]
+    ],
+    "car": [
+      ["Fronius Wattpilot Flex Home 11 C6, 6 m cable", 1, 980, "Shop price", "Germany, VAT included. Seen from €929"],
+      ["Shelly Pro 3EM, on the charger circuit", 1, 157.9, "Shop price", "Lets the app see the car"],
+      ["Own breaker and RCD", 1, 150, "Estimate", "30 mA, type A"],
+      ["Supply cable in conduit, 5 × 6 mm², per m", 25, 10, "Estimate", "Length assumed until the parking place is known"],
+      ["Bracket or post, network cable", 1, 120, "Estimate", ""],
+      ["Electrician, hours", 10, 49.6, "Estimate", ""],
+      ["Certificate and declaration to HEDNO", 1, 100, "Estimate", ""]
     ],
     "aircon": [
       ["Contact interface for the indoor unit", 5, 199, "Shop price", "Mitsubishi Electric MAC-334IF as the example, German sale price. Depends on your units"],

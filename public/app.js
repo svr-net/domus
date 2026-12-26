@@ -335,16 +335,18 @@ function energyView() {
   const kwh = (wh) => `${Math.round(wh / 1000).toLocaleString('en-GB')} kWh`;
   main.replaceChildren(
     el('div', { className: 'section-head' }, el('h2', { textContent: 'Energy now' })),
-    el('div', { className: 'tiles' },
+    el('div', { className: house.energyDevices.some((d) => d.role === 'car') ? 'tiles five' : 'tiles' },
       tile('Solar panels', (e) => [power(e.solar), e.solar === null ? '' : e.solar < 30 ? 'No sun on the panels' : 'Being produced']),
-      tile('House', (e) => [power(e.home), e.home === null ? '' : 'Being used, lights included']),
+      tile('House', (e) => [power(e.home), e.home === null ? '' : house.energyDevices.some((d) => d.role === 'car') ? 'Car included' : 'Being used, lights included']),
       tile('Battery', (e) => (e.level === null ? ['No reading', ''] : [`${e.level}% full`, e.battery === null ? '' : flow(e.battery, 'to the house', 'charging', 'Resting').filter((x) => x !== '0 W').join(' ')])),
+      ...(house.energyDevices.some((d) => d.role === 'car') ? [tile('Car', (e) => flow(e.car, 'Charging', '', 'Not charging'))] : []),
       tile('Grid', (e) => flow(e.grid, 'Being bought', 'Being sold', 'Nothing bought or sold'))),
     ...[['aircon', 'Air conditioning'], ['pool', 'Pool']].flatMap(([kind, title]) => {
       const list = house.heatPumps.filter((x) => x.kind === kind);
       return list.length ? [el('div', { className: 'section-head' }, el('h2', { textContent: title })), el('ul', { className: 'list' }, ...list.map(heatPumpRow))] : [];
     }),
     el('p', { className: 'hint', textContent: 'Solar runs a heat pump only on spare power from the roof. Set the temperature, and heating or cooling, on the unit itself.' }),
+    ...(house.energyDevices.some((d) => d.role === 'car') ? [el('p', { className: 'hint', textContent: 'The car charger follows the sun by itself, after the heat pumps. Change its settings in the Fronius app.' })] : []),
     el('div', { className: 'section-head' }, el('h2', { textContent: 'Since the meter was installed' })),
     el('div', { className: 'tiles' },
       tile('Bought from the grid', (e) => [e.bought === null ? 'No reading' : kwh(e.bought), '']),
@@ -365,7 +367,7 @@ function devicesView() {
       house.state.devices[d.id] = result;
       updateState();
     } }, el('input', { name: 'address', value: house.addresses[d.id] ?? '', placeholder: '192.168.1.40', ariaLabel: `${d.id} address`, autocapitalize: 'off', spellcheck: false }), el('button', { textContent: 'Save', ariaLabel: `Save ${d.id} address` }));
-    const item = el('li', {}, el('div', {}, el('h3', { textContent: `${d.id}, ${d.brand ?? 'Shelly'} ${d.model}` }), el('p', { className: 'detail', textContent: `${d.location}. ${d.purpose ? d.purpose : d.role === 'meter' ? 'Measures the grid supply' : d.role === 'inverter' ? 'Solar panels and battery' : d.role === 'relay' ? 'Switches a heat pump' : feeds}` }), status), form);
+    const item = el('li', {}, el('div', {}, el('h3', { textContent: `${d.id}, ${d.brand ?? 'Shelly'} ${d.model}` }), el('p', { className: 'detail', textContent: `${d.location}. ${d.purpose ? d.purpose : d.role === 'meter' ? 'Measures the grid supply' : d.role === 'car' ? 'Measures the car charger' : d.role === 'inverter' ? 'Solar panels and battery' : d.role === 'relay' ? 'Switches a heat pump' : feeds}` }), status), form);
     item.update = () => {
       const s = house.state.devices[d.id];
       status.className = s.error ? 'detail bad' : 'detail';

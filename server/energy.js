@@ -14,30 +14,36 @@ async function readInverter(address) {
   return res.json();
 }
 
-/** Stands in for the meter and inverter in demo mode, following the time of day. */
+/** Stands in for the meters and inverter in demo mode, following the time of day. */
 function createSimulator(config, timeZone, lightWatts, clock) {
   const relays = new Map(config.devices.filter((d) => d.role === 'relay').map((d) => [d.id, false]));
   const heatPumps = () => config.loads.reduce((sum, l) => sum + (l.levels.find((x) => x.set.every((on, i) => on === relays.get(l.relays[i])))?.watts ?? 0), 0);
+  const hasCar = config.devices.some((d) => d.role === 'car');
   const now = () => {
     const [h, m] = localParts(clock(), timeZone).time.split(':').map(Number);
     const hour = h + m / 60;
     const solar = Math.round(7800 * Math.max(0, Math.sin((Math.PI * (hour - 7)) / 10.5)) * (hour > 7 && hour < 17.5 ? 1 : 0));
-    const home = 600 + lightWatts() + heatPumps();
+    const house = 600 + lightWatts() + heatPumps();
+    // The car is plugged in around midday and takes part of the spare sun, at 1.4 kW or more.
+    const forCar = hour > 10.5 && hour < 15 ? Math.min(Math.round((solar - house) * 0.6), 11000) : 0;
+    const car = hasCar && forCar >= 1400 ? forCar : 0;
+    const home = house + car;
     // Charge is positive when the battery fills. It is full by early afternoon and nearly empty by morning.
     const level = hour < 8 ? 45 - hour * 4 : hour < 14 ? 13 + (hour - 8) * 14.5 : hour < 17.5 ? 100 : 100 - (hour - 17.5) * 8;
     const spare = solar - home;
     const battery = spare > 0 ? (level < 100 ? -Math.min(spare, 4000) : 0) : Math.min(-spare, 3000);
-    return { solar, battery, level: Math.round(level), grid: home - solar - battery };
+    return { solar, car, battery, level: Math.round(level), grid: home - solar - battery };
   };
   return {
     meter: () => ({ 'em:0': { total_act_power: now().grid }, 'emdata:0': { total_act: 1_284_000, total_act_ret: 962_000 } }),
+    car: () => ({ 'em:0': { total_act_power: now().car } }),
     relay: (id) => ({ 'switch:0': { output: relays.get(id) } }),
     set: (id, on) => { relays.set(id, on); },
     inverter: () => { const x = now(); return { Body: { Data: { Site: { P_PV: x.solar || null, P_Akku: x.battery }, Inverters: { 1: { SOC: x.level } } } } }; },
   };
 }
 
-/** The optional solar extension: a Shelly meter on the supply, the inverter, and relays for the heat pumps. */
+/** The optional solar extension: a Shelly meter on the supply, the inverter, and relays for the heat pumps. A second Shelly meter can watch the car charger. */
 export class Energy {
   constructor(config, { addresses = () => ({}), password, demo = false, rpc = realRpc, inverter = readInverter, timeZone = 'UTC', lightWatts = () => 0, modes, blocked, clock = () => new Date() } = {}) {
     this.devices = new Map(config.devices.map((d) => [d.id, { ...d, online: false, error: null, data: null }]));
@@ -82,7 +88,7 @@ export class Energy {
     let error = null;
     try {
       const raw = await this.read(device);
-      data = { meter: fromMeter, inverter: fromInverter, relay: fromRelay }[device.role](raw);
+      data = { meter: fromMeter, car: fromCar, inverter: fromInverter, relay: fromRelay }[device.role](raw);
     } catch (err) {
       error = err.message;
     }
@@ -94,17 +100,25 @@ export class Energy {
     const data = (role) => [...this.devices.values()].find((d) => d.role === role)?.data;
     const { grid = null, bought = null, sold = null } = data('meter') ?? {};
     const { solar = null, battery = null, level = null } = data('inverter') ?? {};
+    const { car = null } = data('car') ?? {};
     // The two devices are read a moment apart, so a small negative result means zero.
     const home = grid === null || solar === null ? null : Math.max(0, grid + solar + (battery ?? 0));
-    return { grid, solar, battery, level, home, bought, sold, loads: this.loads.snapshot() };
+    return { grid, solar, battery, level, home, car, bought, sold, loads: this.loads.snapshot() };
   }
 }
 
-function fromMeter(status) {
+function threePhase(status) {
   const power = status?.['em:0']?.total_act_power;
   if (typeof power !== 'number') throw new Error('No three-phase reading: set the meter to the three-phase profile');
+  return Math.round(power);
+}
+
+const fromCar = (status) => ({ car: Math.max(0, threePhase(status)) });
+
+function fromMeter(status) {
+  const grid = threePhase(status);
   const total = status['emdata:0'];
-  return { grid: Math.round(power), bought: total?.total_act ?? null, sold: total?.total_act_ret ?? null };
+  return { grid, bought: total?.total_act ?? null, sold: total?.total_act_ret ?? null };
 }
 
 function fromRelay(status) {
