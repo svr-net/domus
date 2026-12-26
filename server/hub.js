@@ -1,13 +1,7 @@
 import { EventEmitter } from 'node:events';
 import { Energy } from './energy.js';
+import { HttpError } from './error.js';
 import { rpc as realRpc } from './shelly.js';
-
-export class HttpError extends Error {
-  constructor(status, message) {
-    super(message);
-    this.status = status;
-  }
-}
 
 /** Stands in for real devices in demo mode, answering the same RPC calls. */
 export function createSimulator(house) {

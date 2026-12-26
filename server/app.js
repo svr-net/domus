@@ -2,7 +2,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
-import { HttpError } from './hub.js';
+import { HttpError } from './error.js';
 import { MODES } from './loads.js';
 import { isLocalAddress } from './shelly.js';
 import { localParts, runTime } from './schedule.js';

@@ -1,4 +1,4 @@
-import { HttpError } from './hub.js';
+import { HttpError } from './error.js';
 
 export const MODES = ['off', 'solar', 'on'];
 
