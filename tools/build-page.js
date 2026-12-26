@@ -1,11 +1,12 @@
-// Builds one web page with the renders, both specifications and a working demo of the app: dist/page.
+// Builds one web page with the renders, both specifications and a working demo of the app: dist/domus.html.
+// Everything is inside the one file, so it also opens without a server.
 // Run "npm run spec" first, because the specifications come from docs/.
 import fs from 'node:fs';
 import path from 'node:path';
 import { euro } from './page.js';
 
 const root = path.join(import.meta.dirname, '..');
-const out = path.join(root, 'dist', 'page');
+const out = path.join(root, 'dist', 'domus.html');
 const read = (file) => fs.readFileSync(path.join(root, file), 'utf8');
 const need = (value, what) => { if (!value) throw new Error(`Not found: ${what}`); return value; };
 
@@ -83,24 +84,43 @@ const fill = {
   LIGHT: view(light),
   SOLAR: view(solar),
 };
-const page = read('page/index.html').replace(/@@(\w+)@@/g, (_, key) => need(fill[key], key));
+// The demo runs the same server and app files as the house does, joined into one script.
+const NODE = { 'node:crypto': 'node', 'node:events': 'events', 'node:fs': 'node', 'node:http': 'http', 'node:net': 'node', 'node:path': 'node' };
+const ORDER = ['page/app/shim/node.js', 'page/app/shim/events.js', 'page/app/shim/http.js', 'server/error.js', 'server/shelly.js', 'server/schedule.js', 'server/loads.js', 'server/energy.js', 'server/hub.js', 'server/store.js', 'server/app.js', 'public/plan.js', 'public/app.js', 'page/app/boot.js'];
+const nameOf = (file) => (file.startsWith('public/') ? 'public_' : '') + path.basename(file, '.js');
+const seen = new Set(['config']);
 
-fs.rmSync(out, { recursive: true, force: true });
-fs.mkdirSync(path.join(out, 'app'), { recursive: true });
-fs.writeFileSync(path.join(out, 'index.html'), page);
-fs.mkdirSync(path.join(out, 'images'));
-for (const name of new Set([...page.matchAll(/(?:src|href)="images\/([^"]+)"/g)].map((m) => m[1]))) fs.copyFileSync(path.join(root, 'docs/images', name), path.join(out, 'images', name));
-
-// The demo runs the same server and app files as the house does.
-fs.cpSync(path.join(root, 'page/app'), path.join(out, 'app'), { recursive: true });
-for (const name of ['app', 'energy', 'hub', 'loads', 'schedule', 'shelly', 'store']) {
-  fs.mkdirSync(path.join(out, 'app/server'), { recursive: true });
-  fs.copyFileSync(path.join(root, `server/${name}.js`), path.join(out, `app/server/${name}.js`));
+function module(file) {
+  const exported = [];
+  const code = read(file)
+    .replace(/^import (.+?) from '(.+?)';$/gm, (_, names, from) => {
+      const target = NODE[from] ?? nameOf(from.includes('/public/') || file.startsWith('public/') ? `public/${path.basename(from)}` : path.basename(from));
+      if (!seen.has(target)) throw new Error(`${file} needs ${from} first`);
+      return names.startsWith('{') ? `const ${names.replaceAll(' as ', ': ')} = M.${target};` : `const ${names} = M.${target}.default;`;
+    })
+    .replace(/^export default /gm, () => { exported.push('default: standard'); return 'const standard = '; })
+    .replace(/^export ((?:async )?function|class|const) (\w+)/gm, (_, kind, name) => { exported.push(name); return `${kind} ${name}`; })
+    .replaceAll('import.meta.dirname', "''")
+    .replace(/await import\('.\/public\/app.js'\)/, 'M.public_app()');
+  if (/^(import|export) /m.test(code) || code.includes('import(')) throw new Error(`${file} has an import or export this build cannot join`);
+  seen.add(nameOf(file));
+  // The app itself starts only when the simulated house is ready.
+  if (file === 'public/app.js') return `M.public_app = async () => {\n${code}\n};`;
+  return file.endsWith('boot.js') ? code : `M.${nameOf(file)} = (() => {\n${code}\nreturn { ${exported.join(', ')} };\n})();`;
 }
-fs.mkdirSync(path.join(out, 'app/public'));
-for (const name of ['app.js', 'plan.js', 'app.css']) fs.copyFileSync(path.join(root, 'public', name), path.join(out, 'app/public', name));
-const shell = read('public/index.html');
-fs.writeFileSync(path.join(out, 'app/index.html'), read('page/app/index.html').replace('@@BODY@@', () => shell.slice(shell.indexOf('<body>') + 6, shell.indexOf('</body>')).trim()));
+
 const { devices, loads, control } = JSON.parse(read('config/solar.json'));
-fs.writeFileSync(path.join(out, 'app/config.js'), `export const house = ${read('config/house.json').trim()};\nexport const solar = ${JSON.stringify({ devices, loads, control }, null, 1)};\n`);
-console.log(`Wrote ${out}`);
+const script = `(async () => {\nconst M = { config: { house: ${JSON.stringify(JSON.parse(read('config/house.json')))}, solar: ${JSON.stringify({ devices, loads, control })} } };\n${ORDER.map(module).join('\n')}\n})();`;
+if (script.includes('</script')) throw new Error('The demo script would end early');
+const shell = read('public/index.html');
+const demoParts = { CSS: read('public/app.css'), BODY: shell.slice(shell.indexOf('<body>') + 6, shell.indexOf('</body>')).trim(), SCRIPT: script };
+const demo = read('page/app/index.html').replace(/@@(\w+)@@/g, (_, key) => demoParts[key]);
+fill.DEMO = JSON.stringify(demo).replaceAll('<', '\\u003c');
+
+const TYPES = { '.jpg': 'image/jpeg', '.png': 'image/png' };
+const page = read('page/index.html')
+  .replace(/@@(\w+)@@/g, (_, key) => need(fill[key], key))
+  .replace(/(src|href)="images\/([^"]+)"/g, (_, attr, name) => `${attr}="data:${TYPES[path.extname(name)]};base64,${fs.readFileSync(path.join(root, 'docs/images', name)).toString('base64')}"`);
+fs.mkdirSync(path.dirname(out), { recursive: true });
+fs.writeFileSync(out, page);
+console.log(`Wrote ${out}, ${(page.length / 1e6).toFixed(1)} MB`);

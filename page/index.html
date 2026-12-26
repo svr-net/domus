@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Domus house plan</title>
+<meta name="robots" content="noindex">
 <meta name="claude:search" content="A house project page with computer renders, a full lighting specification, an optional solar, battery and pool heating specification, costs, and a working demo of the lighting and energy app. Tabs switch between the overview, the app, the lighting pages and the solar pages. Dusk blue and pool teal, led by an evening render of the house and pool.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@500;600&family=Instrument+Sans:wght@400;600&display=swap">
 <style>
@@ -81,13 +82,14 @@ table{font-size:13.5px}.stack thead{display:none}.stack tr{display:grid;padding-
 </div>
 <div data-view="app" id="app" hidden><div class="band"><div class="w"><h1>The house app</h1>
 <p style="margin-top:12px">This is the real app with simulated devices, so nothing in a house will change. Time runs fast: one second is one minute, starting on a June morning, so the Energy page moves through the day. Changes are lost when you reload.</p>
-<iframe id="demo" title="Domus app demo" data-src="app/index.html"></iframe></div></div></div>
+<iframe id="demo" title="Domus app demo"></iframe></div></div></div>
 <div data-view="lighting" id="lighting" hidden><div class="band"><div class="w"><h1>Lighting specification</h1>@@LIGHT@@</div></div></div>
 <div data-view="solar" id="solar" hidden><div class="band"><div class="w"><h1>Solar, battery and pool heating</h1>@@SOLAR@@</div></div></div>
 </main>
 <dialog id="big" aria-label="Render"><img alt=""><div><p></p><button data-step="-1">Previous</button><button data-step="1">Next</button><button data-close>Close</button></div></dialog>
 <script>
 {
+  const DEMO = @@DEMO@@;
   const views = [...document.querySelectorAll('[data-view]')];
   const show = () => {
     const target = document.getElementById(location.hash.slice(1)) ?? views[0];
@@ -95,7 +97,7 @@ table{font-size:13.5px}.stack thead{display:none}.stack tr{display:grid;padding-
     for (const v of views) v.hidden = v !== view;
     for (const a of document.querySelectorAll('.tabs a')) a.hash.slice(1) === view.id ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current');
     const demo = document.getElementById('demo');
-    if (view.id === 'app' && !demo.src) demo.src = demo.dataset.src;
+    if (view.id === 'app' && !demo.srcdoc) demo.srcdoc = DEMO;
     if (target === view) scrollTo(0, 0); else target.scrollIntoView();
   };
   addEventListener('hashchange', show);
