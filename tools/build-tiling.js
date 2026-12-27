@@ -75,7 +75,7 @@ const stacks = [
   stack('Dry floors', [['cement', 'Fugabella Color', 'Cement grout, 2 or 3 mm joints'], ['tile', 'Tile', 'Wood look or pale stone'], ['glue', 'H40 Gel', 'About 5 mm, on floor and tile'], ['level', 'Planogel Rheo', 'Only where the floor is not flat'], ['base', 'Screed', 'Dry and cured']]),
   stack('Bathroom floors and showers', [['epoxy', 'Fugalite Color', 'Epoxy grout, 2 or 3 mm joints'], ['tile', 'Tile', 'Ivory stone, patterned in showers'], ['glue', 'H40 Gel', 'About 5 mm, 4 mm on walls'], ['level', 'Planogel Rheo', 'Only over new heating, not in showers'], ['membrane', 'Existing waterproofing', 'Already done, check before tiling'], ['base', 'Screed or cement plaster', 'With the fall to the drain']]),
   stack('Terraces and steps', [['cement', 'Fugabella Color', 'Cement grout, 5 mm joints'], ['tile', 'Tile', 'Beige or pale stone'], ['glue', 'H40 Gel', 'About 6 mm, no gaps'], ['membrane', 'Aquastop Nanoflex', 'Two coats, tape at walls and joints'], ['level', 'Keralevel', 'Outdoor type, up to 10 mm'], ['base', 'Concrete or screed', 'With a fall of 1.5 to 2%']]),
-  stack('Pool, coping and bench', [['epoxy', 'Fugalite Color', 'Epoxy grout, 4 to 5 mm joints'], ['tile', 'Tile', 'Grey floor, pale walls'], ['fast', 'H40 Advanced', 'About 6 mm, no gaps'], ['membrane', 'Existing waterproofing', 'Already done, water-test it first'], ['base', 'Concrete shell', 'Already prepared']]),
+  stack('Pool, coping and bench', [['epoxy', 'Fugalite Color', 'Epoxy grout, 5 mm joints'], ['tile', 'Tile', 'Grey floor, pale walls'], ['fast', 'H40 Advanced', 'About 6 mm, no gaps'], ['membrane', 'Existing waterproofing', 'Already done, water-test it first'], ['base', 'Concrete shell', 'Already prepared']]),
 ];
 
 // Each category is a part of the house, and each colour a collection. The code of a tile is its place in this list.
@@ -189,8 +189,8 @@ const JOINTS = [
   ['Patterned walls', '2 mm', 'yes', '#cfc9bf', 'Light grey-beige', 'The pattern should run on from tile to tile. A white or dark joint would cut it up.'],
   ['Veranda, patios, pool deck, west terrace, steps', '5 mm', 'no', '#c9b48c', 'Sand beige, close to the tile', 'Sun moves the tiles every day. Narrow joints outdoors crack and let water in.'],
   ['Front porch and laundry terrace', '5 mm', 'no', '#b9b5aa', 'Warm light grey, as indoors', 'The same reason. The colour carries the indoor floor outside.'],
-  ['Pool floor, coping and bench', '4 to 5 mm', 'no', '#8d949a', 'Mid grey, as the tile', 'Epoxy grout must fill the joint fully under water.'],
-  ['Pool walls and step fronts', '4 to 5 mm', 'no', '#c3c8c8', 'Pale grey, as the tile', 'The same reason. Pale grey stays cleaner at the water line than white.'],
+  ['Pool floor, coping and bench', '5 mm', 'no', '#8d949a', 'Mid grey, as the tile', 'Epoxy grout must fill the joint fully under water.'],
+  ['Pool walls and step fronts', '5 mm', 'no', '#c3c8c8', 'Pale grey, as the tile', 'The same joint, so that the lines meet. Pale grey stays cleaner at the water line than white.'],
 ];
 const swatch = (colour) => `<span class="swatch" style="background:${colour}"></span>`;
 
@@ -253,8 +253,9 @@ ${table(['Code', 'Place', 'Tile', 'Finish', 'Pattern', 'Area'], TILE_GROUPS.flat
 <p class="meta">Areas are measured from the SketchUp model, without waste. Outdoor steps have tiles on the treads only, and the uprights are plaster. The seat in front of the veranda is plaster too. Skirting outside the bathrooms, the garden stairs and the side path have no tiles in the model and are not counted.</p>
 
 <h2 class="page">Joints and grout colour in each room</h2>
-<p><strong>2 mm is right for the bedrooms and indoor walls, but not everywhere.</strong> The maker allows each tile side to be up to 1 mm longer or shorter, so on floors with large or mixed tiles 3 mm looks more even than 2 mm. Outdoors use 5 mm, and in the pool 4 to 5 mm.</p>
-${table(['Place', 'Joint', '2 mm?', 'Grout colour', 'Why'], JOINTS.map(([place, joint, two, colour, name, why]) => [place, `<strong>${joint}</strong>`, two === 'yes' ? 'Yes' : 'No', `${swatch(colour)}${name}`, why]), 'tight')}
+<p><strong>2 mm is right for the bedrooms and indoor walls, but not everywhere.</strong> The maker allows each tile side to be up to 1 mm longer or shorter, so on floors with large or mixed tiles 3 mm looks more even than 2 mm. Outdoors and in the whole pool use 5 mm.</p>
+<p class="note"><strong>The SketchUp model has 2 mm joints everywhere.</strong> With the joints below, the tiles need more room: about 9 cm over the 36 m of west terrace and veranda, 3 cm along the pool and 1 cm over ten living room tiles. Keep the starting points and take the difference from the cut tiles at the ends. <strong>In the pool, the floor, steps, bench, coping and walls must all have exactly 5 mm, or the lines will not meet.</strong></p>
+${table(['Place', 'Joint', '2\u00a0mm?', 'Grout colour', 'Why'], JOINTS.map(([place, joint, two, colour, name, why]) => [place, `<strong>${joint.replace(' ', '\u00a0')}</strong>`, two === 'yes' ? 'Yes' : 'No', `${swatch(colour)}${name}`, why]), 'tight')}
 <p class="meta">The colours are proposals and the swatches only a guide. Pick the nearest shade from the Kerakoll colour card, try it between two tiles, and look at it dry before deciding.</p>
 
 <h2 class="page">Slip resistance, care and life</h2>
