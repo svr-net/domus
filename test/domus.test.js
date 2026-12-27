@@ -342,11 +342,13 @@ test('the solar calculation is close to published yields and its energy adds up'
 });
 
 /** Two rooms and the pool on a simulated roof. Power used by the heat pumps comes off the spare power. */
+const roomWatts = { AC1: 900, AC3: 600 };
+const rooms = solar.loads.filter((l) => l.id in roomWatts).map((l) => ({ ...l, levels: l.levels.map((x) => (x.watts ? { ...x, watts: roomWatts[l.id] } : x)) }));
 function plant(modes) {
   const relays = {};
   const calls = [];
   let now = 0;
-  const loads = new Loads({ control: solar.control, loads: solar.loads.filter((l) => ['AC1', 'AC3', 'POOL'].includes(l.id)) }, {
+  const loads = new Loads({ control: solar.control, loads: [...rooms, solar.loads.find((l) => l.id === 'POOL')] }, {
     modes: () => modes, clock: () => now,
     call: async (id, _, params) => { calls.push({ ...params, id }); relays[id] = params.on; },
   });
@@ -413,7 +415,7 @@ test('fixed modes ignore the sun, and solar mode stops when the readings are los
 
 test('heat pump modes are saved and checked', async (t) => {
   const { call, store } = await boot(t, { solar });
-  assert.equal((await call('GET', '/api/house')).data.heatPumps.length, 6);
+  assert.equal((await call('GET', '/api/house')).data.heatPumps.length, solar.loads.length);
   const { data } = await call('POST', '/api/heat-pumps/POOL', { mode: 'on' });
   assert.deepEqual(data.loads.POOL, { mode: 'on', level: 'Full', running: true, error: null });
   assert.equal(store.data.heatPumps.POOL, 'on');

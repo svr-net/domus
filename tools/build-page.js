@@ -11,7 +11,7 @@ const read = (file) => fs.readFileSync(path.join(root, file), 'utf8');
 const need = (value, what) => { if (!value) throw new Error(`Not found: ${what}`); return value; };
 
 // The page is dark and the printed specifications are light, so the drawings change colour.
-const DARK = { '#1d2630': '#e6ebf5', '#f7f8f9': '#1a2443', '#e2ecdf': '#1d3a35', '#8a97a5': '#7383a8', '#d5dade': '#33406a', '#566372': '#aab3cf', '#6b7885': '#aab3cf', '#55616d': '#8a96b8', '#fbfaf6': '#141c38', '#c9cfd5': '#33406a', '#c9d1d9': '#33406a', '#aab4be': '#5a688f', '#3d7fb8': '#6db3ec', '#b83a08': '#ffa277', '#d9480f': '#ff8a50', '#7a3e9d': '#c79af0', '#5b6b7c': '#93a1c4', '#fff3dc': '#3a3150', '#d9d6cc': '#3a4670', '#f7f6f2': '#1a2443', '#1f3f66': '#2c5c96', '#0b7285': '#4cc3d6', '#bcdde6': '#1f4f68', '#257de0': '#6aaef5', '#c92a2a': '#ff7a7a' };
+const DARK = { '#1d2630': '#e6ebf5', '#f7f8f9': '#1a2443', '#e2ecdf': '#1d3a35', '#8a97a5': '#7383a8', '#d5dade': '#33406a', '#566372': '#aab3cf', '#6b7885': '#aab3cf', '#55616d': '#8a96b8', '#fbfaf6': '#141c38', '#c9cfd5': '#33406a', '#c9d1d9': '#33406a', '#aab4be': '#5a688f', '#3d7fb8': '#6db3ec', '#b83a08': '#ffa277', '#d9480f': '#ff8a50', '#7a3e9d': '#c79af0', '#5b6b7c': '#93a1c4', '#fff3dc': '#3a3150', '#d9d6cc': '#3a4670', '#f7f6f2': '#1a2443', '#1f3f66': '#2c5c96', '#0b7285': '#4cc3d6', '#bcdde6': '#1f4f68', '#257de0': '#6aaef5', '#c92a2a': '#ff7a7a', '#e6f1f8': '#1d3557', '#cfe3c0': '#2f5140', '#9fc3e8': '#3f6f9f', '#1d5f96': '#3f86c9' };
 
 /** Splits a specification into its h2 sections, and adapts the print layout to a screen. */
 function spec(file, prefix) {
@@ -51,6 +51,7 @@ const tiling = spec('docs/tiling-spec.html', 'tiling');
 const solar = spec('docs/solar-extension.html', 'solar');
 const plantRoom = spec('docs/pool-plant-room.html', 'plant');
 const hotWater = spec('docs/hot-water.html', 'water');
+const airCon = spec('docs/air-conditioning.html', 'air');
 
 // The renders move to the overview.
 const RENDER = /<figure class="render"><img[^>]*src="([^"]+)" alt="([^"]*)"><figcaption>([\s\S]*?)<\/figcaption><\/figure>/;
@@ -79,9 +80,12 @@ const plantTotals = totals(plantRoom).flat();
 if (plantTotals.length !== 1) throw new Error('Expected 1 plant room total');
 const waterTotals = totals(hotWater).flat();
 if (waterTotals.length !== 1) throw new Error('Expected 1 hot water total');
+const airTotals = totals(airCon).flat();
+if (airTotals.length !== 1) throw new Error('Expected 1 air conditioning total');
 const costs = [
   ...['Indoor lighting', 'Pendants, lamp and plasterwork', 'Ceiling fans', 'Outdoor and pool lighting'].map((name, i) => [name, lightTotals[i], '']),
   ...['Tiles indoors', 'Tiles on the terraces', 'Tiles in the pool'].map((name, i) => [name, tileTotals[i], 'tile']),
+  ['Air conditioning', airTotals[0], 'air'],
   ['Solar hot water', waterTotals[0], 'water'],
   ['Pool plant room and robot', plantTotals[0], 'plant'],
   ...['Solar panels and battery', 'Air conditioning control', 'Pool heating and cover', 'Car charging point'].map((name, i) => [name, solarTotals[i], 'sun']),
@@ -92,8 +96,8 @@ const saving = need(read('docs/solar-extension.html').match(/save about (€[\d,
 const view = ({ intro, sections }) => `${screen(intro)}<div class="spec"><nav class="toc" aria-label="Sections">${sections.map((s) => `<a href="#${s.id}">${s.title}</a>`).join('')}</nav><div>${sections.map((s) => `<section id="${s.id}"><h2>${s.title}</h2>${s.html}</section>`).join('\n')}</div></div>`;
 const hundreds = (v) => euro(Math.round(v / 100) * 100);
 const fill = {
-  SVGCSS: [...new Set([...drawingCss(light.css), ...drawingCss(tiling.css), ...drawingCss(solar.css), ...drawingCss(plantRoom.css), ...drawingCss(hotWater.css)])].join('\n'),
-  INTRO: 'New linear lighting for the house, veranda and pool, the tiling, solar hot water, the pool plant room and robot, and solar power, car charging and a heated pool as options.',
+  SVGCSS: [...new Set([...drawingCss(light.css), ...drawingCss(tiling.css), ...drawingCss(solar.css), ...drawingCss(plantRoom.css), ...drawingCss(hotWater.css), ...drawingCss(airCon.css)])].join('\n'),
+  INTRO: 'New linear lighting for the house, veranda and pool, the tiling, air conditioning, solar hot water, the pool plant room and robot, and solar power, car charging and a heated pool as options.',
   TOTAL: hundreds(costs.reduce((sum, c) => sum + c[1], 0)),
   SAVING: saving,
   BARS: costs.map(([name, value, cls]) => `<span>${name}</span><b>${hundreds(value)}</b><i class="${cls}" style="width:${((value / most) * 100).toFixed(1)}%"></i>`).join(''),
@@ -104,6 +108,7 @@ const fill = {
   SOLAR: view(solar),
   PLANT: view(plantRoom),
   WATER: view(hotWater),
+  AIR: view(airCon),
 };
 // The demo runs the same server and app files as the house does, joined into one script.
 const NODE = { 'node:crypto': 'node', 'node:events': 'events', 'node:fs': 'node', 'node:http': 'http', 'node:net': 'node', 'node:path': 'node' };
