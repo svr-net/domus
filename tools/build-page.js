@@ -27,11 +27,11 @@ function spec(file, prefix) {
 
 function screen(html) {
   return html
-    .replace(/<table class="[^"]*">([\s\S]*?)<\/table>/g, (_, inner) => {
+    .replace(/<table class="([^"]*)">([\s\S]*?)<\/table>/g, (_, kind, inner) => {
       const columns = inner.slice(0, inner.indexOf('</thead>')).split('<th>').length - 1;
       const cells = [...inner.matchAll(/<td>([\s\S]*?)<\/td>/g)].map((m) => m[1].replace(/<[^>]+>/g, ''));
       const wordy = columns > 3 && cells.some((c) => c.length > 60);
-      const cls = columns <= 3 ? '' : wordy || columns <= 6 ? 'stack' : 'wide';
+      const cls = kind.includes('sizes') ? 'sizes' : columns <= 3 ? '' : wordy || columns <= 6 ? 'stack' : 'wide';
       return `<div class="scroll"><table class="${cls}">${inner.replaceAll('<th>', '<th scope="col">').replace(/<tr([^>]*)><td>/g, '<tr$1><td class="name">')}</table></div>`;
     })
     .replace(/<svg class="(?:plan|roof|wiring|chart)[\s\S]*?<\/svg>/g, (svg) => `<div class="draw">${svg}</div>`)

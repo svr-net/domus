@@ -3,7 +3,7 @@
   "extra": 0.1,
   "breakage": 0.03,
   "tiles": {
-    "Skyline Native 20×120": { "code": "O0V0", "image": "tile-skyline", "sample": {"at": [220, 540], "kinds": ["plank"]}, "size": "20.2 × 122.2", "finish": "R10", "price": 28.9, "listed": true, "look": "Wood look", "cuts": 0.036 },
+    "Skyline Native 20×120": { "code": "O0V0", "image": "tile-skyline", "sample": {"at": [220, 540], "kinds": ["plank"]}, "size": "20.2 × 122.2", "finish": "R10", "price": 28.9, "listed": true, "look": "Wood look", "cuts": 0.04 },
     "Limestone Ice 120×120": { "code": "O7K4", "image": "tile-ice-120", "sample": {"at": [1010, 545], "kinds": ["stone120", "stone120x60", "grip60"]}, "size": "122.2 × 122.2", "finish": "R10", "price": 36.91, "listed": false, "look": "Pale veined stone", "cuts": 0.046, "note": "Price of Beige in this size" },
     "Limestone Ice 60×120": { "code": "L4W0", "image": "tile-ice-120", "size": "61 × 122.2", "finish": "R10", "price": 29.9, "listed": true, "look": "Pale veined stone", "cuts": 0.065 },
     "Limestone Ice 60×60": { "code": "L4O0", "image": "tile-ice-60", "sample": {"size": [0.6, 0.6], "kinds": ["grip60"]}, "size": "61 × 61", "finish": "R10", "price": 25.9, "listed": false, "look": "Pale veined stone", "cuts": 0.06, "note": "Price of Beige and Ash in this size" },
@@ -26,12 +26,16 @@
   },
   "planks": {
     "length": 122.2,
+    "width": 20.2,
     "joint": 0.2,
-    "row": 20.4,
     "repeat": [40, 60, 75, 81, 66, 46],
     "rooms": [
-      { "name": "Bedroom 1", "start": [122.2, 20], "run": 481, "recess": 16, "window": [4, 19], "door": [12, 99], "last": 12 },
-      { "name": "Learning space", "start": [117.5, 31, 46], "run": 354, "recess": 12, "window": [4, 21], "door": [22, 108], "short": 16, "last": 12 }
+      { "name": "Bedroom 1", "between": [200, 740], "start": [122.2, 20], "door": [12, 99],
+        "corners": [{ "row": 4, "piece": "last", "side": "door", "width": 17 }, { "row": 19, "piece": "last", "side": "far", "width": 4.1 }] },
+      { "name": "Bedroom 2", "between": [2760, 3260], "start": [122.2, 20], "door": [12, 99], "mirror": true,
+        "corners": [{ "row": 4, "piece": "last", "side": "door", "width": 16.2 }, { "row": 19, "piece": "last", "side": "far", "width": 1.5 }] },
+      { "name": "Learning space", "between": [980, 1500], "start": [117.5, 31, 46], "door": [15, 114], "strip": true,
+        "corners": [{ "row": 2, "piece": "first", "side": "door", "width": 10.6 }, { "row": 4, "piece": "last", "side": "door", "width": 1.5 }, { "row": 21, "piece": "last", "side": "far", "width": 9.5 }] }
     ]
   },
   "laying": {
