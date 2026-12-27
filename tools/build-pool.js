@@ -5,7 +5,8 @@ import { STYLE, WIRING, euro, link, publish, table } from './page.js';
 
 const config = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, '..', 'config/pool.json'), 'utf8'));
 const { speeds, hours, control, water, room, costs } = config;
-const GROUPS = [['water', 'Water circuit'], ['treatment', 'Water treatment'], ['room', 'Room and panel'], ['control', 'App control'], ['labour', 'Labour']];
+const { plan } = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, '..', 'config/house.json'), 'utf8'));
+const GROUPS = [['water', 'Water circuit'], ['treatment', 'Water treatment'], ['room', 'Room and panel'], ['control', 'App control'], ['robot', 'Pool robot'], ['labour', 'Labour']];
 const sum = (list) => list.reduce((a, [, count, price]) => a + count * price, 0);
 const hundred = (v) => euro(Math.round(v / 100) * 100);
 const net = GROUPS.reduce((a, [key]) => a + sum(costs[key]), 0);
@@ -42,9 +43,44 @@ ${box(178, 290, 248, 'Domus app', ['Reads and controls PP1, PP2 and PP3', 'over 
 <path class="data" d="M426 319 H480"/>
 </svg>`;
 
+// The robot: where its socket goes, and how far the cable has to reach.
+const ROBOT = { cable: 25, clearance: 3.5, down: 3, socket: [851, 411] };
+const metres = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]) * plan.metresPerUnit;
+const pool = plan.water[0];
+const toEdge = (p) => Math.min(...pool.map((a, i) => {
+  const b = pool[(i + 1) % pool.length];
+  const [dx, dy] = [b[0] - a[0], b[1] - a[1]];
+  const t = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / (dx * dx + dy * dy)));
+  return metres(p, [a[0] + t * dx, a[1] + t * dy]);
+}));
+const farthest = pool.reduce((a, b) => (metres(ROBOT.socket, b) > metres(ROBOT.socket, a) ? b : a));
+const reach = metres(ROBOT.socket, farthest);
+const edge = toEdge(ROBOT.socket);
+if (edge < ROBOT.clearance || reach + ROBOT.down > ROBOT.cable - 2) throw new Error(`Robot socket: ${edge.toFixed(1)} m from the water, cable ${(reach + ROBOT.down).toFixed(1)} m`);
+const poly = (points) => points.map((p) => p.join(',')).join(' ');
+const [sx, sy] = ROBOT.socket;
+const robotPlan = `<svg class="plan" viewBox="370 -215 1330 700" role="img" aria-label="Plan of the pool and veranda with the robot socket">
+<polygon class="near" points="${poly(pool)}" style="stroke-width:${((2 * ROBOT.clearance) / plan.metresPerUnit).toFixed(0)}"/>
+<polygon class="deck" points="124,316 1662,316 1662,414 124,414"/>
+${plan.steps.map((s) => `<polyline class="step" points="${poly(s)}"/>`).join('')}
+${plan.columns.map((c) => `<polygon class="column" points="${poly(c)}"/>`).join('')}
+<polygon class="water" points="${poly(pool)}"/>
+<path class="wall" d="M370 418 H872 M1133 418 H1700"/>
+<path class="reach" d="M${sx} ${sy} L${farthest.join(' ')}"/>
+<circle class="socket" cx="${sx}" cy="${sy}" r="13"/>
+<text class="cap" x="960" y="-20">Pool</text><text class="cap" x="1008" y="96">Bench</text><text class="cap" x="1400" y="376">Veranda</text><text class="cap" x="1002" y="462">Living space doors</text><text class="cap" x="584" y="462">Learning space</text>
+<text class="cap strong" x="${sx - 22}" y="${sy - 16}" style="text-anchor:end">Socket</text>
+</svg>`;
+
 const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Pool plant room</title><style>${STYLE}
 ${WIRING}
 .wiring .pipe { stroke: #0b7285; stroke-width: 4; }
+.plan .near { fill: #fff3dc; stroke: #fff3dc; stroke-linejoin: round; }
+.plan .deck { fill: none; stroke: #8a97a5; stroke-width: 1.5; }
+.plan .wall { stroke: #1d2630; stroke-width: 9; }
+.plan .reach { stroke: #d9480f; stroke-width: 4; stroke-dasharray: 14 9; }
+.plan .socket { fill: #d9480f; }
+.plan .cap { font-size: 27px; fill: #1d2630; text-anchor: middle; } .plan .cap.strong { font-weight: 700; }
 </style></head><body>
 <h1>Pool plant room: equipment, control and cost</h1>
 <p class="meta">Equipment that keeps the pool clean, and how the Domus app runs it. For pricing by a pool contractor, and for review by the electrical engineer before anything is ordered.</p>
@@ -56,6 +92,7 @@ ${WIRING}
 <li><strong>Chlorine made from salt,</strong> with automatic pH, so there is no chlorine to store or pour.</li>
 <li><strong>Control and alarms in the app:</strong> pump, hours, chlorine, fan, water temperature, tank level, and water on the floor.</li>
 <li><strong>Safety without the app.</strong> Contacts in the plant room stop the pump if the tank is low, stop the chlorine if the water stops, and start the drain pump.</li>
+<li><strong>A pool robot</strong> for the floor, walls and waterline, with its own outdoor socket. The filter only cleans water that reaches it, and sand and dust settle on the floor.</li>
 </ul>
 ${table(['Part', 'Proposal', 'Quantity'], [
   ['Circulation pump', 'Speck BADU Delta Eco VS, 230 V, up to about 28 m³ an hour, with inputs for outside control', 1],
@@ -64,8 +101,10 @@ ${table(['Part', 'Proposal', 'Quantity'], [
   ['Balance tank', 'Level controller, filling valve, low-water stop', 1],
   ['Room', 'Extractor fan, drain pump, control panel', '1 of each'],
   ['App control', 'Shelly Pro 2, Pro 2PM, and Plus i4 DC with Plus Add-on', '1 of each'],
+  ['Pool robot', 'Zodiac RA 6900 iQ, with a 25 m cable, and an outdoor socket on the veranda wall', '1 + 1'],
 ], 'tight')}
 <p class="note"><strong>Budget: about ${hundred(total)} including VAT and installation.</strong> Likely range ${range}. It is separate from pool heating, the cover, the pool light and the tiles.</p>
+<p style="max-width:none"><strong>Not included:</strong> pipes and channels between the pool, tank and plant room, building work, waterproofing the tank, the power cable to the room, a second pump for a long edge, UV treatment, automatic filter rinsing and yearly service.</p>
 
 <h2 class="page">Water circuit and control</h2>
 ${diagram}
@@ -90,6 +129,38 @@ ${table(['Part', 'Requirement'], [
   ['Heat pump', 'From the solar extension, if ordered. After the filter, with a bypass. It must have its own flow switch'],
   ['Pool light', 'The cabinet of the pool light line (E8) from the lighting specification also goes in this room. Keep it away from the salt unit and chemicals. Confirm that the strip accepts salt water'],
 ], 'tight')}
+
+<h2 class="page">Pool robot</h2>
+<div class="boxed"><figure class="plain">${robotPlan}<figcaption class="meta">Orange dot: the socket. Dashed line: the farthest corner of the pool. Shaded: less than ${ROBOT.clearance} m from the water, so no control box here.</figcaption></figure><div>
+${table(['Part', 'Requirement'], [
+  ['Robot', `Zodiac RA 6900 iQ or equal. For pools up to 20 × 10 m, because the pool floor is about 18.9 × 4.8 m. It cleans the floor, walls and waterline, or the floor only. About 150 W and 10 kg`],
+  ['Socket', `On the veranda wall beside the living space doors, on the learning space side, under the roof. Weatherproof, on its own circuit with a 30 mA RCD. Its place is ${edge.toFixed(1)} m from the water. The maker asks for at least ${ROBOT.clearance} m, shade, and no extension lead`],
+  ['Cable reach', `${reach.toFixed(1)} m in a straight line to the farthest corner, and about ${ROBOT.down} m down to the floor: ${(reach + ROBOT.down).toFixed(0)} m of the ${ROBOT.cable} m cable. A socket near an end of the veranda could be too far away`],
+  ['Water', '15 to 35 °C, pH 6.8 to 7.6 and chlorine below 3 mg a litre'],
+  ['Control', 'Its own timer and phone app. It is not connected to the Domus app on purpose, so nothing starts it while someone is swimming'],
+], 'tight')}
+</div></div>
+<div class="cols"><div>
+<h3>Using it</h3>
+<ul class="tight">
+<li><strong>Nobody in the water</strong> while the robot is in the pool. The pool cover must be open.</li>
+<li>Run it in the morning at the Filter setting, not in the evening when the edge overflows most. Start with two cleanings a week in summer.</li>
+<li>Someone should be at home. The maker says not to leave it unattended for long.</li>
+<li>Not during a shock dose of chlorine.</li>
+<li>Afterwards lift it out, rinse its filter, and store the robot and cable dry and in the shade. The cable crosses the veranda and steps, so never leave it lying there.</li>
+<li><strong>Brush the bench and steps by hand.</strong> The water over the bench is only 35 cm deep, and robots of another maker need 40 cm.</li>
+</ul>
+</div><div>
+<h3>Ask the shop before buying</h3>
+<ol class="tight">
+<li>Is it suitable for a pool with an overflow edge? A robot that climbs to the waterline could lose its grip there. If in doubt, use the floor-only setting.</li>
+<li>Which brushes grip smooth porcelain tiles?</li>
+<li>Is it approved for salt water at 4 g a litre?</li>
+<li>How deep must the water be?</li>
+<li>Can it be tried in the pool, or returned?</li>
+</ol>
+</div></div>
+<p class="note"><strong>Lay the cable for the socket before the veranda wall is painted.</strong> The electrical engineer confirms its position under part 7-702 for pools.</p>
 
 <h2 class="page">In the app</h2>
 <div class="boxed"><figure class="plain"><img src="images/app-pool.png" alt="The Pool page of the Domus app"><figcaption class="meta">The Pool page with simulated readings.</figcaption></figure><div>
@@ -160,18 +231,18 @@ ${table(['Unit', 'Terminal', 'Connect to', 'Note'], [
 <li>The tank fills to its mark and stops. The overflow drain works.</li>
 <li>After a power cut the plant restarts by itself.</li>
 <li>pH 7.2 to 7.6 and free chlorine as the salt unit’s maker advises, checked with a hand test.</li>
+<li>The robot reaches the farthest corner and stays in the pool at the overflow edge.</li>
 </ol>
 </div></div>
 
-<h2 class="page">Cost of the plant room</h2>
+<h2 class="page">Cost of the plant room and robot</h2>
 ${table(['Item', 'Number', 'Each', 'Cost', 'Basis', 'Note'], [
   ...costRows,
   [`Contingency, ${costs.contingency * 100}%`, '', '', euro(net * costs.contingency), '', ''],
   { total: ['Total, VAT included', '', '', euro(total), '', ''] },
 ], 'dense')}
 <ul class="tight">
-<li>This is a budget, not a quote. Likely range ${range}. “Shop price” was seen online on ${costs.checked}, mostly at shops in other EU countries, without delivery. The rest are assumptions to replace with quotes.</li>
-<li>Not included: pipes and channels between the pool, tank and plant room, building work, waterproofing the tank, the power cable to the room, a second pump for a long edge, UV treatment, automatic filter rinsing, heating and yearly service.</li>
+<li>This is a budget, not a quote. Likely range ${range}. “Shop price” was seen online on ${costs.checked}, mostly at shops in other EU countries, without delivery. The rest are assumptions to replace with quotes. “What it includes” lists what is left out.</li>
 </ul>
 
 <h2 class="page">Confirm before ordering</h2>
@@ -184,6 +255,7 @@ ${table(['Item', 'Number', 'Each', 'Cost', 'Basis', 'Note'], [
 <li><strong>Air and drain.</strong> A route for the air duct, and where drain and rinse water may go.</li>
 <li><strong>Signal.</strong> Wi-Fi or a network cable in the underground room.</li>
 <li><strong>Two or three quotes</strong> from pool contractors who work in Crete.</li>
+<li><strong>Pool robot.</strong> The shop’s answers to the five questions in its section.</li>
 </ol>
 
 <h2>Sources</h2>
@@ -193,6 +265,7 @@ ${table(['Item', 'Number', 'Each', 'Cost', 'Basis', 'Note'], [
 <li>Filter: ${link('https://www.pool.shop/p/weau-spo-900-polyester-side-mount-sand-filter/', 'W’eau SPO-900')}, ${link('https://www.pool.shop/product/filter-glass-fine-20kg/', 'filter glass')}</li>
 <li>Treatment: ${link('https://poolbros.gr/shop/eksoplismos-pisinas/automatismoi-pisinas/innowater-smc-30-30gr-h-150m3/', 'Innowater SMC 30*')}, ${link('https://poolbros.gr/shop/eksoplismos-pisinas/automatismoi-pisinas/microdos-mp2-ht-ph-redox/', 'Microdos MP2-HT*')}, ${link('https://www.piscinarium.com/en/swimming-pool-water-treatment/1412-salt-for-swimming-pools-25-kg-bag-gre-90365-8427370903656.html', 'salt*')}</li>
 <li>Overflow and balance tank: ${link('https://buildahottub.com/infinity-pool-design-considerations/', 'flow over the edge')}, ${link('https://www.artemispool.com/blog/en/pool/balance-tank-what-is.aspx', 'balance tank size*')}</li>
+<li>Pool robot, checked on 27 December 2026: ${link('https://www.dolphinpool.gr/el/product-page/robotic-pool-cleaner-6900-iq', 'price and size')}, ${link('https://eu.iaqualink.com/-/media/zodiac/global/downloads/euonly/h0655700_en_manual_-alpha-iq-_092019_a.pdf', 'maker’s manual, 2019')}, ${link('https://www.poolmarket.co.uk/user/products/large/User%20manual%20M550.pdf', 'another maker’s depth limit')}</li>
 <li>Shelly: ${link('https://www.shelly.com/products/shelly-pro-2', 'Pro 2*')}, ${link('https://www.shelly.com/products/shelly-pro-2pm', 'Pro 2PM*')}, ${link('https://www.galaxus.de/en/s4/product/shelly-plus-i4-dc-actuator-24119748', 'Plus i4 DC price*')}, ${link('https://shelly-api-docs.shelly.cloud/gen2/Addons/ShellySensorAddon', 'Plus Add-on and the devices that accept it')}, ${link('https://arvutitark.ee/en/smart-devices/smart-home/home-shelly-accessories-plus-add-on-zubehor-plus-relais-1255992', 'its price*')}, ${link('https://poolcomet.com/en/swimming-pool-salt-chlorinators/', 'flow switch*')}</li>
 </ul>
 </body></html>`;
