@@ -213,7 +213,7 @@ const CSS = `
 .tile-stacks { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6mm; margin: 4pt 0 8pt; break-inside: avoid; } .tile-stack > strong { display: block; margin-bottom: 4pt; }
 .tile-layer { color: #1d2630; padding: 4pt 7pt; margin-bottom: 1.5pt; font-size: 8.8pt; line-height: 1.3; }
 .swatch { display: inline-block; width: 22pt; height: 11pt; border: .5pt solid #55616d; border-radius: 2pt; vertical-align: -1.5pt; margin-right: 5pt; }
-.plank-plans { display: grid; grid-template-columns: 1fr 1fr; gap: 8mm; margin: 4pt 0 6pt; break-inside: avoid; } .plank-plans p { margin: 0 0 3pt; } .plank-plan { display: block; width: 84%; height: auto; } .plank-plan rect { stroke: #fff; stroke-width: 1.5; } .plank-plan text { font-size: 13px; fill: #2b1c0e; } .plank-plan .side { font-size: 15px; font-weight: 600; text-anchor: middle; fill: currentColor; } .plank-plan .door { fill: currentColor; stroke: none; }
+.plank-plans { display: grid; grid-template-columns: 1fr 1fr; gap: 8mm; margin: 4pt 0 6pt; break-inside: avoid; } .plank-plans p { margin: 0 0 3pt; } .plank-plan { display: block; width: 75%; height: auto; } .plank-plan rect { stroke: #fff; stroke-width: 1.5; } .plank-plan text { font-size: 13px; fill: #2b1c0e; } .plank-plan .side { font-size: 15px; font-weight: 600; text-anchor: middle; fill: currentColor; } .plank-plan .door { fill: currentColor; stroke: none; }
 .tile-size { display: flex; gap: 7pt; align-items: center; margin-bottom: 4pt; } .tile-shape { flex: none; width: 52pt; height: 40pt; } .tile-shape rect { stroke: #55616d; stroke-width: 1; }
 `;
 
@@ -269,12 +269,13 @@ ${table(['Place', 'Tile', 'Maker’s rating', 'Need', 'Result'], SLIP.map(([plac
 </ul></div></div>
 
 <h2 class="page">Where the bedroom planks start</h2>
-<p>Only these three rooms need a change in the model, which now leaves end pieces of 7 to 16 cm. Start at the wall opposite the window, in the row next to the door. The numbers are the first and last piece of each row in cm.</p>
+<p>Only these three rooms change in the model, which now has end pieces of 7 to 16 cm. Start opposite the window, in the row next to the door. The numbers are the first and last piece of each row in cm.</p>
+<p class="note"><strong>This layout follows the manufacturer’s rule: neighbouring rows are shifted by 6, 15 or 20 cm in an irregular order, never by half a plank, and laid with levelling wedges. The tiler may change the order of the rows, as long as each row stays 6, 15 or 20 cm from the one beside it and no end piece is shorter than 20 cm.</strong></p>
 <div class="plank-plans">${tiling.planks.rooms.map(plankPlan).join('')}</div>
 <ul class="tight">
 <li><strong>Bedrooms 1 and 2:</strong> a whole plank along the door, then a row starting with 20 cm. After that repeat ${tiling.planks.repeat.join(', ')} cm. Bedroom 2 is the mirror image.</li>
 <li><strong>Learning space:</strong> keep the 116 cm plank along the door. Then 30 and 46 cm, and the same repeat.</li>
-<li><strong>Maker’s rule:</strong> neighbouring rows are 6, 15 or 20 cm apart, never half a plank, and laid with levelling clips. In the model every fourth row jumps 41 cm. This order avoids that.</li>
+<li><strong>Why it changes:</strong> in the model every fourth row jumps 41 cm, which is more than the manufacturer recommends.</li>
 <li><strong>The order stays the same.</strong> The layout needs 272 planks and 274 are counted, if rows start with offcuts where they fit.</li>
 </ul>
 
