@@ -152,18 +152,25 @@ const plankPlan = ({ name, start, run, recess, window: [from, to], door, short =
   const rows = 24;
   const top = 26 + recess;
   const width = (rows - 1) * row + last;
+  // The maker allows shifts of 6, 15 or 20 cm between neighbouring rows
+  let before;
   const parts = Array.from({ length: rows }, (_, i) => {
     const first = start[i] ?? repeat[(i - start.length) % repeat.length];
     const offset = i === 0 ? short : 0;
     const end = run + (i + 1 >= from && i + 1 <= to ? recess : 0);
     const cuts = [offset, offset + first];
+    const place = (offset + first) % (length + joint);
+    const apart = Math.abs(place - before);
+    const shift = Math.min(apart, length + joint - apart);
+    if (i && ![6, 15, 20].some((allowed) => Math.abs(shift - allowed) < 0.3)) throw new Error(`${name}, row ${i + 1}: shifted by ${n(shift)} cm`);
+    before = place;
     while (end - cuts.at(-1) > length + joint) cuts.push(cuts.at(-1) + joint + length);
     cuts.push(end);
     const wide = i === rows - 1 ? last : row;
     const x = i === rows - 1 ? 0 : width - (i + 1) * row;
     const smallest = Math.min(first, end - cuts.at(-2) - joint);
     if (smallest < 20) throw new Error(`${name}, row ${i + 1}: end piece of ${n(smallest)} cm`);
-    const label = (y, value) => `<text transform="translate(${n(x + wide / 2 + 5)} ${n(y)}) rotate(-90)">${n(value, 0)}</text>`;
+    const label = (y, value) => `<text transform="translate(${n(x + wide / 2 + 5)} ${n(y)}) rotate(-90)">${n(value, value === first && value % 1 === 0.5 ? 1 : 0)}</text>`;
     return cuts.slice(0, -1).map((y, k) => `<rect x="${n(x)}" y="${n(top + run - cuts[k + 1])}" width="${n(wide)}" height="${n(cuts[k + 1] - y)}" style="fill:${['#dba66e', '#d29a5f', '#e2b27d'][(i * 2 + k) % 3]}"/>`).join('')
       + (wide === row ? label(top + run - offset - 3, first) + label(top + run - end + 26, end - cuts.at(-2) - joint) : '');
   });
@@ -213,7 +220,7 @@ const CSS = `
 .tile-stacks { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6mm; margin: 4pt 0 8pt; break-inside: avoid; } .tile-stack > strong { display: block; margin-bottom: 4pt; }
 .tile-layer { color: #1d2630; padding: 4pt 7pt; margin-bottom: 1.5pt; font-size: 8.8pt; line-height: 1.3; }
 .swatch { display: inline-block; width: 22pt; height: 11pt; border: .5pt solid #55616d; border-radius: 2pt; vertical-align: -1.5pt; margin-right: 5pt; }
-.plank-plans { display: grid; grid-template-columns: 1fr 1fr; gap: 8mm; margin: 4pt 0 6pt; break-inside: avoid; } .plank-plans p { margin: 0 0 3pt; } .plank-plan { display: block; width: 75%; height: auto; } .plank-plan rect { stroke: #fff; stroke-width: 1.5; } .plank-plan text { font-size: 13px; fill: #2b1c0e; } .plank-plan .side { font-size: 15px; font-weight: 600; text-anchor: middle; fill: currentColor; } .plank-plan .door { fill: currentColor; stroke: none; }
+.plank-plans { display: grid; grid-template-columns: 1fr 1fr; gap: 8mm; margin: 4pt 0 6pt; break-inside: avoid; } .plank-plans p { margin: 0 0 3pt; } .plank-plan { display: block; width: 70%; height: auto; } .plank-plan rect { stroke: #fff; stroke-width: 1.5; } .plank-plan text { font-size: 13px; fill: #2b1c0e; } .plank-plan .side { font-size: 15px; font-weight: 600; text-anchor: middle; fill: currentColor; } .plank-plan .door { fill: currentColor; stroke: none; }
 .tile-size { display: flex; gap: 7pt; align-items: center; margin-bottom: 4pt; } .tile-shape { flex: none; width: 52pt; height: 40pt; } .tile-shape rect { stroke: #55616d; stroke-width: 1; }
 `;
 
@@ -274,7 +281,7 @@ ${table(['Place', 'Tile', 'Maker’s rating', 'Need', 'Result'], SLIP.map(([plac
 <div class="plank-plans">${tiling.planks.rooms.map(plankPlan).join('')}</div>
 <ul class="tight">
 <li><strong>Bedrooms 1 and 2:</strong> a whole plank along the door, then a row starting with 20 cm. After that repeat ${tiling.planks.repeat.join(', ')} cm. Bedroom 2 is the mirror image.</li>
-<li><strong>Learning space:</strong> keep the 116 cm plank along the door. Then 30 and 46 cm, and the same repeat.</li>
+<li><strong>Learning space:</strong> 117.5 cm along the door, then 31 and 46 cm, and the same repeat. The first plank is 116 cm in the model. It is 1.5 cm longer here because the wall at the door sits 16 cm further in, and this makes the first shifts exactly 20 and 15 cm.</li>
 <li><strong>Why it changes:</strong> in the model every fourth row jumps 41 cm, which is more than the manufacturer recommends.</li>
 <li><strong>The order stays the same.</strong> The layout needs 272 planks and 274 are counted, if rows start with offcuts where they fit.</li>
 </ul>
