@@ -9,6 +9,7 @@ import { DAYS, monthlyYield, simulateYear, yearlySaving } from './solar.js';
 const read = (name) => JSON.parse(fs.readFileSync(path.join(import.meta.dirname, '..', 'config', name), 'utf8'));
 const house = read('house.json');
 const solar = read('solar.json');
+const hvac = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, '..', 'config', 'hvac.json'), 'utf8'));
 const { system, layout, costs, tariff, use } = solar;
 const sum = (list) => list.reduce((a, b) => a + b, 0);
 const kwh = (v, to = 10) => (Math.round(v / to) * to).toLocaleString('en-GB');
@@ -106,9 +107,9 @@ ${box(490, 14, 200, 'Main switch panel', ['Breakers, RCDs, surge protection.', '
 ${box(490, 100, 200, 'Meters on the supply', ['Shelly Pro 3EM (SM1), for the app', 'Fronius Smart Meter, for the inverter'])}
 ${box(490, 190, 112, 'Grid', ['HEDNO meter'])}
 ${box(720, 14, 78, 'Car', ['Charger,', 'meter SM2'])}
-${box(720, 100, 78, 'Air con', ['5 units'])}
+${box(720, 100, 78, 'Air con', ['4 units'])}
 ${box(720, 190, 78, 'Pool heat', ['pump, 26T'])}
-${box(608, 190, 92, 'Shelly relays', ['AC1 to AC5,', 'PH1 and PH2'], 'app')}
+${box(608, 190, 92, 'Shelly relays', ['AC1 to AC4,', 'PH1 and PH2'], 'app')}
 ${box(100, 212, 170, 'Domus app', ['Over the home network'], 'app')}
 </svg>`;
 
@@ -152,7 +153,7 @@ ${WIRING}
 <ul class="tight">
 <li><strong>${system.panels} panels on the rear roof, ${kwp.toFixed(1)} kWp, and a ${system.batteryKwh} kWh battery.</strong> The panels lie almost flat, away from the pool side. This is the largest size the simplified home procedure allows.</li>
 <li><strong>A charging point for an electric car, 11 kW.</strong> It charges on spare sun when the car is at home, and from the grid when you need it sooner.</li>
-<li><strong>Solar control for the air conditioning you already have,</strong> assumed to be five units. No new units are included.</li>
+<li><strong>Solar control for the four concealed air conditioners.</strong> The units themselves are in the air conditioning specification.</li>
 <li><strong>A heat pump that keeps the pool at ${use.poolHeat.target} °C from April to October.</strong> It needs a cover on the pool when nobody is swimming.</li>
 <li><strong>The app runs the heat pumps on spare sun.</strong> Each room and the pool has three settings: Off, Solar and On.</li>
 <li><strong>About ${Math.round(base.covered * 100)}% of all this electricity comes from the roof</strong> over a year. That assumes ${kwh(base.year.use, 100)} kWh a year for the house, pool, heat pumps and car.</li>
@@ -162,13 +163,12 @@ ${table(['Part', 'Proposal', 'Quantity'], [
   ['Inverter and battery', `Fronius Symo GEN24 10.0 Plus, three-phase, and Fronius Reserva ${system.batteryKwh} kWh`, '1 + 1'],
   ['Car charging point', 'Fronius Wattpilot Flex Home 11 C6, 11 kW, with a 6 m Type 2 cable', 1],
   ['Meters', 'Shelly Pro 3EM for the app, on the supply and on the car charger. Fronius Smart Meter for the inverter', '2 + 1'],
-  ['Air conditioning', 'Already installed. One contact interface for each unit, made for its brand and model', 5],
   ['Pool heat pump', 'Norsup ProX 26T, three-phase, up to 18.5 kW of heat at 15 °C outside, with an input for solar control', 1],
-  ['Heat pump control', 'Shelly 1 Gen4 relays: one per air conditioner and two for the pool', 7],
+  ['Heat pump control', 'Shelly 1 Gen4 relays: one for each concealed air conditioner and two for the pool', 6],
 ], 'tight')}
 ${table(['Budget, VAT and installation included', 'Expected', 'Likely range'], [
   ['Solar panels and battery', hundred(total), `${hundred(total * 0.8)} to ${hundred(total * 1.25)}`],
-  ['Control of the existing air conditioning', hundred(airconCost), `${hundred(airconCost * 0.8)} to ${hundred(airconCost * 1.25)}`],
+  ['Control of the air conditioning', hundred(airconCost), `${hundred(airconCost * 0.8)} to ${hundred(airconCost * 1.25)}`],
   ['Pool heating and cover', hundred(poolCost), `${hundred(poolCost * 0.8)} to ${hundred(poolCost * 1.25)}`],
   ['Car charging point', hundred(carCost), `${hundred(carCost * 0.8)} to ${hundred(carCost * 1.25)}`],
   { total: ['All four', hundred(all), `${hundred(all * 0.8)} to ${hundred(all * 1.25)}`] },
@@ -221,20 +221,19 @@ ${table(['kWh', ...NAMES, 'Year'], [
 <li>The car is assumed to drive ${use.car.km.toLocaleString('en-GB')} km a year and be at home three days a week.</li>
 </ul>
 
-<h2 class="page">Air conditioning already installed</h2>
-<p>The existing units stay as they are. This extension only adds a way for the app to switch them on and off. No list of the units was available, so the table is an assumption to correct.</p>
-${table(['Relay', 'Room', 'Assumed size', 'Assumed electricity when running', 'Brand and model'], solar.loads.filter((l) => l.kind === 'aircon').map((l) => [l.id, l.name, `${l.kw.toFixed(1)} kW`, `about ${l.levels[1].watts} W`, 'To fill in']), 'tight')}
+<h2 class="page">Air conditioning on spare sun</h2>
+<p>The air conditioning specification lists the five Daikin units. This extension adds a way for the app to switch the four concealed ones on and off. The laundry unit keeps its own remote control.</p>
+${table(['Relay', 'Room', 'Indoor unit', 'Cooling', 'Electricity assumed when running'], solar.loads.filter((l) => l.kind === 'aircon').map((l) => [l.id, l.name, `Daikin ${hvac.units.find((u) => u.id === l.id).indoor}`, `${l.kw.toFixed(1)} kW`, `about ${l.levels[1].watts} W, half of full power`]), 'tight')}
 <h3>Connecting a unit</h3>
 <ul>
-<li><strong>Find its on/off contact input.</strong> Many brands offer one, on the circuit board or as an extra interface. For Mitsubishi Electric it is the MAC-334IF. Send the technician a photo of each unit’s label.</li>
-<li><strong>A Shelly 1 Gen4 closes that contact.</strong> It fits in a small box by the indoor unit and needs its own 230 V supply.</li>
-<li><strong>Never switch the unit’s power supply with a relay.</strong> Cutting the power while it runs can damage the compressor, and many units do not restart by themselves.</li>
-<li><strong>No contact input?</strong> Keep using that unit’s remote control and leave it out of the app. It still uses the solar power.</li>
-<li><strong>One outdoor unit for several rooms</strong> still needs a contact for each indoor unit. Rooms that share it must all heat or all cool.</li>
-<li><strong>Check</strong> that the remote control still works while the contact is in use, and that the change does not affect the warranty.</li>
+<li><strong>The contact is built in.</strong> A Shelly 1 Gen4 closes terminals T1 and T2 of the indoor unit. No extra interface is needed.</li>
+<li><strong>Setting.</strong> On the wall controller, set 12(22)-1 to 02, “ON/OFF operation”. The factory setting 01 would stop the unit when the contact closes.</li>
+<li><strong>The relay</strong> sits in a small box beside the unit, reached through the return grille, and needs its own 230 V supply.</li>
+<li><strong>Never switch the unit’s power supply with a relay.</strong> Cutting the power while it runs can damage the compressor.</li>
+<li><strong>Check</strong> that the wall controller still works while the contact is in use, and that the relay switches this small signal reliably (15 V, 10 mA).</li>
 </ul>
 <h3>Electricity</h3>
-<p>The calculation takes about ${kwh(sum(air.map((x) => x.cooling)), 50)} kWh a year for cooling and ${kwh(sum(air.map((x) => x.heating)), 50)} kWh for heating, from ten years of hourly temperatures and a well-insulated house with shaded glass. Your electricity bills already include the real figure, so use them to check it.</p>
+<p>The calculation takes about ${kwh(sum(air.map((x) => x.cooling)), 50)} kWh a year for cooling and ${kwh(sum(air.map((x) => x.heating)), 50)} kWh for heating, from ten years of hourly temperatures and a well-insulated house with shaded glass. If the house already has electricity bills with these units running, use them to check it.</p>
 
 <h2 class="page">Car charging point</h2>
 <p>The car and its parking place are not known yet, so they are assumptions to correct. In this calculation ${Math.round((base.year.carSun / base.year.car) * 100)}% of the car’s electricity is spare sun. The rest is bought at night, because the car is out on most days.</p>
@@ -292,7 +291,7 @@ ${table(['Item', 'Requirement'], [
 <ol>
 <li>The house and its lights.</li>
 <li>The battery, up to ${solar.control.batteryFirst}%.</li>
-<li>Rooms set to Solar, in the order AC1 to AC5.</li>
+<li>Rooms set to Solar, in the order AC1 to AC4.</li>
 <li>The pool, at low, medium or full power.</li>
 <li>The car, in Eco mode.</li>
 <li>The rest of the battery, then the grid.</li>
@@ -399,7 +398,7 @@ ${costTable(costs.solar)}
 <li>All costs here and on the next pages are separate from the lighting budget. The work can be done later, but if the ceilings or walls are open for the lighting, at the same time put in empty conduits from the main switch panel to the roof and the parking place, and control cables to the air conditioners.</li>
 </ul>
 <h2 class="page">Cost: air conditioning control, and pool heating</h2>
-<h3>Control of the existing air conditioning</h3>
+<h3>Control of the air conditioning</h3>
 ${costTable(costs.aircon)}
 <h3>Pool heating and cover</h3>
 ${costTable(costs.pool)}
@@ -418,7 +417,7 @@ ${costTable(costs.car)}
 <li><strong>Grid.</strong> Whether HEDNO accepts a new system at this address, and which sale price applies in Crete now.</li>
 <li><strong>Roof.</strong> What it can carry, the waterproofing and drains, and whether ${system.panels} panels need a change to the permit, which shows 10.</li>
 <li><strong>Shade.</strong> From trees and hills, mainly in the morning and in winter.</li>
-<li><strong>Air conditioning.</strong> How many units there are, in which rooms, and the brand and model of each. Also how the house and hot water are heated.</li>
+<li><strong>Air conditioning.</strong> That the four concealed units are the Daikin models in the air conditioning specification. Also how the house and hot water are heated.</li>
 <li><strong>Pool.</strong> The circulation pump, which has its own plant room specification, a place for the heat pump, and which cover you would accept.</li>
 <li><strong>Car.</strong> Whether you have or plan an electric car, its model, the most it can take in AC, the kilometres a year, and how many days it is at home. Also the parking place and its distance from the main switch panel.</li>
 <li><strong>Battery place.</strong> Agreed with the engineer and the insurer.</li>
@@ -435,7 +434,7 @@ ${costTable(costs.car)}
 <li>Inverter: ${link('https://www.fronius.com/~/downloads/Solar%20Energy/Operating%20Instructions/42%2C0410%2C2012.pdf', 'Fronius Solar API')}, ${link('https://www.fronius.com/en/help-center/solar-energy/products/solar-inverters/gen24/symo-gen24-plus/fronius-symo-gen24-10-0-plus', 'Symo GEN24 10.0 Plus*')}, price ${link('https://www.hornbach.at/p/solar-wechselrichter-fronius-symo-gen24-10-0-plus-10-kw-w-lan/12710508/', 'Hornbach*')}. Battery: ${link('https://www.secondsol.com/en/anzeige/47015//fronius/reserva-12-6', 'size and weight')}, price ${link('https://www.secondsol.com/en/anzeige/47012//fronius/reserva-12-6-kwh', 'SecondSol, before VAT*')}, ${link('https://geizhals.at/fronius-reserva-9-5-a3455008.html', '9.5 kWh*')}</li>
 <li>Car charger: ${link('https://manuals.fronius.com/html/4204260546/en-US.html', 'Wattpilot Flex manual')}, ${link('https://www.fronius.com/en/help-center/solar-energy/e-mobility/support-wattpilot', 'Fronius questions and answers')}, price ${link('https://geizhals.de/fronius-wattpilot-flex-home-11-c6-a3389032.html', 'Geizhals*')}, ${link('https://go-e.com/da-dk/produkter/go-e-charger-gemini-2-0', 'go-e Gemini 2.0*')}. Rules: ${link('https://www.newmoney.gr/roh/palmos-oikonomias/energeia/ilektrika-ochimata-odigos-gia-to-pos-egkathistante-fortistes-se-polikatikies/', 'declaration to HEDNO, 2024')}, ${link('https://www.deddie.gr/wp-content/uploads/2026/04/Anatheorisi-2026-Enimerotiko-Simeioma-gia-tin-Egkatastasi-Metritikis-Diataxis-YEHO-stin-EHE-me-parartima.pdf', 'HEDNO note on meters, April 2026')}, ${link('https://www.autotriti.gr/auto/eidiseis/kinoumai-ilektrika-3-pliromes-22-ekat-paratasi-2027_11371', 'subsidy*')}</li>
 <li>Panels: ${link('https://www.trinasolar.com/eu/NEG9R.28/', 'Trina Vertex S+*')}, ${link('https://www.wattuneed.com/en/traditional-solar-panels/27881-ht-saae-jupiter-455w-bifacial-n-type-topcon-full-black-premium-high-performance-solar-panel.html', '460 W panel price')}. Ballast: ${link('https://solarsurveys.co.uk/solar-panel-roof-load', 'Solar Surveys*')}, ${link('https://www.solaracks.com/ballasted-pv-mounting-system/', 'Solaracks*')}</li>
-<li>Air conditioning control: ${link('https://wdi.rfwel.com/cdn/techdocs/M_Submittal_MAC-334IF-E.pdf', 'MAC-334IF data sheet')}, ${link('https://library.mitsubishielectric.co.uk/pdf/download_full/4012', 'interface guide')}, ${link('https://www.klimaworld.com/products/mitsubishi-electric-mac-334if-e-interface-zur-integration-der-m-serie', 'interface price*')}</li>
+<li>Air conditioning control: ${link('https://www.daikin.fr/content/dam/document-library/Installer-reference-guide/ac/sky-air/adea-a/ADEA-A.FBA-A.FBA-A(9)_Installer%20reference%20guide_4PEN550955-2D_English.pdf', 'Daikin installer guide for FBA-A')}</li>
 <li>Pool: ${link('https://catalog.bosta.com/Norsup/Manuals/Norsup_manual_heat_pump_ProX.pdf', 'Norsup ProX manual')}, ${link('https://cdn.asp.events/CLIENT_SPATEX_L_553EFCE2_5056_B733_49AC478C762C1298/sites/spatex-2026/media/libraries/exhibitor-brochures/24842-Norsup-flyer-heat-pump-ProX.pdf', 'data')}, ${link('https://acc.bevo.com/en-lv/norsup-heat-pump-inverter-abs-50-mm-9a-400vac-black-tuev-sued-type-prox-26t-r290-horizontal-7042920', 'price*')}. Cover: ${link('https://www.todoenpiscinas.com/energy-guard-black-pool-cover', 'price per m²*')}. Relay: ${link('https://www.shelly.com/products/shelly-1-gen4', 'Shelly 1 Gen4*')}</li>
 <li>Meter: ${link('https://www.shelly.com/products/shelly-pro-3em-1', 'Shelly Pro 3EM')}, ${link('https://shelly-api-docs.shelly.cloud/gen2/ComponentsAndServices/EM', 'its local interface')}. Battery safety: ${link('https://energylibrary.tesla.com/docs/Public/EnergyStorage/Powerwall/General/Compliance/PAS63100-2024andTeslaPowerwallSafety/en/GUID-1EEEC905-EB2C-4EB6-B1DC-B2F16C2D4D74.html', 'summary of PAS 63100')}</li>
 </ul>

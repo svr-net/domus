@@ -1,20 +1,21 @@
-"""Three technical views for render-rooms.py: the pool plant room, the hot water tank and the roof collectors.
+"""Four technical views for render-rooms.py: the pool plant room, the hot water tank, the roof collectors, and the
+space above a bedroom ceiling with its air conditioner.
 
-Room sizes come from the drawings. The place of each part is a proposal and is kept in config/pool.json and
-config/hot-water.json, which the specifications also use for their plans. Pipes and parts are simplified.
+Room sizes come from the drawings. The place of each part is a proposal and is kept in config/pool.json,
+config/hot-water.json and config/hvac.json, which the specifications also use for their plans. Pipes and parts are simplified.
 """
 import json, math
 import bpy
 from mathutils import Vector
 
-VIEWS = ('plant', 'tank', 'collectors')
+VIEWS = ('plant', 'tank', 'collectors', 'aircon')
 
 
 def view(name, k):
     """Builds the scene with the tools of render-rooms.py (k). Returns camera, target, lens and the numbered points."""
     global K
     K = k
-    return {'plant': plant, 'tank': tank, 'collectors': collectors}[name]()
+    return {'plant': plant, 'tank': tank, 'collectors': collectors, 'aircon': aircon}[name]()
 
 
 def V(x, y, z=0.0):
@@ -387,3 +388,86 @@ def collectors():
     bpy.context.object.data.energy, bpy.context.object.data.angle, bpy.context.object.data.color = 3.4, 0.01, (1, 0.93, 0.84)
     centre = Vector(((x0 * U + right) / 2, -(y0 * U + back) / 2, high / 2 + 0.2))
     return P(500, 420, 5.6), P(276, 640, 0.0), 27, {1: centre, 2: V(332 * U, run, 0.36), 3: V(dx, run, 0.18)}
+
+
+def aircon():
+    """Bedroom 1 from above, with the concrete slab taken off, except for a strip on the left."""
+    hvac = json.load(open('config/hvac.json'))
+    unit, c = next(u for u in hvac['units'] if u['id'] == 'AC3'), hvac['ceiling']
+    room = next(r for r in K.house['rooms'] if r['id'] == 'bed1')
+    X0, Y0 = min(p[0] for p in room['outline']), min(p[1] for p in room['outline'])
+    W, D = (max(p[0] for p in room['outline']) - X0) * K.U, 2.15
+    m = K.mat
+    lx, ly = (lambda x: (x - X0) * K.U), (lambda y: (y - Y0) * K.U)
+    z = c['proposed']
+    foam = c['drawn'] + c['free']  # underside of the insulation
+    slab = foam + c['insulation']
+    paint, board = m('paint', (0.74, 0.72, 0.68), 0.9), m('plasterboard', (0.70, 0.69, 0.66), 0.95)
+    zinc, dark = m('zinc', (0.46, 0.47, 0.48), 0.42, 0.75), m('foam', (0.03, 0.031, 0.033), 0.85)
+    concrete, green = m('concrete', (0.45, 0.44, 0.42), 0.9), m('xps', (0.30, 0.48, 0.20), 0.9)
+    black, body = m('black', (0.02, 0.02, 0.022), 0.45), m('body', (0.78, 0.78, 0.77), 0.3)
+
+    def sheet(x0, y0, x1, y1, z0, z1, holes, mat):
+        xs = sorted({x0, x1, *(h[i] for h in holes for i in (0, 2))})
+        ys = sorted({y0, y1, *(h[i] for h in holes for i in (1, 3))})
+        for a, b in zip(xs, xs[1:]):
+            for p, q in zip(ys, ys[1:]):
+                if not any(h[0] <= a and b <= h[2] and h[1] <= p and q <= h[3] for h in holes):
+                    bx(a, p, z0, b, q, z1, mat)
+
+    # Room below: floor, side walls and the terrace window
+    bx(-0.2, -0.3, -0.1, W + 0.2, 6, 0, m('floorwood', (0.36, 0.25, 0.16), 0.5))
+    for a, b in ((-0.2, 0), (W, W + 0.2)):
+        bx(a, -0.3, 0, b, D, slab, paint)
+    w0, w1 = lx(153), lx(297)
+    bx(0, -0.3, 0, w0, 0, slab, paint)
+    bx(w1, -0.3, 0, W, 0, slab, paint)
+    bx(w0, -0.3, c['glassTop'], w1, 0, slab, paint)
+    for a, b, g, h in ((w0, w1, 0, 0.06), (w0, w1, c['glassTop'] - 0.06, c['glassTop']), (w0, w0 + 0.06, 0, c['glassTop']), (w1 - 0.06, w1, 0, c['glassTop']), ((w0 + w1) / 2 - 0.05, (w0 + w1) / 2 + 0.05, 0, c['glassTop'])):
+        bx(a, -0.22, g, b, -0.14, h, K.dark)
+    bx(-3, -6, -0.12, W + 3, -0.3, -0.02, m('pave', (0.66, 0.60, 0.50), 0.9))
+    # Ceiling board on steel channels, with the slot and the service opening
+    ux0, uy0, ux1, uy1 = lx(unit['box'][0]), ly(unit['box'][1]), lx(unit['box'][2]), ly(unit['box'][3])
+    sx0, sy, sx1 = lx(unit['slots'][0][0]), ly(unit['slots'][0][1]), lx(unit['slots'][0][2])
+    slot, hatch = (sx0, sy - 0.035, sx1, sy + 0.035), (ux0 - 0.03, uy1 - 0.34, ux1 + 0.03, uy1 + 0.34)
+    sheet(0, 0, W, D, z - 0.0125, z, [slot, hatch], board)
+    for x in (0.25, 0.75, 1.25, 1.75, 2.25, 2.75, 3.2, 4.32, 4.68):
+        bx(x - 0.03, 0.42 if sx0 < x < sx1 else 0.02, z, x + 0.03, D, z + 0.027, zinc)
+        for y in (0.6, 1.5):
+            bx(x - 0.012, y - 0.001, z + 0.02, x + 0.012, y + 0.001, slab, zinc)
+    # Hinged grille in the service opening
+    for i in range(18):
+        y = hatch[1] + 0.02 + i * 0.0385
+        bx(hatch[0] + 0.02, y, z - 0.012, hatch[2] - 0.02, y + 0.012, z - 0.004, body)
+    for a, b, g, h in ((hatch[0], hatch[0] + 0.02, hatch[1], hatch[3]), (hatch[2] - 0.02, hatch[2], hatch[1], hatch[3]), (hatch[0], hatch[2], hatch[1], hatch[1] + 0.02), (hatch[0], hatch[2], hatch[3] - 0.02, hatch[3])):
+        bx(a, g, z - 0.012, b, h, z + 0.05, zinc)
+    # Indoor unit, hung on four rods, with its cover seam, pipe side and electrical box
+    u0 = z + 0.03
+    u1 = u0 + unit['size'][1]
+    bx(ux0, uy0, u0, ux1, uy1, u1, zinc, 0.006)
+    bx(ux0 + 0.004, uy0 + 0.30, u1, ux1 - 0.004, uy0 + 0.305, u1 + 0.003, black)
+    bx(ux1, uy0 + 0.12, u0 + 0.03, ux1 + 0.05, uy0 + 0.40, u1 - 0.03, zinc, 0.004)
+    bx(ux1, uy0 + 0.46, u0 + 0.04, ux1 + 0.09, uy0 + 0.70, u1 - 0.04, body, 0.006)
+    for x in (ux0 - 0.02, ux1 + 0.02):
+        for y in (uy0 + 0.08, uy1 - 0.08):
+            K.cyl(V(x, y, (u1 + slab) / 2 - 0.05), 0.006, slab - u1 + 0.10, zinc)
+            bx(x - 0.03, y - 0.03, u1 - 0.09, x + 0.03, y + 0.03, u1 - 0.085, zinc)
+    # Air box over the slot, joined to the unit
+    bx(sx0 - 0.02, sy - 0.12, z + 0.002, sx1 + 0.02, sy + 0.12, u1 - 0.02, dark, 0.012)
+    bx(ux0 + 0.05, sy + 0.12, u0 + 0.02, ux1 - 0.05, uy0, u1 - 0.02, dark, 0.004)
+    # Pipes to the outdoor unit, drain and cables along the side wall
+    lagging, grey, wall = m('pipefoam', (0.045, 0.047, 0.05), 0.85), m('pvc', (0.42, 0.20, 0.09), 0.5), W - 0.09
+    pipe([(ux1 + 0.03, uy0 + 0.20, u0 + 0.16), (wall, uy0 + 0.20, u0 + 0.16), (wall, D + 0.25, u0 + 0.16)], 0.024, lagging)
+    pipe([(ux1 + 0.03, uy0 + 0.29, u0 + 0.10), (wall - 0.07, uy0 + 0.29, u0 + 0.10), (wall - 0.07, D + 0.25, u0 + 0.10)], 0.018, lagging)
+    pipe([(ux1 + 0.03, uy0 + 0.36, u0 + 0.05), (ux1 + 0.10, uy0 + 0.36, u0 + 0.05), (ux1 + 0.10, uy0 + 0.36, u0 + 0.19), (wall - 0.17, uy0 + 0.36, u0 + 0.19), (wall - 0.17, D + 0.25, u0 + 0.15)], 0.017, grey)
+    bx(ux1 + 0.17, uy1 + 0.02, z + 0.03, ux1 + 0.27, uy1 + 0.12, z + 0.07, body, 0.006)
+    K.cable([V(ux1 + 0.09, uy0 + 0.60, u0 + 0.10), V(ux1 + 0.17, uy0 + 0.70, z + 0.12), V(ux1 + 0.22, uy1 + 0.03, z + 0.06)], 0.005, m('datawire', (0.10, 0.35, 0.75), 0.5))
+    # A strip of the slab and its insulation
+    bx(-0.2, -0.3, foam, 1.2, D, slab, green)
+    bx(-0.2, -0.3, slab, 1.2, D, slab + c['slab'], concrete)
+    lamp(V(2.6, 3.6, 5.2), 2.2, 130, aim=V(3.0, 0.8, 2.9))
+    lamp(V(2.0, 3.4, 1.9), 1.5, 25, aim=V(2.4, 0.4, 1.2))
+    bpy.ops.object.light_add(type='SUN', rotation=(math.radians(50), 0, math.radians(215)))
+    bpy.context.object.data.energy, bpy.context.object.data.angle = 1.6, 0.05
+    marks = [V((ux0 + ux1) / 2, uy0 + 0.42, u1), V(sx0 + 0.55, sy, u1 - 0.02), V((ux0 + ux1) / 2, uy1 + 0.20, z), V(wall, uy1 - 0.12, u0 + 0.18), V(wall - 0.17, uy1 + 0.36, u0 + 0.17), V(ux1 + 0.22, uy1 + 0.07, z + 0.07), V(2.0, 1.45, z + 0.01), V(1.2, 1.25, slab + 0.10)]
+    return V(2.55, 4.0, 4.75), V(2.92, 0.90, 2.66), 28.5, {i + 1: v for i, v in enumerate(marks)}

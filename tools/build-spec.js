@@ -638,7 +638,7 @@ ${table(['Summary', 'Indoor lighting', 'Pendants, lamp and plasterwork', 'Fans',
 
 <h2 class="page">Confirm before ordering</h2>
 <ol>
-<li><strong>Ceilings and fan fixings.</strong> That all ceilings are flat, the living room included. What is above the four fan positions, and whether it is solid concrete that can carry 30 kg.</li>
+<li><strong>Ceilings and fan fixings.</strong> That all ceilings are flat, the living room included. What is above the four fan positions, and whether it is solid concrete that can carry 30 kg. The concealed air conditioners need a flat plasterboard ceiling below it. Cables then run above the boards, without grooves.</li>
 <li><strong>What is installed.</strong> This assumes the lights, cables and switches were built as on the 2022 electrical drawing. Later drawings show no electrical points, so check them on site.</li>
 <li><strong>SketchUp model.</strong> It has no beams over the bedroom terraces, which the architect’s plan shows, and it does not show the ceilings. Confirm the beams.</li>
 <li><strong>Terrace wall lamps.</strong> The bedrooms and the learning space are drawn with one lamp. Bring a cable to both sides of each opening before painting.</li>
@@ -649,7 +649,7 @@ ${table(['Summary', 'Indoor lighting', 'Pendants, lamp and plasterwork', 'Fans',
 <li><strong>Colour.</strong> The three light colours are proposals. Compare samples in the evening, above all 4000 K in the learning space, which you can see through its glass wall.</li>
 <li><strong>Mirrors.</strong> The model, its light colour, and that it lights up as soon as it gets power.</li>
 <li><strong>Skylights.</strong> That the architect removes both bathroom skylights. Closing openings is not in this budget.</li>
-<li><strong>Scope.</strong> Shutters and towel radiators are not part of this specification. The tiling and the pool plant room have their own specifications. Solar power, pool heating and air conditioning control are in the solar extension.</li>
+<li><strong>Scope.</strong> Shutters and towel radiators are not part of this specification. Tiling, air conditioning, hot water, the pool plant room and solar power have their own specifications.</li>
 </ol>
 
 <h2>Sources</h2>
