@@ -84,8 +84,10 @@ test('house config is consistent with the drawing and the device ratings', () =>
     assert.ok(Math.abs(gap - (c.hiddenCable ?? 0)) < 0.15, `${c.id} is ${gap.toFixed(2)} m from its feed`);
   }
   const total = (key) => house.circuits.reduce((n, c) => n + (c[key] ?? 0), 0);
-  const walls = house.circuits.filter((c) => c.kind === 'wall').reduce((n, c) => n + c.fixtures.length, 0);
-  assert.deepEqual([total('replacesSpots'), total('replacesCeiling'), walls], [26, 14, 6]);
+  const walls = house.circuits.filter((c) => c.kind === 'wall');
+  assert.deepEqual([total('replacesSpots'), total('replacesCeiling'), walls.reduce((n, c) => n + (c.drawn ?? c.fixtures.length), 0)], [26, 14, 6]);
+  // One lamp on each side of every veranda opening.
+  for (const c of walls) assert.equal(c.fixtures.length, c.room === 'utility' ? 1 : 2, c.id);
 });
 
 test('every room is bright enough, and fans are only where they belong', () => {

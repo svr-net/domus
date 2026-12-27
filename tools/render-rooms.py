@@ -793,7 +793,7 @@ def living_kitchen():
     # North wall with the 5.35 m opening
     box(820, 433 - T, 876, 433, 0, H, wall)
     box(1129, 433 - T, 1176, 433, 0, H, wall)
-    window(876, 426, 1129, 426, panes=4)
+    window(876, 426, 1129, 426, panes=2)
     # West: picture window, wall, corridor opening, hall shelving
     box(835 - T, 520, 835, 547, 0, H, sage)
     box(835 - T, 433, 835, 520, 0, SILL, sage)
@@ -1455,13 +1455,19 @@ def bush(x, y, z, r, seed):
     leaves(at, r, 0.05, 1500, mat('bush', (0.10, 0.15, 0.06), 0.8), seed)
 
 
-def wall_lights(level):
+def wall_lights(level, lumens=200):
+    """Wall lamps on both sides of each veranda opening, shining up and down (lumens each way)."""
     for c in house['circuits']:
         if c['kind'] == 'wall':
             for x, _ in c['fixtures'] if c['room'] != 'utility' else ():
-                box(x - 2, 411, x + 2, 414, 2.0, 2.25, dark)
-                for z in (1.995, 2.25):
-                    box(x - 1.6, 411.4, x + 1.6, 413.6, z, z + 0.005, mat('walllight', WARM, emit=level))
+                box(x - 2, 409.5, x + 2, 414, 1.9, 2.15, dark)
+                for z, up in ((1.895, 0), (2.15, 1)):
+                    box(x - 1.6, 409.9, x + 1.6, 413.6, z, z + 0.005, mat('walllight', WARM, emit=level))
+                    bpy.ops.object.light_add(type='SPOT', location=P(x, 410.6, z + (0.03 if up else -0.02)))
+                    o = bpy.context.object
+                    o.rotation_euler.x = math.pi * up
+                    o.data.energy, o.data.color = lumens / 683 * 4, WARMER
+                    o.data.spot_size, o.data.spot_blend, o.data.shadow_soft_size = math.radians(75), 0.6, 0.02
 
 
 def outdoor_lights(plaster, pool):
@@ -1505,9 +1511,6 @@ def outdoor_lights(plaster, pool):
         o.rotation_euler = (P(x, y, z + 2.1 * s) - at).to_track_quat('-Z', 'Y').to_euler()
         o.data.energy, o.data.color = 26, WARMER
         o.data.spot_size, o.data.spot_blend, o.data.shadow_soft_size = math.radians(55), 0.8, 0.03
-    # Portable lanterns
-    for x, y, z in ((632, 172, DECK), (714, 178, DECK), (1330, 176, DECK), (985, 385, 0)):
-        lantern(x, y, z)
     box(1660, 80, 1660.6, 239, 1.14, 1.18, plaster)
     box(1662, 86, 1663, 228, 1.176, 1.18, lit('bbq', 840, 0.02, 0.2, WARMER))
     # West terrace edge, garden stairs and shower
@@ -1541,15 +1544,6 @@ def west_side(plaster, pave):
     me.from_pydata(v, [], [(0, 1, 2, 3), (7, 6, 5, 4), (3, 2, 6, 7)])
     me.materials.append(plaster)
     bpy.context.collection.objects.link(bpy.data.objects.new('slope', me))
-
-
-def lantern(x, y, z):
-    cyl(P(x, y, z + 0.01), 0.09, 0.02, dark)
-    cyl(P(x, y, z + 0.16), 0.055, 0.22, mat('lantern', (0.95, 0.68, 0.40), emit=0.1))
-    cyl(P(x, y, z + 0.30), 0.09, 0.02, dark)
-    bpy.ops.object.light_add(type='POINT', location=P(x, y, z + 0.40))
-    k = bpy.context.object.data
-    k.energy, k.color, k.shadow_soft_size = 250 / 683, WARMER, 0.05
 
 
 def exterior(view):

@@ -60,6 +60,7 @@ const suites = rooms.map((r) => {
 });
 
 const walls = circuits.filter((c) => c.kind === 'wall');
+const extraLamps = sum(walls, (c) => c.fixtures.length - (c.drawn ?? c.fixtures.length));
 const outdoorPoint = house.switchPoints.find((p) => p.buttons.flat().some((id) => outside.some((c) => c.id === id)));
 const points = house.switchPoints.filter((p) => p !== outdoorPoint);
 const isWall = (b) => circuits.find((c) => c.id === b[0]).kind === 'wall';
@@ -79,7 +80,7 @@ const wifi = devices.length + i4.length;
 const roomRows = rooms.map((r) => {
   const list = circuits.filter((c) => c.room === r.id);
   const suite = suites.find((s) => s.r.id === r.id);
-  const wallCount = sum(list.filter((c) => c.kind === 'wall'), (c) => c.fixtures.length);
+  const wallCount = sum(list.filter((c) => c.kind === 'wall'), (c) => c.drawn ?? c.fixtures.length);
   const strips = sum(list.filter((c) => c.kind === 'linear' && !added.includes(c)), (c) => c.length);
   const oldMirror = sum(list, (c) => c.replacesStrip ?? 0);
   const before = [suite.old, oldMirror && `${n(oldMirror, 2)} m of mirror strip`, wallCount && plural(wallCount, 'outdoor wall light'), strips && `${n(strips, 2)} m of LED strip`].filter(Boolean);
@@ -186,7 +187,7 @@ const outdoorItems = priced([
   ['COB strip 5 W/m, IP67', order(sum(strips5, (c) => c.length)), 'm', 'strip steps', 'Steps, garden stairs, terrace edges and shower'],
   ['Ledge for the veranda strips, fitted', Math.ceil(verandaMetres), 'm', 'veranda ledge', 'Painted metal angle under the front beam'],
   ['Garden spotlights, 24 V, 6 W, IP67', trees.fixtures.length, '', 'garden spot', 'Two at each of two olive trees'],
-  ['Rechargeable lanterns', 4, '', 'lantern', 'Portable, not controlled by the app'],
+  ['Extra terrace wall lamps, up and down light', extraLamps, '', 'wall lamp', 'So that every opening has one lamp on each side'],
   ['Outdoor profile, opal cover', order(outMetres), 'm', 'profile outdoor', ''],
   ['Outdoor cabinets, IP65', outdoorDevices.length, '', 'outdoor cabinet', ''],
   ['Cable and duct', 125, 'm', 'outdoor cable', 'Length assumed'],
@@ -214,6 +215,7 @@ const outdoorTasks = work([
   ['Fit and wire the cabinets', outdoorDevices.length, hours['outdoor cabinet']],
   ['Fit strip and profile, per metre', round(outMetres, 1), hours['outdoor strip metre']],
   ['Fit the garden spotlights', trees.fixtures.length, hours['garden spot']],
+  ['Fit the extra wall lamps, and move the cables of the others', extraLamps, hours['wall lamp']],
   ['Fit the pool line, with the pool empty', 1, hours['pool line']],
 ]);
 const repairs = totalSpots * prices.work['spot hole repair'];
@@ -290,7 +292,7 @@ const RENDERS = [
 ];
 const OUTDOOR_RENDERS = [
   ['terrace', 'Living veranda and main steps', 'The veranda strip (E1) is hidden on a ledge under the front beam and lights the ceiling. Strips under every second step edge (E3) are dimmed to a trace.'],
-  ['pool', 'House from the pool', 'The pool line (E8) leads, and the olive tree in the planter is lit from the ground (E9). Steps (E3 and E4) and the veranda seat (E7) stay faint. The lanterns are portable.'],
+  ['pool', 'House from the pool', 'The pool line (E8) leads, and the olive tree in the planter is lit from the ground (E9). Steps (E3 and E4) and the veranda seat (E7) stay faint. A wall lamp on each side of every opening lights the veranda. No lamps stand on the floor.'],
   ['deck', 'Pool deck from the side terrace', 'From the house the pool reads as a sheet of lit water, because the strip is hidden under the stone lip. The line under the veranda seat (E7) is at the right.'],
   ['west', 'West terrace and garden stairs', 'A faint line at the foot of the glass railing (E10) marks the edge of the terrace. Every second step of the garden stairs is lit (E11), so that they are safe to use at night.'],
 ];
@@ -359,7 +361,7 @@ ${table(['Function', 'Recommended product', 'Quantity'], [
   ['24 V drivers', 'MEAN WELL XLG-75-24, XLG-150-24 and XLG-200-24', `${drivers('XLG-75-24')} + ${drivers('XLG-150-24')} + ${drivers('XLG-200-24')}`],
   ['Pendants and lamp', '3 pendants on a Shelly Dimmer Gen3 and an arc lamp on a Shelly Plug S Gen3', sum(lampsIn, (c) => c.fixtures.length)],
   ['Ceiling fans', 'Lucci Air, no lights: 2 Whitehaven 142 cm and 2 Climate IV 132 cm. Shelly 1 Mini Gen4 for on and off', fans.length],
-  ['Terrace wall lights', 'Existing fittings, switched by a Shelly 1L Gen4, which needs no neutral wire', count('1L Gen4')],
+  ['Terrace wall lights', 'One lamp on each side of every veranda opening, and one at the back door. Switched by a Shelly 1L Gen4, which needs no neutral wire', sum(walls, (c) => c.fixtures.length)],
   ['Wall buttons', '250 V push buttons with a Shelly i4 Gen4 next to a socket. Battery-powered Shelly BLU Wall Switch 4 elsewhere', `${i4.length} + ${blu.length}`],
 ], 'tight')}
 <p class="note"><strong>Indoor budget: about ${hundred(indoorTotal)} including VAT and installation</strong>, of which ${hundred(cost.fan.total)} is for the fans and ${hundred(cost.style.total)} for the pendants, arc lamp and plasterwork. Likely range ${hundred(indoorTotal - indoorMargin)} to ${hundred(indoorTotal + indoorMargin)}. The outdoor proposal adds about ${hundred(cost.outdoor.total)}. The tiling has its own specification.</p>
@@ -540,7 +542,7 @@ ${driverTable(controllers, linear)}
 <h2 class="page">Outdoor proposal: layout</h2>
 ${outdoorDrawing}
 <p class="key"><b style="background:#d9480f"></b>New COB strip, IP67<b style="background:#0b7285"></b>Underwater pool strip, IP68</p>
-<p class="meta">Schematic. The proposal is optional and priced separately. The existing terrace wall lights stay. The pool deck is 0.90 m below the veranda.</p>
+<p class="meta">Schematic. The proposal is optional and priced separately. The terrace wall lights stay, with one on each side of every opening. The pool deck is 0.90 m below the veranda.</p>
 
 ${figures(OUTDOOR_RENDERS, 'Outdoor render: ', 'Shown dimmed for the evening. Shape, levels, steps and heights follow your SketchUp model. The planting is invented.')}
 
@@ -619,7 +621,7 @@ ${priceTable(outdoorItems, cost.outdoor)}
 <h2 class="page">Cost</h2>
 ${table(['Work', 'Quantity', 'Hours each', 'Hours', 'Cost'], [
   ...[['Indoor lighting', lightTasks], ['Pendants and lamp', styleTasks], ['Fans', fanTasks], ['Outdoor', outdoorTasks]].flatMap(([group, list]) => list.map((x) => [`${group}: ${x.task[0].toLowerCase()}${x.task.slice(1)}`, x.quantity, x.each, n(x.hours), euro(x.total)])),
-], 'tight')}
+], 'tight dense')}
 ${table(['Summary', 'Indoor lighting', 'Pendants, lamp and plasterwork', 'Fans', 'Outdoor proposal', 'Basis'], [
   ['Materials', euro(cost.light.materials), euro(cost.style.materials), euro(cost.fan.materials), euro(cost.outdoor.materials), 'From the price tables'],
   ['Electrician', euro(cost.light.labour), euro(cost.style.labour), euro(cost.fan.labour), euro(cost.outdoor.labour), `Estimated hours at ${unitEuro(prices.work['hourly rate'])} with VAT`],
@@ -639,6 +641,7 @@ ${table(['Summary', 'Indoor lighting', 'Pendants, lamp and plasterwork', 'Fans',
 <li><strong>Ceilings and fan fixings.</strong> That all ceilings are flat, the living room included. What is above the four fan positions, and whether it is solid concrete that can carry 30 kg.</li>
 <li><strong>What is installed.</strong> This assumes the lights, cables and switches were built as on the 2022 electrical drawing. Later drawings show no electrical points, so check them on site.</li>
 <li><strong>SketchUp model.</strong> It has no beams over the bedroom terraces, which the architect’s plan shows, and it does not show the ceilings. Confirm the beams.</li>
+<li><strong>Terrace wall lamps.</strong> The bedrooms and the learning space are drawn with one lamp. Bring a cable to both sides of each opening before painting.</li>
 <li><strong>Outdoor work.</strong> Whether paving, steps and pool are already tiled, and where a new supply can start.</li>
 <li><strong>Worktop and island strips.</strong> If installed, sound and 24 V, keep them and replace only the driver.</li>
 <li><strong>Appearance.</strong> Boxes and profiles are visible. Approve one bedroom before ordering the rest.</li>
