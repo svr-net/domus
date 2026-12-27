@@ -148,7 +148,7 @@ ${table(['Part', 'Requirement'], [
 <li>Someone should be at home. The maker says not to leave it unattended for long.</li>
 <li>Not during a shock dose of chlorine.</li>
 <li>Afterwards lift it out, rinse its filter, and store the robot and cable dry and in the shade. The cable crosses the veranda and steps, so never leave it lying there.</li>
-<li><strong>Brush the bench and steps by hand.</strong> The water over the bench is only 35 cm deep, and robots of another maker need 40 cm.</li>
+<li><strong>Brush the bench and steps by hand.</strong> In the SketchUp model the bench is only about 14 cm below the pool edge, and the first step 35 cm. Robots of another maker need 40 cm of water.</li>
 </ul>
 </div><div>
 <h3>Ask the shop before buying</h3>
