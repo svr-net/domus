@@ -48,6 +48,10 @@
       ["Float switches for the floor and the top of the tank", 2, 25, "Estimate", ""],
       ["24 V DC supply for the sensors", 1, 25, "Estimate", ""]
     ],
+    "robot": [
+      ["Pool robot, Zodiac RA 6900 iQ", 1, 2479, "Shop price", "Shop in Heraklion, 27 December 2026. For pools up to 20 × 10 m"],
+      ["Outdoor socket on the veranda wall, fitted", 1, 300, "Estimate", "Its own circuit: 30 mA RCD, cable and about 3 hours of work"]
+    ],
     "labour": [
       ["Pool technician, hours", 40, 49.6, "Estimate", "Fit, connect, fill, test and set the water"],
       ["Electrician, hours", 18, 49.6, "Estimate", "Panel, wiring, bonding and app setup"],
