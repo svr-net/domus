@@ -15,7 +15,7 @@
     "Cortina Stone Avorio 120×120": { "image": "tile-avorio-120", "sample": {"size": [1.2, 1.2], "kinds": ["marblefloor"]}, "size": "122.2 × 122.2", "finish": "R10", "price": 36.91, "listed": false, "look": "Ivory stone, fine veins", "cuts": 0.073, "box": 2.99, "note": "Price of Limestone in this size" },
     "Cortina Stone Avorio 60×60": { "image": "tile-avorio-60", "sample": {"size": [0.6, 0.6], "kinds": ["marblefloor"]}, "size": "61 × 61", "finish": "R10", "price": 26.72, "listed": false, "look": "Ivory stone, fine veins", "cuts": 0.091, "box": 1.49, "note": "Price of the 60×120" },
     "Cortina Stone Millerighe Avorio 60×120": { "image": "tile-millerighe", "sample": {"size": [0.6, 1.2], "kinds": ["marblewall"], "wall": true, "ribs": true}, "size": "61 × 122.2", "finish": "Ribbed, walls", "price": 34.9, "listed": true, "look": "Ivory stone, fine ribs", "cuts": 0.17, "box": 1.49 },
-    "Universal Provence 60×120": { "image": "tile-provence", "sample": {"size": [0.6, 1.2], "kinds": ["pattern"], "wall": true}, "size": "61 × 122.2", "finish": "R9", "price": 49.9, "listed": true, "look": "Patchwork of old patterned tiles", "cuts": 0, "box": 1.49 }
+    "Universal Provence 60×120": { "image": "tile-provence", "sample": {"size": [0.6, 1.2], "kinds": ["pattern"], "wall": true}, "size": "61 × 122.2", "finish": "R9", "price": 49.9, "listed": true, "look": "Patchwork of old patterned tiles", "cuts": 0, "more boxes": 1, "box": 1.49 }
   },
   "laying": {
     "small floor": { "name": "Floor, 60×60 cm", "price": 20 },
