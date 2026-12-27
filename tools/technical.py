@@ -399,12 +399,11 @@ def aircon():
     W, D = (max(p[0] for p in room['outline']) - X0) * K.U, 2.15
     m = K.mat
     lx, ly = (lambda x: (x - X0) * K.U), (lambda y: (y - Y0) * K.U)
-    z = c['underInsulation']
-    foam = c['drawn'] + c['free']  # underside of the insulation
-    slab = foam + c['insulation']
+    z = c['finished'] - c['floorBuildUp']  # above the finished floor
+    slab = z + c['concrete'] - c['finished']
     paint, board = m('paint', (0.74, 0.72, 0.68), 0.9), m('plasterboard', (0.70, 0.69, 0.66), 0.95)
     zinc, dark = m('zinc', (0.46, 0.47, 0.48), 0.42, 0.75), m('foam', (0.03, 0.031, 0.033), 0.85)
-    concrete, green = m('concrete', (0.45, 0.44, 0.42), 0.9), m('xps', (0.30, 0.48, 0.20), 0.9)
+    concrete = m('concrete', (0.45, 0.44, 0.42), 0.9)
     black, body = m('black', (0.02, 0.02, 0.022), 0.45), m('body', (0.78, 0.78, 0.77), 0.3)
 
     def sheet(x0, y0, x1, y1, z0, z1, holes, mat):
@@ -464,12 +463,11 @@ def aircon():
     pipe([(ux1 + 0.03, uy0 + 0.36, u0 + 0.05), (ux1 + 0.10, uy0 + 0.36, u0 + 0.05), (ux1 + 0.10, uy0 + 0.36, u0 + 0.19), (wall - 0.17, uy0 + 0.36, u0 + 0.19), (wall - 0.17, D + 0.25, u0 + 0.15)], 0.017, grey)
     bx(ux1 + 0.27, uy1 + 0.02, z + 0.03, ux1 + 0.37, uy1 + 0.12, z + 0.07, body, 0.006)
     K.cable([V(ux1 + 0.09, uy0 + 0.60, u0 + 0.10), V(ux1 + 0.22, uy0 + 0.70, z + 0.12), V(ux1 + 0.32, uy1 + 0.03, z + 0.06)], 0.005, m('datawire', (0.10, 0.35, 0.75), 0.5))
-    # A strip of the slab and its insulation
-    bx(-0.2, -0.3, foam, 1.2, D, slab, green)
+    # A strip of the slab
     bx(-0.2, -0.3, slab, 1.2, D, slab + c['slab'], concrete)
-    lamp(V(2.6, 3.6, 5.2), 2.2, 130, aim=V(3.0, 0.8, 2.9))
+    lamp(V(2.6, 3.6, 5.2), 2.2, 130, aim=V(3.0, 0.8, z))
     lamp(V(2.0, 3.4, 1.9), 1.5, 25, aim=V(2.4, 0.4, 1.2))
     bpy.ops.object.light_add(type='SUN', rotation=(math.radians(50), 0, math.radians(215)))
     bpy.context.object.data.energy, bpy.context.object.data.angle = 1.6, 0.05
     marks = [V((ux0 + ux1) / 2, uy0 + 0.42, u1), V(sx0 + 0.55, sy, u1 - 0.02), V((ux0 + ux1) / 2, uy1 + 0.20, z), V(wall, uy1 - 0.12, u0 + 0.18), V(wall - 0.17, uy1 + 0.36, u0 + 0.17), V(ux1 + 0.32, uy1 + 0.07, z + 0.07), V(2.0, 1.45, z + 0.01), V(1.2, 1.25, slab + 0.10)]
-    return V(2.55, 4.0, 4.75), V(2.92, 0.90, 2.66), 28.5, {i + 1: v for i, v in enumerate(marks)}
+    return V(2.55, 4.0, z + 1.85), V(2.92, 0.90, z - 0.24), 28.5, {i + 1: v for i, v in enumerate(marks)}

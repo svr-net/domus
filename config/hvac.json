@@ -7,5 +7,5 @@
     {"id": "AC4", "name": "Bedroom 2", "areas": ["bed2"], "indoor": "FBA50A9", "outdoor": "RXM50R", "type": "concealed", "cooling": 5.0, "heating": 5.5, "seer": 6.27, "scop": 4.06, "input": 1.41, "air": 15, "size": [0.7, 0.245, 0.8], "weight": 28, "sound": [29, 35], "box": [1388.5, 452, 1421.5, 490], "pipes": [6.35, 12.7], "supply": "230 V", "outdoorSize": [0.954, 0.734, 0.401], "outdoorWeight": 49, "outdoorSound": 48},
     {"id": "AC5", "name": "Laundry", "areas": ["utility"], "indoor": "FTXC35E", "outdoor": "RXC35E", "type": "wall", "cooling": 3.5, "heating": 4.0, "input": 1.05, "size": [0.77, 0.288, 0.234], "weight": 9.5, "sound": [22, 41], "box": [600, 735, 636, 746], "pipes": [6.35, 9.52], "supply": "230 V", "outdoorSize": [0.658, 0.55, 0.273], "outdoorWeight": 26, "outdoorSound": 46}
   ],
-  "ceiling": {"drawn": 3.0, "underInsulation": 2.9, "slab": 0.25, "insulation": 0.1, "free": 0.2, "needed": 0.3, "glassTop": 2.75}
+  "ceiling": {"concrete": 3.5, "finished": 3.2, "boards": 0.04, "drawnConcrete": 3.45, "floorBuildUp": 0.15, "slab": 0.25, "insulation": 0.1, "glassTop": 2.75}
 }

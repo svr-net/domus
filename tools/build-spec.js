@@ -123,7 +123,7 @@ const priced = (list) => list.map(([item, quantity, unit, key, note]) => {
   if (price === undefined) throw new Error(`No price for ${key}`);
   return { item, quantity, unit, note, listed, price, total: quantity * price };
 });
-// The fan and edge light cables run inside the ceiling: from each light point to its box, and 0.6 m to the lounge fan.
+// The fan and edge light cables run above the plasterboard: from each light point to its box, and 0.6 m to the lounge fan.
 const withFan = (c) => fans.some((f) => f.room === c.room);
 const fanCable = Math.ceil(sum(linear.filter(withFan), (c) => c.hiddenCable ?? 0) + 0.6);
 const otherCable = Math.ceil(sum(linear.filter((c) => !withFan(c)), (c) => c.hiddenCable ?? 0));
@@ -143,7 +143,7 @@ const lightItems = priced([
   ['Flat aluminium strip, no cover', order(sum(hidden, (c) => c.length)), 'm', 'profile small', `Hidden light in the living space, ${n(sum(hidden, (c) => c.length))} m net`],
   ['Profile for worktop and island', order(sum(existing, (c) => c.length)), 'm', 'profile small', 'Reuse what is installed where possible'],
   ['Ceiling boxes at the edge lights', cornerUnits, '', 'box recess', 'Bedrooms, learning space and living room'],
-  ['Hidden cable from light point to box, closed and painted', otherCable, 'm', 'ceiling groove', 'Learning space and bathrooms 1 and 2'],
+  ['Cable in conduit above the ceiling, from light point to box', otherCable, 'm', 'ceiling cable', 'Learning space and bathrooms 1 and 2'],
   ['Ceiling boxes, dry rooms', plainUnits, '', 'box', ''],
   ['Ceiling boxes, IP65', boxes(/^Sealed/), '', 'box IP65', 'Bathrooms and toilets'],
   ['Double push buttons, 250 V', modules230, '', 'button module', 'Insert and rocker, two buttons each'],
@@ -158,7 +158,8 @@ const fanItems = priced([
   ['Lucci Air Whitehaven, 142 cm, white, no light', fans.filter((f) => f.diameter === 1.42).length, '', 'fan Whitehaven 142', 'Living room. Remote control included'],
   ['Shelly 1 Mini Gen4', fans.length, '', '1 Mini Gen4', 'One per fan'],
   ['Concrete anchors, fixings and cable', fans.length, 'set', 'fan sundries', 'Anchors approved for ceilings'],
-  ['Hidden cable run in the ceiling, closed and painted', fanCable, 'm', 'ceiling groove', 'By a plasterer'],
+  ['Steel support, from the concrete to the ceiling board', fans.length, '', 'fan support', 'About 28 cm high, for 30 kg'],
+  ['Cable in conduit above the ceiling', fanCable, 'm', 'ceiling cable', 'Before the boards go up'],
 ]);
 const { hours } = prices.work;
 const work = (list) => list.map(([task, quantity, each]) => ({ task, quantity, each, hours: quantity * each, total: quantity * each * prices.work['hourly rate'] }));
@@ -329,12 +330,12 @@ const OUTDOOR_TEXT = {
 // Largest differences from the independent ray-tracing check, in percent.
 const CHECK = [1, 15];
 // Cross-section of a bedroom from the headboard wall to the wardrobe, in centimetres: 1 unit = 1 cm.
-const edgeSection = `<svg class="section" viewBox="-12 -28 470 356" role="img" aria-label="Section through a bedroom with the edge light and fan">
-<path class="slab" d="M-12,-14 H458 V0 H-12 z M-12,0 H0 V300 H-12 z M-12,300 H458 V312 H-12 z"/><path class="board" d="M420,0 H458 V300 H420 z"/>
+const edgeSection = `<svg class="section" viewBox="-12 -52 470 380" role="img" aria-label="Section through a bedroom with the edge light, and the fan on a steel support above the ceiling">
+<path class="slab" d="M-12,-46 H458 V-30 H-12 z M-12,-30 H0 V300 H-12 z M-12,300 H458 V312 H-12 z"/><path class="board" d="M420,0 H458 V300 H420 z"/><path class="plaster" d="M0,-1.6 H458 V0 H0 z"/><path class="wire" d="M259,-29 V-3 M269,-29 V-3 M250,-29 H278 M253,-3 H275"/>
 <path class="glow" d="M3,3 L20,300 H330 L400,60 z"/><path class="lamp" d="M0,0 h9 l-9,9 z"/>
-<rect class="hub" x="257" y="0" width="14" height="20" rx="2"/><path class="wire" d="M259,0 V-9 M269,0 V-9"/><path class="blade" d="M198,20 L257,18 L257,23 z M330,20 L271,18 L271,23 z"/>
+<rect class="hub" x="257" y="0" width="14" height="20" rx="2"/><path class="blade" d="M198,20 L257,18 L257,23 z M330,20 L271,18 L271,23 z"/>
 <path class="plaster" d="M6,244 H205 V282 H6 z M0,195 H9 V282 H0 z"/>
-<g class="lab mid"><path d="M8,8 L40,44"/><text x="44" y="54">Strip in a 45° profile</text><text x="264" y="40" text-anchor="middle">Fan bolted to the concrete</text><path d="M360,20 V300 M354,20 H366 M354,300 H366"/><text x="354" y="170" text-anchor="end">about 2.8 m</text><text x="439" y="160" text-anchor="middle" transform="rotate(-90 439 160)" style="fill:#fff">Wardrobe</text><text x="105" y="268" text-anchor="middle">Bed</text><text x="220" y="-17" text-anchor="middle">Concrete slab, flat ceiling at 3.00 m</text></g></svg>`;
+<g class="lab mid"><path d="M8,8 L40,44"/><text x="44" y="54">Strip in a 45° profile</text><text x="264" y="40" text-anchor="middle">Fan on a steel support</text><path d="M360,20 V300 M354,20 H366 M354,300 H366"/><text x="354" y="170" text-anchor="end">about 2.8 m</text><text x="439" y="160" text-anchor="middle" transform="rotate(-90 439 160)" style="fill:#fff">Wardrobe</text><text x="105" y="268" text-anchor="middle">Bed</text><text x="120" y="-34" text-anchor="middle">Concrete</text><text x="120" y="-11" text-anchor="middle">30 cm space above a flat ceiling</text></g></svg>`;
 
 // Ceiling plan of the living room.
 const bathPlan = planSvg({ ...house, rooms, circuits }, { extra: idLabels(circuits) + feeds, view: [128, 655, 212, 172] });
@@ -351,8 +352,8 @@ const html = `<!doctype html>
 <li>All ${totalSpots} spots and ${totalCeiling} ceiling lights are replaced by ${n(sum(suites, (s) => s.metres))} m of COB linear LED in all ${rooms.length} indoor spaces, and three pendants over the kitchen island.</li>
 <li><strong>Light for the purpose of each room.</strong> Warm light where you rest, neutral white where you study and work, with a target level for each room. All lights and fans work from the wall buttons and the Domus web app, without a cloud account.</li>
 <li><strong>All ceilings are flat.</strong> No recesses. Light follows the ceiling edge in the living room, bedrooms and learning space, and forms a frame in the kitchen and bathrooms. The bathrooms have no skylights, and their mirrors have LED built in.</li>
-<li><strong>Four Lucci Air fans without lights:</strong> two Whitehaven 142 cm in the living room and a Climate IV 132 cm in each bedroom. They are anchored straight into the concrete.</li>
-<li><strong>Fan cables are hidden in the ceiling.</strong> This needs about ${fanCable} m of new cable runs.</li>
+<li><strong>Four Lucci Air fans without lights:</strong> two Whitehaven 142 cm in the living room and a Climate IV 132 cm in each bedroom. They hang from the concrete on steel supports.</li>
+<li><strong>Fan cables run above the ceiling.</strong> Put in the ${fans.length} supports and about ${fanCable} m of cable before the boards go up.</li>
 <li><strong>Outdoor lighting is a separate proposal</strong> for the terraces, stairs, BBQ, shower and pool. It needs a new supply, because the electrical drawing shows none there.</li>
 </ul>
 ${table(['Function', 'Recommended product', 'Quantity'], [
@@ -415,7 +416,7 @@ ${table(['Room', 'Ceiling', 'Light', 'Strip', 'Load', 'Colour', 'Fan'], ['bed1',
   const own = fans.filter((f) => f.room === id);
   return [room(id).name, 'Flat', list[0].mount !== 'corner' ? 'Frame' : id === 'living' ? 'Line along the window edge' : `Line along ${id === 'learning' ? 'three' : 'two'} edges`, `${n(sum(list, (c) => c.length))} m`, `${n(sum(list, watts), 0)} W`, chip(list[0].kelvin), own.length ? `${own.map((f) => f.id).join(' and ')}, ${n(own[0].diameter, 2)} m` : 'None'];
 }), 'tight')}
-<p class="note"><strong>All ceilings, the living room included, must be flat at 3.00 m.</strong> If recesses are already built, closing them is not in this budget. Section A2.4 also shows a 15 cm channel along the bedroom side walls. Leave it out, because the edge light needs that corner.</p>
+<p class="note"><strong>All ceilings, the living room included, must be flat.</strong> They are plasterboard, 30 cm below the concrete. The boards themselves are not in this budget. Section A2.4 also shows a 15 cm channel along the bedroom side walls. Leave it out, because the edge light needs that corner.</p>
 
 <h2 class="page">Bathrooms</h2>
 <div class="boxed"><div>${bathPlan}
@@ -430,7 +431,7 @@ ${table(['Room', 'Ceiling', 'Light', 'Strip', 'Load', 'Colour', 'Fan'], ['bed1',
 <li><strong>Bathrooms 1 and 2:</strong> a square of 1.8 × 1.8 m, centred on the bath. The shower line behind the half-height wall stays, on its own output.</li>
 <li><strong>Bathroom 3:</strong> a rectangle of 1.5 × 0.9 m, because the room is only 1.8 m wide.</li>
 <li>A surface profile with sealed corners cut to 45°, fed in both directions from its box.</li>
-<li><strong>No skylights.</strong> The ceilings are flat and closed at 3.00 m. The architect’s roof plan shows two, so ask for them to be removed.</li>
+<li><strong>No skylights.</strong> The ceilings are flat and closed. The architect’s roof plan shows two, so ask for them to be removed.</li>
 </ul>
 <h3>Mirrors with LED built in</h3>
 <ul>
@@ -469,7 +470,7 @@ ${table(['Light', 'What it does', 'Size', 'Load', 'Evening scene'], [
 <div class="products fans"><figure><img src="images/product-fan-climate-iv.jpg" alt="White three-blade fan with straight blades"><figcaption><strong>Climate IV, 132 cm: bedrooms (F1, F2)</strong>White NL (no light), 35 W DC, 6 speeds, 4.4 kg, 31.5 cm high. €259 each</figcaption></figure><figure><img src="images/product-fan-whitehaven.jpg" alt="White three-blade fan with a short neck"><figcaption><strong>Whitehaven, 142 cm: living room (F4, F5)</strong>White, no light, 35 W DC, 6 speeds, 4.8 kg, 30 cm high. €329 each</figcaption></figure></div>
 ${table(['Item', 'Requirement'], [
   ['Where', 'Living room, over the sofa and over the dining table. Both bedrooms, over the foot of the bed'],
-  ['Height', 'Lucci Air asks for blades at least 2.3 m above the floor. Here they are at about 2.7 m'],
+  ['Height', 'Lucci Air asks for blades at least 2.3 m above the floor. Here they are at about 2.7 m or more'],
   ['Space', 'At least 0.3 m from the blade tips to any wall or object. This plan leaves 0.9 m or more'],
   ['Control', 'Remote control for speed and direction, included. A Shelly 1 Mini Gen4 switches the power, from the app or by holding the light button. <strong>No dimmer</strong>'],
   ['After a power cut', '<strong>Ask whether the fan restarts at its last speed.</strong> The manuals we found do not say. If it does not, the wall button and app can only stop it, and the remote must start it. Test one before buying the rest'],
@@ -477,12 +478,12 @@ ${table(['Item', 'Requirement'], [
 </div><div>
 <h3>For the electrician to check</h3>
 <ul>
-<li><strong>Fixing: straight into the concrete.</strong> Bolt each fan bracket to the concrete slab with metal anchors approved for ceilings, able to carry 30 kg, as Lucci Air asks. Do not use the supplied screws, which are for wood only. Never hang a fan from plaster, plasterboard, a light box or its hook.</li>
-<li><strong>Drilling.</strong> First find the steel, cables and pipes in the slab with a detector, and drill beside them. If there is plasterboard below the slab, use a steel spacer or threaded rods, so that the slab still carries the fan.</li>
+<li><strong>Fixing: to the concrete, on a steel support.</strong> The concrete is 30 cm above the ceiling, and a fan is about 30 cm high, so bolted straight to it the fan would disappear. Bolt a stiff steel support to the concrete, with its plate level with the back of the board. Bolt the fan bracket to that plate. Lucci Air asks for 30 kg. Never hang a fan from plasterboard, its steel channels or a light box.</li>
+<li><strong>Drilling.</strong> First find the steel, cables and pipes in the slab with a detector, and drill beside them. Use metal anchors approved for ceilings, not the supplied screws, which are for wood only. The support must not swing or turn.</li>
 <li><strong>Supply.</strong> There must be a permanent live, a neutral and an earth at the light point. The light and the fan share it.</li>
 <li><strong>Isolation.</strong> The manual asks for a switch that cuts all poles, and for a separate one per fan, so that each remote can be paired on its own. The Shelly switches only the live wire, so the breaker must provide the full cut.</li>
 <li><strong>Shelly.</strong> Place it in the light box at the edge light, not inside the fan. Take its switched output back to the fan in the same hidden conduit. In the living room, use the box at the window edge for both fans.</li>
-<li><strong>Hidden cables.</strong> Every fan cable runs in conduit inside the plaster and comes out under the fan’s own cover. <strong>Never cut a groove into the concrete or its steel</strong> without the structural engineer. If the plaster is too thin, use a thin plasterboard layer over the run.</li>
+<li><strong>Hidden cables.</strong> Every fan cable runs in conduit above the board and comes out under the fan’s own cover. Supports and cables go in before the ceiling is closed.</li>
 </ul></div></div>
 <p class="meta">The 2.3 m, 0.3 m, 30 kg and isolation rules come from Lucci Air manuals for similar DC fans. Follow the booklet in the box. Order the “NL” (no light) versions. The Climate IV with a light looks the same and has a different code. Greek shops list the Climate IV white NL as 8021610330.</p>
 
@@ -638,7 +639,7 @@ ${table(['Summary', 'Indoor lighting', 'Pendants, lamp and plasterwork', 'Fans',
 
 <h2 class="page">Confirm before ordering</h2>
 <ol>
-<li><strong>Ceilings and fan fixings.</strong> That all ceilings are flat, the living room included. What is above the four fan positions, and whether it is solid concrete that can carry 30 kg. The installed air conditioners need a flat plasterboard ceiling below it. Cables then run above the boards, without grooves.</li>
+<li><strong>Ceilings and fan fixings.</strong> That all ceilings are flat, the living room included. Whether the concrete at the four fan positions can carry 30 kg each. That the bedroom fans are clear of the air conditioners’ service openings. The finished room height. About 3.05 m is expected, and the light levels are calculated for 3.00 m.</li>
 <li><strong>What is installed.</strong> This assumes the lights, cables and switches were built as on the 2022 electrical drawing. Later drawings show no electrical points, so check them on site.</li>
 <li><strong>SketchUp model.</strong> It has no beams over the bedroom terraces, which the architect’s plan shows, and it does not show the ceilings. Confirm the beams.</li>
 <li><strong>Terrace wall lamps.</strong> The bedrooms and the learning space are drawn with one lamp. Bring a cable to both sides of each opening before painting.</li>
