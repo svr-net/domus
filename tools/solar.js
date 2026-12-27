@@ -10,7 +10,18 @@ const MID = [17, 47, 75, 105, 135, 162, 198, 228, 258, 288, 318, 344]; // a typi
 export const DAYS = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
 
 /** kWh per kWp for each month. azimuth: degrees from south, east negative. */
-export function monthlyYield({ lat, global, diffuse, temperature }, { tilt, azimuth, losses }) {
+export function monthlyYield(climate, { tilt, azimuth, losses }) {
+  return halfHours(climate, { tilt, azimuth }).map((list, m) => sum(list.map((onPanel) => {
+    const cell = climate.temperature[m] + 3 + onPanel * 30; // panels run hotter than the air
+    return onPanel * 0.5 * (1 - 0.0035 * (cell - 25)) * (1 - losses);
+  })) * DAYS[m]);
+}
+
+/** Sunshine on a tilted surface, kWh per m² on a typical day of each month. */
+export const sunOn = (climate, position) => halfHours(climate, position).map((list) => sum(list) * 0.5);
+
+/** kW per m² on a tilted surface for each half hour of a typical day of each month. */
+function halfHours({ lat, global, diffuse }, { tilt, azimuth }) {
   const phi = lat * rad;
   const b = tilt * rad;
   const g = azimuth * rad;
@@ -20,7 +31,7 @@ export function monthlyYield({ lat, global, diffuse, temperature }, { tilt, azim
     const shape = Math.sin(ws) - ws * Math.cos(ws);
     const a1 = 0.409 + 0.5016 * Math.sin(ws - Math.PI / 3);
     const b1 = 0.6609 - 0.4767 * Math.sin(ws - Math.PI / 3);
-    let kwh = 0;
+    const list = [];
     for (let h = 0.25; h < 24; h += 0.5) {
       const w = (h - 12) * 15 * rad;
       if (Math.abs(w) >= ws) continue;
@@ -33,10 +44,9 @@ export function monthlyYield({ lat, global, diffuse, temperature }, { tilt, azim
         + Math.cos(d) * Math.sin(b) * Math.sin(g) * Math.sin(w);
       const beam = (all - sky) * Math.min(Math.max(cosPanel, 0) / Math.max(cosZenith, 0.05), 5);
       const onPanel = beam + (sky * (1 + Math.cos(b))) / 2 + (all * 0.2 * (1 - Math.cos(b))) / 2;
-      const cell = temperature[m] + 3 + onPanel * 30; // panels run hotter than the air
-      kwh += onPanel * 0.5 * (1 - 0.0035 * (cell - 25)) * (1 - losses);
+      list.push(onPanel);
     }
-    return kwh * DAYS[m];
+    return list;
   });
 }
 

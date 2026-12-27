@@ -1,0 +1,69 @@
+{
+  "system": {
+    "people": 4,
+    "litresPerPerson": 50,
+    "useTemperature": 45,
+    "lossesPerDay": 3.2,
+    "tank": 300,
+    "tankDiameter": 0.603,
+    "tankHeight": 1.93,
+    "tankWeight": 108,
+    "collectors": 2,
+    "collectorSize": [1.275, 2.05, 0.09],
+    "collectorArea": 2.3,
+    "collectorWeight": 51,
+    "collectorGap": 0.06,
+    "tilt": 30,
+    "azimuth": -42,
+    "efficiency": 0.7,
+    "heatLoss": 4.2,
+    "elementKw": 4
+  },
+  "place": {
+    "tank": [446, 681],
+    "collectors": [186, 592],
+    "skylight": [201, 712, 267, 779]
+  },
+  "pipes": {
+    "corridor": 640,
+    "rise": 3,
+    "litresPerMetre": 0.2,
+    "litresPerMinute": 5,
+    "taps": [
+      { "room": "wc1", "at": [378, 712], "use": "Basin" },
+      { "room": "utility", "at": [600, 706], "use": "Sink. The washing machine uses cold water" },
+      { "room": "bath1", "at": [234, 742], "use": "Shower and basins" },
+      { "room": "bath3", "at": [748, 704], "use": "Shower and basin" },
+      { "room": "kitchen", "at": [1078, 734], "use": "Sink, and the dishwasher if its maker allows it" },
+      { "room": "wc2", "at": [1255, 786], "use": "Basin" },
+      { "room": "bath2", "at": [1406, 742], "use": "Shower and basins" }
+    ]
+  },
+  "costs": {
+    "checked": "27 December 2026",
+    "contingency": 0.1,
+    "kit": [
+      ["Solar kit, Helioakmi VS300/BL1: 300 L tank, two collectors, pump unit, controller, expansion vessel, antifreeze and roof frame", 1, 2234, "Shop price", "Shop in Athens, on order. Delivery to Crete is extra"],
+      ["Electric element, 4 kW, with thermostat and safety cut-out", 1, 120, "Estimate", "Not in the kit. It must fit this tank"]
+    ],
+    "house": [
+      ["Mixing valve, ESBE VTA322, 35 to 60 °C", 1, 75.3, "Shop price", "Shop in Finland"],
+      ["Return pump with timer, Grundfos Comfort 15-14 BXDT PM", 1, 288.22, "Shop price", "Shop in the Czech Republic"],
+      ["Safety group and expansion vessel for the drinking water", 1, 120, "Estimate", "6 bar, 18 to 24 L"],
+      ["Return pipe to the far bathrooms, 16 mm, insulated, metres", 25, 9, "Estimate", "Only if there is none, and floors or ceilings are still open"],
+      ["Valves, pipes and insulation in the laundry", 1, 250, "Estimate", ""]
+    ],
+    "roof": [
+      ["Insulated solar pipe with sensor cable, metres", 10, 28, "Estimate", "Two pipes in one cover, for 150 °C and sunlight"],
+      ["Concrete blocks and rubber mats for the frame", 1, 150, "Estimate", "The structural engineer sets the weight"],
+      ["Sealed pipe opening through the roof", 1, 250, "Estimate", "With repair of the waterproofing"]
+    ],
+    "electrical": [
+      ["Breaker, RCD, contactor and timer for the element", 1, 160, "Estimate", "With space for a Shelly later"]
+    ],
+    "labour": [
+      ["Plumber, hours", 26, 49.6, "Estimate", "Two people for about a day and a half, with filling and setting"],
+      ["Electrician, hours", 5, 49.6, "Estimate", ""]
+    ]
+  }
+}

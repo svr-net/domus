@@ -7,7 +7,7 @@
 <meta name="robots" content="noindex">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#10172e">
-<meta name="claude:search" content="A house project page with computer renders, a full lighting specification, a tiling specification with a picture of each tile, a pool plant room specification, an optional solar, battery, car charging and pool heating specification, costs, and a working demo of the lighting, pool and energy app. Tabs switch between the overview, the app, the lighting, tiling, pool plant and solar pages. Dark only: dusk blue and pool teal, led by an evening render of the house and pool.">
+<meta name="claude:search" content="A house project page with computer renders, a full lighting specification, a tiling specification with a picture of each tile, a solar hot water specification, a pool plant room specification with photos, an optional solar, battery, car charging and pool heating specification, costs, and a working demo of the lighting, pool and energy app. Tabs switch between the overview, the app, the lighting, tiling, hot water, pool plant and solar pages. Dark only: dusk blue and pool teal, led by an evening render of the house and pool.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@500;600&family=Instrument+Sans:wght@400;600&display=swap">
 <style>
 :root{color-scheme:dark;--bg:#10172e;--ink:#e9ecf6;--soft:#aab3cf;--line:#33406a;--deep:#26345f;--teal:#62cdd2;--sand:#3a3150;--raise:#1a2443}
@@ -31,7 +31,7 @@ code{overflow-wrap:anywhere}p,ul,ol{margin:0 0 14px;max-width:68ch}li{margin-bot
 .shots button{padding:0;border:0;background:none;cursor:zoom-in;width:100%;display:block}
 figcaption{margin-top:8px;font-size:15px;color:var(--soft)}figcaption strong{display:block;color:var(--ink)}
 .cost{display:grid;grid-template-columns:minmax(150px,1.1fr) 76px 3fr;gap:9px 14px;align-items:center;margin:0 0 18px}
-.cost i{display:block;height:26px;background:var(--teal)}.cost i.sun{background:#f0a878}.cost i.plant{background:#8db4dc}.cost i.tile{background:#b8ac97}.cost b{text-align:right;font-variant-numeric:tabular-nums}
+.cost i{display:block;height:26px;background:var(--teal)}.cost i.sun{background:#f0a878}.cost i.plant{background:#8db4dc}.cost i.water{background:#e58a8a}.cost i.tile{background:#b8ac97}.cost b{text-align:right;font-variant-numeric:tabular-nums}
 .sand{background:var(--sand)}.raise{background:var(--raise)}
 .go{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}.go h3{margin-top:0}
 .btn{display:inline-block;background:#40508a;color:#fff;text-decoration:none;padding:11px 18px;border-radius:4px}
@@ -43,15 +43,15 @@ table{border-collapse:collapse;width:100%;font-size:14.5px;line-height:1.4;font-
 th{text-align:start;vertical-align:bottom;border-bottom:2px solid var(--ink)}th,td{padding:7px 14px 7px 0}td{border-bottom:1px solid var(--line);vertical-align:top}.total td{font-weight:600}
 .wide{min-width:760px}.meta{color:var(--soft);font-size:15px}
 .note{background:var(--sand);padding:14px 16px;max-width:none;border-radius:4px;margin:0 0 18px}
-.cols,.boxed{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:32px;align-items:start;margin-bottom:18px}
+.two{columns:2;column-gap:44px}.boxed.big:not(.roofs){grid-template-columns:minmax(0,1.7fr) minmax(0,1fr)!important}.cols,.boxed{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:32px;align-items:start;margin-bottom:18px}
 .products{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:24px;margin-bottom:18px}.products img{width:100%;height:170px;object-fit:contain;background:#fff;filter:brightness(.92);border-radius:4px;padding:6px}
-main svg{background:#141c38;border-radius:4px;color:#e6ebf5}main svg text{fill:#e6ebf5}.draw{overflow-x:auto;margin-bottom:12px}.draw svg{min-width:680px;padding:8px}.boxed .draw svg.plan{min-width:0}.corner-pieces{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:18px 12px;margin-bottom:18px}.corner-pieces figure{margin:0;font-size:14px}.corner-piece{width:100%;height:auto;min-width:0}.corner-piece text{font-size:12px;text-anchor:middle}.corner-piece .cut{fill:none;stroke:#e6ebf5;stroke-dasharray:3 2}.plank-plans{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:16px}.draw svg.plank-plan{width:100%;height:auto;min-width:0}.plank-plan rect{stroke:#fff;stroke-width:1.5}main .plank-plan text{font-size:13px;fill:#2b1c0e}main .plank-plan .side{font-size:15px;font-weight:600;text-anchor:middle;fill:#e6ebf5}.plank-plan .door{fill:#e6ebf5;stroke:none}
+main svg{background:#141c38;border-radius:4px;color:#e6ebf5}main svg text{fill:#e6ebf5}.draw{overflow-x:auto;margin-bottom:12px}.draw svg{min-width:680px;padding:8px}.boxed .draw svg.plan,.boxed .draw svg.roof{min-width:0}.cols .draw svg.chart{min-width:440px}.plain{margin:0 0 14px}.corner-pieces{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:18px 12px;margin-bottom:18px}.corner-pieces figure{margin:0;font-size:14px}.corner-piece{width:100%;height:auto;min-width:0}.corner-piece text{font-size:12px;text-anchor:middle}.corner-piece .cut{fill:none;stroke:#e6ebf5;stroke-dasharray:3 2}.plank-plans{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:16px}.draw svg.plank-plan{width:100%;height:auto;min-width:0}.plank-plan rect{stroke:#fff;stroke-width:1.5}main .plank-plan text{font-size:13px;fill:#2b1c0e}main .plank-plan .side{font-size:15px;font-weight:600;text-anchor:middle;fill:#e6ebf5}.plank-plan .door{fill:#e6ebf5;stroke:none}
 main .key{max-width:none;font-size:14.5px;background:#141c38;border-radius:4px;padding:8px 12px}
 dialog{border:0;padding:0;background:#0c1226;color:#fff;width:100vw;height:100vh;max-width:none;max-height:none}dialog::backdrop{background:#0c1226}
 dialog[open]{display:grid;grid-template-rows:minmax(0,1fr) auto}dialog img{width:100%;height:100%;object-fit:contain}dialog div{display:flex;gap:10px;align-items:center;padding:12px 16px}dialog p{flex:1;margin:0;font-size:15px;max-width:none}
 dialog button{min-height:44px;padding:0 16px;font:inherit;color:#fff;background:#33436f;border:0;border-radius:4px;cursor:pointer}
 @media(max-width:1000px){.spec{display:block}.toc{position:static;display:flex;overflow-x:auto;max-height:none;margin-bottom:28px;background:var(--raise)}.toc a{flex:none;padding:12px}}
-@media(max-width:700px){.shots,.cols,.boxed,.go{grid-template-columns:minmax(0,1fr)}.cost{grid-template-columns:minmax(0,1fr) auto}.cost i{grid-column:1/-1;height:16px;margin-bottom:8px}.tabs a{padding-inline:9px}.hero img{object-position:62% 80%;min-height:46vh}
+@media(max-width:700px){.shots,.cols,.boxed,.boxed.big:not(.roofs),.go{grid-template-columns:minmax(0,1fr)!important}.cost{grid-template-columns:minmax(0,1fr) auto}.cost i{grid-column:1/-1;height:16px;margin-bottom:8px}.tabs a{padding-inline:9px}.hero img{object-position:62% 80%;min-height:46vh}
 table{font-size:13.5px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0 3px 8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--soft)}.stack td:empty{display:none}
 .wide .name{position:sticky;inset-inline-start:0;width:34vw;background:var(--bg)}dialog div{flex-wrap:wrap}dialog p{flex-basis:100%}}
 /* Drawings and tile cards, from the printed specifications */
@@ -61,7 +61,7 @@ table{font-size:13.5px}.stack thead{display:none}.stack tr{display:grid;padding-
 </style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
-<nav class="tabs" aria-label="Pages"><div class="w"><a href="#overview">Overview</a><a href="#app">App</a><a href="#lighting">Lighting</a><a href="#tiling">Tiling</a><a href="#plant">Pool plant</a><a href="#solar">Solar and heating</a></div></nav>
+<nav class="tabs" aria-label="Pages"><div class="w"><a href="#overview">Overview</a><a href="#app">App</a><a href="#lighting">Lighting</a><a href="#tiling">Tiling</a><a href="#water">Hot water</a><a href="#plant">Pool plant</a><a href="#solar">Solar and heating</a></div></nav>
 <main>
 <div data-view="overview" id="overview">
 <div class="hero"><div class="w t"><h1>Light, sun and water, run from one app</h1><p>@@INTRO@@</p></div><img src="images/render-pool.jpg" alt="Computer render of the house at dusk, with lit steps and a lit pool"></div>
@@ -74,7 +74,8 @@ table{font-size:13.5px}.stack thead{display:none}.stack tr{display:grid;padding-
 <div><h3>Try the app</h3><p>Switch lights on the floor plan, run scenes, and watch the heat pumps follow the sun.</p><a class="btn" href="#app">Open the app</a></div>
 <div><h3>Read the lighting specification</h3><p>Every room and the outside: light for each purpose, products, wiring, switches, fans, prices and sources.</p><a class="btn" href="#lighting">Open lighting</a></div>
 <div><h3>See the tiles</h3><p>Pictures of all 13 tiles by room, coloured plans, grout colours, slip ratings, how much to buy and prices.</p><a class="btn" href="#tiling">Open tiling</a></div>
-<div><h3>Read the pool plant room specification</h3><p>Circulation pump, filter, salt unit, balance tank and safety contacts, all visible in the app.</p><a class="btn" href="#plant">Open pool plant</a></div>
+<div><h3>See the solar hot water</h3><p>Tank in the laundry, two collectors on the roof, pictures of the installation, and hot water for every bathroom, the kitchen and the laundry.</p><a class="btn" href="#water">Open hot water</a></div>
+<div><h3>See the pool plant room</h3><p>Photos of every part, a picture and plan of the installed room, the pool robot, safety contacts and cost.</p><a class="btn" href="#plant">Open pool plant</a></div>
 <div><h3>Read the solar specification</h3><p>Panels, battery, car charging, pool heating and control of the air conditioning you already have.</p><a class="btn" href="#solar">Open solar and heating</a></div>
 </div></div>
 <div class="band sand"><div class="w"><h2>Check these first</h2><ul>
@@ -82,13 +83,14 @@ table{font-size:13.5px}.stack thead{display:none}.stack tr{display:grid;padding-
 <li>Whether the electricity supply is three-phase, and its agreed power. <a href="#solar-confirm-before-ordering">All solar checks</a></li>
 <li>Number, rooms, brand and model of the existing air conditioners.</li>
 <li>Whether 24 solar panels need a change to the building permit, which shows 10.</li></ul>
-<p class="meta">Printable versions: <a href="https://github.com/svr-net/domus/blob/main/docs/lighting-spec.pdf">lighting PDF</a>, <a href="https://github.com/svr-net/domus/blob/main/docs/tiling-spec.pdf">tiling PDF</a>, <a href="https://github.com/svr-net/domus/blob/main/docs/solar-extension.pdf">solar PDF</a> and <a href="https://github.com/svr-net/domus/blob/main/docs/pool-plant-room.pdf">pool plant PDF</a>, on GitHub.</p></div></div>
+<p class="meta">Printable versions: <a href="https://github.com/svr-net/domus/blob/main/docs/lighting-spec.pdf">lighting PDF</a>, <a href="https://github.com/svr-net/domus/blob/main/docs/tiling-spec.pdf">tiling PDF</a>, <a href="https://github.com/svr-net/domus/blob/main/docs/solar-extension.pdf">solar PDF</a>, <a href="https://github.com/svr-net/domus/blob/main/docs/hot-water.pdf">hot water PDF</a> and <a href="https://github.com/svr-net/domus/blob/main/docs/pool-plant-room.pdf">pool plant PDF</a>, on GitHub.</p></div></div>
 </div>
 <div data-view="app" id="app" hidden><div class="band"><div class="w"><h1>The house app</h1>
 <p style="margin-top:12px">This is the real app with simulated devices, so nothing in a house will change. Time runs fast: one second is one minute, starting on a June morning, so the Energy page moves through the day. Changes are lost when you reload.</p>
 <iframe id="demo" title="Domus app demo"></iframe></div></div></div>
 <div data-view="lighting" id="lighting" hidden><div class="band"><div class="w"><h1>Lighting specification</h1>@@LIGHT@@</div></div></div>
 <div data-view="tiling" id="tiling" hidden><div class="band"><div class="w"><h1>Tiling specification</h1>@@TILING@@</div></div></div>
+<div data-view="water" id="water" hidden><div class="band"><div class="w"><h1>Solar hot water</h1>@@WATER@@</div></div></div>
 <div data-view="plant" id="plant" hidden><div class="band"><div class="w"><h1>Pool plant room</h1>@@PLANT@@</div></div></div>
 <div data-view="solar" id="solar" hidden><div class="band"><div class="w"><h1>Solar, battery, car charging and pool heating</h1>@@SOLAR@@</div></div></div>
 </main>

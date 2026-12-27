@@ -72,6 +72,41 @@ ${plan.columns.map((c) => `<polygon class="column" points="${poly(c)}"/>`).join(
 <text class="cap strong" x="${sx - 22}" y="${sy - 16}" style="text-anchor:end">Socket</text>
 </svg>`;
 
+// The room, to scale, with the same part numbers as the render. Metres become 100 drawing units.
+const [roomW, roomD] = room.size;
+const PLANT_POINTS = [[0.4796, 0.6185], [0.2282, 0.6423], [0.606, 0.3607], [0.5081, 0.3469], [0.6655, 0.3048], [0.7257, 0.4443], [0.7764, 0.3452], [0.7955, 0.7483], [0.4652, 0.1975], [0.9058, 0.9586]]; // from the renderer
+const plantPicture = `<svg class="box" viewBox="0 0 240 150" role="img" aria-label="Computer render of the pool plant room with numbered parts"><image href="images/render-plant.jpg" width="240" height="150"/>${PLANT_POINTS.map(([x, y], i) => `<circle cx="${(x * 240).toFixed(1)}" cy="${(y * 150).toFixed(1)}" r="4.6"/><text x="${(x * 240).toFixed(1)}" y="${(y * 150 + 1.8).toFixed(1)}">${i + 1}</text>`).join('')}</svg>`;
+const c100 = (v) => Math.round(v * 100);
+const part = Object.fromEntries(room.parts.map((x) => [x.id, x.box.map(c100)]));
+const [doorA, doorB] = room.door.map(c100);
+const spot = { hatch: [375, -15], fan: [212, 184], level: [296, 24], flow: [423, 132], heating: [423, 75], salt: [423, 174], acid: [396, 241] };
+const roomPlan = `<svg class="plan room-plan" viewBox="-60 -165 530 560" role="img" aria-label="Plan of the pool plant room with numbered parts">
+<rect class="walls" x="-30" y="-160" width="${c100(roomW) + 60}" height="${c100(roomD) + 190}"/>
+<rect class="water" x="0" y="-130" width="${c100(roomW)}" height="100"/><rect class="floor" x="0" y="0" width="${c100(roomW)}" height="${c100(roomD)}"/>
+<rect class="floor" x="${part.hatch[0]}" y="-30" width="90" height="31"/><rect class="floor" x="-31" y="${doorA}" width="32" height="${doorB - doorA}"/><path class="swing" d="M0 ${doorA} H${doorB - doorA} A${doorB - doorA} ${doorB - doorA} 0 0 1 0 ${doorB}"/>
+<path class="duct" d="M-30 184 H390"/>
+<path class="pvc" d="M292 -30 V50 H266 M239 50 H138 V66 M138 66 V12 H423 V275 H465 M138 90 V138 H-30"/>
+${room.parts.map((x) => { const [a, b, c, d] = part[x.id]; return x.id === 'hatch' || x.id === 'heating' || x.id === 'flow' ? '' : x.id === 'filter' ? `<circle class="part" cx="${(a + c) / 2}" cy="${(b + d) / 2}" r="${(c - a) / 2}"/>` : `<rect class="part" x="${a}" y="${b}" width="${c - a}" height="${d - b}"/>`; }).join('')}
+${room.parts.map((x, i) => { const [a, b, c, d] = part[x.id]; const [cx, cy] = spot[x.id] ?? [(a + c) / 2, (b + d) / 2]; return `<circle class="mark" cx="${cx}" cy="${cy}" r="10"/><text class="num" x="${cx}" y="${cy + 4.5}">${i + 1}</text>`; }).join('')}
+<text class="cap" x="190" y="-76">Balance tank</text><text class="cap" x="60" y="300">Door</text><text class="cap" x="430" y="295" style="text-anchor:end">To the pool</text>
+</svg>`;
+const PHOTOS = [
+  ['pool-pump', 'Circulation pump', 'Speck BADU Delta Eco VS, variable speed'],
+  ['pool-filter', 'Filter', 'W’eau SPO-900, 90 cm, with its 6-way valve'],
+  ['pool-glass', 'Filter glass', '400 kg fill the filter, in place of sand'],
+  ['pool-salt', 'Salt unit', 'Innowater SMC, makes chlorine from salt'],
+  ['pool-ph', 'pH and redox controller', 'Microdos MP2-HT, with its dosing pump'],
+  ['pool-level', 'Level controller', 'For the balance tank. Example: OSF NR-12-TRS-2'],
+  ['pool-flow', 'Flow switch', 'Shows that water is moving. Similar model'],
+  ['pool-fan', 'Extractor fan', 'Sits inside the duct. Example: S&amp;P TD-500/150'],
+  ['pool-drain', 'Drain pump', 'Starts with its own float. Example: Pedrollo TOP 2'],
+  ['pool-robot', 'Pool robot', 'Zodiac RA 6900 iQ'],
+  ['pro-2', 'Shelly Pro 2 (PP1)', 'Selects the pump speed'],
+  ['pro-2pm', 'Shelly Pro 2PM (PP2)', 'Switches the salt unit and the fan'],
+  ['plus-i4-dc', 'Shelly Plus i4 DC (PP3)', 'Reads the flow and water levels'],
+  ['plus-add-on', 'Shelly Plus Add-on', 'Reads the two temperatures'],
+];
+
 const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Pool plant room</title><style>${STYLE}
 ${WIRING}
 .wiring .pipe { stroke: #0b7285; stroke-width: 4; }
@@ -80,7 +115,10 @@ ${WIRING}
 .plan .wall { stroke: #1d2630; stroke-width: 9; }
 .plan .reach { stroke: #d9480f; stroke-width: 4; stroke-dasharray: 14 9; }
 .plan .socket { fill: #d9480f; }
-.plan .cap { font-size: 27px; fill: #1d2630; text-anchor: middle; } .plan .cap.strong { font-weight: 700; }
+.boxed.big { grid-template-columns: 158mm 1fr; } .two { columns: 2; column-gap: 6mm; } .plan .cap { font-size: 27px; fill: #1d2630; text-anchor: middle; } .plan .cap.strong { font-weight: 700; }
+.plan .walls { fill: #d9d6cc; stroke: #8a97a5; } .plan .floor { fill: #f7f8f9; stroke: none; } .plan .swing { fill: none; stroke: #8a97a5; stroke-width: 1.5; } .plan .duct { fill: none; stroke: #c9d1d9; stroke-width: 16; } .plan .pvc { fill: none; stroke: #0b7285; stroke-width: 6; stroke-linejoin: round; } .plan .part { fill: #e2ecdf; stroke: #1d2630; stroke-width: 1.5; }
+.plan .mark { fill: #0f1b2d; stroke: #fff; stroke-width: 1.2; } .plan .num { font-size: 12px; font-weight: 700; fill: #fff; text-anchor: middle; } .plan.room-plan .cap { font-size: 14px; }
+.products.five { gap: 4mm 6mm; } .products.five img { height: 31mm; }
 </style></head><body>
 <h1>Pool plant room: equipment, control and cost</h1>
 <p class="meta">Equipment that keeps the pool clean, and how the Domus app runs it. For pricing by a pool contractor, and for review by the electrical engineer before anything is ordered.</p>
@@ -130,6 +168,23 @@ ${table(['Part', 'Requirement'], [
   ['Pool light', 'The cabinet of the pool light line (E8) from the lighting specification also goes in this room. Keep it away from the salt unit and chemicals. Confirm that the strip accepts salt water'],
 ], 'tight')}
 
+<h2 class="page">Photos of the equipment</h2>
+<div class="products five">${PHOTOS.map(([file, title, text]) => `<figure><img src="images/product-${file}.jpg" alt="${title}"><figcaption><strong>${title}</strong>${text}</figcaption></figure>`).join('')}</div>
+<p class="meta" style="margin-top:4mm">Photos from the makers and their shops: Speck, W’eau, Innowater, Microdos, OSF, Ultimheat, Soler &amp; Palau, Pedrollo, Zodiac and Shelly. Not to the same scale. “Example” and “similar model” are not in the cost table by name.</p>
+
+<h2 class="page">How it could be installed</h2>
+<div class="boxed big"><figure class="plain">${plantPicture}<figcaption class="meta">Computer render, to scale, not a photo. The wall with the control panel is left out, so 11 and 12 are only on the plan.</figcaption></figure>
+<figure class="plain">${roomPlan}<figcaption class="meta">Plan. The main room is ${roomW.toFixed(2)} × ${roomD.toFixed(2)} m.</figcaption></figure></div>
+<div class="cols"><div>
+<ol class="tight two">${room.parts.map((x) => `<li>${x.name}</li>`).join('')}</ol>
+</div><div>
+<ul class="tight">
+<li><strong>The room comes from the drawings. The places of the parts and pipes are a proposal,</strong> because the drawings do not show them. The contractor decides after seeing the pipes in the walls.</li>
+<li>Pump and suction pipe low at the tank wall, so water flows to the pump by itself.</li>
+<li>Panel near the door, away from acid and salt. Nothing in front of the tank opening, the door or the filter valve.</li>
+</ul>
+</div></div>
+
 <h2 class="page">Pool robot</h2>
 <div class="boxed"><figure class="plain">${robotPlan}<figcaption class="meta">Orange dot: the socket. Dashed line: the farthest corner of the pool. Shaded: less than ${ROBOT.clearance} m from the water, so no control box here.</figcaption></figure><div>
 ${table(['Part', 'Requirement'], [
@@ -148,7 +203,7 @@ ${table(['Part', 'Requirement'], [
 <li>Someone should be at home. The maker says not to leave it unattended for long.</li>
 <li>Not during a shock dose of chlorine.</li>
 <li>Afterwards lift it out, rinse its filter, and store the robot and cable dry and in the shade. The cable crosses the veranda and steps, so never leave it lying there.</li>
-<li><strong>Brush the bench and steps by hand.</strong> In the SketchUp model the bench is only about 14 cm below the pool edge, and the first step 35 cm. Robots of another maker need 40 cm of water.</li>
+<li><strong>Brush the bench and steps by hand.</strong> The pool drawings show 35 cm of water over the bench, and the SketchUp model only about 14 cm. Robots of another maker need 40 cm.</li>
 </ul>
 </div><div>
 <h3>Ask the shop before buying</h3>
@@ -247,7 +302,7 @@ ${table(['Item', 'Number', 'Each', 'Cost', 'Basis', 'Note'], [
 
 <h2 class="page">Confirm before ordering</h2>
 <ol class="tight">
-<li><strong>What is there now.</strong> Send photos of the plant room, or the contractor’s equipment list. This is the biggest open point in the cost.</li>
+<li><strong>What is there now or already bought.</strong> Send photos of the plant room, or the contractor’s equipment list. This is the biggest open point in the cost.</li>
 <li><strong>The overflow edge.</strong> Its length, and whether it is a slot or a falling sheet.</li>
 <li><strong>Pipes.</strong> Their sizes and routes, and whether they carry ${speeds.overflow.flow} m³ an hour. The drawings do not show them.</li>
 <li><strong>Balance tank.</strong> Its depth and useful volume, its overflow drain, and whether it is waterproofed.</li>
@@ -266,6 +321,7 @@ ${table(['Item', 'Number', 'Each', 'Cost', 'Basis', 'Note'], [
 <li>Treatment: ${link('https://poolbros.gr/shop/eksoplismos-pisinas/automatismoi-pisinas/innowater-smc-30-30gr-h-150m3/', 'Innowater SMC 30*')}, ${link('https://poolbros.gr/shop/eksoplismos-pisinas/automatismoi-pisinas/microdos-mp2-ht-ph-redox/', 'Microdos MP2-HT*')}, ${link('https://www.piscinarium.com/en/swimming-pool-water-treatment/1412-salt-for-swimming-pools-25-kg-bag-gre-90365-8427370903656.html', 'salt*')}</li>
 <li>Overflow and balance tank: ${link('https://buildahottub.com/infinity-pool-design-considerations/', 'flow over the edge')}, ${link('https://www.artemispool.com/blog/en/pool/balance-tank-what-is.aspx', 'balance tank size*')}</li>
 <li>Pool robot, checked on 27 December 2026: ${link('https://www.dolphinpool.gr/el/product-page/robotic-pool-cleaner-6900-iq', 'price and size')}, ${link('https://eu.iaqualink.com/-/media/zodiac/global/downloads/euonly/h0655700_en_manual_-alpha-iq-_092019_a.pdf', 'maker’s manual, 2019')}, ${link('https://www.poolmarket.co.uk/user/products/large/User%20manual%20M550.pdf', 'another maker’s depth limit')}</li>
+<li>Examples in the photos: ${link('https://www.osf.de/en/produkte/niveau-regelungen-wasserstandsregler/auffangbehaeltersteuerungen/nr-12-trs-2-auffangbehaeltersteuerung', 'level controller')}, ${link('https://www.ultimheat.com/products/types-r1s-r1f-paddle-flow-switches-reed-switch-contact-1-2-male-thread-long-paddle', 'flow switch')}, ${link('https://www.czvzduchotechnika.cz/td-500-150-t/', 'extractor fan')}, ${link('https://www.completepumpsupplies.co.uk/pedrollo-top-2-submersible-drainage-pump-1-phase', 'drain pump')}</li>
 <li>Shelly: ${link('https://www.shelly.com/products/shelly-pro-2', 'Pro 2*')}, ${link('https://www.shelly.com/products/shelly-pro-2pm', 'Pro 2PM*')}, ${link('https://www.galaxus.de/en/s4/product/shelly-plus-i4-dc-actuator-24119748', 'Plus i4 DC price*')}, ${link('https://shelly-api-docs.shelly.cloud/gen2/Addons/ShellySensorAddon', 'Plus Add-on and the devices that accept it')}, ${link('https://arvutitark.ee/en/smart-devices/smart-home/home-shelly-accessories-plus-add-on-zubehor-plus-relais-1255992', 'its price*')}, ${link('https://poolcomet.com/en/swimming-pool-salt-chlorinators/', 'flow switch*')}</li>
 </ul>
 </body></html>`;
