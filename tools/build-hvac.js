@@ -1,134 +1,87 @@
-// Builds docs/air-conditioning.html and .pdf from config/hvac.json: the units, how they fit above a flat ceiling, and cost.
+// Builds docs/air-conditioning.html and .pdf from config/hvac.json: a record of the installed units and what depends on them.
 import fs from 'node:fs';
 import path from 'node:path';
 import { airconUse } from './heat.js';
 import { STYLE, euro, link, publish, table } from './page.js';
 
 const read = (name) => JSON.parse(fs.readFileSync(path.join(import.meta.dirname, '..', 'config', name), 'utf8'));
-const { units, ceiling, air, load, pipes, costs } = read('hvac.json');
+const { units, ceiling, checked } = read('hvac.json');
 const { plan, rooms, circuits } = read('house.json');
-const { use, tariff, loads, devices } = read('solar.json');
+const { use, tariff, loads, devices, costs } = read('solar.json');
 const sum = (list) => list.reduce((a, b) => a + b, 0);
 const U = plan.metresPerUnit;
-const hundred = (v) => euro(Math.round(v / 100) * 100);
 const tens = (v) => euro(Math.round(v / 10) * 10);
 const kwh = (v) => (Math.round(v / 50) * 50).toLocaleString('en-GB');
 const f1 = (v) => v.toFixed(1);
 const cm = (v) => Math.round(v * 100);
 const ducted = units.filter((u) => u.type === 'concealed');
-const [big] = units;
 const small = units.find((u) => u.indoor.startsWith('FBA50'));
 const wall = units.find((u) => u.type === 'wall');
 const height = small.size[1];
-
-// Money.
-const middle = ([x0, y0, x1, y1]) => [(x0 + x1) / 2, (y0 + y1) / 2];
-const run = (u) => { const [x, y] = middle(u.box); return (Math.abs(x - u.outside[0]) + Math.abs(y - u.outside[1])) * U + pipes.rise; };
-const metres = Math.ceil(sum(units.map(run)));
-const GROUPS = [['units', 'Units'], ['air', 'Air outlets and ducts'], ['pipes', 'Pipes and drains'], ['electrical', 'Electrical'], ['labour', 'Labour']];
-const count = ([, n]) => n ?? metres;
-const groupSum = (key) => sum(costs[key].map((row) => count(row) * row[2]));
-const net = sum(GROUPS.map(([key]) => groupSum(key)));
-const total = net * (1 + costs.contingency);
-const range = `${hundred(total * 0.8)} to ${hundred(total * 1.25)}`;
-const costRows = GROUPS.flatMap(([key, name]) => [
-  ...costs[key].map((row) => [row[0], count(row), `€${row[2].toLocaleString('en-GB', { minimumFractionDigits: 2 })}`, euro(count(row) * row[2]), row[3].replace(' ', '&nbsp;'), row[4]]),
-  [`<strong>${name}</strong>`, '', '', `<strong>${euro(groupSum(key))}</strong>`, '', ''],
-]);
-
-// Size check: a rough peak for each room on a hot, sunny day.
-const areaOf = (id) => { const o = rooms.find((r) => r.id === id).outline; return (Math.abs(sum(o.map((p, i) => p[0] * o[(i + 1) % o.length][1] - o[(i + 1) % o.length][0] * p[1]))) / 2) * U * U; };
-const check = units.map((u) => {
-  const floor = sum(u.areas.map(areaOf));
-  const peak = (u.load.front * load.front + u.load.glass * load.glass + floor * load.floor + u.load.people * load.person + u.load.equipment) / 1000;
-  return { u, floor, peak, ratio: u.cooling / peak };
-});
-const installed = sum(units.map((u) => u.cooling));
-const peak = sum(check.map((c) => c.peak));
 const input = sum(units.map((u) => u.input));
+const control = Math.round(sum(costs.aircon.map(([, n, each]) => n * each)) * (1 + (costs.contingency ?? 0)) / 100) * 100;
 
-// Air outlets.
-const outlet = (u) => {
-  const flow = u.air / 60;
-  const slot = flow / air.supplySpeed / (air.slots * air.slotWidth);
-  const grille = [u.size[0] + 0.06, 0.68];
-  if (flow / air.returnSpeed > grille[0] * grille[1] * air.grilleOpen) throw new Error(`The return grille of ${u.id} is too small`);
-  const drawn = sum(u.slots.map(([x0, y0, x1, y1]) => Math.hypot(x1 - x0, y1 - y0) * U));
-  if (drawn < slot - 0.1) throw new Error(`The slots of ${u.id} are drawn too short`);
-  return { slot, grille };
-};
-const slotMetres = Math.ceil(sum(ducted.map((u) => outlet(u).slot)));
-if (costs.air[0][1] !== slotMetres) throw new Error(`Expected ${slotMetres} m of slots in the cost`);
-
-// The fans hang below the ceiling. Keep the service openings clear of their blades.
+// The bedroom fans are not fixed yet. A blade under the service opening would stop the grille from opening.
+const REACH = 0.34; // the opening goes this far past the back of the unit, metres
 const fans = circuits.filter((c) => c.kind === 'fan').flatMap((c) => c.fixtures.map((at) => ({ at, r: c.diameter / 2 / U })));
-const clash = ([x0, y0, x1, y1]) => fans.some(({ at: [x, y], r }) => Math.hypot(x - Math.max(x0, Math.min(x, x1)), y - Math.max(y0, Math.min(y, y1))) < r);
-for (const u of ducted) {
-  if (clash([u.box[0], u.box[1], u.box[2], u.box[3] + 0.34 / U])) throw new Error(`A fan turns under the service opening of ${u.id}`);
-}
-const moved = ducted.filter((u) => clash(u.drawn));
+const middle = ([x0, y0, x1, y1]) => [(x0 + x1) / 2, (y0 + y1) / 2];
+const clash = ducted.flatMap((u) => fans.filter(({ at: [x, y], r }) => {
+  const [x0, y0, x1, y1] = [u.box[0], u.box[1], u.box[2], u.box[3] + REACH / U];
+  return Math.hypot(x - Math.max(x0, Math.min(x, x1)), y - Math.max(y0, Math.min(y, y1))) < r;
+}).map(({ at: [, y], r }) => ({ u, move: (u.box[3] + REACH / U + r - y) * U })));
+if (clash.map((c) => c.u.id).join() !== 'AC3,AC4') throw new Error('The text about the bedroom fans no longer fits');
+const move = Math.ceil(Math.max(...clash.map((c) => c.move)) * 10) * 10;
 
 // Plan.
 const poly = (list, cls = '') => `<polygon class="${cls}" points="${list.map((p) => p.join(',')).join(' ')}"/>`;
 const inside = rooms.filter((r) => !r.outdoor);
 const served = new Set(units.flatMap((u) => u.areas));
 const rect = ([x0, y0, x1, y1], cls) => `<rect class="${cls}" x="${x0}" y="${y0}" width="${x1 - x0}" height="${y1 - y0}"/>`;
-const NAMES = { bed1: [190, 600], bath1: [234, 760], utility: [470, 712], learning: [642, 540], living: [925, 600], kitchen: [1078, 760], bath2: [1406, 760], bed2: [1450, 600], bath3: [736, 712] };
-const tag = (u, [x, y], cls = '') => `<text class="spot strong ${cls}" x="${x}" y="${y}">${u.id}</text>`;
-const LINE = { AC1: 630, AC2: 622, AC3: 630, AC4: 630 };
-const route = (u) => { const [x, y] = [middle(u.box)[0], u.box[3]]; const [ox, oy] = u.outside; return u.type === 'wall' ? `M${x} ${y} V${oy} H${ox}` : `M${x} ${y} V${LINE[u.id]} H${ox} V${oy}`; };
-const layout = `<svg class="plan" viewBox="85 396 1470 486" role="img" aria-label="Plan with the five air conditioners, their air slots and outdoor units">
+const NAMES = { bed1: [190, 600], bath1: [234, 760], utility: [585, 690], learning: [584, 560], living: [1000, 612], kitchen: [1078, 760], bath2: [1406, 760], bed2: [1450, 600], bath3: [748, 712] };
+const layout = `<svg class="plan" viewBox="85 400 1470 450" role="img" aria-label="Plan with the five installed air conditioners and the ceiling fans">
 ${inside.map((r) => poly(r.outline, served.has(r.id) ? 'served' : '')).join('')}
 ${fans.map(({ at, r }) => `<circle class="fanring" cx="${at[0]}" cy="${at[1]}" r="${r}"/>`).join('')}
-${ducted.map((u) => rect(u.drawn, 'before')).join('')}
-${units.map((u) => `<path class="copper" d="${route(u)}"/>`).join('')}
-<path class="channel" d="M${big.duct.map((p) => p.join(' ')).join(' L')}"/>
-${ducted.map((u) => u.slots.map(([x0, y0, x1, y1]) => `<path class="slot" d="M${x0} ${y0} L${x1} ${y1}"/>`).join('')).join('')}
-${units.map((u) => rect(u.box, 'unit')).join('')}
-${ducted.map((u) => rect([u.box[0] - 1, u.box[3] - 0.34 / U, u.box[2] + 1, u.box[3] + 0.34 / U], 'hatch')).join('')}
-${units.map((u) => `<rect class="out" x="${u.outside[0] - 20}" y="${u.outside[1] - 9}" width="40" height="18"/>`).join('')}
-${Object.entries(NAMES).map(([id, [x, y]]) => `<text class="spot" x="${x}" y="${y}">${id === 'living' ? 'Living' : rooms.find((r) => r.id === id).name.replace(' space', '')}</text>`).join('')}
-${ducted.map((u) => tag(u, [middle(u.box)[0], 424])).join('')}${tag(wall, [617, 730])}
-${units.map((u) => tag(u, [u.outside[0], u.outside[1] + 30], 'small')).join('')}
+${ducted.map((u) => rect(u.box, 'unit')).join('')}
+${ducted.map((u) => rect([u.box[0] - 1, u.box[3] - REACH / U, u.box[2] + 1, u.box[3] + REACH / U], 'hatch')).join('')}
+${Object.entries(NAMES).map(([id, [x, y]]) => `<text class="spot" x="${x}" y="${y}">${rooms.find((r) => r.id === id).name}</text>`).join('')}
+${ducted.map((u) => `<text class="spot strong" x="${middle(u.box)[0]}" y="424">${u.id}</text>`).join('')}<text class="spot strong" x="585" y="716">${wall.id}</text><text class="spot small" x="585" y="738">place not on the plan</text>
 <text class="spot small" x="790" y="440">Pool side</text></svg>`;
 
 // Section through the ceiling, 3 units to the centimetre.
 const S = 3;
-const cut = (x0, title, top, fits) => {
-  const slab = 26, foam = slab + ceiling.slab * 100 * S, under = foam + ceiling.insulation * 100 * S;
-  const board = under + top * 100 * S;
+const cut = (x0, title, insulated) => {
+  const slab = 26, foam = slab + ceiling.slab * 100 * S, under = foam + (insulated ? ceiling.insulation * 100 * S : 0);
+  const board = under + ceiling.needed * 100 * S;
   const left = x0 + 26, right = x0 + 452, unitX = left + 126, unitW = small.size[2] * 100 * S * 0.72;
-  const unitTop = under + 6, unitBottom = unitTop + height * 100 * S;
-  const glass = under + (ceiling.drawn + ceiling.free - ceiling.glassTop) * 100 * S;
+  const unitTop = under + 5, unitBottom = unitTop + height * 100 * S;
+  const glass = foam + (ceiling.drawn + ceiling.free + ceiling.insulation - ceiling.glassTop) * 100 * S;
   const arrow = (x, y, dy) => `<path class="flow" d="M${x} ${y} v${dy} m-6 ${dy > 0 ? -8 : 8} l6 ${dy > 0 ? 8 : -8} l6 ${dy > 0 ? -8 : 8}"/>`;
   const slotX = left + 62, grille0 = unitX + unitW - 70, grille1 = unitX + unitW + 70;
   return `<g><text class="head" x="${x0 + 4}" y="15">${title}</text>
-<rect class="slab" x="${x0}" y="${slab}" width="${right - x0}" height="${foam - slab}"/><rect class="foam" x="${left}" y="${foam}" width="${right - left}" height="${under - foam}"/>
+<rect class="slab" x="${x0}" y="${slab}" width="${right - x0}" height="${foam - slab}"/>${insulated ? `<rect class="foam" x="${left}" y="${foam}" width="${right - left}" height="${under - foam}"/><text x="${left + 8}" y="${foam + 20}">Insulation, ${cm(ceiling.insulation)} cm</text>` : ''}
 <rect class="slab" x="${x0}" y="${foam}" width="26" height="${glass - foam}"/><path class="glassline" d="M${x0 + 13} ${glass} V322"/>
 <path class="bolt" d="M${unitX + 24} ${foam - 14} V${unitTop + 8} M${unitX + unitW - 24} ${foam - 14} V${unitTop + 8}"/>
-${fits ? `<rect class="box2" x="${slotX - 26}" y="${unitTop + 6}" width="52" height="${board - unitTop - 8}"/><rect class="box2" x="${slotX + 26}" y="${unitTop + 10}" width="${unitX - slotX - 26}" height="42"/>` : ''}
-<rect class="${fits ? 'unit' : 'unit wrong'}" x="${unitX}" y="${unitTop}" width="${unitW}" height="${unitBottom - unitTop}"/><text class="in" x="${unitX + unitW / 2}" y="${(unitTop + unitBottom) / 2 + 5}">${cm(height * 10) / 10} cm high</text>
-${fits ? `<path class="board" d="M${left} ${board} H${slotX - 8} M${slotX + 8} ${board} H${grille0} M${grille1} ${board} H${right}"/><path class="grille" d="M${grille0} ${board} H${grille1}"/>${arrow(slotX, board + 4, 34)}${arrow(grille1 - 34, board + 40, -34)}
-<text x="${slotX + 14}" y="${board + 34}">Air out, by the window</text><text x="${right}" y="${board + 58}" text-anchor="end">Return grille, also the service opening</text>`
-    : `<path class="board" d="M${left} ${board} H${right}"/><text class="bad" x="${unitX}" y="${unitBottom + 20}">Comes through the ceiling</text>`}
-<path class="dimline" d="M${right - 26} ${under} V${board} M${right - 32} ${under} h12 M${right - 32} ${board} h12"/><text class="dimtext" x="${right - 38}" y="${(under + board) / 2 + 5}">${cm(top)} cm</text>
-<text x="${left + 8}" y="${slab + 42}">Concrete</text><text x="${left + 8}" y="${foam + 20}">Insulation, ${cm(ceiling.insulation)} cm</text><text x="${x0 + 34}" y="318">Terrace window</text></g>`;
+<rect class="box2" x="${slotX - 26}" y="${unitTop + 6}" width="52" height="${board - unitTop - 8}"/><rect class="box2" x="${slotX + 26}" y="${unitTop + 10}" width="${unitX - slotX - 26}" height="42"/>
+<rect class="unit" x="${unitX}" y="${unitTop}" width="${unitW}" height="${unitBottom - unitTop}"/><text class="in" x="${unitX + unitW / 2}" y="${(unitTop + unitBottom) / 2 + 5}">${cm(height * 10) / 10} cm high</text>
+<path class="board" d="M${left} ${board} H${slotX - 8} M${slotX + 8} ${board} H${grille0} M${grille1} ${board} H${right}"/><path class="grille" d="M${grille0} ${board} H${grille1}"/>${arrow(slotX, board + 4, 34)}${arrow(grille1 - 34, board + 40, -34)}
+<text x="${slotX + 14}" y="${board + 34}">Air out</text><text x="${right}" y="${board + 58}" text-anchor="end">Air back in, and service opening</text>
+<path class="dimline" d="M${right - 26} ${under} V${board} M${right - 32} ${under} h12 M${right - 32} ${board} h12"/><text class="dimtext" x="${right - 38}" y="${(under + board) / 2 + 5}">${cm(ceiling.needed)} cm</text>
+<text x="${left + 8}" y="${slab + 42}">Concrete</text><text x="${x0 + 34}" y="318">Terrace window</text></g>`;
 };
-const section = `<svg class="plan cutaway" viewBox="0 0 960 330" role="img" aria-label="Two sections through the ceiling: the unit does not fit above a ceiling at 3.00 m under insulation, and fits above one at 2.90 m">
-${cut(0, `As drawn: ceiling at ${ceiling.drawn.toFixed(2)} m`, ceiling.free, false)}${cut(494, `Proposal: whole ceiling at ${ceiling.proposed.toFixed(2)} m`, ceiling.drawn - ceiling.proposed + ceiling.free, true)}</svg>`;
-if (ceiling.drawn - ceiling.proposed + ceiling.free < ceiling.needed - 1e-9) throw new Error('The proposed ceiling is too high for the units');
+const section = `<svg class="plan cutaway" viewBox="0 0 960 330" role="img" aria-label="Two sections through the ceiling: at 2.90 m when the unit hangs below insulation, and at 3.00 m when it hangs right under the concrete">
+${cut(0, `Unit below insulation: ceiling at ${ceiling.underInsulation.toFixed(2)} m`, true)}${cut(494, `Unit right under the concrete: ceiling at ${ceiling.drawn.toFixed(2)} m`, false)}</svg>`;
+if (Math.abs(ceiling.drawn - ceiling.underInsulation + ceiling.free - ceiling.needed) > 1e-9 || Math.abs(ceiling.free + ceiling.insulation - ceiling.needed) > 1e-9) throw new Error('The ceiling heights do not add up');
 
 // Picture with numbers. The points come from the renderer.
-const POINTS = [[0.6828, 0.3222], [0.3413, 0.2685], [0.7181, 0.5189], [0.9054, 0.3678], [0.9302, 0.4672], [0.839, 0.4554], [0.2815, 0.5646], [0.0431, 0.3648]];
+const POINTS = [[0.4466, 0.3425], [0.3413, 0.2685], [0.4585, 0.5479], [0.9054, 0.3678], [0.9302, 0.4672], [0.6168, 0.4787], [0.2815, 0.5646], [0.0431, 0.3648]];
 const picture = `<svg class="box" viewBox="0 0 240 150" role="img" aria-label="Computer render of the space above the bedroom ceiling, with numbered parts"><image href="images/render-aircon.jpg" width="240" height="150"/>${POINTS.map(([x, y], i) => `<circle cx="${(x * 240).toFixed(1)}" cy="${(y * 150).toFixed(1)}" r="4.6"/><text x="${(x * 240).toFixed(1)}" y="${(y * 150 + 1.8).toFixed(1)}">${i + 1}</text>`).join('')}</svg>`;
 
 const PHOTOS = [
-  ['air-concealed', 'Concealed unit', 'Hidden above the ceiling. FBA50A9. The living space has the wider FBA140A'],
+  ['air-concealed', 'Concealed unit', 'FBA50A9, in both bedrooms and the learning space. The living space has the wider FBA140A'],
   ['air-controller', 'Wall controller', 'Madoka BRC1H52W, one for each concealed unit'],
-  ['air-wall', 'Wall set for the laundry', 'FTXC35E with its outdoor unit RXC35E and remote control'],
-  ['air-outdoor', 'Outdoor unit, bedrooms and learning space', 'RXM50R, 73 × 95 × 40 cm, 49 kg'],
-  ['air-outdoor-large', 'Outdoor unit, living space', 'AZAS140MY1, 99 × 94 × 32 cm, 77 kg, three-phase'],
-  ['air-slot', 'Air slot without a visible frame', 'Before it is plastered into the ceiling. Example, with one slot'],
+  ['air-wall', 'Wall set in the laundry', 'FTXC35E with its outdoor unit RXC35E and remote control'],
+  ['air-outdoor', 'Outdoor unit, bedrooms and learning space', 'RXM50R, one for each'],
+  ['air-outdoor-large', 'Outdoor unit, living space', 'AZAS140MY1, three-phase'],
 ];
 
 const year = airconUse(use.aircon);
@@ -137,116 +90,116 @@ const heating = sum(year.map((x) => x.heating));
 const relays = loads.filter((l) => l.kind === 'aircon').map((l) => ({ ...l, where: devices.find((d) => d.id === l.relays[0]).location }));
 if (relays.length !== ducted.length || relays.some((l) => units.find((u) => u.id === l.id)?.name !== l.name)) throw new Error('config/solar.json and config/hvac.json name different units');
 
+const size = ([a, b, c]) => `${[a, b, c].map((v) => f1(v * 100).replace('.0', '')).join(' × ')} cm`;
+const kinds = [units[0], small, wall];
+
 const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Air conditioning</title><style>${STYLE}
 .plan .spot { font-size: 19px; fill: #1d2630; text-anchor: middle; } .plan .spot.strong { font-weight: 700; } .plan .spot.small { font-size: 16px; }
-.plan .served { fill: #e6f1f8; } .plan .unit { fill: #1d5f96; stroke: #1d2630; stroke-width: 1.2; } .plan .before { fill: none; stroke: #8a97a5; stroke-width: 1.6; stroke-dasharray: 5 4; } .plan .hatch { fill: none; stroke: #1d2630; stroke-width: 1.4; }
-.plan .slot { fill: none; stroke: #257de0; stroke-width: 7; } .plan .channel { fill: none; stroke: #9fc3e8; stroke-width: 9; } .plan .copper { fill: none; stroke: #d9480f; stroke-width: 2; } .plan .fanring { fill: none; stroke: #7a3e9d; stroke-width: 2; } .plan .out { fill: #fff3dc; stroke: #d9480f; stroke-width: 2; }
+.plan .served { fill: #e6f1f8; } .plan .unit { fill: #1d5f96; stroke: #1d2630; stroke-width: 1.2; } .plan .hatch { fill: none; stroke: #1d2630; stroke-width: 1.4; } .plan .fanring { fill: none; stroke: #7a3e9d; stroke-width: 2; }
 .plan .slab { fill: #d5dade; } .plan .foam { fill: #cfe3c0; } .plan .bolt { fill: none; stroke: #1d2630; stroke-width: 2; } .plan .board { fill: none; stroke: #1d2630; stroke-width: 4; } .plan .grille { fill: none; stroke: #1d2630; stroke-width: 4; stroke-dasharray: 5 4; } .plan .box2 { fill: #9fc3e8; stroke: #1d5f96; } .plan .glassline { fill: none; stroke: #257de0; stroke-width: 3; }
-.plan .wrong { fill: #b02525; } .plan .bad { fill: #c92a2a; font-weight: 700; } .plan .flow { fill: none; stroke: #257de0; stroke-width: 2.4; } .plan .dimline { fill: none; stroke: #1d2630; stroke-width: 1.4; } .plan .dimtext { font-weight: 700; text-anchor: end; } .cutaway text { font-size: 13.5px; } .plan .head { font-size: 15px; font-weight: 700; } .plan .in { fill: #fff; font-weight: 700; text-anchor: middle; } .plan text { fill: #1d2630; }
-.boxed.big { grid-template-columns: 172mm 1fr; } .names td:first-child { white-space: nowrap; }
+.plan .flow { fill: none; stroke: #257de0; stroke-width: 2.4; } .plan .dimline { fill: none; stroke: #1d2630; stroke-width: 1.4; } .plan .dimtext { font-weight: 700; text-anchor: end; } .cutaway text { font-size: 13.5px; } .plan .head { font-size: 15px; font-weight: 700; } .plan .in { fill: #fff; font-weight: 700; text-anchor: middle; } .plan text { fill: #1d2630; }
+.boxed.big { grid-template-columns: 172mm 1fr; }
 </style></head><body>
-<h1>Air conditioning: units, ceiling and cost</h1>
-<p class="meta">Five Daikin systems for cooling and heating. For pricing and for review by the installer before the ceilings are closed.</p>
+<h1>Air conditioning: the installed system</h1>
+<p class="meta">Five Daikin systems for cooling and heating, already installed. A record of the units, and what the ceilings, fans and app must respect.</p>
 
-<h2>What it includes</h2>
+<h2>What is installed</h2>
+${table(['Unit', 'Room', 'Indoor unit', 'Outdoor unit', 'Cooling', 'Heating', 'Supply'], units.map((u) => [u.id, u.name, `Daikin ${u.indoor}, ${u.type === 'wall' ? 'on the wall' : 'above the ceiling'}`, u.outdoor, `${f1(u.cooling)} kW`, `${f1(u.heating)} kW`, u.supply]), 'tight')}
+<p class="note"><strong>Nothing to buy.</strong> The units and their installation are not in the project budget. The only extra is control by the app, about ${euro(control)}, in the solar specification.</p>
+<h3>What still depends on these units</h3>
 <ul class="tight">
-<li><strong>Four units hidden above the ceiling:</strong> bedroom 1, bedroom 2, the learning space, and one large unit for the living space, dining area and kitchen. The electrical plan shows them in these rooms.</li>
-<li><strong>One wall unit in the laundry,</strong> where the electrical equipment gives off heat.</li>
-<li><strong>Flat ceilings, no boxes or steps.</strong> You see only thin air slots by the windows and one flush grille per room.</li>
-<li><strong>A decision is needed first:</strong> as drawn, the free space above the ceiling is ${cm(ceiling.free)} cm, and the units are ${cm(height * 10) / 10} cm high.</li>
-</ul>
-${table(['Unit', 'Room', 'Indoor unit', 'Outdoor unit', 'Cooling', 'Heating', 'Supply'], units.map((u) => [u.id, u.name, `Daikin ${u.indoor}, ${u.type === 'wall' ? 'on the wall' : 'concealed'}`, u.outdoor, `${f1(u.cooling)} kW`, `${f1(u.heating)} kW`, u.outdoor.endsWith('Y1') ? '400 V, three-phase' : '230 V']), 'tight')}
-<p class="note"><strong>Budget: about ${hundred(total)} including VAT and installation.</strong> Likely range ${range}. If the units are already bought, about ${hundred((net - groupSum('units')) * (1 + costs.contingency))} of this remains, for air outlets, pipes, electrical work and labour.</p>
-
-<h2 class="page">Where the units go</h2>
-<figure class="plain">${layout}<figcaption class="meta">Blue boxes: indoor units. Thick blue lines: air slots. Outlined squares: return grilles. Orange: pipes and outdoor units. Purple: ceiling fans. Dashed: places on the electrical plan.</figcaption></figure>
-<ul class="tight">
-<li><strong>${moved.map((u) => u.name).join(' and ').replace('and Bedroom', 'and bedroom')}: move the unit about 1 m to the side.</strong> On the electrical plan it is above the edge of the ceiling fan, so the blades would turn under the service opening.</li>
-<li><strong>Outdoor units are not on the drawings.</strong> Proposed on the ground at the back, away from the pool and bedroom windows. The installer checks the free space each one needs and that hot air can escape.</li>
-<li><strong>Pipe lengths on this plan:</strong> ${units.map((u) => `${u.id} ${Math.round(run(u))} m`).join(', ')}. Daikin allows 30 m for the concealed sets and 20 m for the laundry.</li>
-<li><strong>The laundry unit</strong> must not hang above the hot water tank or the electrical panels, so a leak cannot reach them.</li>
+<li><strong>Ceiling height.</strong> The finished ceiling must be at least 4 cm below the lowest unit.</li>
+<li><strong>Bedroom fans.</strong> Check their place against the units before the anchors are drilled.</li>
+<li><strong>Service openings.</strong> Each concealed unit needs one large enough to repair it.</li>
+<li><strong>Control cable.</strong> Easiest to add while the ceilings are open.</li>
 </ul>
 
-<h2 class="page">Fitting the units above a flat ceiling</h2>
-<figure class="plain">${section}<figcaption class="meta">Vertical sizes to scale, from the architect’s section and Daikin’s data. The fans hang from the concrete on rods that pass through the ceiling.</figcaption></figure>
-${table(['If the site shows', 'Do this', 'Result'], [
-  [`<strong>Insulation under the concrete,</strong> as in the section`, `Lower the whole ceiling to ${ceiling.proposed.toFixed(2)} m in both bedrooms, the learning space, and the living space with the kitchen and corridor. The other rooms can stay at ${ceiling.drawn.toFixed(2)} m, because only pipes cross them`, `${cm(ceiling.needed)} cm free, still flat, and still ${cm(ceiling.proposed - ceiling.glassTop)} cm above the glass. <strong>Recommended</strong>`],
-  ['<strong>Insulation on top of the roof,</strong> bare concrete below', `Keep the ceiling at ${ceiling.drawn.toFixed(2)} m`, `${cm(ceiling.free + ceiling.insulation)} cm free, just enough`],
-  ['Insulation under the concrete, and 2.90 m is too low for you', 'Order slimmer units, such as Daikin FDXM50F, 20 cm high', 'Ceiling at about 2.95 m. The largest is 6 kW, so the living space would need two'],
-], 'tight')}
-<p><strong>Do not cut away the insulation above a unit.</strong> It leaves a cold patch where water can condense in winter.</p>
+<h2 class="page">Where the units are</h2>
+<figure class="plain">${layout}<figcaption class="meta">Blue: indoor units, where the electrical plan shows them. Outlined squares: service openings. Purple: planned ceiling fans. Correct this plan if a unit was installed somewhere else.</figcaption></figure>
+<ul class="tight">
+<li><strong>Bedroom fans.</strong> On this plan the blades turn under the edge of the service opening, so the grille could not open fully. If the units are really here, fix each fan about ${move} cm further from the window.</li>
+<li><strong>Living space fans.</strong> Both are clear of the unit.</li>
+<li><strong>Not on the electrical plan:</strong> the laundry unit, the outdoor units and the wall controllers. Photograph and measure them, so they can be added here.</li>
+<li><strong>Laundry.</strong> The hot water tank and the electrical panels must not stand below the wall unit, so a leak cannot reach them.</li>
+</ul>
 
-<h2 class="page">How a bedroom unit is installed</h2>
-<div class="boxed big"><figure class="plain">${picture}<figcaption class="meta">Computer render, to scale, not a photo. Bedroom 1 from above. The concrete is taken off, except on the left.</figcaption></figure><div>
+<h2 class="page">The ceiling below the units</h2>
+<figure class="plain">${section}<figcaption class="meta">Vertical sizes to scale, from the architect’s section and Daikin’s data.</figcaption></figure>
+<ul class="tight">
+<li><strong>Measure first.</strong> Find the underside of the lowest concealed unit in each room. The steel channel and plasterboard need about 4 cm below it.</li>
+<li><strong>The architect’s section leaves only ${cm(ceiling.free)} cm</strong> between the insulation and a ceiling at ${ceiling.drawn.toFixed(2)} m. The units are ${cm(height * 10) / 10} cm high, so a ceiling at ${ceiling.drawn.toFixed(2)} m works only if they hang right under the concrete.</li>
+<li><strong>Keep every ceiling flat.</strong> If one unit hangs lower, lower the whole ceiling of that room. ${ceiling.underInsulation.toFixed(2)} m is still ${cm(ceiling.underInsulation - ceiling.glassTop)} cm above the glass.</li>
+<li><strong>Ceiling fans</strong> hang from the concrete on rods that pass through the ceiling, with the blades at least 2.3 m above the floor.</li>
+<li><strong>If insulation was cut away above a unit,</strong> close the gap. Water can condense on the cold patch in winter.</li>
+</ul>
+
+<h2 class="page">Above a bedroom ceiling</h2>
+<div class="boxed big"><figure class="plain">${picture}<figcaption class="meta">Computer render, not a photo of the house. Bedroom 1 from above, with the concrete taken off except on the left. Air box, grille and pipe routes are typical and can differ from the real ones.</figcaption></figure><div>
 <ol class="tight">
 <li>Concealed unit on four rods from the concrete</li>
 <li>Air box above the slot by the window</li>
-<li>Hinged return grille with filter. It is also the service opening</li>
+<li>Hinged grille with filter, also the service opening</li>
 <li>Insulated copper pipes to the outdoor unit</li>
 <li>Drain pipe, falling at least 1 cm a metre</li>
 <li>Relay for the app</li>
 <li>Plasterboard on steel channels</li>
 <li>Concrete, with insulation below</li>
 </ol>
-<h3>Room to work</h3>
-<p>Daikin asks for 50 cm free on the pipe side and an opening 68 cm deep below the back of the unit. A 40 × 40 cm hatch is too small.</p>
+<h3>Service opening</h3>
+<p>Daikin asks for an opening 68 cm deep and as wide as the unit, and 50 cm free on the pipe side. A 40 × 40 cm hatch is too small.</p>
 </div></div>
 
 <h2 class="page">Photos of the equipment</h2>
 <div class="products three">${PHOTOS.map(([file, title, text]) => `<figure><img src="images/product-${file}.jpg" alt="${title}"><figcaption><strong>${title}</strong>${text}</figcaption></figure>`).join('')}</div>
-<p class="meta" style="margin-top:5mm">Photos: Daikin, Klimaworld (wall set) and Air Diffusers (slot). Not to the same scale.</p>
+<p class="meta" style="margin-top:5mm">Product photos: Daikin and Klimaworld (wall set). Not to the same scale.</p>
 
-<h2 class="page">Is the size right?</h2>
-<p>The five units can cool with ${f1(installed)} kW together. A rough check of a hot, sunny day gives about ${Math.round(peak)} kW.</p>
-${table(['Unit', 'Room', 'Floor area', 'Rough need', 'Unit chosen', 'Chosen ÷ need'], check.map(({ u, floor, peak: p, ratio }) => [u.id, `${u.name}${u.areas.includes('corridor') ? ', with the corridor' : ''}`, `${Math.round(floor)} m²`, `${f1(p)} kW`, `${f1(u.cooling)} kW`, `${f1(ratio)} times`]), 'tight')}
-<ul class="tight">
-<li><strong>The units look about twice as large as needed.</strong> They cool a hot house quickly. But a unit that is too large switches on and off more and dries the air less.</li>
-<li><strong>Ask the installer for the calculation room by room</strong> before you order. From this rough check, the 3.4 kW FBA35A could suit the bedrooms and learning space, and the 9.5 kW FBA100A the living space.</li>
-<li><strong>The ceiling problem stays the same.</strong> The smaller models have the same case, so all of this plan still fits.</li>
-<li>Assumed for each square metre: ${load.front} W for terrace glass under the veranda roof, ${load.glass} W for other glass, ${load.floor} W of floor for roof, walls and fresh air. Also ${load.person} W for each person, and heat from equipment.</li>
-</ul>
-<h3>Air outlets</h3>
-${table(['Unit', 'Air at full speed', 'Slots, two of 20 mm side by side', 'Return grille', 'Sound in the room'], ducted.map((u) => { const o = outlet(u); return [`${u.id}, ${u.name.toLowerCase()}`, `${u.air * 60} m³ an hour`, `${f1(o.slot)} m${u.slots.length > 1 ? ', shared between the living space window and the kitchen' : ', by the window'}`, `${o.grille[0].toFixed(2)} × ${o.grille[1].toFixed(2)} m`, `${u.sound[0]} to ${u.sound[1]} dB(A)`]; }), 'tight')}
-<p class="meta">Sized for quiet air: ${air.supplySpeed} m/s in the slots and ${air.returnSpeed} m/s in the grille. The slot maker confirms the length. Sound is Daikin’s figure for the unit alone.</p>
-
-<h2 class="page">Equipment requirements</h2>
-${table(['Part', 'Requirement'], [
-  ['Outdoor units', 'One for each indoor unit, so every room works alone. The RXM50R is marked as archived on Daikin’s site, so ask for the current model and check the match'],
-  ['Slots', 'White aluminium without a visible frame, two slots of 20 mm, with an insulated air box behind. Blades that can turn the air away from the bed'],
-  ['Return grilles', 'Flush, hinged, with a washable filter you can reach from a ladder. Never above a wardrobe or the bed'],
-  ['Ducts', 'Insulated on the outside, with a soft joint at the unit against vibration. Together with the slots and filter, no more resistance than the unit can overcome (30 Pa for FBA50A9, 50 Pa for FBA140A as set at the factory)'],
-  ['Pipes', 'Copper for refrigerant, 6.35 and 12.7 mm for the bedrooms and learning space, 9.52 and 15.9 mm for the living space. Each pipe insulated separately, with UV protection outdoors'],
-  ['Drains', 'The concealed units have a pump that lifts water up to 62 cm. After it the pipe falls at least 1 cm a metre, to a waste pipe with a trap. Insulated above the ceiling'],
-  ['Outdoor bases', 'Rubber feet on a level base. Near the sea, ask for corrosion protection on the coil'],
-  ['Wall controllers', `One for each concealed unit, about 1.5 m high, out of the sun and the air stream. The electrical plan does not show them, so each needs a cable to the unit before the walls are closed`],
+<h2 class="page">Technical data</h2>
+${table(['', ...kinds.map((u) => `${u.indoor} with ${u.outdoor}`)], [
+  ['Rooms', 'Living space, dining area and kitchen', 'Bedroom 1, bedroom 2 and learning space', 'Laundry'],
+  ['Cooling and heating', ...kinds.map((u) => `${f1(u.cooling)} kW and ${f1(u.heating)} kW`)],
+  ['Electricity at full cooling', ...kinds.map((u) => `about ${f1(u.input)} kW`)],
+  ['Seasonal efficiency', ...kinds.map((u) => (u.seer ? `SEER ${u.seer}, SCOP ${u.scop}` : 'On its energy label'))],
+  ['Indoor unit, width × height × depth', ...kinds.map((u) => `${size(u.size)}, ${u.weight} kg`)],
+  ['Outdoor unit, width × height × depth', ...kinds.map((u) => `${size(u.outdoorSize)}, ${u.outdoorWeight} kg`)],
+  ['Air at full speed', ...kinds.map((u) => (u.air ? `${(u.air * 60).toLocaleString('en-GB')} m³ an hour` : 'Set by the remote control'))],
+  ['Sound indoors, cooling', ...kinds.map((u) => `${u.sound[0]} to ${u.sound[1]} dB(A)`)],
+  ['Sound outdoors, cooling', ...kinds.map((u) => `${u.outdoorSound} dB(A)`)],
+  ['Refrigerant pipes', ...kinds.map((u) => `${u.pipes[0]} and ${u.pipes[1]} mm`)],
+  ['Refrigerant', 'R32', 'R32', 'R32'],
+  ['Supply', ...kinds.map((u) => u.supply)],
 ], 'tight')}
+<p class="meta">Daikin’s figures for these models. Compare them with the labels on the units. The full power of the large set comes from a similar Daikin set.</p>
+<p><strong>House supply:</strong> at full power all five take about ${Math.round(input)} kW together. The engineer must include this in the size of the supply, with the kitchen, pool and car.</p>
 
-<h2 class="page">Installation requirements</h2>
-<ul class="tight">
-<li><strong>Order of work.</strong> Units, ducts, pipes, drains and cables first, then tests, then the ceiling boards.</li>
-<li><strong>Technician.</strong> Certified for refrigerant R32. Pressure test with nitrogen, then vacuum, then a leak check, with written results.</li>
-<li><strong>Electrical.</strong> By a licensed electrician to ELOT HD 60364. Own breaker, RCD and isolator for each outdoor unit, sized from its manual. The large unit is three-phase, with a fuse of at most 16 A.</li>
-<li><strong>Supply.</strong> At full power all five take about ${Math.round(input)} kW together. The engineer must include this in the size of the house supply.</li>
-<li><strong>Fans and lights.</strong> The fan rods, light cables and air slots share this space. Mark all of them on one ceiling plan before the first board goes up. Keep the slots clear of the edge lights and curtains.</li>
-<li><strong>Fresh air.</strong> These units only move the air in the room. The bathrooms, pantry and kitchen hood need their own extraction.</li>
-</ul>
+<h2 class="page">Checks and care</h2>
 <div class="cols"><div>
+<h3>Before the ceilings are closed</h3>
+<ol class="tight">
+<li>The labels on all units match the list on page 1.</li>
+<li>Pour 1 L of water into each drain pan. It leaves by itself.</li>
+<li>Each unit cools and heats, without a rattle.</li>
+<li>All copper pipes and drains are insulated, with no gaps.</li>
+<li>The filter, drain pan and electrical box can be reached.</li>
+<li>Air slots and grilles are marked on the ceiling plan, clear of the edge lights and curtains.</li>
+<li>The control cable for the app is in place.</li>
+<li>Take photos of every open ceiling, with a tape measure in view.</li>
+</ol>
+<p>If a ceiling is already closed, do the first five through the service opening.</p>
+</div><div>
+<h3>Papers to get from the installer</h3>
+<ol class="tight">
+<li>Pressure test, vacuum and leak check results.</li>
+<li>Warranty papers for parts and labour, with the serial numbers.</li>
+<li>Manuals, and the settings made on each unit.</li>
+<li>Which breaker feeds which outdoor unit.</li>
+</ol>
 <h3>Care</h3>
 <ol class="tight">
-<li><strong>Every month in use:</strong> wash the filters in the return grilles.</li>
-<li><strong>Every year:</strong> service, with the drains flushed and the outdoor coils rinsed.</li>
-<li><strong>Water on the ceiling:</strong> switch the unit off and call the installer. The drain is blocked.</li>
+<li><strong>Every month in use:</strong> wash the filters.</li>
+<li><strong>Every year:</strong> service, with the drains flushed and the salt rinsed off the outdoor coils.</li>
+<li><strong>Water on the ceiling:</strong> switch the unit off and call the installer. The drain is probably blocked.</li>
 <li><strong>In winter:</strong> run the ceiling fans slowly to bring the warm air down.</li>
-</ol>
-</div><div>
-<h3>Acceptance checks</h3>
-<ol class="tight">
-<li>Pour 1 L of water into each drain pan. It leaves by itself.</li>
-<li>Each filter and electrical box can be reached through the grille.</li>
-<li>No rattle or whistle from the slots at full speed.</li>
-<li>Each room reaches 25 °C on a hot day, with even air at the bed and sofa.</li>
-<li>No outdoor unit is heard in a bedroom with its windows closed.</li>
-<li>You get the manuals, test results, warranty papers and photos of the open ceiling.</li>
+<li><strong>Fresh air:</strong> open a window. These units only move the air in the room.</li>
 </ol>
 </div></div>
 
@@ -260,44 +213,17 @@ ${table(['Relay', 'Unit', 'Place', 'Connection'], relays.map((l) => [l.id, l.nam
 <li><strong>Setting:</strong> on the wall controller set 12(22)-1 to 02, “ON/OFF operation”. The factory setting 01 would stop the unit when the contact closes.</li>
 <li><strong>After that</strong> the contact turns the unit on and off, and the wall controller still works. The temperature is always set at the wall.</li>
 <li><strong>Cable:</strong> two wires of 0.75 to 1.25 mm², apart from the power cables. Daikin asks for a contact that works at 15 V and 10 mA. Test it, and add a small signal relay if it is not reliable.</li>
-<li><strong>Put the cable in now,</strong> even without the solar extension. It costs very little while the ceiling is open.</li>
+<li><strong>Who does it:</strong> the air conditioning installer, so the warranty is not put at risk.</li>
 </ul>
 <h3>Electricity</h3>
 <p>About ${kwh(cooling)} kWh a year for cooling and ${kwh(heating)} kWh for heating, or about ${tens((cooling + heating) * tariff.buy)} a year at €${tariff.buy.toFixed(2)} a kWh. This assumes the house is used all year. It comes from ten years of hourly temperatures, a well-insulated house and shaded glass. With the solar extension, much of the cooling runs on the roof’s own power.</p>
 
-<h2 class="page">Cost of air conditioning</h2>
-${table(['Item', 'Number', 'Each', 'Cost', 'Basis', 'Note'], [
-  ...costRows,
-  [`Contingency, ${costs.contingency * 100}%`, '', '', euro(net * costs.contingency), '', ''],
-  { total: ['Total, VAT included', '', '', euro(total), '', ''] },
-], 'dense')}
-<p class="meta">A budget, not a quote. Likely range ${range}. “Shop price” was seen online on ${costs.checked}, VAT included, without delivery. The rest are assumptions to replace with quotes. Not included: the ceilings themselves, a crane, extraction fans, and the relays for the app, which are in the solar specification.</p>
-<h3>Check that every quote includes</h3>
+<h2 class="page">Sources</h2>
+<p>Checked on ${checked}. Items marked * were read only as a search summary.</p>
 <ul class="tight">
-<li>Ducts, slots, air boxes and return grilles, not only the units.</li>
-<li>Drains, electrical work and lifting.</li>
-<li>Pipes, with the measured length as well as the price a metre.</li>
-<li>Start-up, the test results and the length of the warranty on parts and on labour.</li>
-</ul>
-
-<h2 class="page">Confirm before ordering</h2>
-<ol class="tight">
-<li><strong>Insulation.</strong> Is it under the concrete or on top of the roof? Measure the free height in each of the four areas. This decides the ceiling height.</li>
-<li><strong>Already ordered?</strong> If the units are bought, only the ceiling, places, outlets and cables are still open.</li>
-<li><strong>Size.</strong> The installer’s calculation for each room.</li>
-<li><strong>Places.</strong> The two bedroom units moved away from the fans, and the places of the outdoor units, agreed with the architect.</li>
-<li><strong>Fans.</strong> Rods long enough to pass through the ceiling, with the blades at least 2.3 m above the floor.</li>
-<li><strong>Supply.</strong> Three-phase power, and its size with the kitchen, pool, car and air conditioning.</li>
-<li><strong>Laundry.</strong> A wall with room for the unit, clear of the hot water tank and the panels.</li>
-</ol>
-
-<h2>Sources</h2>
-<p>Checked on ${costs.checked}. Items marked * were read only as a search summary, so check them before relying on them.</p>
-<ul class="tight">
-<li>Daikin data: ${link('https://www.daikin.eu/en_us/products/product.table.html/FBA-A(9).html', 'concealed units')}, ${link('https://www.daikin.eu/en_us/products/product.table.html/FBA-A(9)---RXM-R.html', 'with RXM50R')}, ${link('https://www.daikin.eu/en_us/products/product.table.html/FBA-A(9)---AZAS-MY1.html', 'with AZAS140')}, ${link('https://www.daikin.eu/en_us/products/product.table.html/RXM-R.html', 'RXM50R')}, ${link('https://www.daikin.eu/en_us/products/product.table.html/AZAS-MY1.html', 'AZAS140')}, ${link('https://www.daikin.eu/en_us/products/product.table.html/FTXC-E.html', 'wall unit')}, ${link('https://www.daikin.eu/en_us/products/product.table.html/RXC-E.html', 'its outdoor unit')}, ${link('https://www.daikin.eu/en_us/products/product.table.html/FDXM-F9.html', 'slim units')}</li>
-<li>Service space, drains, contact T1 and T2: ${link('https://www.daikin.fr/content/dam/document-library/Installer-reference-guide/ac/sky-air/adea-a/ADEA-A.FBA-A.FBA-A(9)_Installer%20reference%20guide_4PEN550955-2D_English.pdf', 'Daikin installer guide for FBA-A')}</li>
-<li>Prices: ${link('https://caldaiemurali.it/en/products/daikin-climatizzatore-condizionatore-daikin-bluevolution-canalizzato-media-prevalenza-18000-btu-fba50a-monofase-r-32-wi-fi-optional-con-comando-a-filo-garanzia-italiana', 'FBA50A set')}, ${link('https://caldaiemurali.it/en/products/daikin-climatizzatore-condizionatore-daikin-bluevolution-canalizzato-canalizzabile-media-prevalenza-48000-btu-fba140a-azas140my1-trifase-r-32-wi-fi-optional', 'FBA140A set')}, ${link('https://caldaiemurali.it/en/products/daikin-condizionatore-daikin-12000-btu-ftxc35e-r-32-wi-fi-integrato', 'FTXC35E set')}. In France: ${link('https://climaled.fr/en/daikin-fba50a9-rxm50a9-mono-split-ducted', 'FBA50A9*')}, ${link('https://climaled.fr/en/daikin-fba140a-azas140my-ducted-medium-pressure-active-series', 'FBA140A*')}</li>
-<li>Full power of the large set: about ${f1(big.input)} kW, from a similar 14 kW Daikin set*. The bedroom sets take ${f1(small.input)} kW each</li>
+<li>Daikin data: ${link('https://www.daikin.eu/en_us/products/product.table.html/FBA-A(9).html', 'concealed units')}, ${link('https://www.daikin.eu/en_us/products/product.table.html/FBA-A(9)---RXM-R.html', 'with RXM50R')}, ${link('https://www.daikin.eu/en_us/products/product.table.html/FBA-A(9)---AZAS-MY1.html', 'with AZAS140')}, ${link('https://www.daikin.eu/en_us/products/product.table.html/RXM-R.html', 'RXM50R')}, ${link('https://www.daikin.eu/en_us/products/product.table.html/AZAS-MY1.html', 'AZAS140')}, ${link('https://www.daikin.eu/en_us/products/product.table.html/FTXC-E.html', 'wall unit')}, ${link('https://www.daikin.eu/en_us/products/product.table.html/RXC-E.html', 'its outdoor unit')}</li>
+<li>Service opening, drains, contact T1 and T2: ${link('https://www.daikin.fr/content/dam/document-library/Installer-reference-guide/ac/sky-air/adea-a/ADEA-A.FBA-A.FBA-A(9)_Installer%20reference%20guide_4PEN550955-2D_English.pdf', 'Daikin installer guide for FBA-A')}</li>
+<li>Full power of the large set: about ${f1(units[0].input)} kW, from a similar 14 kW Daikin set*</li>
 <li>Weather: ${use.aircon.source.replace('Degree-hours', 'degree-hours')}</li>
 </ul>
 </body></html>`;

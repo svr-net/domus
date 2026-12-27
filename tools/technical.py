@@ -399,7 +399,7 @@ def aircon():
     W, D = (max(p[0] for p in room['outline']) - X0) * K.U, 2.15
     m = K.mat
     lx, ly = (lambda x: (x - X0) * K.U), (lambda y: (y - Y0) * K.U)
-    z = c['proposed']
+    z = c['underInsulation']
     foam = c['drawn'] + c['free']  # underside of the insulation
     slab = foam + c['insulation']
     paint, board = m('paint', (0.74, 0.72, 0.68), 0.9), m('plasterboard', (0.70, 0.69, 0.66), 0.95)
@@ -431,7 +431,9 @@ def aircon():
     sx0, sy, sx1 = lx(unit['slots'][0][0]), ly(unit['slots'][0][1]), lx(unit['slots'][0][2])
     slot, hatch = (sx0, sy - 0.035, sx1, sy + 0.035), (ux0 - 0.03, uy1 - 0.34, ux1 + 0.03, uy1 + 0.34)
     sheet(0, 0, W, D, z - 0.0125, z, [slot, hatch], board)
-    for x in (0.25, 0.75, 1.25, 1.75, 2.25, 2.75, 3.2, 4.32, 4.68):
+    channels = [0.25 + 0.5 * i for i in range(10)]
+    channels = [x for x in channels if not hatch[0] - 0.2 < x < hatch[2] + 0.2] + [hatch[0] - 0.05, hatch[2] + 0.05]
+    for x in channels:
         bx(x - 0.03, 0.42 if sx0 < x < sx1 else 0.02, z, x + 0.03, D, z + 0.027, zinc)
         for y in (0.6, 1.5):
             bx(x - 0.012, y - 0.001, z + 0.02, x + 0.012, y + 0.001, slab, zinc)
@@ -460,8 +462,8 @@ def aircon():
     pipe([(ux1 + 0.03, uy0 + 0.20, u0 + 0.16), (wall, uy0 + 0.20, u0 + 0.16), (wall, D + 0.25, u0 + 0.16)], 0.024, lagging)
     pipe([(ux1 + 0.03, uy0 + 0.29, u0 + 0.10), (wall - 0.07, uy0 + 0.29, u0 + 0.10), (wall - 0.07, D + 0.25, u0 + 0.10)], 0.018, lagging)
     pipe([(ux1 + 0.03, uy0 + 0.36, u0 + 0.05), (ux1 + 0.10, uy0 + 0.36, u0 + 0.05), (ux1 + 0.10, uy0 + 0.36, u0 + 0.19), (wall - 0.17, uy0 + 0.36, u0 + 0.19), (wall - 0.17, D + 0.25, u0 + 0.15)], 0.017, grey)
-    bx(ux1 + 0.17, uy1 + 0.02, z + 0.03, ux1 + 0.27, uy1 + 0.12, z + 0.07, body, 0.006)
-    K.cable([V(ux1 + 0.09, uy0 + 0.60, u0 + 0.10), V(ux1 + 0.17, uy0 + 0.70, z + 0.12), V(ux1 + 0.22, uy1 + 0.03, z + 0.06)], 0.005, m('datawire', (0.10, 0.35, 0.75), 0.5))
+    bx(ux1 + 0.27, uy1 + 0.02, z + 0.03, ux1 + 0.37, uy1 + 0.12, z + 0.07, body, 0.006)
+    K.cable([V(ux1 + 0.09, uy0 + 0.60, u0 + 0.10), V(ux1 + 0.22, uy0 + 0.70, z + 0.12), V(ux1 + 0.32, uy1 + 0.03, z + 0.06)], 0.005, m('datawire', (0.10, 0.35, 0.75), 0.5))
     # A strip of the slab and its insulation
     bx(-0.2, -0.3, foam, 1.2, D, slab, green)
     bx(-0.2, -0.3, slab, 1.2, D, slab + c['slab'], concrete)
@@ -469,5 +471,5 @@ def aircon():
     lamp(V(2.0, 3.4, 1.9), 1.5, 25, aim=V(2.4, 0.4, 1.2))
     bpy.ops.object.light_add(type='SUN', rotation=(math.radians(50), 0, math.radians(215)))
     bpy.context.object.data.energy, bpy.context.object.data.angle = 1.6, 0.05
-    marks = [V((ux0 + ux1) / 2, uy0 + 0.42, u1), V(sx0 + 0.55, sy, u1 - 0.02), V((ux0 + ux1) / 2, uy1 + 0.20, z), V(wall, uy1 - 0.12, u0 + 0.18), V(wall - 0.17, uy1 + 0.36, u0 + 0.17), V(ux1 + 0.22, uy1 + 0.07, z + 0.07), V(2.0, 1.45, z + 0.01), V(1.2, 1.25, slab + 0.10)]
+    marks = [V((ux0 + ux1) / 2, uy0 + 0.42, u1), V(sx0 + 0.55, sy, u1 - 0.02), V((ux0 + ux1) / 2, uy1 + 0.20, z), V(wall, uy1 - 0.12, u0 + 0.18), V(wall - 0.17, uy1 + 0.36, u0 + 0.17), V(ux1 + 0.32, uy1 + 0.07, z + 0.07), V(2.0, 1.45, z + 0.01), V(1.2, 1.25, slab + 0.10)]
     return V(2.55, 4.0, 4.75), V(2.92, 0.90, 2.66), 28.5, {i + 1: v for i, v in enumerate(marks)}
