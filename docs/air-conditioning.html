@@ -36,7 +36,7 @@ a { color: #1d5f96; } .dense { font-size: 8.3pt; line-height: 1.22; margin: 0 0 
 .plan .spot { font-size: 19px; fill: #1d2630; text-anchor: middle; } .plan .spot.strong { font-weight: 700; } .plan .spot.small { font-size: 16px; }
 .plan .served { fill: #e6f1f8; } .plan .unit { fill: #1d5f96; stroke: #1d2630; stroke-width: 1.2; } .plan .hatch { fill: none; stroke: #1d2630; stroke-width: 1.4; } .plan .fanring { fill: none; stroke: #7a3e9d; stroke-width: 2; }
 .plan .slab { fill: #d5dade; } .plan .foam { fill: #cfe3c0; } .plan .bolt { fill: none; stroke: #1d2630; stroke-width: 2; } .plan .board { fill: none; stroke: #1d2630; stroke-width: 4; } .plan .grille { fill: none; stroke: #1d2630; stroke-width: 4; stroke-dasharray: 5 4; } .plan .box2 { fill: #9fc3e8; stroke: #1d5f96; } .plan .glassline { fill: none; stroke: #257de0; stroke-width: 3; }
-.plan .flow { fill: none; stroke: #257de0; stroke-width: 2.4; } .plan .dimline { fill: none; stroke: #1d2630; stroke-width: 1.4; } .plan .dimtext { font-weight: 700; text-anchor: end; } .cutaway text { font-size: 13.5px; } .plan .head { font-size: 15px; font-weight: 700; } .plan .in { fill: #fff; font-weight: 700; text-anchor: middle; } .plan text { fill: #1d2630; }
+.plan .wrong { fill: #b02525; } .plan .bad { fill: #c92a2a; font-weight: 700; } .plan .flow { fill: none; stroke: #257de0; stroke-width: 2.4; } .plan .dimline { fill: none; stroke: #1d2630; stroke-width: 1.4; } .plan .dimtext { font-weight: 700; text-anchor: end; } .cutaway text { font-size: 13.5px; } .plan .head { font-size: 15px; font-weight: 700; } .plan .in { fill: #fff; font-weight: 700; text-anchor: middle; } .plan text { fill: #1d2630; }
 .boxed.big { grid-template-columns: 172mm 1fr; }
 </style></head><body>
 <h1>Air conditioning: the installed system</h1>
@@ -47,10 +47,10 @@ a { color: #1d5f96; } .dense { font-size: 8.3pt; line-height: 1.22; margin: 0 0 
 <p class="note"><strong>Nothing to buy.</strong> The units and their installation are not in the project budget. The only extra is control by the app, about €500, in the solar specification.</p>
 <h3>What still depends on these units</h3>
 <ul class="tight">
-<li><strong>Ceiling height.</strong> The finished ceiling must be at least 4 cm below the lowest unit.</li>
+<li><strong>Ceiling at 3.20 m.</strong> It works if no unit hangs lower than 3.24 m. Check this before the steel channels go up.</li>
 <li><strong>Bedroom fans.</strong> Check their place against the units before the anchors are drilled.</li>
 <li><strong>Service openings.</strong> Each concealed unit needs one large enough to repair it.</li>
-<li><strong>Control cable.</strong> Easiest to add while the ceilings are open.</li>
+<li><strong>Control cable.</strong> Add it now, while the ceilings are open.</li>
 </ul>
 
 <h2 class="page">Where the units are</h2>
@@ -70,36 +70,35 @@ a { color: #1d5f96; } .dense { font-size: 8.3pt; line-height: 1.22; margin: 0 0 
 </ul>
 
 <h2 class="page">The ceiling below the units</h2>
-<figure class="plain"><svg class="plan cutaway" viewBox="0 0 960 330" role="img" aria-label="Two sections through the ceiling: at 2.90 m when the unit hangs below insulation, and at 3.00 m when it hangs right under the concrete">
-<g><text class="head" x="4" y="15">Unit below insulation: ceiling at 2.90 m</text>
-<rect class="slab" x="0" y="26" width="452" height="75"/><rect class="foam" x="26" y="101" width="426" height="30"/><text x="34" y="121">Insulation, 10 cm</text>
+<figure class="plain"><svg class="plan cutaway" viewBox="0 0 960 330" role="img" aria-label="Two sections through the ceiling: the unit fits when it hangs right under the concrete, and does not fit below insulation">
+<g><text class="head" x="4" y="15">Fits: unit right under the concrete</text>
+<rect class="slab" x="0" y="26" width="452" height="75"/>
 <rect class="slab" x="0" y="101" width="26" height="165.0000000000001"/><path class="glassline" d="M13 266.0000000000001 V322"/>
-<path class="bolt" d="M176 87 V144 M300.79999999999995 87 V144"/>
-<rect class="box2" x="62" y="142" width="52" height="77"/><rect class="box2" x="114" y="146" width="38" height="42"/>
-<rect class="unit" x="152" y="136" width="172.79999999999998" height="73.5"/><text class="in" x="238.39999999999998" y="177.75">24.5 cm high</text>
-<path class="board" d="M26 221 H80 M96 221 H254.79999999999995 M394.79999999999995 221 H452"/><path class="grille" d="M254.79999999999995 221 H394.79999999999995"/><path class="flow" d="M88 225 v34 m-6 -8 l6 8 l6 -8"/><path class="flow" d="M360.79999999999995 261 v-34 m-6 8 l6 -8 l6 8"/>
-<text x="102" y="255">Air out</text><text x="452" y="279" text-anchor="end">Air back in, and service opening</text>
-<path class="dimline" d="M426 131 V221 M420 131 h12 M420 221 h12"/><text class="dimtext" x="414" y="181">30 cm</text>
-<text x="34" y="68">Concrete</text><text x="34" y="318">Terrace window</text></g><g><text class="head" x="498" y="15">Unit right under the concrete: ceiling at 3.00 m</text>
-<rect class="slab" x="494" y="26" width="452" height="75"/>
+<path class="bolt" d="M176 87 V113 M300.79999999999995 87 V113"/>
+<rect class="box2" x="62" y="111" width="52" height="77.99999999999994"/><rect class="box2" x="114" y="115" width="38" height="42"/>
+<rect class="unit" x="152" y="105" width="172.79999999999998" height="73.5"/><text class="in" x="238.39999999999998" y="146.75">24.5 cm high</text>
+<path class="board" d="M26 190.99999999999994 H80 M96 190.99999999999994 H254.79999999999995 M394.79999999999995 190.99999999999994 H452"/><path class="grille" d="M254.79999999999995 190.99999999999994 H394.79999999999995"/><path class="flow" d="M88 194.99999999999994 v34 m-6 -8 l6 8 l6 -8"/><path class="flow" d="M360.79999999999995 230.99999999999994 v-34 m-6 8 l6 -8 l6 8"/>
+<text x="102" y="224.99999999999994">Air out</text><text x="452" y="248.99999999999994" text-anchor="end">Air back in, and service opening</text>
+<path class="dimline" d="M426 101 V190.99999999999994 M420 101 h12 M420 190.99999999999994 h12"/><text class="dimtext" x="414" y="150.99999999999997">30 cm</text>
+<text x="34" y="68">Concrete</text><text x="34" y="318">Terrace window</text></g><g><text class="head" x="498" y="15">Does not fit: insulation above the unit</text>
+<rect class="slab" x="494" y="26" width="452" height="75"/><rect class="foam" x="520" y="101" width="426" height="30"/><text x="528" y="121">Insulation, 10 cm</text>
 <rect class="slab" x="494" y="101" width="26" height="165.0000000000001"/><path class="glassline" d="M507 266.0000000000001 V322"/>
-<path class="bolt" d="M670 87 V114 M794.8 87 V114"/>
-<rect class="box2" x="556" y="112" width="52" height="77"/><rect class="box2" x="608" y="116" width="38" height="42"/>
-<rect class="unit" x="646" y="106" width="172.79999999999998" height="73.5"/><text class="in" x="732.4" y="147.75">24.5 cm high</text>
-<path class="board" d="M520 191 H574 M590 191 H748.8 M888.8 191 H946"/><path class="grille" d="M748.8 191 H888.8"/><path class="flow" d="M582 195 v34 m-6 -8 l6 8 l6 -8"/><path class="flow" d="M854.8 231 v-34 m-6 8 l6 -8 l6 8"/>
-<text x="596" y="225">Air out</text><text x="946" y="249" text-anchor="end">Air back in, and service opening</text>
-<path class="dimline" d="M920 101 V191 M914 101 h12 M914 191 h12"/><text class="dimtext" x="908" y="151">30 cm</text>
-<text x="528" y="68">Concrete</text><text x="528" y="318">Terrace window</text></g></svg><figcaption class="meta">Vertical sizes to scale, from the architect’s section and Daikin’s data.</figcaption></figure>
+<path class="bolt" d="M670 87 V143 M794.8 87 V143"/>
+
+<rect class="unit wrong" x="646" y="135" width="172.79999999999998" height="73.5"/><text class="in" x="732.4" y="176.75">24.5 cm high</text>
+<path class="board" d="M520 190.99999999999994 H946"/><text class="bad" x="646" y="228.5">Comes through the ceiling</text>
+<path class="dimline" d="M920 131 V190.99999999999994 M914 131 h12 M914 190.99999999999994 h12"/><text class="dimtext" x="908" y="165.99999999999997">20 cm</text>
+<text x="528" y="68">Concrete</text><text x="528" y="318">Terrace window</text></g></svg><figcaption class="meta">Vertical sizes to scale, from the site measurements, the architect’s section and Daikin’s data. Heights are from the floor used for the measurement.</figcaption></figure>
 <ul class="tight">
-<li><strong>Measure first.</strong> Find the underside of the lowest concealed unit in each room. The steel channel and plasterboard need about 4 cm below it.</li>
-<li><strong>The architect’s section leaves only 20 cm</strong> between the insulation and a ceiling at 3.00 m. The units are 24.5 cm high, so a ceiling at 3.00 m works only if they hang right under the concrete.</li>
-<li><strong>Keep every ceiling flat.</strong> If one unit hangs lower, lower the whole ceiling of that room. 2.90 m is still 15 cm above the glass.</li>
-<li><strong>Ceiling fans</strong> hang from the concrete on rods that pass through the ceiling, with the blades at least 2.3 m above the floor.</li>
-<li><strong>If insulation was cut away above a unit,</strong> close the gap. Water can condense on the cold patch in winter.</li>
+<li><strong>Measured on site:</strong> 3.50 m to the concrete, with the finished ceiling planned at 3.20 m. That leaves 30 cm. A unit needs 24.5 cm, and the steel channel and plasterboard about 4 cm. Only 1.5 cm is left over.</li>
+<li><strong>Check now:</strong> the underside of every concealed unit must be at 3.24 m or higher, from the same floor. If one hangs lower, raise it, or lower the whole ceiling of that room by the same amount.</li>
+<li><strong>Insulation:</strong> the architect’s section draws 10 cm under the concrete. That does not fit with these units. Confirm that it is on top of the roof. If it must go below, these ceilings come down to 3.10 m, and the units must be lowered.</li>
+<li><strong>Which floor?</strong> 3.50 m matches the drawing only from the bare concrete floor (3.45 m). The drawing then adds about 15 cm of insulation, screed and tiles, so the finished room would be about 3.05 m high.</li>
+<li><strong>Ceiling fans</strong> need a steel support in this space, from the concrete down to the board. See the lighting specification.</li>
 </ul>
 
 <h2 class="page">Above a bedroom ceiling</h2>
-<div class="boxed big"><figure class="plain"><svg class="box" viewBox="0 0 240 150" role="img" aria-label="Computer render of the space above the bedroom ceiling, with numbered parts"><image href="images/render-aircon.jpg" width="240" height="150"/><circle cx="107.2" cy="51.4" r="4.6"/><text x="107.2" y="53.2">1</text><circle cx="81.9" cy="40.3" r="4.6"/><text x="81.9" y="42.1">2</text><circle cx="110.0" cy="82.2" r="4.6"/><text x="110.0" y="84.0">3</text><circle cx="217.3" cy="55.2" r="4.6"/><text x="217.3" y="57.0">4</text><circle cx="223.2" cy="70.1" r="4.6"/><text x="223.2" y="71.9">5</text><circle cx="148.0" cy="71.8" r="4.6"/><text x="148.0" y="73.6">6</text><circle cx="67.6" cy="84.7" r="4.6"/><text x="67.6" y="86.5">7</text><circle cx="10.3" cy="54.7" r="4.6"/><text x="10.3" y="56.5">8</text></svg><figcaption class="meta">Computer render, not a photo of the house. Bedroom 1 from above, with the concrete taken off except on the left. Air box, grille and pipe routes are typical and can differ from the real ones.</figcaption></figure><div>
+<div class="boxed big"><figure class="plain"><svg class="box" viewBox="0 0 240 150" role="img" aria-label="Computer render of the space above the bedroom ceiling, with numbered parts"><image href="images/render-aircon.jpg" width="240" height="150"/><circle cx="107.2" cy="51.4" r="4.6"/><text x="107.2" y="53.2">1</text><circle cx="81.9" cy="40.3" r="4.6"/><text x="81.9" y="42.1">2</text><circle cx="110.0" cy="82.2" r="4.6"/><text x="110.0" y="84.0">3</text><circle cx="217.3" cy="55.2" r="4.6"/><text x="217.3" y="57.0">4</text><circle cx="223.2" cy="70.1" r="4.6"/><text x="223.2" y="71.9">5</text><circle cx="148.0" cy="71.8" r="4.6"/><text x="148.0" y="73.6">6</text><circle cx="67.6" cy="84.7" r="4.6"/><text x="67.6" y="86.5">7</text><circle cx="12.4" cy="60.5" r="4.6"/><text x="12.4" y="62.3">8</text></svg><figcaption class="meta">Computer render, not a photo of the house. Bedroom 1 from above, with the concrete taken off except on the left. Air box, grille and pipe routes are typical and can differ from the real ones.</figcaption></figure><div>
 <ol class="tight">
 <li>Concealed unit on four rods from the concrete</li>
 <li>Air box above the slot by the window</li>
@@ -108,7 +107,7 @@ a { color: #1d5f96; } .dense { font-size: 8.3pt; line-height: 1.22; margin: 0 0 
 <li>Drain pipe, falling at least 1 cm a metre</li>
 <li>Relay for the app</li>
 <li>Plasterboard on steel channels</li>
-<li>Concrete, with insulation below</li>
+<li>Concrete</li>
 </ol>
 <h3>Service opening</h3>
 <p>Daikin asks for an opening 68 cm deep and as wide as the unit, and 50 cm free on the pipe side. A 40 × 40 cm hatch is too small.</p>
@@ -128,6 +127,7 @@ a { color: #1d5f96; } .dense { font-size: 8.3pt; line-height: 1.22; margin: 0 0 
 <h3>Before the ceilings are closed</h3>
 <ol class="tight">
 <li>The labels on all units match the list on page 1.</li>
+<li>The underside of each concealed unit is at 3.24 m or higher.</li>
 <li>Pour 1 L of water into each drain pan. It leaves by itself.</li>
 <li>Each unit cools and heats, without a rattle.</li>
 <li>All copper pipes and drains are insulated, with no gaps.</li>
@@ -136,7 +136,6 @@ a { color: #1d5f96; } .dense { font-size: 8.3pt; line-height: 1.22; margin: 0 0 
 <li>The control cable for the app is in place.</li>
 <li>Take photos of every open ceiling, with a tape measure in view.</li>
 </ol>
-<p>If a ceiling is already closed, do the first five through the service opening.</p>
 </div><div>
 <h3>Papers to get from the installer</h3>
 <ol class="tight">
