@@ -17,16 +17,16 @@ const fixing = (s) => [s.adhesive, s.grout].reduce((v, [name, kg]) => v + kg * (
 
 // What to buy of a tile, in whole tiles: those laid or cut, with offcuts reused, then the extra on top, in whole boxes.
 const share = (v) => `${n(v * 100, 0)}%`;
-const orders = Object.fromEntries(Object.entries(tiling.tiles).map(([name, { cuts, box, size, 'more boxes': more = 0 }]) => {
+const orders = Object.fromEntries(Object.entries(tiling.tiles).map(([name, { cuts, size, 'more boxes': more = 0 }]) => {
   const net = sum(tiling.areas.filter((a) => a.tile === name), (a) => a.area);
+  const pack = tiling.packing[size];
+  if (!pack) throw new Error(`No packing for ${size}`);
   const each = size.split(' × ').reduce((a, v) => a * v / 100, 1);
   const need = Math.ceil(net * (1 + cuts) / each);
-  const wanted = need + Math.ceil(need * tiling.extra);
-  const perBox = box ? Math.round(box / each) : 1;
-  const boxes = Math.ceil(wanted / perBox) + more;
+  const boxes = Math.ceil((need + Math.ceil(need * tiling.extra)) / pack.tiles) + more;
   const breakage = Math.ceil(need * tiling.breakage);
-  const tiles = boxes * perBox;
-  return [name, { net, each, need, breakage, tiles, spare: tiles - need - breakage, boxes: box && boxes, quantity: Number((box ? boxes * box : tiles * each).toFixed(1)) }];
+  const tiles = boxes * pack.tiles;
+  return [name, { net, pack, need, breakage, tiles, spare: tiles - need - breakage, boxes, quantity: Number((boxes * pack.area).toFixed(1)), kg: boxes * pack.kg }];
 }));
 const allTiles = (f) => sum(Object.values(orders), f);
 
@@ -39,7 +39,7 @@ const tileCost = Object.fromEntries(TILE_GROUPS.map(([group]) => {
     if (!tile) throw new Error(`No tile ${name}`);
     const net = sum(rows.filter((a) => a.tile === name), (a) => a.area);
     const { quantity, boxes } = orders[name];
-    return { item: name, quantity, unit: 'm²', price: tile.price, listed: tile.listed, total: quantity * tile.price, note: `${n(net)} m² net${boxes ? `, ${boxes} boxes` : ''}${tile.note ? `. ${tile.note}` : ''}` };
+    return { item: name, quantity, unit: 'm²', price: tile.price, listed: tile.listed, total: quantity * tile.price, note: `${n(net)} m² net, ${boxes} boxes${tile.note ? `. ${tile.note}` : ''}` };
   });
   const area = sum(rows, (a) => a.area);
   const tasks = [...new Set(rows.map((a) => a.laying))].map((key) => {
@@ -146,11 +146,31 @@ const outsidePlan = plan([-145, -190, 1880, 790], [row([BEIGE60], 240, 180), row
 
 // Rows of planks along a wall of 4.75 m, by the position of the first joint.
 const PLANK = 1.224;
-const planks = (starts, label) => `<svg class="plank-plan" viewBox="0 0 478 ${starts.length * 20 + 2}" role="img" aria-label="${label}">${starts.flatMap((start, i) => {
-  const cuts = [0, start];
-  while (cuts.at(-1) + PLANK < 4.75) cuts.push(cuts.at(-1) + PLANK);
-  return [...cuts, 4.75].slice(0, -1).map((x, k, all) => `<rect x="${n(1 + x * 100)}" y="${1 + i * 20}" width="${n(((all[k + 1] ?? 4.75) - x) * 100)}" height="20" style="fill:${['#d29a5f', '#c98f55', '#dba66e'][(i * 2 + k) % 3]};stroke:#fff;stroke-width:1.5"/>`);
-}).join('')}</svg>`;
+// Plan of a plank floor, window at the top and door on the right. Rows count from the door.
+const plankPlan = ({ name, start, run, recess, window: [from, to], door, short = 0, last }) => {
+  const { length, joint, row, repeat } = tiling.planks;
+  const rows = 24;
+  const top = 26 + recess;
+  const width = (rows - 1) * row + last;
+  const parts = Array.from({ length: rows }, (_, i) => {
+    const first = start[i] ?? repeat[(i - start.length) % repeat.length];
+    const offset = i === 0 ? short : 0;
+    const end = run + (i + 1 >= from && i + 1 <= to ? recess : 0);
+    const cuts = [offset, offset + first];
+    while (end - cuts.at(-1) > length + joint) cuts.push(cuts.at(-1) + joint + length);
+    cuts.push(end);
+    const wide = i === rows - 1 ? last : row;
+    const x = i === rows - 1 ? 0 : width - (i + 1) * row;
+    const smallest = Math.min(first, end - cuts.at(-2) - joint);
+    if (smallest < 20) throw new Error(`${name}, row ${i + 1}: end piece of ${n(smallest)} cm`);
+    const label = (y, value) => `<text transform="translate(${n(x + wide / 2 + 5)} ${n(y)}) rotate(-90)">${n(value, 0)}</text>`;
+    return cuts.slice(0, -1).map((y, k) => `<rect x="${n(x)}" y="${n(top + run - cuts[k + 1])}" width="${n(wide)}" height="${n(cuts[k + 1] - y)}" style="fill:${['#dba66e', '#d29a5f', '#e2b27d'][(i * 2 + k) % 3]}"/>`).join('')
+      + (wide === row ? label(top + run - offset - 3, first) + label(top + run - end + 26, end - cuts.at(-2) - joint) : '');
+  });
+  return `<div><p><strong>${name}</strong></p><svg class="plank-plan" viewBox="-1 0 ${n(width + 24)} ${n(top + run + 24)}" role="img" aria-label="${name}: plank rows with the length of the first and last piece">${parts.join('')}
+<text class="side" x="${n(width / 2)}" y="16">Window</text><text class="side" x="${n(width / 2)}" y="${n(top + run + 19)}">Start here</text>
+<rect class="door" x="${n(width + 3)}" y="${n(top + run - door[1])}" width="5" height="${n(door[1] - door[0])}"/><text class="side" transform="translate(${n(width + 21)} ${n(top + run - (door[0] + door[1]) / 2)}) rotate(-90)">Door</text></svg></div>`;
+};
 
 // Joint width and grout colour for each part of the house.
 const JOINTS = [
@@ -193,7 +213,7 @@ const CSS = `
 .tile-stacks { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6mm; margin: 4pt 0 8pt; break-inside: avoid; } .tile-stack > strong { display: block; margin-bottom: 4pt; }
 .tile-layer { color: #1d2630; padding: 4pt 7pt; margin-bottom: 1.5pt; font-size: 8.8pt; line-height: 1.3; }
 .swatch { display: inline-block; width: 22pt; height: 11pt; border: .5pt solid #55616d; border-radius: 2pt; vertical-align: -1.5pt; margin-right: 5pt; }
-.plank-plans { display: grid; grid-template-columns: 1fr 1fr; gap: 8mm; margin: 4pt 0 6pt; break-inside: avoid; } .plank-plans p { margin: 0 0 3pt; } .plank-plan { display: block; width: 100%; height: auto; }
+.plank-plans { display: grid; grid-template-columns: 1fr 1fr; gap: 8mm; margin: 4pt 0 6pt; break-inside: avoid; } .plank-plans p { margin: 0 0 3pt; } .plank-plan { display: block; width: 84%; height: auto; } .plank-plan rect { stroke: #fff; stroke-width: 1.5; } .plank-plan text { font-size: 13px; fill: #2b1c0e; } .plank-plan .side { font-size: 15px; font-weight: 600; text-anchor: middle; fill: currentColor; } .plank-plan .door { fill: currentColor; stroke: none; }
 .tile-size { display: flex; gap: 7pt; align-items: center; margin-bottom: 4pt; } .tile-shape { flex: none; width: 52pt; height: 40pt; } .tile-shape rect { stroke: #55616d; stroke-width: 1; }
 `;
 
@@ -248,13 +268,27 @@ ${table(['Place', 'Tile', 'Maker’s rating', 'Need', 'Result'], SLIP.map(([plac
 <li>Epoxy grout in showers and pool resists stains, salt and chlorine better than cement grout.</li>
 </ul></div></div>
 
-<h2 class="page">Planks in the bedrooms</h2>
-<p><strong>The stagger in the model should be changed.</strong> It repeats every four rows, and some joints are only 7 cm apart, so the eye sees small stairs. Use an irregular stagger instead.</p>
-<div class="plank-plans"><div><p><strong>As drawn in the model</strong></p>${planks([0.27, 0.07, 1.14, 1.08, 0.27, 0.07, 1.14, 1.08, 0.27], 'Plank rows as drawn, with joints close together in a repeating step')}</div><div><p><strong>Recommended</strong></p>${planks([0.30, 0.55, 0.80, 1.12, 0.26, 0.62, 0.40, 0.75, 1.10], 'Plank rows with an irregular stagger')}</div></div>
+<h2 class="page">Where the bedroom planks start</h2>
+<p>Only these three rooms need a change in the model, which now leaves end pieces of 7 to 16 cm. Start at the wall opposite the window, in the row next to the door. The numbers are the first and last piece of each row in cm.</p>
+<div class="plank-plans">${tiling.planks.rooms.map(plankPlan).join('')}</div>
 <ul class="tight">
-<li><strong>Rule:</strong> joints in neighbouring rows 20 to 40 cm apart, no repeating pattern, and no end piece shorter than 25 cm. Never half a plank: long planks are slightly bowed, and at half the length the edges stand up. A third (40 cm) is the usual limit.</li>
-<li><strong>Waste is not a problem.</strong> Start each row with the piece cut from the last one. Calculated for these rooms, cuts take about 2 to 6% in either layout.</li>
+<li><strong>Bedrooms 1 and 2:</strong> a whole plank along the door, then a row starting with 20 cm. After that repeat ${tiling.planks.repeat.join(', ')} cm. Bedroom 2 is the mirror image.</li>
+<li><strong>Learning space:</strong> keep the 116 cm plank along the door. Then 30 and 46 cm, and the same repeat.</li>
+<li><strong>Maker’s rule:</strong> neighbouring rows are 6, 15 or 20 cm apart, never half a plank, and laid with levelling clips. In the model every fourth row jumps 41 cm. This order avoids that.</li>
+<li><strong>The order stays the same.</strong> The layout needs 272 planks and 274 are counted, if rows start with offcuts where they fit.</li>
 </ul>
+
+<h2 class="page">Where the other floors start</h2>
+${table(['Floor', 'Where it starts in the model', 'Smallest pieces', 'Change'], [
+  ['Hall, living, dining, kitchen', 'Whole 122 × 122 cm tile centred in the entry door, 49 and 47 cm beside it', '16 cm at the door of bedroom 2, 8 cm at one kitchen wall corner', 'No'],
+  ['Bathrooms 1 and 2', 'Whole tile at the door from the bedroom', '26 to 27 cm along the side walls', 'No'],
+  ['Bathroom 3, pantry', 'Whole tile at the door', '34 cm', 'No'],
+  ['Laundry', '55 cm row at the hall door, then whole tiles', '42 cm, and 11 cm in the outer doorway', 'No'],
+  ['Toilet of bathroom 1', 'Whole tile at the door', '35 cm', 'No'],
+  ['Toilet of bathroom 2', 'Whole tile at the door', '13 and 17 cm along two walls', '<strong>Better:</strong> 44, 61 and 44 cm'],
+  ['Veranda and terraces', 'Cuts shared between both ends', '23 cm, and 12 cm in one door recess', 'No'],
+], 'tight')}
+<p class="note">The strip at bedroom 2 comes from centring the pattern on the entry door, which matters more. Run it under the door up to the planks, so that it is about 24 cm wide.</p>
 
 <h2>Skirting set flush into the wall</h2>
 <p><strong>Possible, but it is the expensive way now that the walls are plastered.</strong> The tile is 9 mm thick, so with adhesive the plaster must come out about 14 mm deep and 15 cm high.</p>
@@ -264,23 +298,37 @@ ${table(['Skirting', 'What it takes', 'Extra per metre', 'About 105 m, whole hou
 ], 'tight')}
 <ul class="tight">
 <li><strong>Do it before painting,</strong> and after the floor is laid. A thin metal edge strip along the top gives a clean line.</li>
-<li><strong>Check first:</strong> plaster at least 15 to 20 mm thick, cables and pipes near the floor, and concrete columns, which must not be cut. There, keep it on the wall or build the plaster out.</li>
+<li><strong>Check first:</strong> plaster at least 15 to 20 mm thick, cables and pipes near the floor, and no cutting into concrete columns.</li>
 <li><strong>Bathrooms:</strong> the cut must not go through the waterproofing at the foot of the wall. If it does, repair it with the same product.</li>
-<li>These rates are estimates, with no quote behind them. Ask for a price per metre after a trial metre. The flush work, and skirting outside the bathrooms, are not in the budget.</li>
+<li><strong>A lower skirting is cheaper to set in.</strong> The maker sells matching skirting only 6.5 cm high.</li>
+<li>The rates are estimates, not quotes. Flush work, and skirting outside the bathrooms, are not in the budget.</li>
 </ul>
 
 <h2 class="page">How many tiles to buy</h2>
 <p>First come the tiles that are laid or cut, with offcuts reused where they fit. Then <strong>${share(tiling.extra)} more is added in whole tiles</strong> for breakage and spares, and the order is rounded up to whole boxes. Offcuts never count as spares.</p>
 ${table(['Tile', 'Net area', 'To lay and cut', 'For breakage', 'Whole spares', 'To buy', 'Boxes', 'Area to buy'], [...order.map((name) => {
   const o = orders[name];
-  return [`${badge(name)} ${name}`, `${n(o.net)} m²`, `${o.need} tiles`, `${o.breakage} tile${o.breakage > 1 ? 's' : ''}`, `<strong>${o.spare} tiles</strong>`, `<strong>${o.tiles} tiles</strong>`, o.boxes ? `${o.boxes} of ${tiling.tiles[name].box} m²` : 'Ask the shop', `${n(o.quantity)} m²`];
-}), { total: ['All tiles', `${n(allTiles((o) => o.net))} m²`, `${allTiles((o) => o.need)} tiles`, `${allTiles((o) => o.breakage)} tiles`, `${allTiles((o) => o.spare)} tiles`, `${allTiles((o) => o.tiles)} tiles`, '', `${n(allTiles((o) => o.quantity))} m²`] }], 'tight dense')}
+  return [`${badge(name)} ${name}`, `${n(o.net)} m²`, `${o.need} tiles`, `${o.breakage} tile${o.breakage > 1 ? 's' : ''}`, `<strong>${o.spare} tiles</strong>`, `<strong>${o.tiles} tiles</strong>`, `${o.boxes} of ${o.pack.area} m²`, `${n(o.quantity)} m²`];
+}), { total: ['All tiles', `${n(allTiles((o) => o.net))} m²`, `${allTiles((o) => o.need)} tiles`, `${allTiles((o) => o.breakage)} tiles`, `${allTiles((o) => o.spare)} tiles`, `${allTiles((o) => o.tiles)} tiles`, `${allTiles((o) => o.boxes)}`, `${n(allTiles((o) => o.quantity))} m²`] }], 'tight dense')}
 <ul class="tight">
 <li><strong>Breakage</strong> is taken as ${share(tiling.breakage)}, an assumption for careful work. If less breaks, more whole spares are left.</li>
 <li><strong>Whole spares</strong> are the rest of the ${share(tiling.extra)}, plus the tiles gained by rounding up to whole boxes. Store them flat and dry, with the batch number. T8 has one more box, because its pattern is the hardest to match later.</li>
 <li><strong>Offcuts</strong> should be used first wherever they fit. The number to lay and cut already assumes this, so the tiler must sort and keep them.</li>
 <li>Buy it all at once, with the same batch and shade number on every box.</li>
-<li>Box sizes are from the maker’s Cortina Stone catalogue for the same tile sizes. Confirm them for the other collections.</li>
+</ul>
+
+<h2 class="page">Order list for the shop</h2>
+<p>Send this list once the areas are measured on site. The codes, tiles per box and weights are from the maker’s catalogues of April 2026. Every tile is 9 mm thick, with ground edges.</p>
+${table(['Tile', 'Maker’s code', 'Size', 'Finish', 'Tiles per box', 'Boxes', 'Area', 'Weight', 'Pallets'], [...order.map((name) => {
+  const o = orders[name];
+  const { code, size, finish } = tiling.tiles[name];
+  const [full, rest] = [Math.floor(o.boxes / o.pack.pallet), o.boxes % o.pack.pallet];
+  return [`${badge(name)} ${name.replace(' outdoor', '')}`, `<strong>${code}</strong>`, `${size} cm`, finish, o.pack.tiles, `<strong>${o.boxes}</strong>`, `${n(o.quantity)} m²`, `${n(o.kg, 0)} kg`, [full && `${full} full`, rest && `${rest} boxes`].filter(Boolean).join(' + ')];
+}), { total: ['All tiles', '', '', '', '', `${allTiles((o) => o.boxes)}`, `${n(allTiles((o) => o.quantity))} m²`, `${n(allTiles((o) => o.kg) / 1000)} tonnes`, ''] }], 'tight dense')}
+<ul class="tight">
+<li><strong>Delivery:</strong> about ${n(allTiles((o) => o.kg) / 1000, 0)} tonnes, and a full pallet weighs up to 1.2 tonnes. Ask for a price that includes unloading, and check that the truck can reach the house.</li>
+<li><strong>Ask the shop</strong> to put one batch and shade number per tile on the order, and whether unopened boxes can be returned.</li>
+<li><strong>Check name and code together</strong> on the order confirmation. Limestone Ice and Beige in 60×120 come in two finishes, R10 and outdoor R11, with different codes.</li>
 </ul>
 
 <h2 class="page">Adhesive, grout and levelling</h2>
@@ -297,6 +345,7 @@ ${table(['Area', 'Adhesive', 'Grout', 'Under the tiles', 'Net area'], Object.ent
 <li><strong>Flat base.</strong> No more than 3 mm of gap under a 2 m straightedge before tiling. Do not level with adhesive.</li>
 <li><strong>Dry base.</strong> Screed moisture 2% or less, measured with a carbide test.</li>
 <li><strong>Full bed.</strong> Adhesive on the base and on the back of the tile, with ridges along the short side. Lift one tile now and then to check that the whole back is covered.</li>
+<li><strong>Mix tiles from several boxes.</strong> The shade varies from tile to tile by design. The patterned T8 comes in four motifs mixed at random, so lay it out dry before fixing.</li>
 <li><strong>Levelling clips</strong> and wedges on all large tiles. They align the edges but do not correct an uneven base.</li>
 <li><strong>Soft joints.</strong> Leave a gap at walls and columns, and carry every joint in the base through the tiles. Fill them with Silicone Color over a foam strip, at least 6 mm wide, never with grout.</li>
 </ul>
@@ -361,6 +410,7 @@ ${table(['Summary', 'Indoor', 'Terraces', 'Pool', 'Basis'], [
 <li><strong>Pool joints.</strong> The whole pool stays in 80×160 cm, R10. Steps, step fronts and bench share one set of joints, centred on the steps. The coping behind the bench is cut in thirds (53 cm) so that every third joint meets them. The other coping and the pool walls follow the pool floor joints. Set these lines out first. The R11 finish comes only in 61×122 cm, which would break them.</li>
 <li><strong>Salt water.</strong> The maker’s sheets do not mention it. Ask for written confirmation that the pool tiles suit a salt-water pool.</li>
 <li><strong>Side walls of bathrooms 1 and 2.</strong> The shower head is about 2 m from both side walls, so they stay dry. Washable bathroom paint is enough.</li>
+<li><strong>Edges of the outdoor steps.</strong> The maker makes step treads of 34 × 122.2 cm with a 4 cm front edge, to order, in at least 20 working days. The treads here are about 39 cm deep, so ask what fits, or use the normal tile with a metal edge strip.</li>
 <li><strong>Veranda finish.</strong> Decide whether the open parts should have the R11 finish. Limestone Beige has it only in 60×120.</li>
 <li><strong>Areas.</strong> Measure on site before ordering. The areas come from the model.</li>
 <li><strong>One batch.</strong> Order each tile from one production batch, with the spares included.</li>
@@ -372,8 +422,8 @@ ${table(['Summary', 'Indoor', 'Terraces', 'Pool', 'Basis'], [
 <li>Prices: ${[['limestone', 'Limestone'], ['cortina', 'Cortina Stone'], ['skyline', 'Skyline'], ['universal', 'Universal']].map(([q, t]) => link(`https://www.grexpo.it/?s=${q}+tuscania`, `Grexpo, ${t}`)).join(', ')}</li>
 <li>Kerakoll data sheets: ${[['UK_Nordics_NL/KK_UK/Tiling_system/3_Posa_Ceramica/H40%20Gel_UK-EN_2026.pdf', 'H40 Gel'], ['International/3_Posa_ceramica/H40%20Advanced_2025_en.pdf', 'H40 Advanced'], ['International/3_Posa_ceramica/H40%20Extreme_2026_en.pdf', 'H40 Extreme'], ['International/3_Posa_ceramica/Fugabella%20Color_2026_en.pdf', 'Fugabella Color'], ['Apac/KK_India/3_Posa_Ceramica/Fugalite%20Color_IN_2026.pdf', 'Fugalite Color'], ['International/3_Posa_ceramica/Silicone%20Color_2026_en.pdf', 'Silicone Color'], ['International/2_Impermeabilizzazione/Aquastop%20Nanoflex_0922_II_en.pdf', 'Aquastop Nanoflex'], ['International/1_Preparazione_Fondi_di_posa/Planogel%20Rheo_2026_en.pdf', 'Planogel Rheo'], ['International/1_Preparazione_Fondi_di_posa/Keralevel_2026_en.pdf', 'Keralevel']].map(([q, t]) => link(`https://media.kerakoll.com/Sito_Web/techSheet/${q}`, t)).join(', ')}, and the ${link('https://media.kerakoll.com/Sito_Web/techSiteGuide/International/Guida_Posa_2025_EN-pw.pdf', 'laying guide')}</li>
 <li>Prices in Crete: ${[['https://www.iaggelakis.gr/p/524/kolla-h-40-eco-rapid-kerakoll-25kg.html', 'Aggelakis, adhesives'], ['https://lemonakishome.gr/en/brand/kerakoll-en/', 'Lemonakis, Kerakoll'], ['https://www.lemonakishome.gr/p/monotiko-aquastop-nanoflex-20kg-kerakoll/', 'Lemonakis, waterproofing'], ['https://ktizosimera.eu/plakakia-kata-periochi/plakakia-dapedoy-sto-irakleio-topikes-lyseis', 'laying in Heraklion']].map(([q, t]) => link(q, t)).join(', ')}. National: ${link('https://www.anakainisis-spitiou.gr/topothetisi-plakidion-timi-ana-tetrag/', 'laying large tiles')}. Italy: ${link('https://www.comedilgrazioli.it/malte-pronte-sabbie/9054-kerakoll-planogel-rheo-25-kg-gel-autolivellante.html', 'Planogel Rheo')}</li>
-<li>Slip and wear ratings: ${[['2026/08/LIMESTONE.pdf', 'Limestone'], ['2026/08/CORTINA-STONE.pdf', 'Cortina Stone'], ['2026/09/SKYLINE.pdf', 'Skyline'], ['2026/09/UNIVERSAL.pdf', 'Universal']].map(([q, t]) => link(`https://tuscaniagres.it/wp-content/uploads/${q}`, t)).join(', ')}. Boxes: ${link('https://tuscaniagres.it/wp-content/uploads/2026/05/TUSCANIA_CATALOGO_CORTINA_STONE_04_26.pdf', 'Cortina Stone catalogue')}. Barefoot classes by area: ${link('https://vorschriften.bgn-branchenwissen.de/daten/dguv/207_006/3.htm', 'DGUV 207-006')}</li>
-<li>Joints: ${link('https://www.tubadzin.pl/en/tip/can-rectified-tiles-be-installed-without-joints', 'at least 2 mm')}, ${link('https://www.tilesamples.eu/gerectificeerde-tegels-voegbreedte/', '2 mm on walls, 3 mm on floors')}. Stagger: ${link('https://images.homedepot-static.com/catalog/pdfImages/c8/c85d97fc-692d-41de-a135-4277a3368eb7.pdf', 'no more than a third')}</li>
+<li>Slip and wear ratings: ${[['2026/08/LIMESTONE.pdf', 'Limestone'], ['2026/08/CORTINA-STONE.pdf', 'Cortina Stone'], ['2026/09/SKYLINE.pdf', 'Skyline'], ['2026/09/UNIVERSAL.pdf', 'Universal']].map(([q, t]) => link(`https://tuscaniagres.it/wp-content/uploads/${q}`, t)).join(', ')}. Codes, boxes, weights and stagger: catalogues of ${[['LIMESTONE', 'Limestone'], ['CORTINA_STONE', 'Cortina Stone'], ['SKYLINE', 'Skyline'], ['UNIVERSAL', 'Universal']].map(([q, t]) => link(`https://tuscaniagres.it/wp-content/uploads/2026/05/TUSCANIA_CATALOGO_${q}_04_26.pdf`, t)).join(', ')}. Barefoot classes by area: ${link('https://vorschriften.bgn-branchenwissen.de/daten/dguv/207_006/3.htm', 'DGUV 207-006')}</li>
+<li>Joints: ${link('https://www.tubadzin.pl/en/tip/can-rectified-tiles-be-installed-without-joints', 'at least 2 mm')}, ${link('https://www.tilesamples.eu/gerectificeerde-tegels-voegbreedte/', '2 mm on walls, 3 mm on floors')}</li>
 <li>Outdoor joint width: ${link('https://www.gomila-ceramica.com/en/porcelanico/laying-porcelain-floor-tiles-guide/', 'Gomila')}</li>
 </ul>
 </body></html>`);

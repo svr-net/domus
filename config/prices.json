@@ -51,7 +51,7 @@
     "pelmet": 40,
     "veranda ledge": 30,
     "garden spot": 45,
-    "lantern": 60,
+    "wall lamp": 60,
     "pool lip": 80
   },
   "work": {
@@ -71,7 +71,8 @@
       "outdoor supply": 24,
       "pool line": 12,
       "pendants": 3,
-      "garden spot": 1
+      "garden spot": 1,
+      "wall lamp": 1.5
     },
     "spot hole repair": 25,
     "electrical certificate": 200
