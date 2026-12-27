@@ -153,7 +153,7 @@ ${WIRING}
 <ul class="tight">
 <li><strong>${system.panels} panels on the rear roof, ${kwp.toFixed(1)} kWp, and a ${system.batteryKwh} kWh battery.</strong> The panels lie almost flat, away from the pool side. This is the largest size the simplified home procedure allows.</li>
 <li><strong>A charging point for an electric car, 11 kW.</strong> It charges on spare sun when the car is at home, and from the grid when you need it sooner.</li>
-<li><strong>Solar control for the four concealed air conditioners.</strong> The units themselves are in the air conditioning specification.</li>
+<li><strong>Solar control for the four concealed air conditioners,</strong> which are already installed. The air conditioning specification lists them.</li>
 <li><strong>A heat pump that keeps the pool at ${use.poolHeat.target} °C from April to October.</strong> It needs a cover on the pool when nobody is swimming.</li>
 <li><strong>The app runs the heat pumps on spare sun.</strong> Each room and the pool has three settings: Off, Solar and On.</li>
 <li><strong>About ${Math.round(base.covered * 100)}% of all this electricity comes from the roof</strong> over a year. That assumes ${kwh(base.year.use, 100)} kWh a year for the house, pool, heat pumps and car.</li>
@@ -222,7 +222,7 @@ ${table(['kWh', ...NAMES, 'Year'], [
 </ul>
 
 <h2 class="page">Air conditioning on spare sun</h2>
-<p>The air conditioning specification lists the five Daikin units. This extension adds a way for the app to switch the four concealed ones on and off. The laundry unit keeps its own remote control.</p>
+<p>The air conditioning specification lists the five installed Daikin units. This extension adds a way for the app to switch the four concealed ones on and off. The laundry unit keeps its own remote control.</p>
 ${table(['Relay', 'Room', 'Indoor unit', 'Cooling', 'Electricity assumed when running'], solar.loads.filter((l) => l.kind === 'aircon').map((l) => [l.id, l.name, `Daikin ${hvac.units.find((u) => u.id === l.id).indoor}`, `${l.kw.toFixed(1)} kW`, `about ${l.levels[1].watts} W, half of full power`]), 'tight')}
 <h3>Connecting a unit</h3>
 <ul>
@@ -233,7 +233,7 @@ ${table(['Relay', 'Room', 'Indoor unit', 'Cooling', 'Electricity assumed when ru
 <li><strong>Check</strong> that the wall controller still works while the contact is in use, and that the relay switches this small signal reliably (15 V, 10 mA).</li>
 </ul>
 <h3>Electricity</h3>
-<p>The calculation takes about ${kwh(sum(air.map((x) => x.cooling)), 50)} kWh a year for cooling and ${kwh(sum(air.map((x) => x.heating)), 50)} kWh for heating, from ten years of hourly temperatures and a well-insulated house with shaded glass. If the house already has electricity bills with these units running, use them to check it.</p>
+<p>The calculation takes about ${kwh(sum(air.map((x) => x.cooling)), 50)} kWh a year for cooling and ${kwh(sum(air.map((x) => x.heating)), 50)} kWh for heating, from ten years of hourly temperatures and a well-insulated house with shaded glass. Use your electricity bills to check it.</p>
 
 <h2 class="page">Car charging point</h2>
 <p>The car and its parking place are not known yet, so they are assumptions to correct. In this calculation ${Math.round((base.year.carSun / base.year.car) * 100)}% of the car’s electricity is spare sun. The rest is bought at night, because the car is out on most days.</p>

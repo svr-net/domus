@@ -80,12 +80,9 @@ const plantTotals = totals(plantRoom).flat();
 if (plantTotals.length !== 1) throw new Error('Expected 1 plant room total');
 const waterTotals = totals(hotWater).flat();
 if (waterTotals.length !== 1) throw new Error('Expected 1 hot water total');
-const airTotals = totals(airCon).flat();
-if (airTotals.length !== 1) throw new Error('Expected 1 air conditioning total');
 const costs = [
   ...['Indoor lighting', 'Pendants, lamp and plasterwork', 'Ceiling fans', 'Outdoor and pool lighting'].map((name, i) => [name, lightTotals[i], '']),
   ...['Tiles indoors', 'Tiles on the terraces', 'Tiles in the pool'].map((name, i) => [name, tileTotals[i], 'tile']),
-  ['Air conditioning', airTotals[0], 'air'],
   ['Solar hot water', waterTotals[0], 'water'],
   ['Pool plant room and robot', plantTotals[0], 'plant'],
   ...['Solar panels and battery', 'Air conditioning control', 'Pool heating and cover', 'Car charging point'].map((name, i) => [name, solarTotals[i], 'sun']),
@@ -97,7 +94,7 @@ const view = ({ intro, sections }) => `${screen(intro)}<div class="spec"><nav cl
 const hundreds = (v) => euro(Math.round(v / 100) * 100);
 const fill = {
   SVGCSS: [...new Set([...drawingCss(light.css), ...drawingCss(tiling.css), ...drawingCss(solar.css), ...drawingCss(plantRoom.css), ...drawingCss(hotWater.css), ...drawingCss(airCon.css)])].join('\n'),
-  INTRO: 'New linear lighting for the house, veranda and pool, the tiling, air conditioning, solar hot water, the pool plant room and robot, and solar power, car charging and a heated pool as options.',
+  INTRO: 'New linear lighting for the house, veranda and pool, the tiling, solar hot water, the pool plant room and robot, and solar power, car charging and a heated pool as options.',
   TOTAL: hundreds(costs.reduce((sum, c) => sum + c[1], 0)),
   SAVING: saving,
   BARS: costs.map(([name, value, cls]) => `<span>${name}</span><b>${hundreds(value)}</b><i class="${cls}" style="width:${((value / most) * 100).toFixed(1)}%"></i>`).join(''),
