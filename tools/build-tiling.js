@@ -172,7 +172,7 @@ const SLIP = [
   ['Front porch, laundry terrace', 'Limestone Ice 60×120 outdoor', 'R11, A+B+C', 'Rain and shoes', 'Very good'],
   ['Pool floor', 'Limestone Ash 80×160', 'R10, A+B', 'Pool floor: A, or B where shallow', 'Good'],
   ['Pool steps and bench, under water', 'Limestone Ash 80×160', 'R10, A+B', 'Steps into water: C, in public pools', 'Your choice: smoother and easier to clean. Add a handrail and a contrasting edge'],
-  ['Pool coping, above water', 'Limestone Ash 80×160', 'R10, A+B', 'Pool edge: C, in public pools', '<strong>Better in R11,</strong> Limestone Ash 60×120 outdoor'],
+  ['Pool coping, above water', 'Limestone Ash 80×160', 'R10, A+B', 'Pool edge: C, in public pools', 'Kept so that the joints line up. An anti-slip treatment can be added later'],
 ];
 
 const CSS = `
@@ -225,7 +225,7 @@ ${table(['Place', 'Joint', '2 mm?', 'Grout colour', 'Why'], JOINTS.map(([place, 
 <p class="meta">The colours are proposals and the swatches only a guide. Pick the nearest shade from the Kerakoll colour card, try it between two tiles, and look at it dry before deciding.</p>
 
 <h2 class="page">Slip resistance, care and life</h2>
-<p><strong>The tiles suit every area, with one advice:</strong> the pool coping is safer in a rougher finish. The R rating is for shoes. A, B and C are for bare wet feet, and C is the safest.</p>
+<p><strong>The tiles suit every area.</strong> The pool steps and coping are the places to take most care. The R rating is for shoes. A, B and C are for bare wet feet, and C is the safest.</p>
 ${table(['Place', 'Tile', 'Maker’s rating', 'Need', 'Result'], SLIP.map(([place, tile, rating, need, result]) => [place, `${badge(tile)} ${tile.replace(' outdoor', '')}`, rating, need, result]), 'tight dense')}
 <p class="meta">The needs come from German guidance for public pools and showers, used here as a guide. T5 stands for T6 too, and T2 for T3 and T4. The maker gives no floor rating for the ribbed T7, so keep it on walls.</p>
 <div class="cols"><div>
@@ -352,7 +352,7 @@ ${table(['Summary', 'Indoor', 'Terraces', 'Pool', 'Basis'], [
 
 <h2 class="page">Confirm before ordering</h2>
 <ul>
-<li><strong>Pool coping.</strong> The steps and bench stay R10. For the coping, about 13 m², the outdoor finish (R11) in Limestone Ash 60×120 is safer, because people step on it with wet feet. It is not made in 80×160 cm. The prices still count Ash 80×160 there.</li>
+<li><strong>Pool joints.</strong> The whole pool stays in 80×160 cm, R10. Steps, step fronts and bench share one set of joints, centred on the steps. The coping behind the bench is cut in thirds (53 cm) so that every third joint meets them. The other coping and the pool walls follow the pool floor joints. Set these lines out first. The R11 finish comes only in 61×122 cm, which would break them.</li>
 <li><strong>Salt water.</strong> The maker’s sheets do not mention it. Ask for written confirmation that the pool tiles suit a salt-water pool.</li>
 <li><strong>Side walls of bathrooms 1 and 2.</strong> The shower head is about 2 m from both side walls, so they stay dry. Washable bathroom paint is enough.</li>
 <li><strong>Veranda finish.</strong> Decide whether the open parts should have the R11 finish. Limestone Beige has it only in 60×120.</li>
