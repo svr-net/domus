@@ -53,27 +53,26 @@ const space = ceiling.concrete - ceiling.finished;
 const lowest = ceiling.finished + ceiling.boards;
 const spare = space - height - ceiling.boards;
 if (spare < 0) throw new Error('The units do not fit above the planned ceiling');
-const cut = (x0, title, insulated) => {
-  const slab = 26, foam = slab + ceiling.slab * 100 * S, under = foam + (insulated ? ceiling.insulation * 100 * S : 0);
-  const board = foam + space * 100 * S;
-  const left = x0 + 26, right = x0 + 452, unitX = left + 126, unitW = small.size[2] * 100 * S * 0.72;
-  const unitTop = under + 4, unitBottom = unitTop + height * 100 * S;
-  const glass = foam + (ceiling.drawnConcrete - ceiling.floorBuildUp - ceiling.glassTop) * 100 * S;
+const section = (() => {
+  const foam = 8, slab = foam + ceiling.insulation * 100 * S, under = slab + ceiling.slab * 100 * S;
+  const level = (v) => under + (ceiling.concrete - v) * 100 * S;
+  const board = level(ceiling.finished), left = 26, right = 640;
+  const unitX = left + 150, unitW = small.size[2] * 100 * S * 0.9, unitTop = under + 4, unitBottom = unitTop + height * 100 * S;
+  const glass = level(ceiling.glassTop + ceiling.floorBuildUp);
+  const slotX = left + 70, grille0 = unitX + unitW - 90, grille1 = unitX + unitW + 80;
   const arrow = (x, y, dy) => `<path class="flow" d="M${x} ${y} v${dy} m-6 ${dy > 0 ? -8 : 8} l6 ${dy > 0 ? 8 : -8} l6 ${dy > 0 ? -8 : 8}"/>`;
-  const slotX = left + 62, grille0 = unitX + unitW - 70, grille1 = unitX + unitW + 70;
-  return `<g><text class="head" x="${x0 + 4}" y="15">${title}</text>
-<rect class="slab" x="${x0}" y="${slab}" width="${right - x0}" height="${foam - slab}"/>${insulated ? `<rect class="foam" x="${left}" y="${foam}" width="${right - left}" height="${under - foam}"/><text x="${left + 8}" y="${foam + 20}">Insulation, ${cm(ceiling.insulation)} cm</text>` : ''}
-<rect class="slab" x="${x0}" y="${foam}" width="26" height="${glass - foam}"/><path class="glassline" d="M${x0 + 13} ${glass} V322"/>
-<path class="bolt" d="M${unitX + 24} ${foam - 14} V${unitTop + 8} M${unitX + unitW - 24} ${foam - 14} V${unitTop + 8}"/>
-${insulated ? '' : `<rect class="box2" x="${slotX - 26}" y="${unitTop + 6}" width="52" height="${board - unitTop - 8}"/><rect class="box2" x="${slotX + 26}" y="${unitTop + 10}" width="${unitX - slotX - 26}" height="42"/>`}
-<rect class="unit${insulated ? ' wrong' : ''}" x="${unitX}" y="${unitTop}" width="${unitW}" height="${unitBottom - unitTop}"/><text class="in" x="${unitX + unitW / 2}" y="${(unitTop + unitBottom) / 2 + 5}">${cm(height * 10) / 10} cm high</text>
-${insulated ? `<path class="board" d="M${left} ${board} H${right}"/><text class="bad" x="${unitX}" y="${unitBottom + 20}">Comes through the ceiling</text>` : `<path class="board" d="M${left} ${board} H${slotX - 8} M${slotX + 8} ${board} H${grille0} M${grille1} ${board} H${right}"/><path class="grille" d="M${grille0} ${board} H${grille1}"/>${arrow(slotX, board + 4, 34)}${arrow(grille1 - 34, board + 40, -34)}
-<text x="${slotX + 14}" y="${board + 34}">Air out</text><text x="${right}" y="${board + 58}" text-anchor="end">Air back in, and service opening</text>`}
-<path class="dimline" d="M${right - 26} ${under} V${board} M${right - 32} ${under} h12 M${right - 32} ${board} h12"/><text class="dimtext" x="${right - 38}" y="${(under + board) / 2 + 5}">${cm(space) - (insulated ? cm(ceiling.insulation) : 0)} cm</text>
-<text x="${left + 8}" y="${slab + 42}">Concrete</text><text x="${x0 + 34}" y="318">Terrace window</text></g>`;
-};
-const section = `<svg class="plan cutaway" viewBox="0 0 960 330" role="img" aria-label="Two sections through the ceiling: the unit fits when it hangs right under the concrete, and does not fit below insulation">
-${cut(0, 'Fits: unit right under the concrete', false)}${cut(494, 'Does not fit: insulation above the unit', true)}</svg>`;
+  const mark = (v, y, text, strong = '') => `<path class="dimline" d="M${right + 6} ${level(v)} H${right + 34} L${right + 52} ${y} H${right + 64}"/><text class="${strong}" x="${right + 70}" y="${y + 5}"><tspan font-weight="700">${v.toFixed(2)} m</tspan> ${text}</text>`;
+  return `<svg class="plan cutaway" viewBox="0 0 960 322" role="img" aria-label="Section through the ceiling with the heights to check: concrete at 3.50 m, underside of the unit at 3.24 m or higher, finished ceiling at 3.20 m">
+<rect class="foam" x="0" y="${foam}" width="${right}" height="${slab - foam}"/><rect class="slab" x="0" y="${slab}" width="${right}" height="${under - slab}"/><rect class="slab" x="0" y="${under}" width="${left}" height="${glass - under}"/><path class="glassline" d="M13 ${glass} V318"/>
+<path class="bolt" d="M${unitX + 24} ${under - 14} V${unitTop + 8} M${unitX + unitW - 24} ${under - 14} V${unitTop + 8}"/>
+<rect class="box2" x="${slotX - 26}" y="${unitTop + 6}" width="52" height="${board - unitTop - 8}"/><rect class="box2" x="${slotX + 26}" y="${unitTop + 10}" width="${unitX - slotX - 26}" height="42"/>
+<rect class="unit" x="${unitX}" y="${unitTop}" width="${unitW}" height="${unitBottom - unitTop}"/><text class="in" x="${unitX + unitW / 2}" y="${(unitTop + unitBottom) / 2 + 5}">Unit, ${cm(height * 10) / 10} cm high</text>
+<path class="board" d="M${left} ${board} H${slotX - 8} M${slotX + 8} ${board} H${grille0} M${grille1} ${board} H${right}"/><path class="grille" d="M${grille0} ${board} H${grille1}"/>${arrow(slotX, board + 4, 34)}${arrow(grille1 - 40, board + 40, -34)}
+<text x="${slotX + 14}" y="${board + 34}">Air out</text><text x="${grille1 - 24}" y="${board + 34}">Air back in, and service opening</text>
+<text x="${left + 8}" y="${foam + 20}">Insulation on top of the roof</text><text x="${left + 8}" y="${slab + 42}">Concrete</text><text x="34" y="314">Terrace window</text>
+<path class="dimline" d="M${right - 40} ${under} V${board} M${right - 46} ${under} h12 M${right - 46} ${board} h12"/><text class="dimtext" x="${right - 52}" y="${(under + board) / 2 + 5}">${cm(space)} cm</text>
+${mark(ceiling.concrete, under - 10, 'concrete')}${mark(lowest, level(lowest) - 16, 'or higher: underside of unit')}${mark(ceiling.finished, board + 16, 'finished ceiling')}</svg>`;
+})();
 
 // Picture with numbers. The points come from the renderer.
 const POINTS = [[0.4466, 0.3425], [0.3413, 0.2685], [0.4585, 0.5479], [0.9054, 0.3678], [0.9302, 0.4672], [0.6168, 0.4787], [0.2815, 0.5646], [0.0517, 0.4031]];
@@ -100,7 +99,7 @@ const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>
 .plan .spot { font-size: 19px; fill: #1d2630; text-anchor: middle; } .plan .spot.strong { font-weight: 700; } .plan .spot.small { font-size: 16px; }
 .plan .served { fill: #e6f1f8; } .plan .unit { fill: #1d5f96; stroke: #1d2630; stroke-width: 1.2; } .plan .hatch { fill: none; stroke: #1d2630; stroke-width: 1.4; } .plan .fanring { fill: none; stroke: #7a3e9d; stroke-width: 2; }
 .plan .slab { fill: #d5dade; } .plan .foam { fill: #cfe3c0; } .plan .bolt { fill: none; stroke: #1d2630; stroke-width: 2; } .plan .board { fill: none; stroke: #1d2630; stroke-width: 4; } .plan .grille { fill: none; stroke: #1d2630; stroke-width: 4; stroke-dasharray: 5 4; } .plan .box2 { fill: #9fc3e8; stroke: #1d5f96; } .plan .glassline { fill: none; stroke: #257de0; stroke-width: 3; }
-.plan .wrong { fill: #b02525; } .plan .bad { fill: #c92a2a; font-weight: 700; } .plan .flow { fill: none; stroke: #257de0; stroke-width: 2.4; } .plan .dimline { fill: none; stroke: #1d2630; stroke-width: 1.4; } .plan .dimtext { font-weight: 700; text-anchor: end; } .cutaway text { font-size: 13.5px; } .plan .head { font-size: 15px; font-weight: 700; } .plan .in { fill: #fff; font-weight: 700; text-anchor: middle; } .plan text { fill: #1d2630; }
+.plan .flow { fill: none; stroke: #257de0; stroke-width: 2.4; } .plan .dimline { fill: none; stroke: #1d2630; stroke-width: 1.4; } .plan .dimtext { font-weight: 700; text-anchor: end; } .cutaway text { font-size: 13.5px; } .plan .head { font-size: 15px; font-weight: 700; } .plan .in { fill: #fff; font-weight: 700; text-anchor: middle; } .plan text { fill: #1d2630; }
 .boxed.big { grid-template-columns: 172mm 1fr; }
 </style></head><body>
 <h1>Air conditioning: the installed system</h1>
@@ -131,7 +130,7 @@ ${table(['Unit', 'Room', 'Indoor unit', 'Outdoor unit', 'Cooling', 'Heating', 'S
 <ul class="tight">
 <li><strong>Measured on site from the bare concrete floor:</strong> ${ceiling.concrete.toFixed(2)} m to the concrete above, with the finished ceiling planned at ${ceiling.finished.toFixed(2)} m. That leaves ${cm(space)} cm. A unit needs ${cm(height * 10) / 10} cm, and the steel channel and plasterboard about ${cm(ceiling.boards)} cm. Only ${f1(spare * 100)} cm is left over.</li>
 <li><strong>Check now:</strong> the underside of every concealed unit must be at ${lowest.toFixed(2)} m or higher, from the bare concrete floor. If one hangs lower, raise it, or lower the whole ceiling of that room by the same amount.</li>
-<li><strong>Insulation:</strong> the architect’s section draws ${cm(ceiling.insulation)} cm under the concrete. That does not fit with these units. Confirm that it is on top of the roof. If it must go below, these ceilings come down to ${(ceiling.finished - ceiling.insulation).toFixed(2)} m, and the units must be lowered.</li>
+<li><strong>Insulation:</strong> it is on top of the concrete, not below it as the architect’s section draws. Keep it that way. ${cm(ceiling.insulation)} cm below the concrete would push the units through the ceiling.</li>
 <li><strong>Room height:</strong> insulation, screed and tiles add about ${cm(ceiling.floorBuildUp)} cm to the floor on the drawing. The finished rooms are then about ${(ceiling.finished - ceiling.floorBuildUp).toFixed(2)} m high. The drawing itself has ${ceiling.drawnConcrete.toFixed(2)} m from bare floor to concrete.</li>
 <li><strong>Ceiling fans</strong> need a steel support in this space, from the concrete down to the board. See the lighting specification.</li>
 </ul>
