@@ -15,14 +15,20 @@ const perKg = (name) => products[name].price / products[name].pack;
 const systemOf = (a) => systems[a.system] ?? (() => { throw new Error(`No system for ${a.place}`); })();
 const fixing = (s) => [s.adhesive, s.grout].reduce((v, [name, kg]) => v + kg * (1 + tiling['product waste']) * perKg(name), s.extras);
 
-// What to buy of a tile: the net area with cuts, breakage and spares, in whole boxes.
-const share = (v) => `${Math.round(v * 100)}%`;
-const toOrder = (name, net) => {
-  const { extra, box } = tiling.tiles[name];
-  const wanted = net * (1 + sum(extra, (v) => v));
-  const boxes = box && Math.ceil(wanted / box);
-  return { quantity: box ? Number((boxes * box).toFixed(1)) : Math.ceil(wanted), boxes, extra: share(sum(extra, (v) => v)) };
-};
+// What to buy of a tile, in whole tiles: those laid or cut, with offcuts reused, then the extra on top, in whole boxes.
+const share = (v) => `${n(v * 100, 0)}%`;
+const orders = Object.fromEntries(Object.entries(tiling.tiles).map(([name, { cuts, box, size, 'more boxes': more = 0 }]) => {
+  const net = sum(tiling.areas.filter((a) => a.tile === name), (a) => a.area);
+  const each = size.split(' × ').reduce((a, v) => a * v / 100, 1);
+  const need = Math.ceil(net * (1 + cuts) / each);
+  const wanted = need + Math.ceil(need * tiling.extra);
+  const perBox = box ? Math.round(box / each) : 1;
+  const boxes = Math.ceil(wanted / perBox) + more;
+  const breakage = Math.ceil(need * tiling.breakage);
+  const tiles = boxes * perBox;
+  return [name, { net, each, need, breakage, tiles, spare: tiles - need - breakage, boxes: box && boxes, quantity: Number((box ? boxes * box : tiles * each).toFixed(1)) }];
+}));
+const allTiles = (f) => sum(Object.values(orders), f);
 
 // Tiling: tiles with waste, then laying, adhesive, levelling and waterproofing per square metre.
 const TILE_GROUPS = [['indoor', 'Indoor tiles'], ['terraces', 'Terrace tiles'], ['pool', 'Pool tiles']];
@@ -32,8 +38,8 @@ const tileCost = Object.fromEntries(TILE_GROUPS.map(([group]) => {
     const tile = tiling.tiles[name];
     if (!tile) throw new Error(`No tile ${name}`);
     const net = sum(rows.filter((a) => a.tile === name), (a) => a.area);
-    const { quantity, boxes, extra } = toOrder(name, net);
-    return { item: name, quantity, unit: 'm²', price: tile.price, listed: tile.listed, total: quantity * tile.price, note: `${n(net)} m² net, ${extra} extra${boxes ? `, ${boxes} boxes` : ''}${tile.note ? `. ${tile.note}` : ''}` };
+    const { quantity, boxes } = orders[name];
+    return { item: name, quantity, unit: 'm²', price: tile.price, listed: tile.listed, total: quantity * tile.price, note: `${n(net)} m² net${boxes ? `, ${boxes} boxes` : ''}${tile.note ? `. ${tile.note}` : ''}` };
   });
   const area = sum(rows, (a) => a.area);
   const tasks = [...new Set(rows.map((a) => a.laying))].map((key) => {
@@ -264,16 +270,16 @@ ${table(['Skirting', 'What it takes', 'Extra per metre', 'About 105 m, whole hou
 </ul>
 
 <h2 class="page">How many tiles to buy</h2>
-<p>Three parts are added to the net area of each tile: <strong>cuts</strong>, <strong>breakage</strong>, and <strong>spares</strong> to keep for repairs. The result is rounded up to whole boxes. It ranges from 15 to 25%.</p>
-${table(['Tile', 'Net area', 'Cuts', 'Breakage', 'Spares', 'Extra', 'To buy', 'Boxes'], order.map((name) => {
-  const net = sum(tiling.areas.filter((a) => a.tile === name), (a) => a.area);
-  const { quantity, boxes, extra } = toOrder(name, net);
-  return [`${badge(name)} ${name}`, `${n(net)} m²`, ...tiling.tiles[name].extra.map(share), `<strong>${extra}</strong>`, `<strong>${n(quantity)} m²</strong>`, boxes ? `${boxes} of ${tiling.tiles[name].box} m²` : 'Ask the shop'];
-}), 'tight dense')}
+<p>First come the tiles that are laid or cut, with offcuts reused where they fit. Then <strong>${share(tiling.extra)} more is added in whole tiles</strong> for breakage and spares, and the order is rounded up to whole boxes. Offcuts never count as spares.</p>
+${table(['Tile', 'Net area', 'To lay and cut', 'For breakage', 'Whole spares', 'To buy', 'Boxes', 'Area to buy'], [...order.map((name) => {
+  const o = orders[name];
+  return [`${badge(name)} ${name}`, `${n(o.net)} m²`, `${o.need} tiles`, `${o.breakage} tile${o.breakage > 1 ? 's' : ''}`, `<strong>${o.spare} tiles</strong>`, `<strong>${o.tiles} tiles</strong>`, o.boxes ? `${o.boxes} of ${tiling.tiles[name].box} m²` : 'Ask the shop', `${n(o.quantity)} m²`];
+}), { total: ['All tiles', `${n(allTiles((o) => o.net))} m²`, `${allTiles((o) => o.need)} tiles`, `${allTiles((o) => o.breakage)} tiles`, `${allTiles((o) => o.spare)} tiles`, `${allTiles((o) => o.tiles)} tiles`, '', `${n(allTiles((o) => o.quantity))} m²`] }], 'tight dense')}
 <ul class="tight">
-<li><strong>Cuts</strong> come from the drawn layout, reusing the offcuts, plus a little for site conditions. The ribbed tile needs the most, because the ribs must stay upright and offcuts cannot be turned.</li>
-<li><strong>Spares</strong> are highest for the patterned tile and the small toilet floors. A pattern is hard to match later.</li>
-<li>Buy it all at once, with the same batch and shade number on every box. A later batch can differ in colour and size. Ask whether unopened boxes can be returned.</li>
+<li><strong>Breakage</strong> is taken as ${share(tiling.breakage)}, an assumption for careful work. If less breaks, more whole spares are left.</li>
+<li><strong>Whole spares</strong> are the rest of the ${share(tiling.extra)}, plus the tiles gained by rounding up to whole boxes. Store them flat and dry, with the batch number. T8 has one more box, because its pattern is the hardest to match later.</li>
+<li><strong>Offcuts</strong> should be used first wherever they fit. The number to lay and cut already assumes this, so the tiler must sort and keep them.</li>
+<li>Buy it all at once, with the same batch and shade number on every box.</li>
 <li>Box sizes are from the maker’s Cortina Stone catalogue for the same tile sizes. Confirm them for the other collections.</li>
 </ul>
 
@@ -336,7 +342,7 @@ ${TILE_GROUPS.map(([group, name]) => `<h3>${name}</h3>\n${priceTable(tileCost[gr
 <h2 class="page">Tiling cost</h2>
 ${table(['Work', 'Area', 'Per m²', 'Cost'], TILE_GROUPS.flatMap(([group]) => tileCost[group].tasks.map((x) => [`${{ indoor: 'Indoor', terraces: 'Terraces', pool: 'Pool' }[group]}: ${x.task[0].toLowerCase()}${x.task.slice(1)}`, `${n(x.quantity)} m²`, unitEuro(x.each), euro(x.total)])), 'tight')}
 ${table(['Summary', 'Indoor', 'Terraces', 'Pool', 'Basis'], [
-  ['Tiles', ...TILE_GROUPS.map(([g]) => euro(tileCost[g].materials)), 'With 15 to 25% extra, in whole boxes'],
+  ['Tiles', ...TILE_GROUPS.map(([g]) => euro(tileCost[g].materials)), 'With cuts and 10% extra whole tiles'],
   ['Laying, adhesive, levelling, waterproofing', ...TILE_GROUPS.map(([g]) => euro(tileCost[g].labour)), 'Estimate per m², with 24% VAT'],
   ['Contingency', ...TILE_GROUPS.map(([g]) => euro(tileCost[g].contingency)), `${prices.contingency * 100}% of the above`],
   { total: ['Total, VAT included', ...TILE_GROUPS.map(([g]) => euro(tileCost[g].total)), ''] },
