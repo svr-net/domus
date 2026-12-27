@@ -111,7 +111,7 @@ ${table(['Unit', 'Room', 'Indoor unit', 'Outdoor unit', 'Cooling', 'Heating', 'S
 <p class="note"><strong>Nothing to buy.</strong> The units and their installation are not in the project budget. The only extra is control by the app, about ${euro(control)}, in the solar specification.</p>
 <h3>What still depends on these units</h3>
 <ul class="tight">
-<li><strong>Ceiling at ${ceiling.finished.toFixed(2)} m.</strong> It works if no unit hangs lower than ${lowest.toFixed(2)} m. Check this before the steel channels go up.</li>
+<li><strong>Ceiling at ${ceiling.finished.toFixed(2)} m.</strong> It works if no unit hangs lower than ${lowest.toFixed(2)} m, both from the bare concrete floor. Check this before the steel channels go up.</li>
 <li><strong>Bedroom fans.</strong> Check their place against the units before the anchors are drilled.</li>
 <li><strong>Service openings.</strong> Each concealed unit needs one large enough to repair it.</li>
 <li><strong>Control cable.</strong> Add it now, while the ceilings are open.</li>
@@ -127,12 +127,12 @@ ${table(['Unit', 'Room', 'Indoor unit', 'Outdoor unit', 'Cooling', 'Heating', 'S
 </ul>
 
 <h2 class="page">The ceiling below the units</h2>
-<figure class="plain">${section}<figcaption class="meta">Vertical sizes to scale, from the site measurements, the architect’s section and Daikin’s data. Heights are from the floor used for the measurement.</figcaption></figure>
+<figure class="plain">${section}<figcaption class="meta">Vertical sizes to scale, from the site measurements, the architect’s section and Daikin’s data. Heights are from the bare concrete floor.</figcaption></figure>
 <ul class="tight">
-<li><strong>Measured on site:</strong> ${ceiling.concrete.toFixed(2)} m to the concrete, with the finished ceiling planned at ${ceiling.finished.toFixed(2)} m. That leaves ${cm(space)} cm. A unit needs ${cm(height * 10) / 10} cm, and the steel channel and plasterboard about ${cm(ceiling.boards)} cm. Only ${f1(spare * 100)} cm is left over.</li>
-<li><strong>Check now:</strong> the underside of every concealed unit must be at ${lowest.toFixed(2)} m or higher, from the same floor. If one hangs lower, raise it, or lower the whole ceiling of that room by the same amount.</li>
+<li><strong>Measured on site from the bare concrete floor:</strong> ${ceiling.concrete.toFixed(2)} m to the concrete above, with the finished ceiling planned at ${ceiling.finished.toFixed(2)} m. That leaves ${cm(space)} cm. A unit needs ${cm(height * 10) / 10} cm, and the steel channel and plasterboard about ${cm(ceiling.boards)} cm. Only ${f1(spare * 100)} cm is left over.</li>
+<li><strong>Check now:</strong> the underside of every concealed unit must be at ${lowest.toFixed(2)} m or higher, from the bare concrete floor. If one hangs lower, raise it, or lower the whole ceiling of that room by the same amount.</li>
 <li><strong>Insulation:</strong> the architect’s section draws ${cm(ceiling.insulation)} cm under the concrete. That does not fit with these units. Confirm that it is on top of the roof. If it must go below, these ceilings come down to ${(ceiling.finished - ceiling.insulation).toFixed(2)} m, and the units must be lowered.</li>
-<li><strong>Which floor?</strong> ${ceiling.concrete.toFixed(2)} m matches the drawing only from the bare concrete floor (${ceiling.drawnConcrete.toFixed(2)} m). The drawing then adds about ${cm(ceiling.floorBuildUp)} cm of insulation, screed and tiles, so the finished room would be about ${(ceiling.finished - ceiling.floorBuildUp).toFixed(2)} m high.</li>
+<li><strong>Room height:</strong> insulation, screed and tiles add about ${cm(ceiling.floorBuildUp)} cm to the floor on the drawing. The finished rooms are then about ${(ceiling.finished - ceiling.floorBuildUp).toFixed(2)} m high. The drawing itself has ${ceiling.drawnConcrete.toFixed(2)} m from bare floor to concrete.</li>
 <li><strong>Ceiling fans</strong> need a steel support in this space, from the concrete down to the board. See the lighting specification.</li>
 </ul>
 
@@ -179,7 +179,7 @@ ${table(['', ...kinds.map((u) => `${u.indoor} with ${u.outdoor}`)], [
 <h3>Before the ceilings are closed</h3>
 <ol class="tight">
 <li>The labels on all units match the list on page 1.</li>
-<li>The underside of each concealed unit is at ${lowest.toFixed(2)} m or higher.</li>
+<li>The underside of each concealed unit is at ${lowest.toFixed(2)} m or higher, from the bare concrete floor.</li>
 <li>Pour 1 L of water into each drain pan. It leaves by itself.</li>
 <li>Each unit cools and heats, without a rattle.</li>
 <li>All copper pipes and drains are insulated, with no gaps.</li>

@@ -639,7 +639,7 @@ ${table(['Summary', 'Indoor lighting', 'Pendants, lamp and plasterwork', 'Fans',
 
 <h2 class="page">Confirm before ordering</h2>
 <ol>
-<li><strong>Ceilings and fan fixings.</strong> That all ceilings are flat, the living room included. Whether the concrete at the four fan positions can carry 30 kg each. That the bedroom fans are clear of the air conditioners’ service openings. The finished room height, taken here as 3.00 m from the finished floor.</li>
+<li><strong>Ceilings and fan fixings.</strong> That all ceilings are flat, the living room included. Whether the concrete at the four fan positions can carry 30 kg each. That the bedroom fans are clear of the air conditioners’ service openings. The finished room height. About 3.05 m is expected, and the light levels are calculated for 3.00 m.</li>
 <li><strong>What is installed.</strong> This assumes the lights, cables and switches were built as on the 2022 electrical drawing. Later drawings show no electrical points, so check them on site.</li>
 <li><strong>SketchUp model.</strong> It has no beams over the bedroom terraces, which the architect’s plan shows, and it does not show the ceilings. Confirm the beams.</li>
 <li><strong>Terrace wall lamps.</strong> The bedrooms and the learning space are drawn with one lamp. Bring a cable to both sides of each opening before painting.</li>
