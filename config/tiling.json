@@ -31,7 +31,7 @@
     "repeat": [40, 60, 75, 81, 66, 46],
     "rooms": [
       { "name": "Bedroom 1", "start": [122.2, 20], "run": 481, "recess": 16, "window": [4, 19], "door": [12, 99], "last": 12 },
-      { "name": "Learning space", "start": [116, 30, 46], "run": 354, "recess": 12, "window": [4, 21], "door": [22, 108], "short": 16, "last": 12 }
+      { "name": "Learning space", "start": [117.5, 31, 46], "run": 354, "recess": 12, "window": [4, 21], "door": [22, 108], "short": 16, "last": 12 }
     ]
   },
   "laying": {
