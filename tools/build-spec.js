@@ -290,8 +290,8 @@ const RENDERS = [
 ];
 const OUTDOOR_RENDERS = [
   ['terrace', 'Living veranda and main steps', 'The veranda strip (E1) is hidden on a ledge under the front beam and lights the ceiling. Strips under every second step edge (E3) are dimmed to a trace.'],
-  ['pool', 'House from the pool', 'The pool line (E8) leads, and the olive tree in the planter is lit from the ground (E9). Steps (E3 and E4) and terrace wall (E7) stay faint. The lanterns are portable.'],
-  ['deck', 'Pool deck from the side terrace', 'From the house the pool reads as a sheet of lit water, because the strip is hidden under the stone lip. The terrace wall line (E7) is at the right.'],
+  ['pool', 'House from the pool', 'The pool line (E8) leads, and the olive tree in the planter is lit from the ground (E9). Steps (E3 and E4) and the veranda seat (E7) stay faint. The lanterns are portable.'],
+  ['deck', 'Pool deck from the side terrace', 'From the house the pool reads as a sheet of lit water, because the strip is hidden under the stone lip. The line under the veranda seat (E7) is at the right.'],
   ['west', 'West terrace and garden stairs', 'A faint line at the foot of the glass railing (E10) marks the edge of the terrace. Every second step of the garden stairs is lit (E11), so that they are safe to use at night.'],
 ];
 const figures = (list, first, note) => list.map(([file, name, text], i) => `<h2 class="page">${i ? '' : first}${i ? name : name.toLowerCase()}</h2>
@@ -317,7 +317,7 @@ const OUTDOOR_TEXT = {
   E4: 'Under the edge of alternate steps, from the side terrace to the pool deck',
   E5: 'Under the edge of alternate steps at the BBQ end',
   E6: 'Under the shelf above the BBQ worktop',
-  E7: 'Under the cap of the terrace wall, as a faint line',
+  E7: 'In a groove under the front edge of the veranda seat, as a faint line',
   E8: 'Under water, in one straight line along the house side of the pool and under the bench edge',
   E9: 'Four spotlights in the ground, two at each of two olive trees in the planter',
   E10: 'At the foot of the glass railing, along two sides of the west terrace',
