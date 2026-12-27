@@ -146,11 +146,31 @@ const outsidePlan = plan([-145, -190, 1880, 790], [row([BEIGE60], 240, 180), row
 
 // Rows of planks along a wall of 4.75 m, by the position of the first joint.
 const PLANK = 1.224;
-const planks = (starts, label) => `<svg class="plank-plan" viewBox="0 0 478 ${starts.length * 20 + 2}" role="img" aria-label="${label}">${starts.flatMap((start, i) => {
-  const cuts = [0, start];
-  while (cuts.at(-1) + PLANK < 4.75) cuts.push(cuts.at(-1) + PLANK);
-  return [...cuts, 4.75].slice(0, -1).map((x, k, all) => `<rect x="${n(1 + x * 100)}" y="${1 + i * 20}" width="${n(((all[k + 1] ?? 4.75) - x) * 100)}" height="20" style="fill:${['#d29a5f', '#c98f55', '#dba66e'][(i * 2 + k) % 3]};stroke:#fff;stroke-width:1.5"/>`);
-}).join('')}</svg>`;
+// Plan of a plank floor, window at the top and door on the right. Rows count from the door.
+const plankPlan = ({ name, start, run, recess, window: [from, to], door, short = 0, last }) => {
+  const { length, joint, row, repeat } = tiling.planks;
+  const rows = 24;
+  const top = 26 + recess;
+  const width = (rows - 1) * row + last;
+  const parts = Array.from({ length: rows }, (_, i) => {
+    const first = start[i] ?? repeat[(i - start.length) % repeat.length];
+    const offset = i === 0 ? short : 0;
+    const end = run + (i + 1 >= from && i + 1 <= to ? recess : 0);
+    const cuts = [offset, offset + first];
+    while (end - cuts.at(-1) > length + joint) cuts.push(cuts.at(-1) + joint + length);
+    cuts.push(end);
+    const wide = i === rows - 1 ? last : row;
+    const x = i === rows - 1 ? 0 : width - (i + 1) * row;
+    const smallest = Math.min(first, end - cuts.at(-2) - joint);
+    if (smallest < 20) throw new Error(`${name}, row ${i + 1}: end piece of ${n(smallest)} cm`);
+    const label = (y, value) => `<text transform="translate(${n(x + wide / 2 + 5)} ${n(y)}) rotate(-90)">${n(value, 0)}</text>`;
+    return cuts.slice(0, -1).map((y, k) => `<rect x="${n(x)}" y="${n(top + run - cuts[k + 1])}" width="${n(wide)}" height="${n(cuts[k + 1] - y)}" style="fill:${['#dba66e', '#d29a5f', '#e2b27d'][(i * 2 + k) % 3]}"/>`).join('')
+      + (wide === row ? label(top + run - offset - 3, first) + label(top + run - end + 26, end - cuts.at(-2) - joint) : '');
+  });
+  return `<div><p><strong>${name}</strong></p><svg class="plank-plan" viewBox="-1 0 ${n(width + 24)} ${n(top + run + 24)}" role="img" aria-label="${name}: plank rows with the length of the first and last piece">${parts.join('')}
+<text class="side" x="${n(width / 2)}" y="16">Window</text><text class="side" x="${n(width / 2)}" y="${n(top + run + 19)}">Start here</text>
+<rect class="door" x="${n(width + 3)}" y="${n(top + run - door[1])}" width="5" height="${n(door[1] - door[0])}"/><text class="side" transform="translate(${n(width + 21)} ${n(top + run - (door[0] + door[1]) / 2)}) rotate(-90)">Door</text></svg></div>`;
+};
 
 // Joint width and grout colour for each part of the house.
 const JOINTS = [
@@ -193,7 +213,7 @@ const CSS = `
 .tile-stacks { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6mm; margin: 4pt 0 8pt; break-inside: avoid; } .tile-stack > strong { display: block; margin-bottom: 4pt; }
 .tile-layer { color: #1d2630; padding: 4pt 7pt; margin-bottom: 1.5pt; font-size: 8.8pt; line-height: 1.3; }
 .swatch { display: inline-block; width: 22pt; height: 11pt; border: .5pt solid #55616d; border-radius: 2pt; vertical-align: -1.5pt; margin-right: 5pt; }
-.plank-plans { display: grid; grid-template-columns: 1fr 1fr; gap: 8mm; margin: 4pt 0 6pt; break-inside: avoid; } .plank-plans p { margin: 0 0 3pt; } .plank-plan { display: block; width: 100%; height: auto; }
+.plank-plans { display: grid; grid-template-columns: 1fr 1fr; gap: 8mm; margin: 4pt 0 6pt; break-inside: avoid; } .plank-plans p { margin: 0 0 3pt; } .plank-plan { display: block; width: 84%; height: auto; } .plank-plan rect { stroke: #fff; stroke-width: 1.5; } .plank-plan text { font-size: 13px; fill: #2b1c0e; } .plank-plan .side { font-size: 15px; font-weight: 600; text-anchor: middle; fill: currentColor; } .plank-plan .door { fill: currentColor; stroke: none; }
 .tile-size { display: flex; gap: 7pt; align-items: center; margin-bottom: 4pt; } .tile-shape { flex: none; width: 52pt; height: 40pt; } .tile-shape rect { stroke: #55616d; stroke-width: 1; }
 `;
 
@@ -248,14 +268,27 @@ ${table(['Place', 'Tile', 'Maker’s rating', 'Need', 'Result'], SLIP.map(([plac
 <li>Epoxy grout in showers and pool resists stains, salt and chlorine better than cement grout.</li>
 </ul></div></div>
 
-<h2 class="page">Planks in the bedrooms</h2>
-<p><strong>The stagger in your model is right.</strong> It follows the maker’s own rule for these planks: each row is moved 6, 15 or 20 cm from the one before, never by half a plank. Only the starting point should be adjusted, because the model leaves end pieces as short as 7 cm at the walls.</p>
-<div class="plank-plans"><div><p><strong>As drawn in the model</strong></p>${planks([0.27, 0.07, 1.14, 1.08, 0.27, 0.07, 1.14, 1.08, 0.27], 'Plank rows as drawn, some with very short end pieces')}</div><div><p><strong>The same stagger, started further along</strong></p>${planks([0.71, 0.51, 0.36, 0.30, 0.71, 0.51, 0.36, 0.30, 0.71], 'The same plank rows without short end pieces')}</div></div>
+<h2 class="page">Where the bedroom planks start</h2>
+<p>Only these three rooms need a change in the model, which now leaves end pieces of 7 to 16 cm. Start at the wall opposite the window, in the row next to the door. The numbers are the first and last piece of each row in cm.</p>
+<div class="plank-plans">${tiling.planks.rooms.map(plankPlan).join('')}</div>
 <ul class="tight">
-<li><strong>Rule:</strong> steps of 6, 15 and 20 cm, then back to the start. Change the order of the steps now and then, because the maker advises an irregular look. Use levelling clips, as the maker also advises.</li>
-<li><strong>Ends:</strong> in all three rooms the pattern can start so that no end piece is shorter than 25 cm. It takes no more planks.</li>
-<li><strong>Waste is not a problem.</strong> Start rows with the piece cut from an earlier one. Cuts take about 2 to 6%.</li>
+<li><strong>Bedrooms 1 and 2:</strong> a whole plank along the door, then a row starting with 20 cm. After that repeat ${tiling.planks.repeat.join(', ')} cm. Bedroom 2 is the mirror image.</li>
+<li><strong>Learning space:</strong> keep the 116 cm plank along the door. Then 30 and 46 cm, and the same repeat.</li>
+<li><strong>Maker’s rule:</strong> neighbouring rows are 6, 15 or 20 cm apart, never half a plank, and laid with levelling clips. In the model every fourth row jumps 41 cm. This order avoids that.</li>
+<li><strong>The order stays the same.</strong> The layout needs 272 planks and 274 are counted, if rows start with offcuts where they fit.</li>
 </ul>
+
+<h2 class="page">Where the other floors start</h2>
+${table(['Floor', 'Where it starts in the model', 'Smallest pieces', 'Change'], [
+  ['Hall, living, dining, kitchen', 'Whole 122 × 122 cm tile centred in the entry door, 49 and 47 cm beside it', '16 cm at the door of bedroom 2, 8 cm at one kitchen wall corner', 'No'],
+  ['Bathrooms 1 and 2', 'Whole tile at the door from the bedroom', '26 to 27 cm along the side walls', 'No'],
+  ['Bathroom 3, pantry', 'Whole tile at the door', '34 cm', 'No'],
+  ['Laundry', '55 cm row at the hall door, then whole tiles', '42 cm, and 11 cm in the outer doorway', 'No'],
+  ['Toilet of bathroom 1', 'Whole tile at the door', '35 cm', 'No'],
+  ['Toilet of bathroom 2', 'Whole tile at the door', '13 and 17 cm along two walls', '<strong>Better:</strong> 44, 61 and 44 cm'],
+  ['Veranda and terraces', 'Cuts shared between both ends', '23 cm, and 12 cm in one door recess', 'No'],
+], 'tight')}
+<p class="note">The strip at bedroom 2 comes from centring the pattern on the entry door, which matters more. Run it under the door up to the planks, so that it is about 24 cm wide.</p>
 
 <h2>Skirting set flush into the wall</h2>
 <p><strong>Possible, but it is the expensive way now that the walls are plastered.</strong> The tile is 9 mm thick, so with adhesive the plaster must come out about 14 mm deep and 15 cm high.</p>

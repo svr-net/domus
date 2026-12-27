@@ -24,6 +24,16 @@
     "80 × 160": { "tiles": 2, "area": 2.56, "kg": 49.41, "pallet": 18 },
     "122.2 × 122.2": { "tiles": 2, "area": 2.99, "kg": 57.14, "pallet": 20 }
   },
+  "planks": {
+    "length": 122.2,
+    "joint": 0.2,
+    "row": 20.4,
+    "repeat": [40, 60, 75, 81, 66, 46],
+    "rooms": [
+      { "name": "Bedroom 1", "start": [122.2, 20], "run": 481, "recess": 16, "window": [4, 19], "door": [12, 99], "last": 12 },
+      { "name": "Learning space", "start": [116, 30, 46], "run": 354, "recess": 12, "window": [4, 21], "door": [22, 108], "short": 16, "last": 12 }
+    ]
+  },
   "laying": {
     "small floor": { "name": "Floor, 60×60 cm", "price": 20 },
     "plank": { "name": "Floor, wood look 20×120 cm", "price": 25 },
