@@ -15,14 +15,21 @@ const perKg = (name) => products[name].price / products[name].pack;
 const systemOf = (a) => systems[a.system] ?? (() => { throw new Error(`No system for ${a.place}`); })();
 const fixing = (s) => [s.adhesive, s.grout].reduce((v, [name, kg]) => v + kg * (1 + tiling['product waste']) * perKg(name), s.extras);
 
-// What to buy of a tile: the net area with cuts, breakage and spares, in whole boxes.
-const share = (v) => `${Math.round(v * 100)}%`;
+// What to buy of a tile. The extra is a fixed share of all tiles together, spread by the cuts each tile needs, in whole boxes.
+const share = (v) => `${n(v * 100, 0)}%`;
+const netArea = sum(tiling.areas, (a) => a.area);
+const cutArea = sum(tiling.areas, (a) => a.area * tiling.tiles[a.tile].cuts);
+const spread = tiling.extra * netArea / cutArea;
 const toOrder = (name, net) => {
-  const { extra, box } = tiling.tiles[name];
-  const wanted = net * (1 + sum(extra, (v) => v));
-  const boxes = box && Math.ceil(wanted / box);
-  return { quantity: box ? Number((boxes * box).toFixed(1)) : Math.ceil(wanted), boxes, extra: share(sum(extra, (v) => v)) };
+  const { cuts, box } = tiling.tiles[name];
+  const boxes = box && Math.ceil(net * (1 + cuts * spread) / box);
+  return { quantity: box ? Number((boxes * box).toFixed(1)) : Math.ceil(net * (1 + cuts * spread)), boxes, extra: share(cuts * spread), cuts: net * cuts };
 };
+const orders = Object.fromEntries(Object.keys(tiling.tiles).map((name) => {
+  const net = sum(tiling.areas.filter((a) => a.tile === name), (a) => a.area);
+  return [name, { net, ...toOrder(name, net) }];
+}));
+const bought = sum(Object.values(orders), (o) => o.quantity);
 
 // Tiling: tiles with waste, then laying, adhesive, levelling and waterproofing per square metre.
 const TILE_GROUPS = [['indoor', 'Indoor tiles'], ['terraces', 'Terrace tiles'], ['pool', 'Pool tiles']];
@@ -264,16 +271,17 @@ ${table(['Skirting', 'What it takes', 'Extra per metre', 'About 105 m, whole hou
 </ul>
 
 <h2 class="page">How many tiles to buy</h2>
-<p>Three parts are added to the net area of each tile: <strong>cuts</strong>, <strong>breakage</strong>, and <strong>spares</strong> to keep for repairs. The result is rounded up to whole boxes. It ranges from 15 to 25%.</p>
-${table(['Tile', 'Net area', 'Cuts', 'Breakage', 'Spares', 'Extra', 'To buy', 'Boxes'], order.map((name) => {
-  const net = sum(tiling.areas.filter((a) => a.tile === name), (a) => a.area);
-  const { quantity, boxes, extra } = toOrder(name, net);
-  return [`${badge(name)} ${name}`, `${n(net)} m²`, ...tiling.tiles[name].extra.map(share), `<strong>${extra}</strong>`, `<strong>${n(quantity)} m²</strong>`, boxes ? `${boxes} of ${tiling.tiles[name].box} m²` : 'Ask the shop'];
-}), 'tight dense')}
+<p>The extra is <strong>${tiling.extra * 100}% of all tiles together</strong>, about ${n(netArea * tiling.extra, 0)} m². It is shared out by how much cutting each tile needs, then rounded up to whole boxes.</p>
+${table(['Tile', 'Net area', 'Extra', 'To buy', 'Boxes', 'Lost in cuts', 'Left over'], [...order.map((name) => {
+  const o = orders[name];
+  const left = Number((o.quantity - o.net - o.cuts).toFixed(1));
+  return [`${badge(name)} ${name}`, `${n(o.net)} m²`, o.extra, `<strong>${n(o.quantity)} m²</strong>`, o.boxes ? `${o.boxes} of ${tiling.tiles[name].box} m²` : 'Ask the shop', `${n(o.cuts)} m²`, `${n(Math.max(0, left))} m²`];
+}), { total: ['All tiles', `${n(netArea)} m²`, share(tiling.extra), `${n(bought)} m²`, '', `${n(cutArea)} m²`, `${n(bought - netArea - cutArea)} m²`] }], 'tight dense')}
 <ul class="tight">
-<li><strong>Cuts</strong> come from the drawn layout, reusing the offcuts, plus a little for site conditions. The ribbed tile needs the most, because the ribs must stay upright and offcuts cannot be turned.</li>
-<li><strong>Spares</strong> are highest for the patterned tile and the small toilet floors. A pattern is hard to match later.</li>
-<li>Buy it all at once, with the same batch and shade number on every box. A later batch can differ in colour and size. Ask whether unopened boxes can be returned.</li>
+<li><strong>This covers cutting only.</strong> Calculated from the drawn layout with the offcuts reused, cuts take ${n(cutArea, 0)} m², or ${n(cutArea / netArea * 100)}%. That is slightly more than the 10%.</li>
+<li><strong>There is no allowance for breakage or spares.</strong> Only about ${n(bought - netArea - cutArea, 0)} m² is left over, from rounding up to whole boxes. For most tiles that is less than one tile.</li>
+<li>Agree with the tiler who pays for broken tiles, and with the shop how fast it can send more from the same batch.</li>
+<li>Buy it all at once, with the same batch and shade number on every box. Keep the larger offcuts for small repairs.</li>
 <li>Box sizes are from the maker’s Cortina Stone catalogue for the same tile sizes. Confirm them for the other collections.</li>
 </ul>
 
@@ -336,7 +344,7 @@ ${TILE_GROUPS.map(([group, name]) => `<h3>${name}</h3>\n${priceTable(tileCost[gr
 <h2 class="page">Tiling cost</h2>
 ${table(['Work', 'Area', 'Per m²', 'Cost'], TILE_GROUPS.flatMap(([group]) => tileCost[group].tasks.map((x) => [`${{ indoor: 'Indoor', terraces: 'Terraces', pool: 'Pool' }[group]}: ${x.task[0].toLowerCase()}${x.task.slice(1)}`, `${n(x.quantity)} m²`, unitEuro(x.each), euro(x.total)])), 'tight')}
 ${table(['Summary', 'Indoor', 'Terraces', 'Pool', 'Basis'], [
-  ['Tiles', ...TILE_GROUPS.map(([g]) => euro(tileCost[g].materials)), 'With 15 to 25% extra, in whole boxes'],
+  ['Tiles', ...TILE_GROUPS.map(([g]) => euro(tileCost[g].materials)), 'With 10% extra overall, in whole boxes'],
   ['Laying, adhesive, levelling, waterproofing', ...TILE_GROUPS.map(([g]) => euro(tileCost[g].labour)), 'Estimate per m², with 24% VAT'],
   ['Contingency', ...TILE_GROUPS.map(([g]) => euro(tileCost[g].contingency)), `${prices.contingency * 100}% of the above`],
   { total: ['Total, VAT included', ...TILE_GROUPS.map(([g]) => euro(tileCost[g].total)), ''] },
@@ -357,7 +365,7 @@ ${table(['Summary', 'Indoor', 'Terraces', 'Pool', 'Basis'], [
 <li><strong>Side walls of bathrooms 1 and 2.</strong> The shower head is about 2 m from both side walls, so they stay dry. Washable bathroom paint is enough.</li>
 <li><strong>Veranda finish.</strong> Decide whether the open parts should have the R11 finish. Limestone Beige has it only in 60×120.</li>
 <li><strong>Areas.</strong> Measure on site before ordering. The areas come from the model.</li>
-<li><strong>One batch.</strong> Order each tile from one production batch, with the spares included.</li>
+<li><strong>One batch.</strong> Order each tile from one production batch.</li>
 </ul>
 
 <h2>Sources</h2>
