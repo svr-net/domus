@@ -146,37 +146,65 @@ const outsidePlan = plan([-145, -190, 1880, 790], [row([BEIGE60], 240, 180), row
 
 // Rows of planks along a wall of 4.75 m, by the position of the first joint.
 const PLANK = 1.224;
-// Plan of a plank floor, window at the top and door on the right. Rows count from the door.
-const plankPlan = ({ name, start, run, recess, window: [from, to], door, short = 0, last }) => {
-  const { length, joint, row, repeat } = tiling.planks;
-  const rows = 24;
-  const top = 26 + recess;
-  const width = (rows - 1) * row + last;
-  // The maker allows shifts of 6, 15 or 20 cm between neighbouring rows
+// The plank rows of a room, counted from the door and measured in cm from the model, with the new cuts.
+const CM = 2.1167;
+const plankRows = ({ name, between: [lo, hi], start, mirror, strip }) => {
+  const { length, joint, repeat } = tiling.planks;
+  const planks = model.tiles.filter(([kind, axis, , at]) => kind === 'plank' && axis === 2 && at > -0.05).map(([, , , , points]) => {
+    const [x, y] = [0, 1].map((k) => points.map((p) => p[k] * CM));
+    return { left: Math.min(...x), right: Math.max(...x), window: Math.min(...y), wall: Math.max(...y) };
+  }).filter((p) => p.left > lo && p.right < hi);
+  const byRow = Object.values(Object.groupBy(planks, (p) => Math.round(p.left))).map((list) => ({
+    left: Math.min(...list.map((p) => p.left)), right: Math.max(...list.map((p) => p.right)), window: Math.min(...list.map((p) => p.window)), wall: Math.max(...list.map((p) => p.wall)), planks: list,
+  })).sort((a, b) => (mirror ? 1 : -1) * (a.left - b.left));
+  const beside = strip ? byRow.shift().planks.sort((a, b) => b.wall - a.wall) : [];
+  if (byRow.length !== 24) throw new Error(`${name}: ${byRow.length} rows`);
+  // Rows a few millimetres out of line start level with the others. A row that stops one small piece short of its neighbours runs on to their line.
+  const startAt = (own) => Math.min(...byRow.map((r) => r.wall).filter((v) => Math.abs(v - own) < 1));
+  const endAt = (own) => {
+    const further = byRow.map((r) => r.window).filter((v) => own - v > 2 && own - v < 6);
+    return further.length ? Math.min(...further) : Math.max(...byRow.map((r) => r.window).filter((v) => Math.abs(v - own) < 0.3));
+  };
   let before;
-  const parts = Array.from({ length: rows }, (_, i) => {
+  const rows = byRow.map((r, i) => {
+    const wall = startAt(r.wall);
+    const window = endAt(r.window);
     const first = start[i] ?? repeat[(i - start.length) % repeat.length];
-    const offset = i === 0 ? short : 0;
-    const end = run + (i + 1 >= from && i + 1 <= to ? recess : 0);
-    const cuts = [offset, offset + first];
-    const place = (offset + first) % (length + joint);
+    const pieces = [];
+    for (let at = wall; at - window > 0.05; at -= pieces.at(-1).size + joint) pieces.push({ from: at, size: Math.min(pieces.length ? length : first, at - window) });
+    // The maker allows shifts of 6, 15 or 20 cm between neighbouring rows
+    const place = (wall - first) % (length + joint);
     const apart = Math.abs(place - before);
     const shift = Math.min(apart, length + joint - apart);
     if (i && ![6, 15, 20].some((allowed) => Math.abs(shift - allowed) < 0.3)) throw new Error(`${name}, row ${i + 1}: shifted by ${n(shift)} cm`);
     before = place;
-    while (end - cuts.at(-1) > length + joint) cuts.push(cuts.at(-1) + joint + length);
-    cuts.push(end);
-    const wide = i === rows - 1 ? last : row;
-    const x = i === rows - 1 ? 0 : width - (i + 1) * row;
-    const smallest = Math.min(first, end - cuts.at(-2) - joint);
-    if (smallest < 20) throw new Error(`${name}, row ${i + 1}: end piece of ${n(smallest)} cm`);
-    const label = (y, value) => `<text transform="translate(${n(x + wide / 2 + 5)} ${n(y)}) rotate(-90)">${n(value, value === first && value % 1 === 0.5 ? 1 : 0)}</text>`;
-    return cuts.slice(0, -1).map((y, k) => `<rect x="${n(x)}" y="${n(top + run - cuts[k + 1])}" width="${n(wide)}" height="${n(cuts[k + 1] - y)}" style="fill:${['#dba66e', '#d29a5f', '#e2b27d'][(i * 2 + k) % 3]}"/>`).join('')
-      + (wide === row ? label(top + run - offset - 3, first) + label(top + run - end + 26, end - cuts.at(-2) - joint) : '');
+    const last = pieces.at(-1).size;
+    if (Math.min(first, last) < 20) throw new Error(`${name}, row ${i + 1}: end piece of ${n(Math.min(first, last))} cm`);
+    if (pieces.length - 2 !== (strip ? 2 : 3) - (i === 0)) throw new Error(`${name}, row ${i + 1}: ${pieces.length} planks`);
+    return { ...r, wall, window, first, last, pieces };
   });
-  return `<div><p><strong>${name}</strong></p><svg class="plank-plan" viewBox="-1 0 ${n(width + 24)} ${n(top + run + 24)}" role="img" aria-label="${name}: plank rows with the length of the first and last piece">${parts.join('')}
-<text class="side" x="${n(width / 2)}" y="16">Window</text><text class="side" x="${n(width / 2)}" y="${n(top + run + 19)}">Start here</text>
-<rect class="door" x="${n(width + 3)}" y="${n(top + run - door[1])}" width="5" height="${n(door[1] - door[0])}"/><text class="side" transform="translate(${n(width + 21)} ${n(top + run - (door[0] + door[1]) / 2)}) rotate(-90)">Door</text></svg></div>`;
+  return { rows, beside };
+};
+const plankRooms = tiling.planks.rooms.map((room) => ({ ...room, ...plankRows(room) }));
+const inCm = (v) => n(v).replace('.0', '');
+
+// Plan of a plank floor, window at the top and door on the right.
+const plankPlan = ({ name, rows, beside, door }) => {
+  const all = [...rows, ...beside];
+  const [left, right] = [Math.min(...all.map((r) => r.left)), Math.max(...all.map((r) => r.right))];
+  const [top, wall] = [Math.min(...rows.map((r) => r.window)) - 26, Math.max(...rows.map((r) => r.wall))];
+  const box = (r, from, size, colour) => `<rect x="${n(r.left - left)}" y="${n(from - size - top)}" width="${n(r.right - r.left)}" height="${n(size)}" style="fill:${colour}"/>`;
+  const label = (r, y, text) => `<text transform="translate(${n((r.left + r.right) / 2 - left + 5)} ${n(y - top)}) rotate(-90)">${text}</text>`;
+  const parts = rows.map((r, i) => r.pieces.map((p, k) => box(r, p.from, p.size, ['#dba66e', '#d29a5f', '#e2b27d'][(i * 2 + k) % 3])).join('')
+    + (r.right - r.left > 19 ? label(r, r.wall - 3, inCm(r.first)) + label(r, r.window + 36, inCm(r.last)) : ''));
+  const strip = beside.map((p) => box(p, p.wall, p.wall - p.window, '#c9c2b8') + label(p, p.wall - 3, inCm(p.wall - p.window)));
+  const y = wall - top;
+  const side = right - left;
+  const middle = (r) => n((r.left + r.right) / 2 - left);
+  return `<div><p><strong>${name}</strong></p><svg class="plank-plan" viewBox="-1 0 ${n(side + 24)} ${n(y + 24)}" role="img" aria-label="${name}: plank rows with the length of the first and last piece">${parts.join('')}${strip.join('')}
+<text class="side" x="${n(side / 2)}" y="16">Window</text><text class="side" x="${n(side / 2)}" y="${n(y + 19)}">Start here</text>
+<text class="side" x="${n(Number(middle(rows[0])) - 8)}" y="${n(y + 19)}">Row 1</text><text class="side" x="26" y="${n(y + 19)}">Row 24</text>
+<rect class="door" x="${n(side + 3)}" y="${n(y - door[1])}" width="5" height="${n(door[1] - door[0])}"/><text class="side" transform="translate(${n(side + 21)} ${n(y - (door[0] + door[1]) / 2)}) rotate(-90)">Door</text></svg></div>`;
 };
 
 // Joint width and grout colour for each part of the house.
@@ -220,7 +248,7 @@ const CSS = `
 .tile-stacks { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6mm; margin: 4pt 0 8pt; break-inside: avoid; } .tile-stack > strong { display: block; margin-bottom: 4pt; }
 .tile-layer { color: #1d2630; padding: 4pt 7pt; margin-bottom: 1.5pt; font-size: 8.8pt; line-height: 1.3; }
 .swatch { display: inline-block; width: 22pt; height: 11pt; border: .5pt solid #55616d; border-radius: 2pt; vertical-align: -1.5pt; margin-right: 5pt; }
-.plank-plans { display: grid; grid-template-columns: 1fr 1fr; gap: 8mm; margin: 4pt 0 6pt; break-inside: avoid; } .plank-plans p { margin: 0 0 3pt; } .plank-plan { display: block; width: 70%; height: auto; } .plank-plan rect { stroke: #fff; stroke-width: 1.5; } .plank-plan text { font-size: 13px; fill: #2b1c0e; } .plank-plan .side { font-size: 15px; font-weight: 600; text-anchor: middle; fill: currentColor; } .plank-plan .door { fill: currentColor; stroke: none; }
+.plank-plans { display: grid; grid-template-columns: 1fr 1fr; gap: 8mm; margin: 4pt 0 6pt; break-inside: avoid; } .plank-plans p { margin: 0 0 3pt; } .plank-plan { display: block; width: 66%; height: auto; } .plank-plan rect { stroke: #fff; stroke-width: 1.5; } .plank-plan text { font-size: 13px; fill: #2b1c0e; } .plank-plan .side { font-size: 15px; font-weight: 600; text-anchor: middle; fill: currentColor; } .plank-plan .door { fill: currentColor; stroke: none; }
 .tile-size { display: flex; gap: 7pt; align-items: center; margin-bottom: 4pt; } .tile-shape { flex: none; width: 52pt; height: 40pt; } .tile-shape rect { stroke: #55616d; stroke-width: 1; }
 `;
 
@@ -277,15 +305,25 @@ ${table(['Place', 'Tile', 'Maker’s rating', 'Need', 'Result'], SLIP.map(([plac
 </ul></div></div>
 
 <h2 class="page">Where the bedroom planks start</h2>
-<p>Only these three rooms change in the model, which now has end pieces of 7 to 16 cm. Start opposite the window, in the row next to the door. The numbers are the first and last piece of each row in cm.</p>
+<p>Only these three rooms change in the model, which now has end pieces of 7 to 16 cm. Start opposite the window, in row 1. The numbers are the first and last piece of each row in cm, without joints.</p>
 <p class="note"><strong>This layout follows the manufacturer’s rule: neighbouring rows are shifted by 6, 15 or 20 cm in an irregular order, never by half a plank, and laid with levelling wedges. The tiler may change the order of the rows, as long as each row stays 6, 15 or 20 cm from the one beside it and no end piece is shorter than 20 cm.</strong></p>
-<div class="plank-plans">${tiling.planks.rooms.map(plankPlan).join('')}</div>
+<div class="plank-plans">${plankRooms.filter((r) => r.door).map(plankPlan).join('')}</div>
 <ul class="tight">
-<li><strong>Bedrooms 1 and 2:</strong> a whole plank along the door, then a row starting with 20 cm. After that repeat ${tiling.planks.repeat.join(', ')} cm. Bedroom 2 is the mirror image.</li>
-<li><strong>Learning space:</strong> 117.5 cm along the door, then 31 and 46 cm, and the same repeat. The first plank is 116 cm in the model. It is 1.5 cm longer here because the wall at the door sits 16 cm further in, and this makes the first shifts exactly 20 and 15 cm.</li>
+<li><strong>Bedrooms 1 and 2:</strong> a whole plank in row 1, then a row starting with 20 cm. After that repeat ${tiling.planks.repeat.join(', ')} cm. Bedroom 2 is the mirror image.</li>
+<li><strong>Learning space:</strong> 117.5, 31 and 46 cm, then the same repeat. Row 1 is the first full-width row. The grey strip beside the door stays as it is in the model. The first plank is 1.5 cm longer than in the model because the wall there sits 16 cm further in, and this makes the first shifts exactly 20 and 15 cm.</li>
 <li><strong>Why it changes:</strong> in the model every fourth row jumps 41 cm, which is more than the manufacturer recommends.</li>
-<li><strong>The order stays the same.</strong> The layout needs 272 planks and 274 are counted, if rows start with offcuts where they fit.</li>
+<li><strong>The order stays the same.</strong> The layout needs 275 planks, still 61 boxes, if rows start with offcuts where they fit.</li>
 </ul>
+
+<h2 class="page">Exact plank sizes</h2>
+<p class="note"><strong>The sizes are the pieces only, without joints or wall gaps.</strong> A plank is 20.2 × 122.2 cm. Leave 0.2 cm after every piece, so the next plank starts 122.4 cm further on and the next row 20.4 cm to the side. If planks overlap by 2 mm in SketchUp, a joint is missing or 122.2 was rounded to 122.</p>
+<ul class="tight">
+<li><strong>Start line:</strong> the line where the old planks start, opposite the window. In bedroom 1 it is 0.2 cm from the wall. In bedroom 2 the old rows are up to 5 mm out of line, so start every row level with row 1.</li>
+<li><strong>Between the first and last piece:</strong> three whole planks in the bedrooms and two in the learning space. Row 1 has one fewer.</li>
+<li><strong>Learning space:</strong> row 1 starts at the wall that sits 16 cm further in. The first piece of row 2 is cut round the corner of that wall. Leave the strip beside the door as it is: ${plankRooms.at(-1).beside.map((p) => inCm(p.wall - p.window)).join(', ')} cm.</li>
+<li><strong>On site:</strong> the gap at the walls is at least 6 mm, for the soft joint. Trim the end pieces to suit.</li>
+</ul>
+${table(['Row from the door', 'Bedrooms 1 and 2, first piece', 'Bedroom 1, last piece', 'Bedroom 2, last piece', 'Learning space, first piece', 'Learning space, last piece'], plankRooms[0].rows.map((r, i) => [`${i + 1}`, `<strong>${inCm(r.first)}</strong>`, inCm(r.last), inCm(plankRooms[1].rows[i].last), `<strong>${inCm(plankRooms[2].rows[i].first)}</strong>`, inCm(plankRooms[2].rows[i].last)]), 'tight dense sizes')}
 
 <h2 class="page">Where the other floors start</h2>
 ${table(['Floor', 'Where it starts in the model', 'Smallest pieces', 'Change'], [
