@@ -26,12 +26,13 @@
   },
   "planks": {
     "length": 122.2,
+    "width": 20.2,
     "joint": 0.2,
     "repeat": [40, 60, 75, 81, 66, 46],
     "rooms": [
       { "name": "Bedroom 1", "between": [200, 740], "start": [122.2, 20], "door": [12, 99],
         "corners": [{ "row": 4, "piece": "last", "side": "door", "width": 17 }, { "row": 19, "piece": "last", "side": "far", "width": 4.1 }] },
-      { "name": "Bedroom 2", "between": [2760, 3260], "start": [122.2, 20], "mirror": true,
+      { "name": "Bedroom 2", "between": [2760, 3260], "start": [122.2, 20], "door": [12, 99], "mirror": true,
         "corners": [{ "row": 4, "piece": "last", "side": "door", "width": 16.2 }, { "row": 19, "piece": "last", "side": "far", "width": 1.5 }] },
       { "name": "Learning space", "between": [980, 1500], "start": [117.5, 31, 46], "door": [15, 114], "strip": true,
         "corners": [{ "row": 2, "piece": "first", "side": "door", "width": 10.6 }, { "row": 4, "piece": "last", "side": "door", "width": 1.5 }, { "row": 21, "piece": "last", "side": "far", "width": 9.5 }] }
