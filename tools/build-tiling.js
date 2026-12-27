@@ -15,6 +15,15 @@ const perKg = (name) => products[name].price / products[name].pack;
 const systemOf = (a) => systems[a.system] ?? (() => { throw new Error(`No system for ${a.place}`); })();
 const fixing = (s) => [s.adhesive, s.grout].reduce((v, [name, kg]) => v + kg * (1 + tiling['product waste']) * perKg(name), s.extras);
 
+// What to buy of a tile: the net area with cuts, breakage and spares, in whole boxes.
+const share = (v) => `${Math.round(v * 100)}%`;
+const toOrder = (name, net) => {
+  const { extra, box } = tiling.tiles[name];
+  const wanted = net * (1 + sum(extra, (v) => v));
+  const boxes = box && Math.ceil(wanted / box);
+  return { quantity: box ? Number((boxes * box).toFixed(1)) : Math.ceil(wanted), boxes, extra: share(sum(extra, (v) => v)) };
+};
+
 // Tiling: tiles with waste, then laying, adhesive, levelling and waterproofing per square metre.
 const TILE_GROUPS = [['indoor', 'Indoor tiles'], ['terraces', 'Terrace tiles'], ['pool', 'Pool tiles']];
 const tileCost = Object.fromEntries(TILE_GROUPS.map(([group]) => {
@@ -23,8 +32,8 @@ const tileCost = Object.fromEntries(TILE_GROUPS.map(([group]) => {
     const tile = tiling.tiles[name];
     if (!tile) throw new Error(`No tile ${name}`);
     const net = sum(rows.filter((a) => a.tile === name), (a) => a.area);
-    const quantity = Math.ceil(net * (1 + tiling.waste));
-    return { item: name, quantity, unit: 'm²', price: tile.price, listed: tile.listed, total: quantity * tile.price, note: `${n(net)} m² net${tile.note ? `. ${tile.note}` : ''}` };
+    const { quantity, boxes, extra } = toOrder(name, net);
+    return { item: name, quantity, unit: 'm²', price: tile.price, listed: tile.listed, total: quantity * tile.price, note: `${n(net)} m² net, ${extra} extra${boxes ? `, ${boxes} boxes` : ''}${tile.note ? `. ${tile.note}` : ''}` };
   });
   const area = sum(rows, (a) => a.area);
   const tasks = [...new Set(rows.map((a) => a.laying))].map((key) => {
@@ -57,8 +66,8 @@ const areaOf = (key) => sum(tiling.areas.filter((a) => a.system === key), (a) =>
 const LAYER = { tile: '#c9b08a', epoxy: '#d9774a', cement: '#b9b2a6', glue: '#8fb0c9', fast: '#5f8fb8', membrane: '#4fa39a', level: '#cdbfe0', base: '#a7adb5' };
 const stack = (title, layers) => `<div class="tile-stack"><strong>${title}</strong>${layers.map(([kind, name, note]) => `<div class="tile-layer" style="background:${LAYER[kind]}"><b>${name}</b><br>${note}</div>`).join('')}</div>`;
 const stacks = [
-  stack('Dry floors', [['cement', 'Fugabella Color', 'Cement grout, 2 to 3 mm joints'], ['tile', 'Tile', 'Wood look or pale stone'], ['glue', 'H40 Gel', 'About 5 mm, on floor and tile'], ['level', 'Planogel Rheo', 'Only where the floor is not flat'], ['base', 'Screed', 'Dry and cured']]),
-  stack('Bathroom floors and showers', [['epoxy', 'Fugalite Color', 'Epoxy grout, 2 to 3 mm joints'], ['tile', 'Tile', 'Ivory stone, patterned in showers'], ['glue', 'H40 Gel', 'About 5 mm, 4 mm on walls'], ['level', 'Planogel Rheo', 'Only over new heating, not in showers'], ['membrane', 'Existing waterproofing', 'Already done, check before tiling'], ['base', 'Screed or cement plaster', 'With the fall to the drain']]),
+  stack('Dry floors', [['cement', 'Fugabella Color', 'Cement grout, 2 or 3 mm joints'], ['tile', 'Tile', 'Wood look or pale stone'], ['glue', 'H40 Gel', 'About 5 mm, on floor and tile'], ['level', 'Planogel Rheo', 'Only where the floor is not flat'], ['base', 'Screed', 'Dry and cured']]),
+  stack('Bathroom floors and showers', [['epoxy', 'Fugalite Color', 'Epoxy grout, 2 or 3 mm joints'], ['tile', 'Tile', 'Ivory stone, patterned in showers'], ['glue', 'H40 Gel', 'About 5 mm, 4 mm on walls'], ['level', 'Planogel Rheo', 'Only over new heating, not in showers'], ['membrane', 'Existing waterproofing', 'Already done, check before tiling'], ['base', 'Screed or cement plaster', 'With the fall to the drain']]),
   stack('Terraces and steps', [['cement', 'Fugabella Color', 'Cement grout, 5 mm joints'], ['tile', 'Tile', 'Beige or pale stone'], ['glue', 'H40 Gel', 'About 6 mm, no gaps'], ['membrane', 'Aquastop Nanoflex', 'Two coats, tape at walls and joints'], ['level', 'Keralevel', 'Outdoor type, up to 10 mm'], ['base', 'Concrete or screed', 'With a fall of 1.5 to 2%']]),
   stack('Pool, coping and bench', [['epoxy', 'Fugalite Color', 'Epoxy grout, 4 to 5 mm joints'], ['tile', 'Tile', 'Grey floor, pale walls'], ['fast', 'H40 Advanced', 'About 6 mm, no gaps'], ['membrane', 'Existing waterproofing', 'Already done, water-test it first'], ['base', 'Concrete shell', 'Already prepared']]),
 ];
@@ -68,7 +77,7 @@ const COLOURS = { Skyline: '#d29a5f', 'Limestone Ice': '#a9c6d6', 'Limestone Bei
 const CATEGORIES = [
   ['Bedrooms and learning space', 'Warm wood look, laid as long planks.', ['Skyline Native 20×120']],
   ['Hall, living, kitchen and laundry', 'One pale veined stone through all open rooms, in three sizes.', ['Limestone Ice 120×120', 'Limestone Ice 60×120', 'Limestone Ice 60×60']],
-  ['Bathrooms and toilets', 'Ivory stone on the floor, fine ribs on the walls, and one patterned accent.', ['Cortina Stone Avorio 120×120', 'Cortina Stone Avorio 60×120', 'Cortina Stone Millerighe Avorio 60×120', 'Universal Provence 60×120']],
+  ['Bathrooms and toilets', 'Ivory stone on the floor, fine ribs and one patterned accent on the walls. The side walls of bathrooms 1 and 2 are painted.', ['Cortina Stone Avorio 120×120', 'Cortina Stone Avorio 60×60', 'Cortina Stone Millerighe Avorio 60×120', 'Universal Provence 60×120']],
   ['Terraces and porch', 'Beige stone around the house and pool. The porch continues the indoor floor.', ['Limestone Beige 120×120', 'Limestone Beige 60×120 outdoor', 'Limestone Ice 60×120 outdoor']],
   ['Pool', 'Grey floor and pale walls.', ['Limestone Ash 80×160', 'Limestone Ice 80×160']],
 ];
@@ -118,7 +127,7 @@ const [WOOD, ICE120, ICE60120, ICE60, AVORIO120, AVORIO60, RIBS, PATTERN, BEIGE1
 const row = (names, x, y) => names.map((name, i) => mark(name, x + (i - (names.length - 1) / 2) * 42, y)).join('');
 const marks = [
   ...['bed1', 'learning', 'bed2'].map((id) => row([WOOD], ...middle(id))),
-  row([ICE120, ICE60120], 1000, 560), row([ICE120, ICE60120], 1060, 735), row([ICE120, ICE60120], 560, 627),
+  row([ICE120, ICE60120, ICE60], 1000, 560), row([ICE120, ICE60120, ICE60], 1060, 735), row([ICE120, ICE60120, ICE60], 560, 627),
   ...['utility', 'pantry'].map((id) => row([ICE60], ...middle(id))),
   row([ICEOUT], 560, 818), row([ICEOUT], 900, 818),
   ...['bath1', 'bath2'].map((id) => row([AVORIO120], ...middle(id))),
@@ -128,6 +137,42 @@ const plan = (view, extra, label) => `<svg class="plan" viewBox="${view.join(' '
 const key = (names) => `<p class="key">${names.map((name) => `<b class="${/Millerighe|Provence/.test(name) ? '' : 'dot'}" style="background:${COLOURS[name]}"></b>${name}${/Millerighe|Provence/.test(name) ? ' on walls' : ''}`).join('')}</p>`;
 const housePlan = plan([85, 374, 1470, 466], marks.join(''), 'Floor plan with every floor tile, coloured by collection');
 const outsidePlan = plan([-145, -190, 1880, 790], [row([BEIGE60], 240, 180), row([BEIGE60], 1560, 0), row([BEIGE120], 584, 370), row([BEIGE120], 1240, 480), row([BEIGE120], 404, 480), row([BEIGE120], 765, 470), row([ASH, ICE80], 988, -40)].join(''), 'Plan of the terraces and pool with every floor tile, coloured by collection');
+
+// Rows of planks along a wall of 4.75 m, by the position of the first joint.
+const PLANK = 1.224;
+const planks = (starts, label) => `<svg class="plank-plan" viewBox="0 0 478 ${starts.length * 20 + 2}" role="img" aria-label="${label}">${starts.flatMap((start, i) => {
+  const cuts = [0, start];
+  while (cuts.at(-1) + PLANK < 4.75) cuts.push(cuts.at(-1) + PLANK);
+  return [...cuts, 4.75].slice(0, -1).map((x, k, all) => `<rect x="${n(1 + x * 100)}" y="${1 + i * 20}" width="${n(((all[k + 1] ?? 4.75) - x) * 100)}" height="20" style="fill:${['#d29a5f', '#c98f55', '#dba66e'][(i * 2 + k) % 3]};stroke:#fff;stroke-width:1.5"/>`);
+}).join('')}</svg>`;
+
+// Joint width and grout colour for each part of the house.
+const JOINTS = [
+  ['Bedrooms 1 and 2, learning space', '2 mm', 'yes', '#a47a4e', 'Light brown, one shade darker than the planks', 'Long planks with ground edges. A thin joint close to the tile colour keeps the look of wood.'],
+  ['Hall, living, dining and kitchen', '3 mm', 'no', '#b9b5aa', 'Warm light grey, one shade darker than the stone', 'Three sizes meet here and each side may be up to 1 mm off, so a 2 mm joint would not stay even. The mid tone hides kitchen dirt.'],
+  ['Laundry and pantry', '3 mm', 'no', '#b9b5aa', 'The same warm light grey', 'Continues the living floor without a break.'],
+  ['Bathrooms 1, 2 and 3 and toilets, floor', '3 mm', 'no', '#cdc3b1', 'Beige-ivory, one shade darker than the stone', 'Epoxy grout needs the room to fill the full depth. White would show limescale and dirt first.'],
+  ['Ribbed walls', '2 mm', 'yes', '#e6dfd0', 'Ivory, the same as the tile', 'Walls carry no weight and move little. The joint disappears between the ribs.'],
+  ['Patterned walls', '2 mm', 'yes', '#cfc9bf', 'Light grey-beige', 'The pattern should run on from tile to tile. A white or dark joint would cut it up.'],
+  ['Veranda, patios, pool deck, west terrace, steps', '5 mm', 'no', '#c9b48c', 'Sand beige, close to the tile', 'Sun moves the tiles every day. Narrow joints outdoors crack and let water in.'],
+  ['Front porch and laundry terrace', '5 mm', 'no', '#b9b5aa', 'Warm light grey, as indoors', 'The same reason. The colour carries the indoor floor outside.'],
+  ['Pool floor, coping and bench', '4 to 5 mm', 'no', '#8d949a', 'Mid grey, as the tile', 'Epoxy grout must fill the joint fully under water.'],
+  ['Pool walls and step fronts', '4 to 5 mm', 'no', '#c3c8c8', 'Pale grey, as the tile', 'The same reason. Pale grey stays cleaner at the water line than white.'],
+];
+const swatch = (colour) => `<span class="swatch" style="background:${colour}"></span>`;
+
+// Slip rating of each place: with shoes (R) and with bare wet feet (A to C).
+const SLIP = [
+  ['Bedrooms, learning space', 'Skyline Native 20×120', 'R10, A+B', 'Dry floor, no special need', 'Good'],
+  ['Hall, living, kitchen, laundry, pantry', 'Limestone Ice 120×120', 'R10, A+B', 'Some water and cooking oil', 'Good'],
+  ['Bathroom and toilet floors', 'Cortina Stone Avorio 120×120', 'R10, A+B', 'Showers: B', 'Good'],
+  ['Bathroom walls, pattern', 'Universal Provence 60×120', 'R9, A', 'Walls only', 'Good on walls. Do not use it on a wet floor'],
+  ['Veranda and patios', 'Limestone Beige 120×120', 'R10, A+B', 'Barefoot from the pool: B', 'Good under the roof. For the open parts, the R11 outdoor finish is safer, but only in 60×120'],
+  ['Pool deck, west terrace, steps', 'Limestone Beige 60×120 outdoor', 'R11, A+B+C', 'Around a pool: B', 'Very good'],
+  ['Front porch, laundry terrace', 'Limestone Ice 60×120 outdoor', 'R11, A+B+C', 'Rain and shoes', 'Very good'],
+  ['Pool floor', 'Limestone Ash 80×160', 'R10, A+B', 'Pool floor: A, or B where shallow', 'Good'],
+  ['Pool steps, bench and coping', 'Limestone Ash 80×160', 'R10, A+B', 'Steps into water and pool edge: C', '<strong>Change.</strong> Use Limestone Ash 60×120 outdoor, R11, A+B+C'],
+];
 
 const CSS = `
 .tile-code { display: inline-block; min-width: 18pt; padding: 0 5pt; border-radius: 8pt; text-align: center; font-weight: 700; color: #1d2630; white-space: nowrap; }
@@ -140,6 +185,8 @@ const CSS = `
 .tile-card p { margin: 0 0 3pt; } .tile-card ul { margin: 0 0 3pt; padding-left: 11pt; } .tile-card li { margin: 0; }
 .tile-stacks { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6mm; margin: 4pt 0 8pt; break-inside: avoid; } .tile-stack > strong { display: block; margin-bottom: 4pt; }
 .tile-layer { color: #1d2630; padding: 4pt 7pt; margin-bottom: 1.5pt; font-size: 8.8pt; line-height: 1.3; }
+.swatch { display: inline-block; width: 22pt; height: 11pt; border: .5pt solid #55616d; border-radius: 2pt; vertical-align: -1.5pt; margin-right: 5pt; }
+.plank-plans { display: grid; grid-template-columns: 1fr 1fr; gap: 8mm; margin: 4pt 0 6pt; break-inside: avoid; } .plank-plans p { margin: 0 0 3pt; } .plank-plan { display: block; width: 100%; height: auto; }
 .tile-size { display: flex; gap: 7pt; align-items: center; margin-bottom: 4pt; } .tile-shape { flex: none; width: 52pt; height: 40pt; } .tile-shape rect { stroke: #55616d; stroke-width: 1; }
 `;
 
@@ -148,7 +195,7 @@ await publish('tiling-spec', `<!DOCTYPE html>
 <style>${STYLE}${CSS}</style></head><body>
 <h1>Tiling specification</h1>
 <p class="meta">Indoor floors and walls, terraces and pool. Positions, sizes and patterns follow your SketchUp model (December 2026). For pricing and for the tiler.</p>
-<p>All tiles are porcelain by ${tiling.maker}. The names come from your short list, matched to the tile pictures in the model. Tiles on the list but not in the model are left out. Each tile has a code, T1 to T${order.length}, and each collection a colour. They are the same on the plans, cards and tables. The tile pictures are computer renders, not photos, so compare real samples before ordering. All size drawings are at one scale. Areas are net, without waste.</p>
+<p>All tiles are porcelain by ${tiling.maker}. The names come from your short list, matched to the tile pictures in the model. Tiles on the list but not in the model are left out. Each tile has a code, T1 to T${order.length}, and each collection a colour. The tile pictures are computer renders, not photos, so compare real samples before ordering. All size drawings are at one scale. Areas are net, without waste.</p>
 <p class="note"><strong>Budget: about ${hundred(tileTotal)}, tiles, laying and VAT included.</strong> ${hundred(tileCost.indoor.total)} indoors, ${hundred(tileCost.terraces.total)} for the terraces and ${hundred(tileCost.pool.total)} for the pool. Likely range ${hundred(tileTotal - tileMargin)} to ${hundred(tileTotal + tileMargin)}.</p>
 
 <h2>Where each tile goes: the house</h2>
@@ -169,7 +216,65 @@ ${table(['Code', 'Place', 'Tile', 'Finish', 'Pattern', 'Area'], TILE_GROUPS.flat
   ...tiling.areas.filter((a) => a.group === group).map((a) => [badge(a.tile), a.place, a.tile.replace(' outdoor', ''), tiling.tiles[a.tile].finish, a.pattern, `${n(a.area)} m²`]),
   { total: ['', { indoor: 'Indoor', terraces: 'Terraces', pool: 'Pool' }[group], '', '', '', `${n(tileCost[group].area)} m²`] },
 ]), 'tight dense')}
-<p class="meta">Areas are measured from the SketchUp model, without waste. Skirting outside the bathrooms, the garden stairs and the side path have no tiles in the model and are not counted.</p>
+<p class="meta">Areas are measured from the SketchUp model, without waste. Outdoor steps have tiles on the treads only, and the uprights are plaster. The seat in front of the veranda is plaster too. Skirting outside the bathrooms, the garden stairs and the side path have no tiles in the model and are not counted.</p>
+
+<h2 class="page">Joints and grout colour in each room</h2>
+<p><strong>2 mm is right for the bedrooms and indoor walls, but not everywhere.</strong> The maker allows each tile side to be up to 1 mm longer or shorter, so on floors with large or mixed tiles 3 mm looks more even than 2 mm. Outdoors use 5 mm, and in the pool 4 to 5 mm.</p>
+${table(['Place', 'Joint', '2 mm?', 'Grout colour', 'Why'], JOINTS.map(([place, joint, two, colour, name, why]) => [place, `<strong>${joint}</strong>`, two === 'yes' ? 'Yes' : 'No', `${swatch(colour)}${name}`, why]), 'tight')}
+<p class="meta">The colours are proposals and the swatches only a guide. Pick the nearest shade from the Kerakoll colour card, try it between two tiles, and look at it dry before deciding.</p>
+
+<h2 class="page">Slip resistance, care and life</h2>
+<p><strong>The tiles suit every area except one:</strong> the pool steps, bench and coping need a rougher finish. The R rating is for shoes. A, B and C are for bare wet feet, and C is the safest.</p>
+${table(['Place', 'Tile', 'Maker’s rating', 'Need', 'Result'], SLIP.map(([place, tile, rating, need, result]) => [place, `${badge(tile)} ${tile.replace(' outdoor', '')}`, rating, need, result]), 'tight dense')}
+<p class="meta">The needs come from German guidance for public pools and showers, used here as a guide. T5 stands for T6 too, and T2 for T3 and T4. The maker gives no floor rating for the ribbed T7, so keep it on walls.</p>
+<div class="cols"><div>
+<h3>Care</h3>
+<ul class="tight">
+<li><strong>All tiles:</strong> neutral cleaner and water. No wax or sealer, which makes them slippery. The maker gives the best stain class (5), and the tile never needs sealing.</li>
+<li><strong>R11 outdoors:</strong> the rough surface holds dirt. Use a brush or a gentle pressure washer.</li>
+<li><strong>Ribbed walls:</strong> in the showers the ribs catch soap and limescale. Rinse after use and brush along the ribs.</li>
+</ul></div><div>
+<h3>Life</h3>
+<ul class="tight">
+<li>The maker rates every collection wear class 4 of 5, which is plenty for a house, and frost resistant with low water absorption.</li>
+<li>The tile will outlast the joints. Expect to renew the soft silicone joints first, sooner outdoors and in the pool.</li>
+<li>Epoxy grout in showers and pool resists stains, salt and chlorine better than cement grout.</li>
+</ul></div></div>
+
+<h2 class="page">Planks in the bedrooms</h2>
+<p><strong>The stagger in the model should be changed.</strong> It repeats every four rows, and some joints are only 7 cm apart, so the eye sees small stairs. Use an irregular stagger instead.</p>
+<div class="plank-plans"><div><p><strong>As drawn in the model</strong></p>${planks([0.27, 0.07, 1.14, 1.08, 0.27, 0.07, 1.14, 1.08, 0.27], 'Plank rows as drawn, with joints close together in a repeating step')}</div><div><p><strong>Recommended</strong></p>${planks([0.30, 0.55, 0.80, 1.12, 0.26, 0.62, 0.40, 0.75, 1.10], 'Plank rows with an irregular stagger')}</div></div>
+<ul class="tight">
+<li><strong>Rule:</strong> joints in neighbouring rows 20 to 40 cm apart, no repeating pattern, and no end piece shorter than 25 cm. Never half a plank: long planks are slightly bowed, and at half the length the edges stand up. A third (40 cm) is the usual limit.</li>
+<li><strong>Waste is not a problem.</strong> Start each row with the piece cut from the last one. Calculated for these rooms, cuts take about 2 to 6% in either layout.</li>
+</ul>
+
+<h2>Skirting set flush into the wall</h2>
+<p><strong>Possible, but it is the expensive way now that the walls are plastered.</strong> The tile is 9 mm thick, so with adhesive the plaster must come out about 14 mm deep and 15 cm high.</p>
+${table(['Skirting', 'What it takes', 'Extra per metre', 'About 105 m, whole house', 'Bathrooms 1 and 2 only, 15 m'], [
+  ['Flush with the plaster', 'Two straight cuts, plaster removed, base primed, tile fixed, edge filled', '€20 to €30', '€2,100 to €3,200', '€300 to €450'],
+  ['On the wall, as usual', 'Tile stands out about 12 mm', 'None', 'None', 'None'],
+], 'tight')}
+<ul class="tight">
+<li><strong>Do it before painting,</strong> and after the floor is laid. A thin metal edge strip along the top gives a clean line.</li>
+<li><strong>Check first:</strong> plaster at least 15 to 20 mm thick, cables and pipes near the floor, and concrete columns, which must not be cut. There, keep it on the wall or build the plaster out.</li>
+<li><strong>Bathrooms:</strong> the cut must not go through the waterproofing at the foot of the wall. If it does, repair it with the same product.</li>
+<li>These rates are estimates, with no quote behind them. Ask for a price per metre after a trial metre. The flush work, and skirting outside the bathrooms, are not in the budget.</li>
+</ul>
+
+<h2 class="page">How many tiles to buy</h2>
+<p>Three parts are added to the net area of each tile: <strong>cuts</strong>, <strong>breakage</strong>, and <strong>spares</strong> to keep for repairs. The result is rounded up to whole boxes. It ranges from 15 to 25%.</p>
+${table(['Tile', 'Net area', 'Cuts', 'Breakage', 'Spares', 'Extra', 'To buy', 'Boxes'], order.map((name) => {
+  const net = sum(tiling.areas.filter((a) => a.tile === name), (a) => a.area);
+  const { quantity, boxes, extra } = toOrder(name, net);
+  return [`${badge(name)} ${name}`, `${n(net)} m²`, ...tiling.tiles[name].extra.map(share), `<strong>${extra}</strong>`, `<strong>${n(quantity)} m²</strong>`, boxes ? `${boxes} of ${tiling.tiles[name].box} m²` : 'Ask the shop'];
+}), 'tight dense')}
+<ul class="tight">
+<li><strong>Cuts</strong> come from the drawn layout, reusing the offcuts, plus a little for site conditions. The ribbed tile needs the most, because the ribs must stay upright and offcuts cannot be turned.</li>
+<li><strong>Spares</strong> are highest for the patterned tile and the small toilet floors. A pattern is hard to match later.</li>
+<li>Buy it all at once, with the same batch and shade number on every box. A later batch can differ in colour and size. Ask whether unopened boxes can be returned.</li>
+<li>Box sizes are from the maker’s Cortina Stone catalogue for the same tile sizes. Confirm them for the other collections.</li>
+</ul>
 
 <h2 class="page">Adhesive, grout and levelling</h2>
 <p>These are chosen to last: every tile is on flexible adhesive, and bathroom floors, showers and pool have epoxy grout. The pool, bathroom floors and showers are already waterproofed, so only the terraces get new waterproofing. All products are from one maker, Kerakoll, so that the layers work together. Another maker is fine if the whole system changes and each class stays the same.</p>
@@ -230,7 +335,7 @@ ${TILE_GROUPS.map(([group, name]) => `<h3>${name}</h3>\n${priceTable(tileCost[gr
 <h2 class="page">Tiling cost</h2>
 ${table(['Work', 'Area', 'Per m²', 'Cost'], TILE_GROUPS.flatMap(([group]) => tileCost[group].tasks.map((x) => [`${{ indoor: 'Indoor', terraces: 'Terraces', pool: 'Pool' }[group]}: ${x.task[0].toLowerCase()}${x.task.slice(1)}`, `${n(x.quantity)} m²`, unitEuro(x.each), euro(x.total)])), 'tight')}
 ${table(['Summary', 'Indoor', 'Terraces', 'Pool', 'Basis'], [
-  ['Tiles', ...TILE_GROUPS.map(([g]) => euro(tileCost[g].materials)), `With ${tiling.waste * 100}% waste`],
+  ['Tiles', ...TILE_GROUPS.map(([g]) => euro(tileCost[g].materials)), 'With 15 to 25% extra, in whole boxes'],
   ['Laying, adhesive, levelling, waterproofing', ...TILE_GROUPS.map(([g]) => euro(tileCost[g].labour)), 'Estimate per m², with 24% VAT'],
   ['Contingency', ...TILE_GROUPS.map(([g]) => euro(tileCost[g].contingency)), `${prices.contingency * 100}% of the above`],
   { total: ['Total, VAT included', ...TILE_GROUPS.map(([g]) => euro(tileCost[g].total)), ''] },
@@ -241,16 +346,17 @@ ${table(['Summary', 'Indoor', 'Terraces', 'Pool', 'Basis'], [
 <li>Tile prices are from one Italian online shop on 26 December 2026, with Italian VAT. Delivery to the house is not included, and the load is heavy, so ask a Greek dealer for a delivered price.</li>
 <li>Laying rates are estimates for Crete, with 24% VAT added. A Heraklion price guide gives €12 to €20 per m² for labour, and that sets the two smaller floor sizes. It has no rate for large tiles, so 60×120 cm and larger starts from the lowest national price, €25. For the pool no price was found in Crete, so the highest national price for large tiles is used, €40.</li>
 <li>The pool, bathroom floors and showers are already waterproofed, so that is not included. New waterproofing under the terrace tiles is included, at an estimated ${unitEuro(tiling.membrane.price)} per m². If the terraces are waterproofed too, take it off. Take off the bathroom levelling if the floor heating is already covered.</li>
-<li>Removing old tiles, new screed, levelling outside the bathrooms and toilets, repair of the existing waterproofing, skirting outside the bathrooms, step edges, trims and mosaics are not included.</li>
+<li>Removing old tiles, new screed, levelling outside the bathrooms and toilets, repair of the existing waterproofing, skirting outside the bathrooms, setting skirting flush, step edges, trims and mosaics are not included.</li>
 </ul>
 
 <h2 class="page">Confirm before ordering</h2>
 <ul>
-<li><strong>Sizes not on your short list.</strong> 80×160 cm in the pool, and 120×120 cm Cortina Stone Avorio on the bathroom floors. Ask the dealer whether Limestone Ice is made in 80×160 cm.</li>
-<li><strong>Pool finish.</strong> The Ash tile on your list has an indoor finish. Ask for tiles suitable for a salt-water pool, and a non-slip finish for the steps, bench and coping.</li>
-<li><strong>Wet floors.</strong> The bathroom tiles are rated R10, which is a rating for shoes. Ask for the barefoot rating (DIN 51097) for the showers and the pool deck.</li>
+<li><strong>Pool steps, bench and coping.</strong> Change these to the outdoor finish (R11) in Limestone Ash 60×120. It is not made in 80×160 cm. The prices still count Ash 80×160 there.</li>
+<li><strong>Salt water.</strong> The maker’s sheets do not mention it. Ask for written confirmation that the pool tiles suit a salt-water pool.</li>
+<li><strong>Side walls in the showers of bathrooms 1 and 2.</strong> Only the shower wall, the half-height wall and the entrance wall are tiled. Ordinary paint will not last where the shower wets the side walls, so finish that part with a waterproof coating such as microcement, or tile it.</li>
+<li><strong>Veranda finish.</strong> Decide whether the open parts should have the R11 finish. Limestone Beige has it only in 60×120.</li>
 <li><strong>Areas.</strong> Measure on site before ordering. The areas come from the model.</li>
-<li><strong>One batch.</strong> Order each tile from one production batch, and keep one box of each for repairs.</li>
+<li><strong>One batch.</strong> Order each tile from one production batch, with the spares included.</li>
 </ul>
 
 <h2>Sources</h2>
@@ -259,6 +365,8 @@ ${table(['Summary', 'Indoor', 'Terraces', 'Pool', 'Basis'], [
 <li>Prices: ${[['limestone', 'Limestone'], ['cortina', 'Cortina Stone'], ['skyline', 'Skyline'], ['universal', 'Universal']].map(([q, t]) => link(`https://www.grexpo.it/?s=${q}+tuscania`, `Grexpo, ${t}`)).join(', ')}</li>
 <li>Kerakoll data sheets: ${[['UK_Nordics_NL/KK_UK/Tiling_system/3_Posa_Ceramica/H40%20Gel_UK-EN_2026.pdf', 'H40 Gel'], ['International/3_Posa_ceramica/H40%20Advanced_2025_en.pdf', 'H40 Advanced'], ['International/3_Posa_ceramica/H40%20Extreme_2026_en.pdf', 'H40 Extreme'], ['International/3_Posa_ceramica/Fugabella%20Color_2026_en.pdf', 'Fugabella Color'], ['Apac/KK_India/3_Posa_Ceramica/Fugalite%20Color_IN_2026.pdf', 'Fugalite Color'], ['International/3_Posa_ceramica/Silicone%20Color_2026_en.pdf', 'Silicone Color'], ['International/2_Impermeabilizzazione/Aquastop%20Nanoflex_0922_II_en.pdf', 'Aquastop Nanoflex'], ['International/1_Preparazione_Fondi_di_posa/Planogel%20Rheo_2026_en.pdf', 'Planogel Rheo'], ['International/1_Preparazione_Fondi_di_posa/Keralevel_2026_en.pdf', 'Keralevel']].map(([q, t]) => link(`https://media.kerakoll.com/Sito_Web/techSheet/${q}`, t)).join(', ')}, and the ${link('https://media.kerakoll.com/Sito_Web/techSiteGuide/International/Guida_Posa_2025_EN-pw.pdf', 'laying guide')}</li>
 <li>Prices in Crete: ${[['https://www.iaggelakis.gr/p/524/kolla-h-40-eco-rapid-kerakoll-25kg.html', 'Aggelakis, adhesives'], ['https://lemonakishome.gr/en/brand/kerakoll-en/', 'Lemonakis, Kerakoll'], ['https://www.lemonakishome.gr/p/monotiko-aquastop-nanoflex-20kg-kerakoll/', 'Lemonakis, waterproofing'], ['https://ktizosimera.eu/plakakia-kata-periochi/plakakia-dapedoy-sto-irakleio-topikes-lyseis', 'laying in Heraklion']].map(([q, t]) => link(q, t)).join(', ')}. National: ${link('https://www.anakainisis-spitiou.gr/topothetisi-plakidion-timi-ana-tetrag/', 'laying large tiles')}. Italy: ${link('https://www.comedilgrazioli.it/malte-pronte-sabbie/9054-kerakoll-planogel-rheo-25-kg-gel-autolivellante.html', 'Planogel Rheo')}</li>
+<li>Slip and wear ratings: ${[['2026/08/LIMESTONE.pdf', 'Limestone'], ['2026/08/CORTINA-STONE.pdf', 'Cortina Stone'], ['2026/09/SKYLINE.pdf', 'Skyline'], ['2026/09/UNIVERSAL.pdf', 'Universal']].map(([q, t]) => link(`https://tuscaniagres.it/wp-content/uploads/${q}`, t)).join(', ')}. Boxes: ${link('https://tuscaniagres.it/wp-content/uploads/2026/05/TUSCANIA_CATALOGO_CORTINA_STONE_04_26.pdf', 'Cortina Stone catalogue')}. Barefoot classes by area: ${link('https://vorschriften.bgn-branchenwissen.de/daten/dguv/207_006/3.htm', 'DGUV 207-006')}</li>
+<li>Joints: ${link('https://www.tubadzin.pl/en/tip/can-rectified-tiles-be-installed-without-joints', 'at least 2 mm')}, ${link('https://www.tilesamples.eu/gerectificeerde-tegels-voegbreedte/', '2 mm on walls, 3 mm on floors')}. Stagger: ${link('https://images.homedepot-static.com/catalog/pdfImages/c8/c85d97fc-692d-41de-a135-4277a3368eb7.pdf', 'no more than a third')}</li>
 <li>Outdoor joint width: ${link('https://www.gomila-ceramica.com/en/porcelanico/laying-porcelain-floor-tiles-guide/', 'Gomila')}</li>
 </ul>
 </body></html>`);

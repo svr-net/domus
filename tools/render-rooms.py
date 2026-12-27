@@ -1275,11 +1275,12 @@ def suite(mirrored):
     tile = grout('marblewall', 0.85)
     box(134, 662, 333, 822, 0, 0.004, grout('marblefloor'))
     box(134, 661.8, 333, 662.4, 0, H, tile)
-    box(332.6, 662, 333.2, 822, 0, H, tile)
-    box(127, 662, 134, 696, 0, H, tile)
-    box(127, 724.4, 134, 829, 0, H, tile)
-    box(127, 696, 134, 724.4, 0, 0.60, tile)
-    box(127, 696, 134, 724.4, 2.50, H, tile)
+    # The side walls are painted, with only a skirting tile set flush
+    box(332.6, 662, 333.2, 822, 0, H, wall)
+    box(127, 662, 134, 696, 0, H, wall)
+    box(127, 724.4, 134, 829, 0, H, wall)
+    box(127, 696, 134, 724.4, 0, 0.60, wall)
+    box(127, 696, 134, 724.4, 2.50, H, wall)
     window(130, 696, 130, 724.4, 0.60, 2.50)
     for a, b in ((134, 161.5), (180.5, 289.2), (308.1, 334)):
         box(a, 822, b, 829, 0, H, tile)
@@ -1454,17 +1455,6 @@ def bush(x, y, z, r, seed):
     leaves(at, r, 0.05, 1500, mat('bush', (0.10, 0.15, 0.06), 0.8), seed)
 
 
-def flowers(x0, x1, y, z):
-    """Low planting along a bed, with some flowers."""
-    rnd = random.Random(int(x0))
-    at = [P(x, y + rnd.uniform(-2, 2), z + 0.12) for x in [x0 + i * 11 for i in range(int((x1 - x0) / 11) + 1)]]
-    for c in at:
-        c.z += rnd.uniform(-0.04, 0.08)
-    leaves(at, 0.19, 0.035, 700, mat('bush', (0.10, 0.15, 0.06), 0.8), 7)
-    for i, colour in enumerate(((0.45, 0.06, 0.20), (0.24, 0.13, 0.42))):
-        leaves(at[i::2], 0.21, 0.018, 160, mat(f'petal{i}', colour, 0.8), 8 + i)
-
-
 def wall_lights(level):
     for c in house['circuits']:
         if c['kind'] == 'wall':
@@ -1496,9 +1486,9 @@ def outdoor_lights(plaster, pool):
         box(x, 80, x + 0.3, 288, -0.15 * (2 * i) - 0.033, -0.15 * (2 * i) - 0.03, steps)
         z = DECK + 0.15 * (2 * i + 1) - 0.03
         box(1604, 321.7 + 16 * i, 1660, 322 + 16 * i, z - 0.003, z, steps)
-    # Terrace wall: a trace of light under the cap
+    # Veranda seat: a trace of light in the groove under its front edge
     for x0, x1 in ((516, 755), (1250, 1592)):
-        box(x0, 292.6, x1, 293, -0.033, -0.03, steps)
+        box(x0, 288.8, x1, 289.2, -0.355, -0.35, steps)
     # Pool: one straight line under a stone lip and the bench edge, tilted 45 degrees out into the water
     line_mat = lit('pool', 480, 0.016, 1.0, (1.0, 0.86, 0.68))
     for x0, x1, z in ((562, 835, WATER - 0.15), (835, 1181, BENCH), (1181, 1414, WATER - 0.15)):
@@ -1623,12 +1613,15 @@ def exterior(view):
     # Roof over the living and learning verandas. The bedroom terraces are open
     for x0, x1 in ((471, 697), (835, 1170)):
         box(x0, 344, x1, 414, SOFFIT, TOP, lime)
-    # Retaining walls, flower beds and steps
+    # Retaining walls, the plastered seat along the veranda with its blocks at the columns, and steps
     box(418, 291, 513, 316, DECK, -0.01, plaster)
     for a, b in ((513, 757), (1247, 1602)):
-        box(a, 293, b, 316, DECK, -0.12, plaster)
-        box(a, 291.5, b, 297, -0.12, 0, stone)
-        flowers(a + 8, b - 8, 307, -0.12)
+        # A groove under the front edge hides the light line E7
+        for y, z0, z1 in ((288, DECK, -0.375), (289.2, -0.375, -0.35), (288, -0.35, -0.31)):
+            box(a, y, b, 311, z0, z1, plaster)
+        box(a, 311, b, 316, DECK, -0.005, plaster)
+    for a, b in ((690, 720), (1287, 1320), (1500, 1531)):
+        box(a, 287, b, 311.2, DECK, 0, plaster, 0.012)
     tiers = [(759 + i * 14.6, 1245 - i * 14.6, 216 + i * 20) for i in range(6)]
     for i, (a, b, y) in enumerate(tiers):
         z = DECK + 0.15 * (i + 1)
