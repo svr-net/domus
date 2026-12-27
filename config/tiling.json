@@ -1,6 +1,7 @@
 {
   "maker": "Tuscania Ceramiche",
   "extra": 0.1,
+  "breakage": 0.03,
   "tiles": {
     "Skyline Native 20×120": { "image": "tile-skyline", "sample": {"at": [220, 540], "kinds": ["plank"]}, "size": "20.2 × 122.2", "finish": "R10", "price": 28.9, "listed": true, "look": "Wood look", "cuts": 0.036 },
     "Limestone Ice 120×120": { "image": "tile-ice-120", "sample": {"at": [1010, 545], "kinds": ["stone120", "stone120x60", "grip60"]}, "size": "122.2 × 122.2", "finish": "R10", "price": 36.91, "listed": false, "look": "Pale veined stone", "cuts": 0.046, "box": 2.99, "note": "Price of Beige in this size" },
