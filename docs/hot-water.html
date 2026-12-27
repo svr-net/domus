@@ -1,0 +1,210 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Solar hot water</title><style>@page { size: A4 landscape; margin: 11mm 15mm 11mm; }
+body { font: 10.5pt/1.45 "Helvetica Neue", Arial, sans-serif; color: #1d2630; max-width: 267mm; margin: 0 auto; }
+@media screen { body { padding: 24px; } }
+h1 { font-size: 21pt; line-height: 1.15; margin: 0 0 4pt; font-weight: 600; }
+h2 { font-size: 14pt; margin: 18pt 0 6pt; break-after: avoid; font-weight: 600; }
+h3 { font-size: 11pt; margin: 12pt 0 3pt; break-after: avoid; }
+p, ul, ol { margin: 0 0 7pt; max-width: 190mm; } li { margin-bottom: 3pt; }
+.meta { color: #566372; }
+table { border-collapse: collapse; width: 100%; margin: 6pt 0 10pt; font-size: 9.5pt; font-variant-numeric: tabular-nums; }
+th { text-align: left; font-weight: 600; border-bottom: 1.2pt solid #1d2630; vertical-align: bottom; }
+th, td { padding: 2.5pt 8pt 2.5pt 0; } td { border-bottom: .5pt solid #c9d1d9; vertical-align: top; }
+.keep, tr { break-inside: avoid; } thead { display: table-header-group; } .total td { font-weight: 600; border-bottom: 0; }
+.note { break-inside: avoid; background: #fff3dc; padding: 8pt 11pt; max-width: none; border-radius: 3pt; }
+.rooms td:first-child { white-space: nowrap; } .rooms th:nth-child(2) { width: 15%; }
+.tight { font-size: 9pt; } .tight th, .tight td { padding-top: 1.6pt; padding-bottom: 1.6pt; } .rooms th:last-child { width: 10%; }
+.page { break-before: page; }
+.plan { width: 100%; display: block; } .plan polygon { fill: #f7f8f9; stroke: #8a97a5; stroke-width: 1.5; } .plan .patio { fill: #e2ecdf; stroke: none; }
+.light { fill: none; stroke: #5b6b7c; stroke-width: 2; } .light.linear { stroke: #3d7fb8; stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; } .light.linear.new { stroke: #d9480f; } .light.lamp { stroke: #fff; fill: #d9480f; } .light.fan { stroke: #7a3e9d; stroke-width: 3; stroke-linecap: round; } .plan [data-circuit^=E].linear { stroke: #d9480f; stroke-width: 4; } .plan [data-circuit=E8].linear { stroke: #0b7285; }
+.plan .water { fill: #bcdde6; stroke: #5f98a8; } .plan .column { fill: #55616d; stroke: none; } .plan .step { fill: none; stroke: #aab4be; stroke-width: 1; } .plan .outside polygon { fill: #fbfaf6; stroke: #c9cfd5; }
+.plan .room text { font-size: 11px; fill: #6b7885; text-anchor: middle; } .plan .cid { font-size: 12px; fill: #1d2630; } .plan .cnew { fill: #b83a08; font-weight: 700; }
+.plan.large .cid { font-size: 19px; } .plan.large .room text { font-size: 17px; }
+.feed { fill: #1d2630; stroke: #fff; stroke-width: 1.5; }
+.key { max-width: none; } .key b { display: inline-block; width: 18pt; height: 4pt; border-radius: 2pt; vertical-align: middle; margin: 0 4pt 0 14pt; } .key b:first-child { margin-left: 0; } .key b.dot { width: 7pt; height: 7pt; border-radius: 50%; }
+a { color: #1d5f96; } .dense { font-size: 8.3pt; line-height: 1.22; margin: 0 0 6pt; } .dense th, .dense td { padding-top: .9pt; padding-bottom: .9pt; } ul.tight li { margin-bottom: 1.5pt; }
+.cols { display: grid; grid-template-columns: 1fr 1fr; gap: 10mm; break-inside: avoid; } .plain { margin: 0; } .plain img { width: 100%; }
+.section { width: 100%; display: block; } .section .slab { fill: #d5dade; } .section .board { fill: #8a97a5; } .section .lamp { fill: #d9480f; } .section .glow { fill: #ffb45e; opacity: .22; } .section .boxy { fill: #1d2630; } .section .wire, .section .rod { fill: none; stroke: #1d2630; stroke-width: 1.2; } .section .hub { fill: #7a3e9d; } .section .blade { fill: #7a3e9d; } .section .lab path { fill: none; stroke: #566372; stroke-width: .6; } .section text { font-size: 7px; fill: #1d2630; } .section .plaster { fill: #aab4be; } .section .big text { font-size: 12px; } .section .big path { stroke-width: 1; }
+.products { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7mm 8mm; } .products figure, .render { margin: 0; break-inside: avoid; }
+.products img { display: block; width: 100%; height: 50mm; object-fit: contain; } .products figcaption { font-size: 9pt; margin-top: 4pt; } .products strong { font-size: 10pt; } .products figcaption > strong:first-child { display: block; } .products.five { grid-template-columns: repeat(5, 1fr); gap: 6mm; } .five img { height: 42mm; }
+.render img { display: block; width: 100%; max-width: 228mm; } .render figcaption { margin-top: 5pt; max-width: 228mm; }
+.kelvin { display: inline-block; padding: 0 5pt; border-radius: 6pt; white-space: nowrap; color: #1d2630; } .plan .tone { font-size: 15px; fill: #1d2630; text-anchor: middle; } .plan .tone .big { font-weight: 700; } .section .mid text { font-size: 13px; } .section .mid path { stroke-width: 1; }
+.products.three { grid-template-columns: repeat(3, 1fr); gap: 6mm 10mm; } .products.three img { height: 56mm; }
+.products.fans { grid-template-columns: 1fr 1fr; } .products.fans img { height: 26mm; }
+.boxed { display: grid; grid-template-columns: 118mm 1fr; gap: 9mm; align-items: start; break-inside: avoid; } .boxed h3 { margin-top: 0; }
+.box { width: 100%; display: block; } .box circle { fill: #1d2630; stroke: #fff; stroke-width: .6; } .box text { fill: #fff; font-size: 5px; font-weight: 600; text-anchor: middle; }
+
+.wiring { width: 100%; display: block; } .wiring rect { fill: #f7f8f9; stroke: #8a97a5; } .wiring .strong rect { stroke: #1d2630; stroke-width: 1.6; } .wiring .app rect { fill: #fff3dc; stroke: #d9a441; } .wiring text { font-size: 10.5px; fill: #1d2630; } .wiring .t { font-weight: 600; font-size: 11.5px; }
+.wiring path { fill: none; stroke-width: 2; } .wiring .dc { stroke: #d9480f; } .wiring .ac { stroke: #1d2630; } .wiring .data { stroke: #257de0; stroke-width: 1.4; stroke-dasharray: 4 3; }
+.wiring .sol { stroke: #d9480f; stroke-width: 3.5; } .wiring .hot { stroke: #c92a2a; stroke-width: 3.5; } .wiring .cold { stroke: #257de0; stroke-width: 3.5; } .wiring .back { stroke: #c92a2a; stroke-width: 2.5; stroke-dasharray: 7 5; }
+.panels rect { fill: #1f3f66; stroke: #fff; stroke-width: 1; }
+.roof { width: 100%; display: block; } .roof .wall { fill: #d9d6cc; stroke: #1d2630; stroke-width: 2; } .roof .gravel { fill: #f7f6f2; stroke: #8a97a5; } .roof .void { fill: #e2ecdf; stroke: #8a97a5; } .roof .lab text { font-size: 14px; fill: #1d2630; text-anchor: middle; }
+.roof .pv { fill: none; stroke: #8a97a5; stroke-width: 1.5; stroke-dasharray: 5 4; } .roof .sky { fill: #d5dade; stroke: #8a97a5; } .roof .tube { fill: none; stroke: #d9480f; stroke-width: 3; } .roof .tankmark { fill: none; stroke: #c92a2a; stroke-width: 2.5; stroke-dasharray: 5 3; } .roof .collar { fill: #1d2630; }
+.plan .wet { fill: #fff3dc; } .plan .hot { fill: none; stroke: #c92a2a; stroke-width: 5; stroke-linejoin: round; } .plan .ret { fill: none; stroke: #c92a2a; stroke-width: 2.5; stroke-dasharray: 9 7; } .plan .tap { fill: #c92a2a; stroke: #fff; stroke-width: 2; } .plan .tankmark { fill: #fff3dc; stroke: #c92a2a; stroke-width: 4; }
+.plan .spot { font-size: 19px; fill: #1d2630; text-anchor: middle; } .plan .spot.strong { font-weight: 700; }
+.boxed.big { grid-template-columns: 172mm 1fr; } .boxed.big.roofs { grid-template-columns: 138mm 1fr; }
+.names td:first-child { white-space: nowrap; } .chart { width: 100%; display: block; } .chart text { font-size: 10px; fill: #566372; } .chart .grid { stroke: #d5dade; stroke-width: .6; } .chart .pc { font-size: 9px; }
+</style></head><body>
+<h1>Solar hot water: tank, collectors and cost</h1>
+<p class="meta">Hot water for all three bathrooms, both toilets, the kitchen and the laundry. For pricing by a plumber, and for review by the engineers before anything is ordered.</p>
+
+<h2>What it includes</h2>
+<ul class="tight">
+<li><strong>One 300 L tank in the laundry,</strong> in the corner by toilet 1. The electrical plan already shows a 200 L hot water boiler there. The larger tank needs about the same floor space.</li>
+<li><strong>Two flat collectors on the roof of bedroom 1,</strong> facing the pool side, south-east. No tank on the roof.</li>
+<li><strong>About 81% of the heat from the sun</strong> with 4 people living here all year, and 73% with 6. From May to September almost all of it.</li>
+<li><strong>An electric element as backup</strong> for dull days and guests.</li>
+<li><strong>A return pump for the far bathrooms.</strong> Without it, bathroom 2 would wait about 60 seconds for hot water.</li>
+<li><strong>Safe water:</strong> no tap above 50 °C, and the whole tank heated to 60 °C once a week against legionella.</li>
+</ul>
+<table class="tight"><thead><tr><th>Part</th><th>Proposal</th><th>Quantity</th></tr></thead><tbody><tr><td>Tank</td><td>Helioakmi 300 BL1 or equal, enamelled steel, one coil, 60 cm wide and 1.93&nbsp;m high</td><td>1</td></tr><tr><td>Collectors</td><td>Selective, 2.05 × 1.275&nbsp;m, in the same kit</td><td>2</td></tr><tr><td>Pump unit and controller</td><td>In the same kit, with the solar expansion vessel, antifreeze and roof frame</td><td>1</td></tr><tr><td>Electric element</td><td>4&nbsp;kW, with thermostat, safety cut-out and timer</td><td>1</td></tr><tr><td>Mixing valve</td><td>ESBE VTA322 or equal, set to 50 °C</td><td>1</td></tr><tr><td>Return pump</td><td>Grundfos Comfort 15-14 with timer, or equal</td><td>1</td></tr></tbody></table>
+<p class="note"><strong>Budget: about €6,300 including VAT and installation.</strong> Likely range €5,000 to €7,800. It saves about €640 a year compared with an electric tank, if 4 people live here all year.</p>
+
+<h2 class="page">The tank in the laundry</h2>
+<div class="boxed big"><figure class="plain"><svg class="box" viewBox="0 0 240 150" role="img" aria-label="Computer render of the hot water tank in the laundry, with numbered parts"><image href="images/render-tank.jpg" width="240" height="150"/><circle cx="129.2" cy="54.5" r="4.6"/><text x="129.2" y="56.3">1</text><circle cx="157.3" cy="70.8" r="4.6"/><text x="157.3" y="72.6">2</text><circle cx="165.2" cy="31.9" r="4.6"/><text x="165.2" y="33.7">3</text><circle cx="99.6" cy="32.6" r="4.6"/><text x="99.6" y="34.4">4</text><circle cx="89.6" cy="64.3" r="4.6"/><text x="89.6" y="66.1">5</text><circle cx="86.3" cy="93.0" r="4.6"/><text x="86.3" y="94.8">6</text><circle cx="126.5" cy="88.3" r="4.6"/><text x="126.5" y="90.1">7</text><circle cx="80.3" cy="117.2" r="4.6"/><text x="80.3" y="119.0">8</text><circle cx="75.9" cy="31.2" r="4.6"/><text x="75.9" y="33.0">9</text></svg><figcaption class="meta">Computer render, to scale, not a photo. Red: hot. Blue: cold. Orange: return. Black: to the roof. The pipe layout is a proposal.</figcaption></figure><div>
+<ol class="tight">
+<li>Tank, 300 L</li>
+<li>Pump unit for the solar circuit</li>
+<li>Solar controller</li>
+<li>Expansion vessel, solar circuit</li>
+<li>Mixing valve</li>
+<li>Return pump</li>
+<li>Electric element</li>
+<li>Safety group on the cold water</li>
+<li>Expansion vessel, drinking water</li>
+</ol>
+<h3>Why 300 L</h3>
+<p>One full tank at 60 °C gives about 9 showers of 6 minutes, and 200 L gives about 6. The sun covers nearly the same share with either (81% or 80%), so the larger tank is for guests.</p>
+<h3>Fit</h3>
+<p>Full, it weighs about 410 kg. It passes through the 0.90 m door. Leave 60 cm free above it for changing the anode.</p>
+</div></div>
+
+<h2 class="page">The collectors on the roof</h2>
+<div class="boxed big roofs"><figure class="plain"><svg class="box" viewBox="0 0 240 150" role="img" aria-label="Computer render of the two collectors on the roof of bedroom 1"><image href="images/render-collectors.jpg" width="240" height="150"/><circle cx="130.9" cy="57.4" r="4.6"/><text x="130.9" y="59.2">1</text><circle cx="84.0" cy="69.1" r="4.6"/><text x="84.0" y="70.9">2</text><circle cx="36.1" cy="99.1" r="4.6"/><text x="36.1" y="100.9">3</text></svg><figcaption class="meta">Computer render, to scale, not a photo. 1: collectors. 2: insulated pipes over the low wall. 3: sealed opening above the laundry.</figcaption></figure>
+<figure class="plain"><svg class="roof" viewBox="70 296 640 560" role="img" aria-label="Roof plan with the two collectors and the pipe route">
+<polygon class="wall" points="123,315 1516,315 1516,408 1553,408 1553,679 1520,679 1520,839 119,839 119,679 84,679 84,408 123,408"/><polygon class="gravel" points="135,422 333,422 333,820 135,820"/><polygon class="gravel" points="346,599 458,599 458,756 346,756"/><polygon class="gravel" points="510,328 657,328 657,431 697,431 697,756 470,756 470,431 510,431"/><polygon class="gravel" points="708,547 821,547 821,756 708,756"/><polygon class="gravel" points="886,328 1117,328 1117,431 1169,431 1169,820 833,820 833,431 886,431"/><polygon class="gravel" points="1180,599 1293,599 1293,820 1180,820"/><polygon class="gravel" points="1306,422 1503,422 1503,820 1306,820"/><polygon class="void" points="350,328 454,328 454,586 350,586"/><polygon class="void" points="713,328 817,328 817,529 713,529"/><polygon class="void" points="1185,328 1289,328 1289,586 1185,586"/><polygon class="void" points="350,771 817,771 817,820 350,820"/><polygon class="void" points="140,328 329,328 329,407 140,407"/><polygon class="void" points="1310,328 1499,328 1499,407 1310,407"/><polygon class="void" points="475,332 493,332 493,414 475,414"/><polygon class="void" points="674,332 691,332 691,414 674,414"/><polygon class="void" points="839,332 868,332 868,414 839,414"/><polygon class="void" points="1133,332 1164,332 1164,414 1133,414"/><rect class="pv" x="488.89734019936697" y="454.6216752492087" width="83.24278357821137" height="52.76005064089592"/><rect class="pv" x="573.0849907875466" y="454.6216752492087" width="83.24278357821137" height="52.76005064089592"/><rect class="pv" x="488.89734019936697" y="528.6412336143924" width="83.24278357821137" height="52.76005064089592"/><rect class="pv" x="573.0849907875466" y="528.6412336143924" width="83.24278357821137" height="52.76005064089592"/><rect class="pv" x="488.89734019936697" y="602.6607919795761" width="83.24278357821137" height="52.76005064089592"/><rect class="pv" x="573.0849907875466" y="602.6607919795761" width="83.24278357821137" height="52.76005064089592"/><rect class="pv" x="488.89734019936697" y="676.6803503447599" width="83.24278357821137" height="52.76005064089592"/><rect class="pv" x="573.0849907875466" y="676.6803503447599" width="83.24278357821137" height="52.76005064089592"/>
+<rect class="sky" x="201" y="712" width="66" height="67"/>
+<g class="panels"><rect x="186" y="592" width="60.23527188548211" height="83.87358046761936"/><rect x="249.06987291538715" y="592" width="60.23527188548211" height="83.87358046761936"/></g>
+<path class="tube" d="M309.30514480086924 671.8735804676194 H314.30514480086924 V694.1330881919072 H446"/><path class="tube" d="M186 596 H180 V700.1330881919072 H446"/>
+<circle class="tankmark" cx="446" cy="681" r="14.24387017527283"/><rect class="collar" x="439" y="690.1330881919072" width="14" height="14"/>
+<g class="lab"><text class="" x="234" y="480">Bedroom 1 roof</text><text class="" x="402" y="625">Corridor</text><text class="" x="402" y="641">and toilet 1</text><text class="" x="584" y="412">Learning space roof</text><text class="" x="390" y="312">Pool side, south-east</text><text class="" x="234" y="806">Skylight</text></g></svg><figcaption class="meta">Blue: collectors. Orange: pipes. Red circle: the tank below. Dashed: solar electricity panels, if ordered. They do not overlap.</figcaption></figure></div>
+<ul class="tight">
+<li><strong>Place:</strong> 2.61 m wide and 1.78 m deep, 0.8 m in front of the skylight of bathroom 1 and 3.6 m behind the front roof wall.</li>
+<li><strong>Height:</strong> the top edge is about 1.2 m above the gravel, and the roof wall is about 0.3 m. This far back, the roof edge should hide them from the pool deck. They can be seen from the sides and from higher ground.</li>
+<li><strong>Weight:</strong> about 102 kg for the collectors, plus several hundred kilograms of concrete blocks against the wind. The structural engineer must approve this.</li>
+<li><strong>No screws through the waterproofing.</strong> The only opening is the one for the pipes.</li>
+</ul>
+
+<h2 class="page">How it works</h2>
+<svg class="wiring" viewBox="0 0 960 246" role="img" aria-label="How the collectors, tank, mixing valve and return pump work together">
+<path class="sol" d="M160 28 H230 M160 46 H230 M380 28 H470 M380 46 H470"/>
+<path class="cold" d="M170 206 H440 V106 H470 M440 156 H805 V62"/>
+<path class="hot" d="M660 28 H730 M880 28 H915 V130"/>
+<path class="back" d="M870 196 V214 H660 M580 192 V118"/>
+<path class="data" d="M305 112 V78 M380 138 H410 V88 H470 M230 138 H85 V62"/>
+<g class="strong"><rect x="10" y="10" width="150" height="52" rx="4"/><text class="t" x="19" y="27">Two collectors</text><text x="19" y="42">On the roof of bedroom 1</text><text x="19" y="56">5.2 m², 30° tilt</text></g>
+<g class="strong"><rect x="230" y="10" width="150" height="66" rx="4"/><text class="t" x="239" y="27">Pump unit</text><text x="239" y="42">Moves antifreeze through</text><text x="239" y="56">the coil in the tank.</text><text x="239" y="70">Expansion vessel</text></g>
+<g class=""><rect x="230" y="112" width="150" height="52" rx="4"/><text class="t" x="239" y="129">Controller</text><text x="239" y="144">Starts the pump when the</text><text x="239" y="158">roof is hotter than the tank</text></g>
+<g class="strong"><rect x="470" y="10" width="190" height="108" rx="4"/><text class="t" x="479" y="27">Tank, 300 L</text><text x="479" y="42">Hot water at the top,</text><text x="479" y="56">solar coil at the bottom.</text><text x="479" y="70">Electric element, 4 kW: heats</text><text x="479" y="84">the upper half when there</text><text x="479" y="98">is not enough sun. Returning</text><text x="479" y="112">water comes in at the middle</text></g>
+<g class=""><rect x="10" y="180" width="160" height="52" rx="4"/><text class="t" x="19" y="197">Cold water supply</text><text x="19" y="212">Softener if needed</text><text x="19" y="226">Safety group, 6 bar</text></g>
+<g class="strong"><rect x="730" y="10" width="150" height="52" rx="4"/><text class="t" x="739" y="27">Mixing valve</text><text x="739" y="42">No more than 50 °C</text><text x="739" y="56">at the taps</text></g>
+<g class="strong"><rect x="790" y="130" width="160" height="66" rx="4"/><text class="t" x="799" y="147">Hot taps</text><text x="799" y="162">Three bathrooms</text><text x="799" y="176">Two toilets</text><text x="799" y="190">Kitchen, laundry</text></g>
+<g class=""><rect x="500" y="192" width="160" height="38" rx="4"/><text class="t" x="509" y="209">Return pump</text><text x="509" y="224">With a timer or button</text></g>
+</svg>
+<p class="key"><b style="background:#d9480f"></b>Solar circuit with antifreeze<b style="background:#c92a2a"></b>Hot water<b style="background:#257de0"></b>Cold water and sensors<b style="background:#c92a2a;height:2pt"></b>Return, dashed</p>
+<div class="cols"><div>
+<h3>Heat for hot water, kWh a month</h3>
+<svg class="chart" viewBox="0 0 570 196" role="img" aria-label="Heat for hot water from the sun and from electricity in each month"><path class="grid" d="M40,175 H560"/><text x="34" y="178.5" text-anchor="end">0</text><path class="grid" d="M40,132.89473684210526 H560"/><text x="34" y="136.39473684210526" text-anchor="end">100</text><path class="grid" d="M40,90.78947368421052 H560"/><text x="34" y="94.28947368421052" text-anchor="end">200</text><path class="grid" d="M40,48.684210526315795 H560"/><text x="34" y="52.184210526315795" text-anchor="end">300</text><rect x="50" y="113.7" width="26" height="61.3" fill="#f47230"/><rect x="50" y="46.6" width="26" height="66.1" fill="#257de0"/><text x="63" y="190" text-anchor="middle">Jan</text><text class="pc" x="63" y="42.6" text-anchor="middle">49%</text><rect x="93" y="102.7" width="26" height="72.3" fill="#f47230"/><rect x="93" y="56.2" width="26" height="45.6" fill="#257de0"/><text x="106" y="190" text-anchor="middle">Feb</text><text class="pc" x="106" y="52.2" text-anchor="middle">62%</text><rect x="136" y="66.1" width="26" height="108.9" fill="#f47230"/><rect x="136" y="43.4" width="26" height="21.7" fill="#257de0"/><text x="149" y="190" text-anchor="middle">Mar</text><text class="pc" x="149" y="39.4" text-anchor="middle">84%</text><rect x="179" y="55.0" width="26" height="120.0" fill="#f47230"/><rect x="179" y="50.1" width="26" height="3.9" fill="#257de0"/><text x="192" y="190" text-anchor="middle">Apr</text><text class="pc" x="192" y="46.1" text-anchor="middle">97%</text><rect x="222" y="49.8" width="26" height="125.2" fill="#f47230"/><text x="235" y="190" text-anchor="middle">May</text><text class="pc" x="235" y="45.8" text-anchor="middle">100%</text><rect x="265" y="60.1" width="26" height="114.9" fill="#f47230"/><text x="278" y="190" text-anchor="middle">Jun</text><text class="pc" x="278" y="56.1" text-anchor="middle">100%</text><rect x="308" y="63.1" width="26" height="111.9" fill="#f47230"/><text x="321" y="190" text-anchor="middle">Jul</text><text class="pc" x="321" y="59.1" text-anchor="middle">100%</text><rect x="351" y="67.1" width="26" height="107.9" fill="#f47230"/><text x="364" y="190" text-anchor="middle">Aug</text><text class="pc" x="364" y="63.1" text-anchor="middle">100%</text><rect x="394" y="71.0" width="26" height="104.0" fill="#f47230"/><text x="407" y="190" text-anchor="middle">Sep</text><text class="pc" x="407" y="67.0" text-anchor="middle">100%</text><rect x="437" y="82.7" width="26" height="92.3" fill="#f47230"/><rect x="437" y="64.2" width="26" height="17.5" fill="#257de0"/><text x="450" y="190" text-anchor="middle">Oct</text><text class="pc" x="450" y="60.2" text-anchor="middle">84%</text><rect x="480" y="106.8" width="26" height="68.2" fill="#f47230"/><rect x="480" y="62.1" width="26" height="43.6" fill="#257de0"/><text x="493" y="190" text-anchor="middle">Nov</text><text class="pc" x="493" y="58.1" text-anchor="middle">61%</text><rect x="523" y="123.1" width="26" height="51.9" fill="#f47230"/><rect x="523" y="52.5" width="26" height="69.6" fill="#257de0"/><text x="536" y="190" text-anchor="middle">Dec</text><text class="pc" x="536" y="48.5" text-anchor="middle">43%</text></svg>
+<p class="key"><b style="background:#f47230"></b>From the sun<b style="background:#257de0"></b>From electricity</p>
+</div><div>
+<h3>What this assumes</h3>
+<p>4 people all year, 50 L each a day at 45 °C, and 3.2 kWh a day lost from the tank and pipes. That is 3,360 kWh a year: 2,720 from the sun and 640 from electricity.</p>
+<table class="tight"><thead><tr><th>People</th><th>Heat a year</th><th>From the sun</th><th>Electricity</th></tr></thead><tbody><tr><td>3</td><td>2,810&nbsp;kWh</td><td>85%</td><td>420&nbsp;kWh</td></tr><tr><td>4</td><td>3,360&nbsp;kWh</td><td>81%</td><td>640&nbsp;kWh</td></tr><tr><td>6</td><td>4,450&nbsp;kWh</td><td>73%</td><td>1,200&nbsp;kWh</td></tr><tr><td>8</td><td>5,550&nbsp;kWh</td><td>65%</td><td>1,970&nbsp;kWh</td></tr></tbody></table>
+<p>If the house is used only in summer, the sun covers nearly everything but the yearly saving is smaller. These are estimates from average weather (f-chart method) with typical collector values.</p>
+</div></div>
+
+<h2 class="page">Hot water at every tap</h2>
+<figure class="plain"><svg class="plan" viewBox="85 405 1470 430" role="img" aria-label="Plan with the hot water route from the tank to every tap">
+<polygon class="" points="107,431 333,431 333,656 107,656"/><polygon class="wet" points="135,662 333,662 333,821 135,821"/><polygon class="wet" points="339,677 418,677 418,746 339,746"/><polygon class="wet" points="428,662 677,662 677,746 428,746"/><polygon class="" points="471,433 697,433 697,592 471,592"/><polygon class="wet" points="683,662 814,662 814,746 683,746"/><polygon class="" points="842,433 1168,433 1168,655 959,655 959,788 842,788"/><polygon class="wet" points="959,655 1197,655 1197,812 959,812"/><polygon class="" points="339,605 712,605 712,547 836,547 836,655 339,655"/><polygon class="" points="1174,605 1302,605 1302,655 1174,655"/><polygon class="" points="1203,664 1287,664 1287,746 1203,746"/><polygon class="wet" points="1208,752 1301,752 1301,821 1208,821"/><polygon class="wet" points="1307,662 1505,662 1505,821 1307,821"/><polygon class="" points="1307,432 1533,432 1533,656 1307,656"/>
+<path class="hot" d="M446 681 V640 M234 640 H1406 M378 640 V712 M600 640 V706 M234 640 V742 M748 640 V704 M1078 640 V734 M1255 640 V786 M1406 640 V742"/>
+<path class="ret" d="M460 681 V651 H1394 V718"/>
+<circle class="tankmark" cx="446" cy="681" r="14.24387017527283"/><circle class="tap" cx="378" cy="712" r="8"/><circle class="tap" cx="600" cy="706" r="8"/><circle class="tap" cx="234" cy="742" r="8"/><circle class="tap" cx="748" cy="704" r="8"/><circle class="tap" cx="1078" cy="734" r="8"/><circle class="tap" cx="1255" cy="786" r="8"/><circle class="tap" cx="1406" cy="742" r="8"/>
+<text class="spot" x="220" y="543.5">Bedroom 1</text><text class="spot" x="234" y="800">Bathroom 1</text><text class="spot" x="378" y="738">Toilet 1</text><text class="spot" x="560" y="734">Laundry</text><text class="spot" x="584" y="512.5">Learning space</text><text class="spot" x="748" y="736">Bathroom 3</text><text class="spot" x="1005" y="540">Living space</text><text class="spot" x="1078" y="790">Kitchen</text><text class="spot" x="1255" y="812">Toilet 2</text><text class="spot" x="1406" y="800">Bathroom 2</text><text class="spot" x="1420" y="544">Bedroom 2</text>
+<text class="spot strong" x="470" y="707" style="text-anchor:start">Tank</text></svg><figcaption class="meta">Red: hot water. Dashed: return. The route is a proposal. If pipes are already in the walls, use those and mark their real route.</figcaption></figure>
+<div class="cols" style="margin-top:4mm"><div>
+<table class="tight names"><thead><tr><th>Room</th><th>Hot water for</th><th>Pipe</th><th>Wait without return</th></tr></thead><tbody><tr><td>Toilet 1</td><td>Basin</td><td>5&nbsp;m</td><td>about 10 s</td></tr><tr><td>Laundry</td><td>Sink. The washing machine uses cold water</td><td>7&nbsp;m</td><td>about 15 s</td></tr><tr><td>Bathroom 1</td><td>Shower and basins</td><td>9&nbsp;m</td><td>about 20 s</td></tr><tr><td>Bathroom 3</td><td>Shower and basin</td><td>10&nbsp;m</td><td>about 25 s</td></tr><tr><td>Kitchen</td><td>Sink, and the dishwasher if its maker allows it</td><td>17&nbsp;m</td><td>about 40 s</td></tr><tr><td>Toilet 2</td><td>Basin</td><td>22&nbsp;m</td><td>about 55 s</td></tr><tr><td>Bathroom 2</td><td>Shower and basins</td><td>25&nbsp;m</td><td>about 60 s</td></tr></tbody></table>
+</div><div>
+<ul class="tight">
+<li><strong>The return pipe</strong> runs beside the hot pipe back to the tank. Its pump fills the hot pipe before you need it, in the morning and evening or when you press a button.</li>
+<li><strong>Do not run it all day.</strong> The pipe loses heat whenever it is warm.</li>
+<li><strong>If the walls are closed and there is no return pipe,</strong> put a 10 to 15 L electric heater in bathroom 2, fed from the hot pipe, instead of opening walls.</li>
+<li>Pipe length includes 3 m for going up and down. Waiting time is for a 20 mm pipe and a basin tap at 5 L a minute.</li>
+</ul>
+</div></div>
+
+<h2 class="page">Photos of the parts</h2>
+<div class="products three"><figure><img src="images/product-hot-kit.jpg" alt="Solar kit"><figcaption><strong>Solar kit</strong>Tank, two collectors and the pump unit. The picture shows the version with two coils</figcaption></figure><figure><img src="images/product-hot-station.jpg" alt="Pump unit"><figcaption><strong>Pump unit</strong>With thermometers, pressure gauge and safety valve. Similar model</figcaption></figure><figure><img src="images/product-hot-vessel.jpg" alt="Solar expansion vessel"><figcaption><strong>Solar expansion vessel</strong>Takes up the liquid when it gets hot. Similar model, 25 L</figcaption></figure><figure><img src="images/product-hot-element.jpg" alt="Electric element"><figcaption><strong>Electric element</strong>Screws into the tank. Similar model</figcaption></figure><figure><img src="images/product-hot-mixer.jpg" alt="Mixing valve"><figcaption><strong>Mixing valve</strong>Adds cold water, so no tap scalds. ESBE VTA322</figcaption></figure><figure><img src="images/product-hot-loop.jpg" alt="Return pump"><figcaption><strong>Return pump</strong>With a timer, for the far bathrooms. Grundfos Comfort</figcaption></figure></div>
+<p class="meta" style="margin-top:5mm">Photos: Helioakmi (kit), Sorel (pump unit), Varem (vessel), Tesy (element), ESBE and Grundfos, from the makers and their shops. Not to the same scale. “Similar model” means the kit may contain another make.</p>
+
+<h2 class="page">Equipment requirements</h2>
+<table class="tight"><thead><tr><th>Part</th><th>Requirement</th></tr></thead><tbody><tr><td>Tank</td><td>300 L, enamelled or stainless steel, for drinking water, up to 95 °C. One coil of at least 1.4&nbsp;m². Magnesium anode if enamelled. Heat loss about 2.2&nbsp;kWh a day or less. A stainless tank costs more but needs no anode</td></tr><tr><td>Collectors</td><td>Two selective flat collectors, about 5.2&nbsp;m² in total, with Solar Keymark. Side by side, connected at opposite corners, with the sensor at the hot corner</td></tr><tr><td>Pump unit</td><td>Pump, safety valve, pressure gauge, flow meter, filling valves and a non-return valve, so the tank does not cool through the roof at night</td></tr><tr><td>Controller</td><td>Compares roof and tank. It limits the tank temperature, protects the collectors when nobody is home, and has a second output for the electric element</td></tr><tr><td>Electric element</td><td>4&nbsp;kW, 230&nbsp;V, at the middle of the tank, so it heats only the upper half. Its own thermostat and a separate safety cut-out. It must be approved for this tank</td></tr><tr><td>Mixing valve</td><td>For drinking water, set to 50 °C, and rated for the hottest water the tank can hold. Non-return valves on both inlets. Connect the return pipe to the tank and to the cold side of the valve, as its maker shows, so the loop cannot overheat</td></tr><tr><td>Return pump</td><td>Bronze or stainless, for drinking water, with a timer. A non-return valve beside it</td></tr><tr><td>Expansion vessels</td><td>One for antifreeze, rated for solar use. One for drinking water, on the cold pipe</td></tr><tr><td>Safety group</td><td>6 bar, on the cold pipe with no tap between it and the tank. Its outlet runs visibly to a drain</td></tr><tr><td>Pipes</td><td>Solar circuit: copper or stainless only, with insulation for 150 °C and sunlight. Never plastic. Hot and return pipes: insulated along their whole length</td></tr></tbody></table>
+
+<h2 class="page">Installation requirements</h2>
+<ul class="tight">
+<li><strong>Approval.</strong> The mechanical engineer checks the size against the energy study. Greek rules ask new houses to heat part of their hot water with the sun. The structural engineer approves the roof load and ballast.</li>
+<li><strong>Electrical.</strong> The element needs its own breaker, RCD, contactor and timer, by a licensed electrician to ELOT HD 60364. The electrical plan already shows a supply at this place. Bond the tank and pipes.</li>
+<li><strong>Legionella.</strong> Once a week the whole tank reaches 60 °C, by the sun or the element. After a long absence, heat it first, then run every tap for a few minutes.</li>
+<li><strong>Heat in summer.</strong> The liquid can get far above 100 °C when nobody uses hot water. Switch on the controller’s holiday setting when you leave, or cover the collectors.</li>
+<li><strong>Hard water</strong> leaves scale on the element. Measure it, and put a softener before the tank if needed.</li>
+<li><strong>Leaks.</strong> The laundry needs a floor drain, or a tray and a water sensor under the tank.</li>
+</ul>
+<div class="cols"><div>
+<h3>Card for the wall</h3>
+<ol class="tight">
+<li><strong>No hot water:</strong> check the breaker and the timer of the element.</li>
+<li><strong>Pressure gauge below 1 bar:</strong> call the plumber. Do not fill the solar circuit with plain water.</li>
+<li><strong>Every year:</strong> open the safety group for a moment, look at the anode, and check the pressure.</li>
+<li><strong>Every 5 years or so:</strong> have the antifreeze tested.</li>
+<li><strong>Leaving for weeks:</strong> element off, holiday setting on.</li>
+</ol>
+</div><div>
+<h3>Acceptance checks</h3>
+<ol class="tight">
+<li>On a sunny day the pump starts by itself, and the tank warms up.</li>
+<li>At night the pump stops, and the pipe to the roof stays cold.</li>
+<li>No tap gives more than 50 °C, measured at toilet 1 with the tank at its hottest.</li>
+<li>With the return pump on, bathroom 2 has hot water within about 10 seconds.</li>
+<li>The element heats the upper half to 60 °C and stops by itself.</li>
+<li>No leaks in the roof opening after a water test.</li>
+<li>You get the manuals, the settings and a labelled photo of the finished pipes.</li>
+</ol>
+</div></div>
+
+<h2 class="page">Cost of solar hot water</h2>
+<table class="dense"><thead><tr><th>Item</th><th>Number</th><th>Each</th><th>Cost</th><th>Basis</th><th>Note</th></tr></thead><tbody><tr><td>Solar kit, Helioakmi VS300/BL1: 300 L tank, two collectors, pump unit, controller, expansion vessel, antifreeze and roof frame</td><td>1</td><td>€2234.00</td><td>€2,234</td><td>Shop&nbsp;price</td><td>Shop in Athens, on order. Delivery to Crete is extra</td></tr><tr><td>Electric element, 4&nbsp;kW, with thermostat and safety cut-out</td><td>1</td><td>€120.00</td><td>€120</td><td>Estimate</td><td>Not in the kit. It must fit this tank</td></tr><tr><td><strong>Solar kit</strong></td><td></td><td></td><td><strong>€2,354</strong></td><td></td><td></td></tr><tr><td>Mixing valve, ESBE VTA322, 35 to 60 °C</td><td>1</td><td>€75.30</td><td>€75</td><td>Shop&nbsp;price</td><td>Shop in Finland</td></tr><tr><td>Return pump with timer, Grundfos Comfort 15-14 BXDT PM</td><td>1</td><td>€288.22</td><td>€288</td><td>Shop&nbsp;price</td><td>Shop in the Czech Republic</td></tr><tr><td>Safety group and expansion vessel for the drinking water</td><td>1</td><td>€120.00</td><td>€120</td><td>Estimate</td><td>6 bar, 18 to 24 L</td></tr><tr><td>Return pipe to the far bathrooms, 16 mm, insulated, metres</td><td>25</td><td>€9.00</td><td>€225</td><td>Estimate</td><td>Only if there is none, and floors or ceilings are still open</td></tr><tr><td>Valves, pipes and insulation in the laundry</td><td>1</td><td>€250.00</td><td>€250</td><td>Estimate</td><td></td></tr><tr><td><strong>Hot water in the house</strong></td><td></td><td></td><td><strong>€959</strong></td><td></td><td></td></tr><tr><td>Insulated solar pipe with sensor cable, metres</td><td>10</td><td>€28.00</td><td>€280</td><td>Estimate</td><td>Two pipes in one cover, for 150 °C and sunlight</td></tr><tr><td>Concrete blocks and rubber mats for the frame</td><td>1</td><td>€150.00</td><td>€150</td><td>Estimate</td><td>The structural engineer sets the weight</td></tr><tr><td>Sealed pipe opening through the roof</td><td>1</td><td>€250.00</td><td>€250</td><td>Estimate</td><td>With repair of the waterproofing</td></tr><tr><td><strong>Roof</strong></td><td></td><td></td><td><strong>€680</strong></td><td></td><td></td></tr><tr><td>Breaker, RCD, contactor and timer for the element</td><td>1</td><td>€160.00</td><td>€160</td><td>Estimate</td><td>With space for a Shelly later</td></tr><tr><td><strong>Electrical</strong></td><td></td><td></td><td><strong>€160</strong></td><td></td><td></td></tr><tr><td>Plumber, hours</td><td>26</td><td>€49.60</td><td>€1,290</td><td>Estimate</td><td>Two people for about a day and a half, with filling and setting</td></tr><tr><td>Electrician, hours</td><td>5</td><td>€49.60</td><td>€248</td><td>Estimate</td><td></td></tr><tr><td><strong>Labour</strong></td><td></td><td></td><td><strong>€1,538</strong></td><td></td><td></td></tr><tr><td>Contingency, 10%</td><td></td><td></td><td>€569</td><td></td><td></td></tr><tr class="total"><td>Total, VAT included</td><td></td><td></td><td>€6,259</td><td></td><td></td></tr></tbody></table>
+<p class="meta">A budget, not a quote. Likely range €5,000 to €7,800. “Shop price” was seen online on 27 December 2026, without delivery. The rest are assumptions to replace with quotes. Not included: pipes from the tank to the taps, taps and showers, a softener, a scaffold or crane, and yearly service.</p>
+<h3>Other ways to do it</h3>
+<table class="tight"><thead><tr><th>System</th><th>Equipment</th><th>For</th><th>Against</th></tr></thead><tbody><tr><td><strong>This proposal</strong></td><td>€2,400</td><td>Clean roof line, tank indoors where the plan shows it, sun covers most of the year</td><td>Highest installation cost, a pump and controller to look after</td></tr><tr><td>Roof heater with the tank on top, 300 L</td><td>€1,200 to €1,500</td><td>Cheapest, no pump, and it also needs less space indoors</td><td>Tank visible on the flat roof, about half a tonne in one place, and scale and heat loss outdoors</td></tr><tr><td>Heat pump tank, 300 L</td><td>about €2,100</td><td>Nothing on the roof. Uses about a quarter to a third of the electricity of an electric tank, and could run on the solar panels if you order them</td><td>Fan noise, cools the laundry, and the engineer must confirm that it meets the solar rule</td></tr></tbody></table>
+
+<h2 class="page">Confirm before ordering</h2>
+<ol class="tight">
+<li><strong>What is already bought or installed.</strong> A solar water heater, a tank, or pipes in the walls would change this plan and its cost.</li>
+<li><strong>Return pipe.</strong> Whether one already runs from the far bathrooms to the laundry.</li>
+<li><strong>Energy study.</strong> The share of hot water it asks from the sun, and the system it names.</li>
+<li><strong>Roof.</strong> Its strength, the waterproofing, and whether the collectors need a change to the permit, because the roof plan does not show them.</li>
+<li><strong>Laundry.</strong> The real size of the corner, the drain, and that the tank does not block the switch panel in the corridor or the inverter drawn on the wall by toilet 1.</li>
+<li><strong>Use.</strong> How many people, and whether the house is lived in all year. This decides the saving.</li>
+<li><strong>Water.</strong> Hardness and pressure.</li>
+<li><strong>Control.</strong> This system works by itself and is not in the Domus app. The app could heat the tank with spare solar electricity later, through a Shelly in the element’s box.</li>
+<li><strong>Two or three quotes</strong> from plumbers who work in Crete, for the same list of parts.</li>
+</ol>
+
+<h2>Sources</h2>
+<p>Checked on 27 December 2026. Items marked * were read only as a search summary, so check them before relying on them.</p>
+<ul class="tight">
+<li>Solar kit: <a href="https://olastore.gr/product/helioakmi-vs300-bl1-black-selective/">price, parts and sizes</a>, <a href="https://www.coolservice4u.gr/product/168/iliakoi-thermosifones-iliaka-systimata-bebiasmenis-kykloforias-helioakmi-iliako-systima-bebiasmenis-kykloforias-helioakmi-vs300bl2-2-enallaktes-5.24m%C2%B2-epilektikoi-syllektes-">the version with two coils</a>, <a href="https://mastersol.gr/p/iliako-systima-veviasmenis-kykloforias-mastersol-bl2-300-6-300-litra-triplis-energeias-me-6tm-syllekti-a/">a similar kit by Mastersol</a></li>
+<li>Mixing valve: <a href="https://lp-varaosaksi.fi/Esbe-VTA322-35-60C-15-15-G3/4/en">ESBE VTA322*</a>. Return pump: <a href="https://www.pumpa.eu/en/grundfos-comfort-15-14-bxdt-pm-230v-140mm-g1/">Grundfos Comfort 15-14*</a></li>
+<li>Other ways: <a href="https://mastersol.gr/p/iliakos-thermosifonas-300lt-mastersol-eco-epilektikos-46t-m-diplis-energeias/">roof heater, 300 L*</a>, <a href="https://www.bestprice.gr/cat/6257/hliakoi-thermosifones/f/1825_251000-0_1826_42633_1829_42631/300lt-kai-ano-glass-diplhs-energeias.html">price comparison*</a>, <a href="https://www.thermocity.gr/index.php?product_id=32810&route=product%2Fproduct">heat pump tank, 300 L*</a></li>
+<li>Rules and use per person: <a href="https://www.kenak.gr/files/TOTEE_20701-1_2017.pdf">Technical guideline 20701-1/2017*</a>, <a href="https://selectra.gr/energeia/odigoi/iliakos-thermosifonas">summary of the solar rule*</a></li>
+<li>Weather: NASA POWER, averages for 2001 to 2025, Heraklion. Electricity at €0.24 a kWh, as in the solar specification</li>
+</ul>
+</body></html>

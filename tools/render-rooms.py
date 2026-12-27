@@ -2,7 +2,7 @@
 
 Needs Blender's Python module and Pillow (pip install bpy pillow). Run from the repository root:
     python tools/render-rooms.py [view ...] [--draft]
-Views: living dining kitchen bedroom bathroom learning bathroom3 box pool terrace deck west
+Views: living dining kitchen bedroom bathroom learning bathroom3 box pool terrace deck west plant tank collectors
 
 Room, window and door positions are read off plan A2.1 and agree with the owner's SketchUp model
 within 10 cm. Heights, windows, roof, terraces, stairs and pool levels follow that model. Every tile is laid as in the model, from config/tiles.json.
@@ -14,6 +14,7 @@ Heights are in metres above the finished ground floor, which is 0.15 m above lev
 import json, math, os, random, sys, tempfile
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bpy
+import technical
 import textures
 from bpy_extras.object_utils import world_to_camera_view
 from mathutils import Vector
@@ -28,7 +29,7 @@ BEAM, SOFFIT, TOP = 3.42, 3.42, 3.72  # front beam, veranda ceiling, top of the 
 OPENING = HEAD = 2.49  # top of the terrace windows
 SILL, PATIO = 0.50, 2.30  # windows to the patios
 draft = '--draft' in sys.argv
-views = [a for a in sys.argv[1:] if not a.startswith('--')] or ['living', 'dining', 'kitchen', 'bedroom', 'bathroom', 'learning', 'bathroom3', 'box', 'pool', 'terrace', 'deck', 'west', *samples]
+views = [a for a in sys.argv[1:] if not a.startswith('--')] or ['living', 'dining', 'kitchen', 'bedroom', 'bathroom', 'learning', 'bathroom3', 'box', 'pool', 'terrace', 'deck', 'west', *technical.VIEWS, *samples]
 OUTSIDE = ('pool', 'terrace', 'deck', 'west')
 outside = False
 evening = False  # house lights dimmed for the evening
@@ -1842,6 +1843,10 @@ def setup(view):
         pos, aim, cam.lens = Vector((-0.03, 0.20, -0.52)), Vector((-0.005, -0.018, -0.02)), 48
         sky, power = (0.9, 0.95, 1), 0.06
         sc.view_settings.exposure = 2.2
+    elif view in technical.VIEWS:
+        pos, aim, cam.lens, points = technical.view(view, sys.modules[__name__])
+        sky, power = ((0.55, 0.68, 0.92), 0.8) if view == 'collectors' else ((0.8, 0.9, 1), 0.10)
+        sc.view_settings.exposure = 0.0 if view == 'collectors' else 0.2
     else:
         if outside:
             exterior(view)

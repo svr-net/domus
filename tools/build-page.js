@@ -50,6 +50,7 @@ const light = spec('docs/lighting-spec.html', 'light');
 const tiling = spec('docs/tiling-spec.html', 'tiling');
 const solar = spec('docs/solar-extension.html', 'solar');
 const plantRoom = spec('docs/pool-plant-room.html', 'plant');
+const hotWater = spec('docs/hot-water.html', 'water');
 
 // The renders move to the overview.
 const RENDER = /<figure class="render"><img[^>]*src="([^"]+)" alt="([^"]*)"><figcaption>([\s\S]*?)<\/figcaption><\/figure>/;
@@ -76,9 +77,12 @@ const solarTotals = totals(solar).flat();
 if (solarTotals.length !== 4) throw new Error('Expected 4 solar totals');
 const plantTotals = totals(plantRoom).flat();
 if (plantTotals.length !== 1) throw new Error('Expected 1 plant room total');
+const waterTotals = totals(hotWater).flat();
+if (waterTotals.length !== 1) throw new Error('Expected 1 hot water total');
 const costs = [
   ...['Indoor lighting', 'Pendants, lamp and plasterwork', 'Ceiling fans', 'Outdoor and pool lighting'].map((name, i) => [name, lightTotals[i], '']),
   ...['Tiles indoors', 'Tiles on the terraces', 'Tiles in the pool'].map((name, i) => [name, tileTotals[i], 'tile']),
+  ['Solar hot water', waterTotals[0], 'water'],
   ['Pool plant room and robot', plantTotals[0], 'plant'],
   ...['Solar panels and battery', 'Air conditioning control', 'Pool heating and cover', 'Car charging point'].map((name, i) => [name, solarTotals[i], 'sun']),
 ];
@@ -88,8 +92,8 @@ const saving = need(read('docs/solar-extension.html').match(/save about (€[\d,
 const view = ({ intro, sections }) => `${screen(intro)}<div class="spec"><nav class="toc" aria-label="Sections">${sections.map((s) => `<a href="#${s.id}">${s.title}</a>`).join('')}</nav><div>${sections.map((s) => `<section id="${s.id}"><h2>${s.title}</h2>${s.html}</section>`).join('\n')}</div></div>`;
 const hundreds = (v) => euro(Math.round(v / 100) * 100);
 const fill = {
-  SVGCSS: [...new Set([...drawingCss(light.css), ...drawingCss(tiling.css), ...drawingCss(solar.css), ...drawingCss(plantRoom.css)])].join('\n'),
-  INTRO: 'New linear lighting for the house, veranda and pool, the tiling, the pool plant room and robot, and solar power, car charging and a heated pool as options.',
+  SVGCSS: [...new Set([...drawingCss(light.css), ...drawingCss(tiling.css), ...drawingCss(solar.css), ...drawingCss(plantRoom.css), ...drawingCss(hotWater.css)])].join('\n'),
+  INTRO: 'New linear lighting for the house, veranda and pool, the tiling, solar hot water, the pool plant room and robot, and solar power, car charging and a heated pool as options.',
   TOTAL: hundreds(costs.reduce((sum, c) => sum + c[1], 0)),
   SAVING: saving,
   BARS: costs.map(([name, value, cls]) => `<span>${name}</span><b>${hundreds(value)}</b><i class="${cls}" style="width:${((value / most) * 100).toFixed(1)}%"></i>`).join(''),
@@ -99,6 +103,7 @@ const fill = {
   TILING: view(tiling),
   SOLAR: view(solar),
   PLANT: view(plantRoom),
+  WATER: view(hotWater),
 };
 // The demo runs the same server and app files as the house does, joined into one script.
 const NODE = { 'node:crypto': 'node', 'node:events': 'events', 'node:fs': 'node', 'node:http': 'http', 'node:net': 'node', 'node:path': 'node' };

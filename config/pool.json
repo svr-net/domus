@@ -15,7 +15,23 @@
   "control": { "flowWaitSeconds": 180, "saltDelaySeconds": 60, "heatRunOnSeconds": 120, "fanMinutesEachHour": 10 },
   "hours": { "filter": ["09:00", "17:00"], "overflow": ["19:00", "22:00"] },
   "water": { "volume": 105, "area": 80, "tankArea": 4.35, "saltGramsPerLitre": 4, "backwashMinutes": 4, "backwashFlow": 28 },
-  "room": { "area": 19.88, "height": "2.05 to 2.40" },
+  "room": {
+    "area": 19.88, "height": "2.05 to 2.40", "size": [4.35, 3.65], "door": [2.40, 3.50],
+    "parts": [
+      { "id": "pump", "name": "Circulation pump", "box": [2.02, 0.36, 2.68, 0.64] },
+      { "id": "filter", "name": "Filter with 6-way valve", "box": [0.33, 0.33, 1.23, 1.23] },
+      { "id": "hatch", "name": "Opening to the balance tank", "box": [3.30, -0.30, 4.20, 0.00] },
+      { "id": "level", "name": "Level controller", "box": [2.86, 0.00, 3.06, 0.10] },
+      { "id": "heating", "name": "Branch to the heat pump", "box": [4.13, 0.50, 4.33, 1.00] },
+      { "id": "flow", "name": "Flow switch and probes", "box": [4.13, 1.20, 4.33, 1.44] },
+      { "id": "salt", "name": "Salt cell and its unit", "box": [4.13, 1.58, 4.33, 1.90] },
+      { "id": "acid", "name": "pH controller, acid in a tray", "box": [3.78, 2.18, 4.33, 2.64] },
+      { "id": "fan", "name": "Extractor fan in its duct", "box": [1.95, 1.72, 2.30, 1.96] },
+      { "id": "drain", "name": "Drain pump in its pit", "box": [3.55, 3.00, 3.95, 3.40] },
+      { "id": "panel", "name": "Control panel with the Shellys", "box": [1.75, 3.47, 2.30, 3.65] },
+      { "id": "light", "name": "Cabinet of the pool light", "box": [2.65, 3.50, 2.95, 3.65] }
+    ]
+  },
   "costs": {
     "checked": "26 December 2026",
     "contingency": 0.1,
