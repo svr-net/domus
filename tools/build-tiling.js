@@ -148,7 +148,7 @@ const outsidePlan = plan([-145, -190, 1880, 790], [row([BEIGE60], 240, 180), row
 const PLANK = 1.224;
 // The plank rows of a room, counted from the door and measured in cm from the model, with the new cuts.
 const CM = 2.1167;
-const plankRows = ({ name, between: [lo, hi], start, mirror, strip }) => {
+const plankRows = ({ name, between: [lo, hi], start, mirror, strip, corners }) => {
   const { length, joint, repeat } = tiling.planks;
   const planks = model.tiles.filter(([kind, axis, , at]) => kind === 'plank' && axis === 2 && at > -0.05).map(([, , , , points]) => {
     const [x, y] = [0, 1].map((k) => points.map((p) => p[k] * CM));
@@ -183,10 +183,20 @@ const plankRows = ({ name, between: [lo, hi], start, mirror, strip }) => {
     if (pieces.length - 2 !== (strip ? 2 : 3) - (i === 0)) throw new Error(`${name}, row ${i + 1}: ${pieces.length} planks`);
     return { ...r, wall, window, first, last, pieces };
   });
+  // A wall corner inside a row leaves an L-shaped piece, whose short side ends level with the next row on that side
+  for (const { row, piece, side, width } of corners) {
+    const own = rows[row - 1];
+    const next = rows[row - 1 + (side === 'door' ? -1 : 1)];
+    const depth = piece === 'first' ? own.wall - next.wall : next.window - own.window;
+    if (depth < 5) throw new Error(`${name}, row ${row}: no wall corner`);
+    own.corner = { piece, side, width, depth, short: own[piece] - depth };
+  }
   return { rows, beside };
 };
 const plankRooms = tiling.planks.rooms.map((room) => ({ ...room, ...plankRows(room) }));
 const inCm = (v) => n(v).replace('.0', '');
+const pieceSize = (row, piece) => inCm(row[piece]) + (row.corner?.piece === piece ? ` / ${inCm(row.corner.short)}` : '');
+const cornerWidths = ({ rows }) => rows.flatMap((r, i) => (r.corner ? [`${inCm(r.corner.width)} cm in row ${i + 1}`] : [])).join(', ');
 
 // Plan of a plank floor, window at the top and door on the right.
 const plankPlan = ({ name, rows, beside, door }) => {
@@ -194,9 +204,18 @@ const plankPlan = ({ name, rows, beside, door }) => {
   const [left, right] = [Math.min(...all.map((r) => r.left)), Math.max(...all.map((r) => r.right))];
   const [top, wall] = [Math.min(...rows.map((r) => r.window)) - 26, Math.max(...rows.map((r) => r.wall))];
   const box = (r, from, size, colour) => `<rect x="${n(r.left - left)}" y="${n(from - size - top)}" width="${n(r.right - r.left)}" height="${n(size)}" style="fill:${colour}"/>`;
+  const around = (r, { from, size }, colour) => {
+    const { piece, side: at, width, depth } = r.corner;
+    const [a, b, inner] = at === 'door' ? [r.left, r.right, r.right - width] : [r.right, r.left, r.left + width];
+    const [full, cut, end] = piece === 'last' ? [from - size, from - size + depth, from] : [from, from - depth, from - size];
+    return `<path d="M${[[a, full], [inner, full], [inner, cut], [b, cut], [b, end], [a, end]].map(([x, y]) => `${n(x - left)},${n(y - top)}`).join('L')}z" style="fill:${colour};stroke:#fff;stroke-width:1.5"/>`;
+  };
   const label = (r, y, text) => `<text transform="translate(${n((r.left + r.right) / 2 - left + 5)} ${n(y - top)}) rotate(-90)">${text}</text>`;
-  const parts = rows.map((r, i) => r.pieces.map((p, k) => box(r, p.from, p.size, ['#dba66e', '#d29a5f', '#e2b27d'][(i * 2 + k) % 3])).join('')
-    + (r.right - r.left > 19 ? label(r, r.wall - 3, inCm(r.first)) + label(r, r.window + 36, inCm(r.last)) : ''));
+  const parts = rows.map((r, i) => r.pieces.map((p, k) => {
+    const colour = ['#dba66e', '#d29a5f', '#e2b27d'][(i * 2 + k) % 3];
+    return r.corner && k === (r.corner.piece === 'last' ? r.pieces.length - 1 : 0) ? around(r, p, colour) : box(r, p.from, p.size, colour);
+  }).join('')
+    + (r.right - r.left > 19 ? label(r, r.wall - 3 - (r.corner?.piece === 'first' ? r.corner.depth : 0), inCm(r.first)) + label(r, r.window + 36 + (r.corner?.piece === 'last' ? r.corner.depth : 0), inCm(r.last)) : ''));
   const strip = beside.map((p) => box(p, p.wall, p.wall - p.window, '#c9c2b8') + label(p, p.wall - 3, inCm(p.wall - p.window)));
   const y = wall - top;
   const side = right - left;
@@ -320,10 +339,11 @@ ${table(['Place', 'Tile', 'Maker’s rating', 'Need', 'Result'], SLIP.map(([plac
 <ul class="tight">
 <li><strong>Start line:</strong> the line where the old planks start, opposite the window. In bedroom 1 it is 0.2 cm from the wall. In bedroom 2 the old rows are up to 5 mm out of line, so start every row level with row 1.</li>
 <li><strong>Between the first and last piece:</strong> three whole planks in the bedrooms and two in the learning space. Row 1 has one fewer.</li>
-<li><strong>Learning space:</strong> row 1 starts at the wall that sits 16 cm further in. The first piece of row 2 is cut round the corner of that wall. Leave the strip beside the door as it is: ${plankRooms.at(-1).beside.map((p) => inCm(p.wall - p.window)).join(', ')} cm.</li>
+<li><strong>Learning space:</strong> row 1 starts at the wall that sits 16 cm further in. Leave the strip beside the door as it is: ${plankRooms.at(-1).beside.map((p) => inCm(p.wall - p.window)).join(', ')} cm.</li>
+<li><strong>Two sizes, such as ${pieceSize(plankRooms[0].rows[3], 'last')}:</strong> this piece is L-shaped, because it goes round a wall corner. The second size is the short side. Its width: ${plankRooms.map((r) => `${r.name}: ${cornerWidths(r)}`).join('. ')}. A narrow tongue breaks easily, so the tiler may lay it as a separate strip.</li>
 <li><strong>On site:</strong> the gap at the walls is at least 6 mm, for the soft joint. Trim the end pieces to suit.</li>
 </ul>
-${table(['Row from the door', 'Bedrooms 1 and 2, first piece', 'Bedroom 1, last piece', 'Bedroom 2, last piece', 'Learning space, first piece', 'Learning space, last piece'], plankRooms[0].rows.map((r, i) => [`${i + 1}`, `<strong>${inCm(r.first)}</strong>`, inCm(r.last), inCm(plankRooms[1].rows[i].last), `<strong>${inCm(plankRooms[2].rows[i].first)}</strong>`, inCm(plankRooms[2].rows[i].last)]), 'tight dense sizes')}
+${table(['Row from the door', 'Bedrooms 1 and 2, first piece', 'Bedroom 1, last piece', 'Bedroom 2, last piece', 'Learning space, first piece', 'Learning space, last piece'], plankRooms[0].rows.map((r, i) => [`${i + 1}`, `<strong>${pieceSize(r, 'first')}</strong>`, pieceSize(r, 'last'), pieceSize(plankRooms[1].rows[i], 'last'), `<strong>${pieceSize(plankRooms[2].rows[i], 'first')}</strong>`, pieceSize(plankRooms[2].rows[i], 'last')]), 'tight dense sizes')}
 
 <h2 class="page">Where the other floors start</h2>
 ${table(['Floor', 'Where it starts in the model', 'Smallest pieces', 'Change'], [
