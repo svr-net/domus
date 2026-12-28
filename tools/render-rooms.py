@@ -1695,7 +1695,7 @@ def open_box():
     red = mat('red', (0.5, 0.02, 0.02), 0.5)
     label = mat('label', (0.8, 0.8, 0.8), 0.5)
     slab = mat('slab', (0.42, 0.42, 0.41), 0.95)
-    h, t, top = 0.15, 0.0125, 0.30
+    h, t, top = 0.15, 0.0125, 0.50
     for lo, hi in (((-2, h), (2, 2)), ((-2, -2), (2, -h)), ((-2, -h), (-h, h)), ((h, -h), (2, h))):
         mesh_box((*lo, 0), (*hi, t), ceil)
     mesh_box((-2, -2, top), (2, 2, top + 0.05), slab)

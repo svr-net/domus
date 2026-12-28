@@ -85,7 +85,7 @@ if (airTotals.length !== 1) throw new Error('Expected 1 air conditioning total')
 const costs = [
   ...['Indoor lighting', 'Pendants, lamp and plasterwork', 'Ceiling fans', 'Outdoor and pool lighting'].map((name, i) => [name, lightTotals[i], '']),
   ...['Tiles indoors', 'Tiles on the terraces', 'Tiles in the pool'].map((name, i) => [name, tileTotals[i], 'tile']),
-  ['Finishing the air conditioning', airTotals[0], 'air'],
+  ['Air conditioning, drains and power', airTotals[0], 'air'],
   ['Solar hot water', waterTotals[0], 'water'],
   ['Pool plant room and robot', plantTotals[0], 'plant'],
   ...['Solar panels and battery', 'Air conditioning control', 'Pool heating and cover', 'Car charging point'].map((name, i) => [name, solarTotals[i], 'sun']),

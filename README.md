@@ -4,7 +4,7 @@ Lighting for the house: a specification for replacing the spots and ceiling ligh
 
 - **Specification:** [`docs/lighting-spec.pdf`](docs/lighting-spec.pdf)
 - **Tiling:** [`docs/tiling-spec.pdf`](docs/tiling-spec.pdf)
-- **Air conditioning:** [`docs/air-conditioning.pdf`](docs/air-conditioning.pdf), with what is done and what is missing on the five Daikin units, a plan of the ducts and outlets to add, the heights to check, the order of work and the cost to finish.
+- **Air conditioning:** [`docs/air-conditioning.pdf`](docs/air-conditioning.pdf), with what is done and what is missing on the five Daikin units, a plan of the ducts and outlets to add, the heights, the order of work and the cost still to pay.
 - **Solar hot water:** [`docs/hot-water.pdf`](docs/hot-water.pdf), with a 300 L tank in the laundry, two roof collectors, the pipe route to every bathroom, the kitchen and the laundry, and cost. It works by itself, outside the app.
 - **Pool plant room:** [`docs/pool-plant-room.pdf`](docs/pool-plant-room.pdf), with photos of the equipment, an installation plan and picture, the safety contacts, pool robot and cost. The app's Pool page runs it.
 - **Optional solar extension:** [`docs/solar-extension.pdf`](docs/solar-extension.pdf), with panels, a battery, a car charging point, pool heating and control of the air conditioning. The app gets an Energy page that can run the heat pumps on spare solar power. The lighting does not depend on it.

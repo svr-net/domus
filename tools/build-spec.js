@@ -172,7 +172,7 @@ const fanItems = priced([
   ['Lucci Air Whitehaven, 142 cm, white, no light', fans.filter((f) => f.diameter === 1.42).length, '', 'fan Whitehaven 142', 'Living room. Remote control included'],
   ['Shelly 1 Mini Gen4', fans.length, '', '1 Mini Gen4', 'One per fan'],
   ['Concrete anchors, fixings and cable', fans.length, 'set', 'fan sundries', 'Anchors approved for ceilings'],
-  ['Steel support, from the concrete to the ceiling board', fans.length, '', 'fan support', 'About 28 cm high, for 30 kg'],
+  ['Steel support, from the concrete to the ceiling board', fans.length, '', 'fan support', 'About 48 cm high and stiff, for 30 kg'],
   ['Cable in conduit above the ceiling', fanCable, 'm', 'ceiling cable', 'Before the boards go up'],
 ]);
 const { hours } = prices.work;
@@ -318,7 +318,7 @@ const BOX_PARTS = [
   ['Hatch', '30 × 30 cm. Its door is plasterboard and is painted with the ceiling'],
   ['LED line', 'Flush with the board, fed with 24 V from above'],
 ];
-const BOX_POINTS = [[0.68, 0.125], [0.555, 0.30], [0.36, 0.30], [0.80, 0.47], [0.35, 0.935]];
+const BOX_POINTS = [[0.66, 0.10], [0.545, 0.245], [0.37, 0.245], [0.80, 0.47], [0.35, 0.935]];
 const boxPicture = `<svg class="box" viewBox="0 0 144 90" role="img" aria-label="View up through an open service hatch, with numbered parts"><image href="images/render-box.jpg" width="144" height="90"/>${BOX_POINTS.map(([x, y], i) => `<circle cx="${x * 144}" cy="${y * 90}" r="4.2"/><text x="${x * 144}" y="${y * 90 + 1.7}">${i + 1}</text>`).join('')}</svg>`;
 
 const driverTable = (units, lights) => table(['Unit', 'Location', 'Shelly', 'Driver', 'Outputs', 'Load', 'Driver used', 'Current per output', 'Limit per output'], units.map((d) => {
@@ -343,12 +343,12 @@ const OUTDOOR_TEXT = {
 // Largest differences from the independent ray-tracing check, in percent.
 const CHECK = [1, 15];
 // Cross-section of a bedroom from the headboard wall to the wardrobe, in centimetres: 1 unit = 1 cm.
-const edgeSection = `<svg class="section" viewBox="-12 -52 470 380" role="img" aria-label="Section through a bedroom with the edge light, and the fan on a steel support above the ceiling">
-<path class="slab" d="M-12,-46 H458 V-30 H-12 z M-12,-30 H0 V300 H-12 z M-12,300 H458 V312 H-12 z"/><path class="board" d="M420,0 H458 V300 H420 z"/><path class="plaster" d="M0,-1.6 H458 V0 H0 z"/><path class="wire" d="M259,-29 V-3 M269,-29 V-3 M250,-29 H278 M253,-3 H275"/>
-<path class="glow" d="M15,0 L-0,60 V300 H330 L420,40 z"/><path class="lamp" d="M13.5,-1.6 h3 v1.6 h-3 z"/><path class="boxy" d="M60,-30 h18 v3.4 h-18 z M84,-30 h9 v4 h-9 z"/><path class="wire" d="M60,-28 C40,-26 30,-12 15,-2"/>
+const edgeSection = `<svg class="section" viewBox="-12 -72 470 400" role="img" aria-label="Section through a bedroom with the edge light, and the fan on a steel support above the ceiling">
+<path class="slab" d="M-12,-66 H458 V-50 H-12 z M-12,-50 H0 V300 H-12 z M-12,300 H458 V312 H-12 z"/><path class="board" d="M420,0 H458 V300 H420 z"/><path class="plaster" d="M0,-1.6 H458 V0 H0 z"/><path class="wire" d="M259,-49 V-3 M269,-49 V-3 M250,-49 H278 M253,-3 H275"/>
+<path class="glow" d="M15,0 L-0,60 V300 H330 L420,40 z"/><path class="lamp" d="M13.5,-1.6 h3 v1.6 h-3 z"/><path class="boxy" d="M60,-50 h18 v3.4 h-18 z M84,-50 h9 v4 h-9 z"/><path class="wire" d="M60,-48 C40,-46 30,-18 15,-2"/>
 <rect class="hub" x="257" y="0" width="14" height="20" rx="2"/><path class="blade" d="M198,20 L257,18 L257,23 z M330,20 L271,18 L271,23 z"/>
 <path class="plaster" d="M6,244 H205 V282 H6 z M0,195 H9 V282 H0 z"/>
-<g class="lab mid"><path d="M17,3 L40,44 M93,-26 L128,24"/><text x="44" y="56">Flush line</text><text x="100" y="36">Driver</text><text x="264" y="40" text-anchor="middle">Fan on a steel support</text><path d="M360,20 V300 M354,20 H366 M354,300 H366"/><text x="354" y="170" text-anchor="end">about 2.8 m</text><text x="439" y="160" text-anchor="middle" transform="rotate(-90 439 160)" style="fill:#fff">Wardrobe</text><text x="105" y="268" text-anchor="middle">Bed</text><text x="120" y="-34" text-anchor="middle">Concrete</text><text x="176" y="-11" text-anchor="middle">30 cm space</text></g></svg>`;
+<g class="lab mid"><path d="M17,3 L40,44 M93,-46 L128,24"/><text x="44" y="56">Flush line</text><text x="100" y="36">Driver</text><text x="264" y="40" text-anchor="middle">Fan on a steel support</text><path d="M360,20 V300 M354,20 H366 M354,300 H366"/><text x="354" y="170" text-anchor="end">about 2.8 m</text><text x="439" y="160" text-anchor="middle" transform="rotate(-90 439 160)" style="fill:#fff">Wardrobe</text><text x="105" y="268" text-anchor="middle">Bed</text><text x="120" y="-54" text-anchor="middle">Concrete</text><text x="186" y="-21" text-anchor="middle">50 cm space</text></g></svg>`;
 
 // The profile in the board, 4 units to the millimetre, room side down.
 const detail = `<svg class="section" viewBox="0 0 400 150" role="img" aria-label="Section through the flush profile in the plasterboard">
@@ -463,7 +463,7 @@ ${table(['Room', 'Ceiling', 'Light', 'Strip', 'Load', 'Colour', 'Fan'], ['bed1',
   const own = fans.filter((f) => f.room === id);
   return [room(id).name, 'Flat', ({ kitchen: 'Frame', living: 'Line along the window', learning: 'Three lines, separate' })[id] ?? 'Line along two walls', `${n(sum(list, (c) => c.length))} m`, `${n(sum(list, watts), 0)} W`, chip(list[0].kelvin), own.length ? `${own.map((f) => f.id).join(' and ')}, ${n(own[0].diameter, 2)} m` : 'None'];
 }), 'tight')}
-<p class="note"><strong>All ceilings, the living room included, must be flat.</strong> They are plasterboard, 30 cm below the concrete. The boards themselves are not in this budget. Section A2.4 also shows a 15 cm channel along the bedroom side walls. Leave it out, because the line needs that strip of ceiling.</p>
+<p class="note"><strong>All ceilings, the living room included, must be flat.</strong> They are plasterboard at 3.20 m, 50 cm below the concrete. The boards themselves are not in this budget. Section A2.4 also shows a 15 cm channel along the bedroom side walls. Leave it out, because the line needs that strip of ceiling.</p>
 
 <h2 class="page">Bathrooms</h2>
 <div class="boxed"><div>${bathPlan}
@@ -525,7 +525,7 @@ ${table(['Item', 'Requirement'], [
 </div><div>
 <h3>For the electrician to check</h3>
 <ul>
-<li><strong>Fixing: to the concrete, on a steel support.</strong> The concrete is 30 cm above the ceiling, and a fan is about 30 cm high, so bolted straight to it the fan would disappear. Bolt a stiff steel support to the concrete, with its plate level with the back of the board. Bolt the fan bracket to that plate. Lucci Air asks for 30 kg. Never hang a fan from plasterboard or its steel channels.</li>
+<li><strong>Fixing: to the concrete, on a steel support.</strong> The concrete is 50 cm above the ceiling, and a fan is only about 30 cm high, so bolted straight to it the fan would disappear. Bolt a stiff steel support to the concrete, with its plate level with the back of the board. Bolt the fan bracket to that plate. Lucci Air asks for 30 kg. Never hang a fan from plasterboard or its steel channels.</li>
 <li><strong>Drilling.</strong> First find the steel, cables and pipes in the slab with a detector, and drill beside them. Use metal anchors approved for ceilings, not the supplied screws, which are for wood only. The support must not swing or turn.</li>
 <li><strong>Supply.</strong> There must be a permanent live, a neutral and an earth at the light point. The light and the fan share it.</li>
 <li><strong>Isolation.</strong> The manual asks for a switch that cuts all poles, and for a separate one per fan, so that each remote can be paired on its own. The Shelly switches only the live wire, so the breaker must provide the full cut.</li>
@@ -575,7 +575,7 @@ ${flushPlan}
 <ul class="tight">
 <li>The numbers are circuit numbers. The table that follows has the distances to the walls.</li>
 <li><strong>Air conditioning:</strong> the units are drawn where the site photos show them. Slots, grilles and ducts are a proposal. Do not close a ceiling until the installer has confirmed them, and see the air conditioning specification.</li>
-<li><strong>Heights:</strong> the units seem to hang too low for a ceiling at 3.20 m. The proposal is about 3.10 m in the corridor, laundry and bedroom 2 hall, and 3.20 m elsewhere. Measure first.</li>
+<li><strong>Heights:</strong> all ceilings are at 3.20 m from the bare concrete floor. The concrete above is at 3.70 m, so there is a 50 cm space for units, ducts and drivers.</li>
 <li>Four light drivers sit beside air conditioners and are reached through their hatches. If one is out of reach, add a hatch there too.</li>
 </ul>
 
