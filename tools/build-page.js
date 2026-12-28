@@ -67,7 +67,7 @@ light.sections = light.sections.filter((s) => {
   s.html = s.html.replace(RENDER, '');
   return s.html.replace(/<[^>]+>/g, '').trim() !== '';
 });
-if (shots.length !== 11) throw new Error(`Expected 11 renders, found ${shots.length}`);
+if (shots.length !== 12) throw new Error(`Expected 12 renders, found ${shots.length}`);
 
 // The budget chart takes its totals from the cost tables.
 const amounts = (text) => [...text.matchAll(/€([\d,]+)/g)].map((m) => Number(m[1].replaceAll(',', '')));

@@ -143,8 +143,25 @@ test('every room is bright enough, and fans are only where they belong', () => {
     for (const d of house.devices.filter((x) => x.hatch)) assert.ok(apart(o, [d.hatch[0] - 7, d.hatch[1] - 7, d.hatch[0] + 7, d.hatch[1] + 7]) > 0.1, `${u.id} opening ${o} touches the hatch of ${d.id}`);
     for (const f of house.circuits.filter((c) => c.kind === 'fan')) assert.ok(apart(o, [...f.fixtures[0], ...f.fixtures[0]]) - f.diameter / 2 > 0.3, `${u.id} opening ${o} is too close to ${f.id}`);
   }
-  // The bedroom wardrobes reach the ceiling, so nothing opens above them.
-  for (const u of hvac.units.filter((x) => ['bed1', 'bed2'].includes(x.areas[0]))) for (const o of [...u.slots, ...u.returns].map(box)) for (const w of [[304, 431, 333, 606], [1307, 431, 1336, 606]]) assert.ok(apart(o, w) > 0.1, `${u.id} opens above a wardrobe`);
+  // The bedroom wardrobes are at most 65 cm deep and reach the ceiling, so nothing opens above them. They end before the switch beside the door.
+  const WARDROBES = [[302.3, 431, 333, 596.4], [1307, 431, 1337.7, 596.4]];
+  for (const u of hvac.units.filter((x) => ['bed1', 'bed2'].includes(x.areas[0]))) for (const o of [...u.slots, ...u.returns].map(box)) for (const w of WARDROBES) assert.ok(apart(o, w) > 0.1, `${u.id} opens above a wardrobe`);
+  // In the bedrooms the light is 50 cm from the sliding doors, the dressing table wall and the wardrobe, and bed, fan and light share one middle line. In the living room it is 50 cm from the walls, and 60 cm from the blades.
+  const near = (v, want, what) => assert.ok(Math.abs(v * at - want) < 0.03, `${what}: ${(v * at).toFixed(2)} m`);
+  for (const [id, fan, w] of [['55.1', 'F1', 302.3], ['56.1', 'F2', 1337.7]]) {
+    const c = house.circuits.find((x) => x.id === id);
+    const ys = house.rooms.find((r) => r.id === c.room).outline.map((p) => p[1]);
+    const [, a, b] = c.fixtures[0];
+    near(a[1] - Math.min(...ys), 0.5, `${id} to the sliding doors`);
+    near(Math.max(...ys) - b[1], 0.5, `${id} to the dressing table wall`);
+    near(Math.abs(a[0] - w), 0.5, `${id} to the wardrobe`);
+    near(house.circuits.find((x) => x.id === fan).fixtures[0][1] - (a[1] + b[1]) / 2, 0, `${fan} on the middle line`);
+  }
+  const side = (id) => house.circuits.find((c) => c.id === id).fixtures[0];
+  near(side('52.3')[0][0] - 842, 0.5, 'dining side');
+  near(1168 - side('52.6')[0][0], 0.5, 'television side');
+  near(side('52.2')[0][1] - 433, 0.5, 'window side');
+  for (const f of house.circuits.filter((c) => c.kind === 'fan')) for (const [id, l] of flush) assert.ok(apart(l, [...f.fixtures[0], ...f.fixtures[0]]) - f.diameter / 2 > 0.59, `${f.id} is too close to ${id}`);
   const hanging = house.circuits.filter((c) => c.mount === 'pendant').flatMap((c) => c.fixtures);
   for (const f of house.circuits.filter((c) => c.kind === 'fan')) {
     for (const p of hanging) assert.ok(Math.hypot(p[0] - f.fixtures[0][0], p[1] - f.fixtures[0][1]) * house.plan.metresPerUnit > 1.2, `${f.id} is too close to a pendant`);
@@ -204,7 +221,7 @@ test('lights switch, dim and reject bad input', async (t) => {
   await call('POST', '/api/circuits/F1', { on: true });
   assert.equal((await call('POST', '/api/circuits/F1', { brightness: 50 })).status, 400);
   await call('POST', '/api/circuits/55.1', { on: true, brightness: 50 });
-  assert.equal(hub.state['55.1'].watts, 73.8, 'all three sides of an edge light count');
+  assert.equal(hub.state['55.1'].watts, 64.2, 'all three sides of a bedroom light count');
   await call('POST', '/api/off', {});
   assert.ok(Object.entries(hub.state).every(([id, s]) => s.on === (id === 'F1')), 'only the fan keeps running');
 });

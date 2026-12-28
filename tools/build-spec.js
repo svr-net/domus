@@ -55,9 +55,9 @@ const suites = rooms.map((r) => {
   const layout = list.map((c) => {
     const lengths = c.fixtures.map((f) => n(lineLength(f)));
     const same = new Set(lengths).size === 1;
-    if (c.fixtures[0].length === 4) return `${c.name}: ${n(c.length)} m along three walls`;
+    if (c.fixtures[0].length === 4) return `${c.name}: ${n(c.length)} m on three sides`;
     if (c.fixtures[0].length > 2) return `${c.name}: ${n(c.length)} m`;
-    return `${c.name}: ${same ? `${lengths.length > 1 ? `${lengths.length} × ` : ''}${lengths[0]} m` : `${lengths.join(' m + ')} m`}`;
+    return `${c.name}: ${same ? `${lengths.length > 1 ? `${lengths.length} × ` : ''}${lengths[0]} m` : `${lengths.join(' m + ')} m`}${c.strips ? ', two strips side by side' : ''}`;
   }).join('; ');
   const old = [sum(list, (c) => c.replacesSpots ?? 0) && plural(sum(list, (c) => c.replacesSpots ?? 0), 'spot'), sum(list, (c) => c.replacesCeiling ?? 0) && plural(sum(list, (c) => c.replacesCeiling ?? 0), 'ceiling light')].filter(Boolean).join(', ');
   return { r, layout, list, old, metres: sum(list, (c) => c.length), w: sum(list, watts), lumens: sum(list.filter((c) => c.general), (c) => (stripLumens(c) * c.length) / ASSUMED.maintenance), lux: light[r.id].lux };
@@ -71,7 +71,8 @@ const byDevice = (model) => points.filter((p) => p.by === model);
 const i4 = byDevice('i4 Gen4');
 const blu = byDevice('BLU Wall Switch 4');
 const modules230 = sum(points.filter((p) => p.by !== 'BLU Wall Switch 4'), (p) => Math.ceil(p.buttons.length / 2));
-const metresOf = (ip) => sum(linear.filter((c) => c.ip === ip), (c) => c.length);
+const stripOf = (c) => c.length * (c.strips ?? 1); // the laundry line has two strips side by side
+const metresOf = (ip) => sum(linear.filter((c) => c.ip === ip), stripOf);
 const order = (m) => Math.ceil(m * 1.1);
 const totalSpots = sum(linear, (c) => c.replacesSpots ?? 0);
 const totalCeiling = sum(linear, (c) => c.replacesCeiling ?? 0);
@@ -97,7 +98,7 @@ const roomRows = rooms.map((r) => {
 });
 
 // Nudges for labels that would sit on top of something: [dx, dy, anchor].
-const NUDGE = { '53.8': [-13, 4, 'end'], '55.3': [12, 5, 'start'], '56.3': [12, 5, 'start'], '53.4': [14, 17, 'middle'], '55.4': [0, 16, 'middle'], '56.4': [0, 16, 'middle'], '54.1': [-70, 15, 'middle'], 53.9: [-38, 15, 'middle'], '54.3': [8, 4, 'start'], '54.4': [40, -7, 'middle'], '51.3': [0, -6, 'middle'], E11: [0, 19, 'middle'], E12: [-6, 0, 'end'], 52.9: [0, 14, 'middle'], 51.1: [0, 88, 'middle'], 51.4: [34, 19, 'middle'], 51.5: [-7, 0, 'end'], 52.2: [-20, 16, 'middle'], 52.3: [0, 16, 'middle'], 52.6: [-7, 60, 'end'], 52.7: [-8, 4, 'end'], 52.8: [8, 24, 'start'], L1: [12, 5, 'start'], E9: [12, -14, 'middle'], E3: [0, -8, 'middle'], E7: [0, -8, 'middle'], E6: [-8, 4, 'end'], E8: [0, -10, 'middle'], E4: [-34, 4, 'end'], E5: [-36, 24, 'end'] };
+const NUDGE = { 53.1: [70, 15, 'middle'], 53.2: [-42, 14, 'middle'], '53.8': [-10, -12, 'end'], '55.3': [12, 5, 'start'], '56.3': [12, 5, 'start'], '53.4': [14, 17, 'middle'], '55.4': [0, 16, 'middle'], '56.4': [0, 16, 'middle'], '54.1': [-70, 15, 'middle'], '54.3': [8, 4, 'start'], '54.4': [40, -7, 'middle'], '51.3': [0, -6, 'middle'], E11: [0, 19, 'middle'], E12: [-6, 0, 'end'], 52.9: [0, 14, 'middle'], 51.1: [0, 88, 'middle'], 51.4: [34, 19, 'middle'], 51.5: [-7, 0, 'end'], 52.2: [0, 16, 'middle'], 52.3: [8, -30, 'start'], 52.6: [-7, 44, 'end'], 52.7: [-16, 4, 'end'], 52.8: [8, 24, 'start'], L1: [12, 5, 'start'], E9: [12, -14, 'middle'], E3: [0, -8, 'middle'], E7: [0, -8, 'middle'], E6: [-8, 4, 'end'], E8: [0, -10, 'middle'], E4: [-34, 4, 'end'], E5: [-36, 24, 'end'] };
 const idLabels = (list) => list
   .map((c) => {
     if (c.mount === 'pillar') return c.fixtures.map(([x, y]) => `<text class="cid cnew" x="${x}" y="${y - 12}" style="text-anchor:middle">${c.id}</text>`).join('');
@@ -116,10 +117,11 @@ const wiredCount = points.filter((p) => p.by !== 'BLU Wall Switch 4').length;
 // Bill of materials: [item, quantity, unit, price key, note].
 const above = controllers.filter((d) => /^Above the ceiling/.test(d.location));
 const hatches = above.filter((d) => d.hatch);
-const edge = above.filter((d) => ['52.2', '54.1', '55.1', '56.1'].includes(linear.find((c) => c.device === d.id && c.feed)?.id)); // lines along the walls of the main rooms
+const edge = above.filter((d) => ['52.2', '54.1', '55.1', '56.1'].includes(linear.find((c) => c.device === d.id && c.feed)?.id)); // lines round the main rooms
 const damp = above.filter((d) => ['bath1', 'bath2', 'bath3', 'wc1', 'wc2'].includes(linear.find((c) => c.device === d.id).room));
 const existing = linear.filter((c) => c.existing);
 const flush = added.filter((c) => !c.mount);
+const [narrowLines, wideLines] = [false, true].map((two) => flush.filter((c) => Boolean(c.strips) === two));
 const grooved = added.filter((c) => c.mount); // set in a groove in furniture or in the porch ceiling
 const doorLamps = walls.filter((c) => /^DM/.test(c.device));
 const pillarLamps = outside.filter((c) => c.kind === 'wall');
@@ -133,9 +135,9 @@ const priced = (list) => list.map(([item, quantity, unit, key, note]) => {
   if (price === undefined) throw new Error(`No price for ${key}`);
   return { item, quantity, unit, note, listed, price, total: quantity * price };
 });
-// The fan and edge light cables run above the plasterboard: from each light point to its box, 0.6 m to the lounge fan, 1.4 m to each bedroom fan, and 8 m from the living room driver to the television wall line.
+// The fan and room light cables run above the plasterboard: from each light point to its box, 0.6 m to the lounge fan, 1.6 m to each bedroom fan, and 8 m from the living room driver to the television side.
 const withFan = (c) => fans.some((f) => f.room === c.room);
-const fanCable = Math.ceil(sum(linear.filter(withFan), (c) => c.hiddenCable ?? 0) + 0.6 + 2 * 1.4 + 8);
+const fanCable = Math.ceil(sum(linear.filter(withFan), (c) => c.hiddenCable ?? 0) + 0.6 + 2 * 1.6 + 8);
 const otherCable = Math.ceil(sum(linear.filter((c) => !withFan(c)), (c) => c.hiddenCable ?? 0));
 const lightItems = priced([
   ['Shelly Plus RGBW PM', count('Plus RGBW PM'), '', 'Plus RGBW PM', 'One per light unit'],
@@ -149,7 +151,8 @@ const lightItems = priced([
   ['Shelly BLU Wall Switch 4', blu.length, '', 'BLU Wall Switch 4', `${blu.filter((p) => p.new).length} of them at new positions`],
   ...['XLG-75-24', 'XLG-150-24', 'XLG-200-24'].map((d) => [`MEAN WELL ${d}`, drivers(d), '', d, '24 V driver']),
   ...[['IP20', 'Dry rooms, 2700 K and 4000 K'], ['IP44', 'Laundry 4000 K, wall cabinets 3000 K, island 2700 K'], ['IP65', 'Bathrooms 1 and 2 and toilets, 3000 K'], ['IP67', 'Showers and bathroom 3, 3000 K, and front porch, 2700 K']].map(([ip, where]) => [`COB strip, ${ip}`, order(metresOf(ip)), 'm', `strip ${ip}`, `${where}, ${n(metresOf(ip))} m net`]),
-  ['Flush plasterboard profile with opal cover', order(sum(flush, (c) => c.length)), 'm', 'flush profile', `All ceiling lines, ${n(sum(flush, (c) => c.length))} m net. €9.00 and €1.00 per 2 m`],
+  ['Flush plasterboard profile with opal cover', order(sum(narrowLines, (c) => c.length)), 'm', 'flush profile', `All ceiling lines but the laundry, ${n(sum(narrowLines, (c) => c.length))} m net. €9.00 and €1.00 per 2 m`],
+  ['The same, wide enough for two strips', order(sum(wideLines, (c) => c.length)), 'm', 'flush profile wide', `Laundry, ${n(sum(wideLines, (c) => c.length))} m net`],
   ['Fitting the profile: cut, fix and fill', Math.ceil(sum(flush, (c) => c.length)), 'm', 'flush fitting', 'By the ceiling builder, before painting'],
   ['Recessed profile with opal cover', order(sum(grooved, (c) => c.length)), 'm', 'profile recessed', `Front porch, wall cabinets, sideboard and hall shelf, ${n(sum(grooved, (c) => c.length))} m net`],
   ['Cutting the grooves for it', Math.ceil(sum(grooved, (c) => c.length)), 'm', 'flush fitting', 'By the joiner, and the plasterer at the porch'],
@@ -220,7 +223,7 @@ const outdoorItems = priced([
 
 const lightTasks = work([
   ['Site survey and checks', 1, hours.survey],
-  ['Edge lights, bedrooms, learning space and living room: run the cable, fit driver and controller above the ceiling, and the strip', edge.length, hours['recess unit']],
+  ['Lines round the bedrooms, learning space and living room: run the cable, fit driver and controller above the ceiling, and the strip', edge.length, hours['recess unit']],
   ['Other ceiling lines: the same', above.length - edge.length, hours['ceiling unit']],
   ['Mirror relays, and connecting the lit mirrors', mirrors.length, hours['mirror relay']],
   ['Drivers and controllers at kitchen wall cabinet, island, sideboard and hall shelving', controllers.length - above.length, hours['other unit']],
@@ -282,8 +285,8 @@ const lightRows = suites.map((s) => {
 
 // Photos, renders (tools/render-rooms.py) and the numbered parts of the ceiling box.
 const PRODUCTS = [
-  ['cob-strip', 'COB LED strip, 24 V', `${n(sum(linear, (c) => c.length))} m in the house. Example: Ledtek, 12 W/m, CRI 90, 1248 lm/m in 3000 K, the version in the photo`],
-  ['flush-profile', 'Flush plasterboard profile', `${n(sum(flush, (c) => c.length))} m, for all ceiling lines. The wings disappear under the filler. Example: Cubalux 160058`],
+  ['cob-strip', 'COB LED strip, 24 V', `${n(sum(linear, stripOf))} m in the house. Example: Ledtek, 12 W/m, CRI 90, 1248 lm/m in 3000 K, the version in the photo`],
+  ['flush-profile', 'Flush plasterboard profile', `${n(sum(flush, (c) => c.length))} m, for all ceiling lines. The laundry needs a wider one. The wings disappear under the filler. Example: Cubalux 160058`],
   ['plus-rgbw-pm', 'Shelly Plus RGBW PM', `Dims the strips. ${count('Plus RGBW PM')} pieces, 42 × 37 × 12 mm`],
   ['pro-rgbww-pm', 'Shelly Pro RGBWW PM', `Dims the island strip. ${count('Pro RGBWW PM')} piece, and ${cabinets.length} more outdoors`],
   ['xlg-75-24', 'MEAN WELL XLG driver, 24 V', `${drivers('XLG-75-24')} × XLG-75 (photo, 140 mm long), ${drivers('XLG-150-24')} × XLG-150 (180 mm) and ${drivers('XLG-200-24')} × XLG-200 (199 mm)`],
@@ -299,10 +302,11 @@ const SWITCHES = [
 ];
 const gallery = (list) => `<div class="products">${list.map(([file, name, text]) => `<figure><img src="images/product-${file}.jpg" alt="${name}"><figcaption><strong>${name}</strong>${text}</figcaption></figure>`).join('')}</div>`;
 const RENDERS = [
-  ['living', 'Living and dining in the evening', 'The ceiling is flat. A line of warm light lies flush in it, along the terrace window (A.52.2 and A.52.3) and round the corner above the green television wall (A.52.6). There is a glow under the sideboard (A.52.7). The arc lamp (L1) hangs over the dining table, and the fans are over the sofa (F4) and the dining table (F5).'],
-  ['dining', 'Dining table and hall', 'The second fan (F5) hangs over the dining table, clear of the arc lamp. The walnut hall shelving has its own light under the top shelf (A.52.8), and the corridor line (A.53.1) is dimmed.'],
+  ['living', 'Living and dining in the evening', 'The ceiling is flat. A line of warm light lies flush in it on three sides, 50 cm from the walls: the dining side (A.52.3), the sliding doors (A.52.2) and the green television wall (A.52.6). It is open towards the kitchen. There is a glow under the sideboard (A.52.7). The arc lamp (L1) hangs over the dining table, and the fans are over the sofa (F4) and the dining table (F5).'],
+  ['dining', 'Dining table and hall', 'The second fan (F5) hangs over the dining table, clear of the arc lamp. The walnut hall shelving has its own light under the top shelf (A.52.8), and the corridor line (A.53.1), which runs the full length of the corridor, is dimmed.'],
   ['kitchen', 'Kitchen', 'A frame of light (A.51.1), flush with the ceiling, surrounds the three pendants (A.51.4) over the island. There is a strip under the wall cabinets (A.51.5) and none at the window. The island strip (A.51.3) is under the top.'],
-  ['bedroom', 'Bedroom 2', 'A flush line of warm light (A.56.1, 2700 K) runs above the sliding doors, the door and wardrobe side, and the dressing table. The wall with the mural has none. The bed stands midway between the sliding doors and the dressing table, with the fan (F2) over it. Bedroom 1 mirrors this room.'],
+  ['bedroom', 'Bedroom 2', 'A flush line of warm light (A.56.1, 2700 K) runs on three sides: 50 cm from the sliding doors, 50 cm in front of the wardrobe, and 50 cm from the dressing table wall. The wall with the mural has none. The bed and the fan (F2) stand on the middle line of the room, so the light is the same on both sides. Bedroom 1 mirrors this room.'],
+  ['wardrobe', 'Bedroom 2: wardrobe and door', 'The line runs 50 cm in front of the wardrobe, so it lights the doors and the clothes behind them. The wardrobe is 65 cm deep and 3.5 m long. It ends before the light switch beside the room door, and there is no television.'],
   ['bathroom', 'Bathroom 2', 'A square frame of light (A.56.4), flush with the closed ceiling, is used instead of spots. There is no skylight. Both round mirrors have LED built in (A.56.3). The shower line (A.56.5) is behind the half-height wall. Bathroom 1 mirrors this room.'],
   ['learning', 'Learning space', 'Three flush lines of neutral white light (4000 K), along the window (A.54.1), the palm wall (A.54.3) and the glass wall (A.54.4). Each has its own button, so you can use one, two or all three. Here all three are on.'],
   ['bathroom3', 'Bathroom 3', 'A rectangular frame of light (A.53.4), flush with the ceiling, reaches over the shower screen, and the round mirror has LED built in (A.53.8).'],
@@ -347,13 +351,13 @@ const OUTDOOR_TEXT = {
 // Largest differences from the independent ray-tracing check, in percent.
 const CHECK = [1, 15];
 // Cross-section of a bedroom from the headboard wall to the wardrobe, in centimetres: 1 unit = 1 cm.
-const BED_MOVE = 45; // 21 units of the plan
-const edgeSection = `<svg class="section" viewBox="-12 -72 470 400" role="img" aria-label="Section through a bedroom with the flush line on the wardrobe side, and the fan over the bed on a steel support above the ceiling">
-<path class="slab" d="M-12,-66 H458 V-50 H-12 z M-12,-50 H0 V300 H-12 z M-12,300 H458 V312 H-12 z"/><path class="board" d="M420,0 H458 V300 H420 z"/><path class="plaster" d="M0,-1.6 H458 V0 H0 z"/><path class="wire" d="M124,-49 V-3 M134,-49 V-3 M115,-49 H143 M118,-3 H140"/>
-<path class="glow" d="M404,0 L420,60 V300 H90 L0,40 z"/><path class="lamp" d="M402.5,-1.6 h3 v1.6 h-3 z"/><path class="boxy" d="M296,-50 h18 v3.4 h-18 z M320,-50 h9 v4 h-9 z"/><path class="wire" d="M329,-48 C360,-46 390,-18 404,-2"/>
+const BED_MOVE = 68; // 32 units of the plan
+const edgeSection = `<svg class="section" viewBox="-12 -72 470 400" role="img" aria-label="Section through a bedroom with the flush line in front of the wardrobe, and the fan over the bed on a steel support above the ceiling">
+<path class="slab" d="M-12,-66 H458 V-50 H-12 z M-12,-50 H0 V300 H-12 z M-12,300 H458 V312 H-12 z"/><path class="board" d="M413,0 H458 V300 H413 z"/><path class="plaster" d="M0,-1.6 H458 V0 H0 z"/><path class="wire" d="M124,-49 V-3 M134,-49 V-3 M115,-49 H143 M118,-3 H140"/>
+<path class="glow" d="M363.5,0 L413,45 V300 H60 L0,60 z"/><path class="lamp" d="M362,-1.6 h3 v1.6 h-3 z"/><path class="boxy" d="M256,-50 h18 v3.4 h-18 z M280,-50 h9 v4 h-9 z"/><path class="wire" d="M289,-48 C320,-46 350,-18 363,-2"/>
 <rect class="hub" x="122" y="0" width="14" height="20" rx="2"/><path class="blade" d="M63,20 L122,18 L122,23 z M195,20 L136,18 L136,23 z"/>
 <path class="plaster" d="M6,244 H205 V282 H6 z M0,195 H9 V282 H0 z"/>
-<g class="lab mid"><path d="M402,3 L376,44 M305,-46 L290,24"/><text x="372" y="56" text-anchor="middle">Flush line</text><text x="286" y="36" text-anchor="middle">Driver</text><text x="129" y="40" text-anchor="middle">Fan on a steel support</text><path d="M240,20 V300 M234,20 H246 M234,300 H246"/><text x="250" y="170">about 2.8 m</text><text x="439" y="160" text-anchor="middle" transform="rotate(-90 439 160)" style="fill:#fff">Wardrobe</text><text x="105" y="268" text-anchor="middle">Bed</text><text x="40" y="-54" text-anchor="middle">Concrete</text><text x="216" y="-21" text-anchor="middle">50 cm space</text></g></svg>`;
+<g class="lab mid"><path d="M361,3 L336,34 M265,-46 L262,-36 M363.5,66 H413 M363.5,60 V72 M413,60 V72"/><text x="330" y="46" text-anchor="middle">Flush line</text><text x="388" y="84" text-anchor="middle">50 cm</text><text x="262" y="-24" text-anchor="middle">Driver</text><text x="129" y="40" text-anchor="middle">Fan on a steel support</text><path d="M240,20 V300 M234,20 H246 M234,300 H246"/><text x="250" y="170">about 2.8 m</text><text x="438" y="160" text-anchor="middle" transform="rotate(-90 438 160)" style="fill:#fff">Wardrobe</text><text x="105" y="268" text-anchor="middle">Bed</text><text x="40" y="-54" text-anchor="middle">Concrete</text><text x="188" y="-21" text-anchor="middle">50 cm space</text></g></svg>`;
 
 // The profile in the board, 4 units to the millimetre, room side down.
 const detail = `<svg class="section" viewBox="0 0 400 150" role="img" aria-label="Section through the flush profile in the plasterboard">
@@ -364,8 +368,8 @@ const detail = `<svg class="section" viewBox="0 0 400 150" role="img" aria-label
 // Ceiling plan of the living room.
 // Setting-out: distance from each line to the walls of its room, looking along the plan.
 const SIDES = [['Left', -1, 0], ['Right', 1, 0], ['Terrace side', 0, -1], ['Back', 0, 1]];
-const OPEN = { 51.1: ['Terrace side'], 52.1: ['Terrace side'], 52.2: ['Back'], 53.1: ['Right'] };
-const LINES = [['52.2', '52.3', '52.6'], ['52.1'], ['51.1'], ['54.1', '54.3', '54.4'], ['55.1'], ['56.1'], ['53.1'], ['53.9'], ['53.2'], ['53.3'], ['53.5'], ['55.4'], ['55.5'], ['56.4'], ['56.5'], ['53.4'], ['55.6'], ['56.6']];
+const OPEN = { 51.1: ['Terrace side'], 52.1: ['Terrace side'], 52.2: ['Back'] };
+const LINES = [['52.2', '52.3', '52.6'], ['52.1'], ['51.1'], ['54.1', '54.3', '54.4'], ['55.1'], ['56.1'], ['53.1'], ['53.2'], ['53.3'], ['53.5'], ['55.4'], ['55.5'], ['56.4'], ['56.5'], ['53.4'], ['55.6'], ['56.6']];
 if (LINES.flat().sort().join() !== flush.map((c) => c.id).sort().join()) throw new Error('The setting-out table does not list every flush line');
 const setting = LINES.map((ids) => {
   const list = ids.map((id) => circuits.find((c) => c.id === id));
@@ -383,7 +387,7 @@ const setting = LINES.map((ids) => {
   };
   const [w, h] = [x1 - x0, y1 - y0].map((v) => n(v * house.plan.metresPerUnit, 2));
   const f = list[0].fixtures;
-  const shape = f.length > 1 ? `Two lines, ${w} m long, ${h} m apart` : f[0].length === 5 ? `Frame, ${w} × ${h} m` : f[0].length === 6 ? `Frame, ${w} × ${h} m, open for ${n((f[0][5][0] - f[0][0][0]) * house.plan.metresPerUnit, 2)} m by the air conditioner` : f[0].length === 4 ? `Three sides, ${w} m, ${h} m and ${w} m` : ids[0] === '54.1' ? `Three lines, ${w} m, ${h} m and ${w} m` : ids.includes('52.6') ? `Corner, ${w} m and ${h} m` : `Line, ${n(Math.max(w, h), 2)} m`;
+  const shape = f.length > 1 ? `Two lines, ${w} m long, ${h} m apart` : f[0].length === 5 ? `Frame, ${w} × ${h} m` : f[0].length === 4 ? `Three sides, ${w} m, ${h} m and ${w} m` : ids[0] === '54.1' ? `Three lines, ${w} m, ${h} m and ${w} m` : ids.includes('52.6') ? `Three sides, ${h} m, ${w} m and ${h} m` : `Line, ${n(Math.max(w, h), 2)} m`;
   return [`<strong>${name}</strong> ${ids.map((id) => `A.${id}`).join(', ')}`, shape, ...SIDES.map(gap)];
 });
 const square = ([x, y]) => `<rect class="hatch" x="${x - 7}" y="${y - 7}" width="14" height="14"/>`;
@@ -408,7 +412,7 @@ const html = `<!doctype html>
 <li><strong>Outdoor lighting is a separate proposal.</strong> Up and down lamps use the cables on the pillars and beside the sliding doors. The seat and pool lines can use light cables that are already there. The rest needs a new supply.</li>
 </ul>
 ${table(['Function', 'Recommended product', 'Quantity'], [
-  ['Light source', 'COB LED strip, 24 V, mostly 12 W/m, CRI 90, in 2700 K, 3000 K or 4000 K by room', `${n(sum(linear, (c) => c.length))} m`],
+  ['Light source', 'COB LED strip, 24 V, mostly 12 W/m, CRI 90, in 2700 K, 3000 K or 4000 K by room', `${n(sum(linear, stripOf))} m`],
   ['Dimming', 'Shelly Plus RGBW PM (4 A per channel). Shelly Pro RGBWW PM for the island, which takes 4.1 A', `${count('Plus RGBW PM')} + ${count('Pro RGBWW PM')}`],
   ['24 V drivers', 'MEAN WELL XLG-75-24, XLG-150-24 and XLG-200-24', `${drivers('XLG-75-24')} + ${drivers('XLG-150-24')} + ${drivers('XLG-200-24')}`],
   ['Pendants and lamp', '3 pendants on a Shelly Dimmer Gen3 and an arc lamp on a Shelly Plug S Gen3', sum(lampsIn, (c) => c.fixtures.length)],
@@ -421,7 +425,7 @@ ${table(['Function', 'Recommended product', 'Quantity'], [
 <h2 class="page">Indoor layout</h2>
 ${drawing}
 <p class="key"><b style="background:#d9480f"></b>New linear LED<b style="background:#3d7fb8"></b>LED strip already drawn<b class="dot" style="background:#1d2630"></b>Existing light point<b style="background:#7a3e9d"></b>Ceiling fan<b style="background:#5b6b7c"></b>Terrace wall light<b class="dot" style="background:#d9480f"></b>Pendant, lamp or lit mirror</p>
-<p class="meta">Schematic, not for setting out. Numbers are circuit numbers without the “A.” prefix. 51.4, 51.5, 52.6 to 52.9, 53.8, 53.9, 54.3, 54.4, 55.5, 55.6, 56.5 and 56.6 are new names, for new lights or for parts of the original circuits. F1, F2, F4 and F5 are the fans. L1 is the plug-in arc lamp.</p>
+<p class="meta">Schematic, not for setting out. Numbers are circuit numbers without the “A.” prefix. 51.4, 51.5, 52.6 to 52.9, 53.8, 54.3, 54.4, 55.5, 55.6, 56.5 and 56.6 are new names, for new lights or for parts of the original circuits. F1, F2, F4 and F5 are the fans. L1 is the plug-in arc lamp.</p>
 
 ${figures(RENDERS, 'How it could look: ', 'These are computer renders, not photos. Tiles follow your SketchUp model, and furniture your interior design images. Brightness is approximate. The living and dining views are dimmed for the evening.')}
 
@@ -442,33 +446,30 @@ ${table(['Room', 'Colour', 'Target', 'Light needed', 'Light installed', 'Average
 </ul></div>
 <div><h3>Method</h3>
 <p>Direct light is added up from every 10 cm of strip at points 15 cm apart, at table height (floor level in the corridor and hall). Light reflected from the surfaces is added as an even amount. Assumed: ${ASSUMED.lumensPerWatt} lm/W, ${ASSUMED.cover * 100}% through the cover, ${ASSUMED.maintenance * 100}% left after ageing and dust, reflectance ${ASSUMED.reflect.ceiling * 100}% ceiling, ${ASSUMED.reflect.wall * 100}% walls and ${ASSUMED.reflect.floor * 100}% floor, no furniture. Share of light that reaches the room: from a pendant ${ASSUMED.dome * 100}% and from a lampshade ${ASSUMED.shade * 100}%. Light near the floor is not counted. A lit mirror gives 2,000 lm.</p>
-<p>An earlier ray-tracing check of ceiling lights gave results ${CHECK[0]}% lower to ${CHECK[1]}% higher. The edge lights, frames and mirrors were not checked, so test them on site. The lumens are at the cover, when new.</p></div></div>
+<p>An earlier ray-tracing check of ceiling lights gave results ${CHECK[0]}% lower to ${CHECK[1]}% higher. The three-sided lines, frames and mirrors were not checked, so test them on site. The lumens are at the cover, when new.</p></div></div>
 
 <h2 class="page">Bedrooms, learning space and kitchen</h2>
-<div class="boxed">${edgeSection}<div>
-<h3>Bedrooms: a warm, flush line along three walls</h3>
+<div class="boxed"><div>${edgeSection}
+<h3 style="margin-top:4mm">Learning space: three lines, each on its own button</h3>
 <ul>
-<li>The line runs 15 cm from the walls, above the sliding doors, the wardrobe and room door side, and the dressing table. The mural wall has none.</li>
-<li>Its three outputs always dim together. The driver is behind a small hatch.</li>
-<li>The bed moves ${BED_MOVE} cm away from the sliding doors, so it has about 1.1 m on each side.</li>
-<li>The fan hangs over the bed, 1.4 m from the light point. Extend its cable.</li>
-</ul>
-<h3>Learning space: three lines, each on its own button</h3>
-<ul>
-<li>Window line (A.54.1), palm wall line (A.54.3) and glass wall line (A.54.4). Turn on one, two or all three, and dim each one in the app.</li>
-<li>Switches inside and outside the door have four buttons: one per line and one for all. The button at the window switches all three.</li>
+<li>Window line (A.54.1), palm wall line (A.54.3) and glass wall line (A.54.4).</li>
+<li>Both switches at the door have a button for each line and one for all.</li>
 <li><strong>Average level:</strong> window ${studyLux('54.1')} lx, palm wall ${studyLux('54.3')} lx, glass wall ${studyLux('54.4')} lx, window and glass wall ${studyLux('54.1', '54.4')} lx, all three ${round(light.learning.lux, 5)} lx.</li>
+</ul></div><div>
+<h3>Bedrooms: a warm, flush line on three sides</h3>
+<ul>
+<li>The line runs 50 cm from the sliding doors, 50 cm in front of the wardrobe and 50 cm from the dressing table wall. There it lights the clothes, and it is not above the pillows or the bed. The mural wall has none.</li>
+<li><strong>Wardrobe:</strong> at most 65 cm deep. It ends before the light switch beside the room door, so it is about 3.5 m long. There is no television. The sockets drawn on that wall are behind the wardrobe, so close them or use one for a light inside.</li>
+<li><strong>Dressing table:</strong> the line is above your head there. Use a mirror with its own light.</li>
+<li>Its three outputs always dim together. The driver is behind a small hatch at the foot of the bed.</li>
+<li>The bed moves ${BED_MOVE} cm away from the sliding doors, so it stands in the middle of the room, 1.35 m from each side wall. The dressing table is 88 cm from it.</li>
+<li>The fan hangs over the middle of the bed, on the same middle line as the light. It is up to 1.6 m from the light point, so extend its cable.</li>
 </ul>
 <h3>Kitchen: a frame of light</h3>
 <ul>
 <li>A flush rectangle, ${n(circuits.find((c) => c.id === '51.1').length)} m around the pendants. Two outputs feed half each. The hatch is between the island and the worktop.</li>
 </ul></div></div>
-${table(['Room', 'Ceiling', 'Light', 'Strip', 'Load', 'Colour', 'Fan'], ['bed1', 'bed2', 'learning', 'kitchen', 'living'].map((id) => {
-  const list = circuits.filter((c) => c.room === id && (id === 'living' ? c.device === 'CU523' : c.general));
-  const own = fans.filter((f) => f.room === id);
-  return [room(id).name, 'Flat', ({ kitchen: 'Frame', living: 'Line along the window and television wall', learning: 'Three lines, separate' })[id] ?? 'Line along three walls', `${n(sum(list, (c) => c.length))} m`, `${n(sum(list, watts), 0)} W`, chip(list[0].kelvin), own.length ? `${own.map((f) => f.id).join(' and ')}, ${n(own[0].diameter, 2)} m` : 'None'];
-}), 'tight')}
-<p class="note"><strong>All ceilings, the living room included, must be flat.</strong> They are plasterboard at 3.20 m, 50 cm below the concrete, and the boards are not in this budget. Leave out the 15 cm channel that section A2.4 shows along the bedroom walls, because the line needs that strip.</p>
+<p class="note"><strong>All ceilings are flat plasterboard at 3.20 m,</strong> not in this budget. Leave out the channel that section A2.4 shows along the bedroom walls.</p>
 
 <h2 class="page">Bathrooms</h2>
 <div class="boxed"><div>${bathPlan}
@@ -499,23 +500,23 @@ ${table(['Room', 'Ceiling frame', 'Load', 'Lit mirrors', 'Relay', 'Light level']
 
 <h2 class="page">Living and dining room</h2>
 <div class="boxed">${livingPlan}<div>
-<h3>A quiet edge, lit walls and two fans</h3>
+<h3>Light on three sides, and two fans</h3>
 <ul>
-<li>A flush line, as in the bedrooms, runs 15 cm from the terrace window and turns the corner above the television wall. It leaves the middle of the ceiling to the fans.</li>
-<li>It has three outputs that dim separately: dining side (A.52.3), lounge (A.52.2) and television wall (A.52.6). One driver and controller (CU523) serve all three, behind a small hatch on the corridor side.</li>
-<li>One fan (F4) hangs over the sofa and one (F5) over the dining table, ${n(lineLength([fans.find((f) => f.id === 'F4').fixtures[0], fans.find((f) => f.id === 'F5').fixtures[0]]))} m apart. Place the foot of the arc lamp so that its arm stays at least 30 cm from the blades.</li>
-<li>There is no box above the television. That line has its own button, so turn it off or down for a film.</li>
+<li>A flush line, as in the bedrooms, runs 50 cm from the walls on three sides and is open towards the kitchen. It leaves the middle of the ceiling to the fans.</li>
+<li>Each side has its own output: dining side (A.52.3), sliding doors (A.52.2) and television wall (A.52.6). One driver and controller (CU523) serve all three, behind a small hatch on the corridor side.</li>
+<li>One fan (F4) hangs over the sofa and one (F5) over the dining table, ${n(lineLength([fans.find((f) => f.id === 'F4').fixtures[0], fans.find((f) => f.id === 'F5').fixtures[0]]))} m apart. Both stand on the middle line of the light, with their blades 60 cm from it, so that they do not make it flicker. Place the foot of the arc lamp so that its arm stays at least 30 cm from the blades.</li>
+<li>The switch beside the sofa has a button for each side. For a film, leave only the television side on. The other two can show in the screen.</li>
 <li>Use 2700 K for every light in this room. The kitchen ceiling, pendants and island are part of the same view, so they are 2700 K too.</li>
 </ul></div></div>
 ${table(['Light', 'What it does', 'Size', 'Load', 'Evening scene'], [
-  ['A.52.3', 'Flush line along the window, dining side'], ['A.52.2', 'Flush line along the window, lounge side'],
-  ['A.52.6', 'Flush line above the television wall, joined to A.52.2 at the corner'], ['A.52.7', 'In a groove under the sideboard, facing the floor'], ['A.52.8', 'In a groove under the top shelf of the walnut hall shelving'], ['L1', 'Over the dining table, on a switched plug'],
+  ['A.52.3', 'Flush line beside the dining table'], ['A.52.2', 'Flush line along the sliding doors'],
+  ['A.52.6', 'Flush line in front of the television wall'], ['A.52.7', 'In a groove under the sideboard, facing the floor'], ['A.52.8', 'In a groove under the top shelf of the walnut hall shelving'], ['L1', 'Over the dining table, on a switched plug'],
 ].map(([label, text]) => {
   const c = circuits.find((x) => circuitLabel(x.id) === label);
   const s = defaults.scenes.find((x) => x.id === 'evening').settings[c.id];
   return [`<strong>${label}</strong> ${c.name}`, text, c.kind === 'lamp' ? `${c.fixtures.length} × ${c.lumensEach} lm` : `${n(c.length)} m`, `${n(watts(c), 0)} W`, s.brightness ? `${s.brightness}%` : 'On'];
 }), 'tight')}
-<p class="note"><strong>The ceiling light alone gives about ${round(light.living.lux, 5)} lx, against a target of 150 lx.</strong> With the television wall and arc lamp on it is about ${round(allLight.living.lux, 5)} lx. For cleaning, turn on the kitchen lights as well.</p>
+<p class="note"><strong>The ceiling light alone gives about ${round(light.living.lux, 5)} lx, against a target of 150 lx.</strong> With the arc lamp on it is about ${round(allLight.living.lux, 5)} lx. For cleaning, turn on the kitchen lights as well.</p>
 
 <h2 class="page">Ceiling fans</h2>
 <div class="cols"><div>
@@ -581,12 +582,12 @@ ${flushPlan}
 <li>The numbers are circuit numbers. The table that follows has the distances to the walls.</li>
 <li><strong>Air conditioning:</strong> the units are drawn where the site photos show them. Slots, grilles and ducts are a proposal. Do not close a ceiling until the installer has confirmed them, and see the air conditioning specification.</li>
 <li><strong>Heights:</strong> all ceilings are at 3.20 m from the bare concrete floor. The concrete above is at 3.70 m, so there is a 50 cm space for units, ducts and drivers.</li>
-<li>Four light drivers sit beside air conditioners and are reached through their hatches. If one is out of reach, add a hatch there too.</li>
+<li>Three light drivers sit beside air conditioners and are reached through their hatches. If one is out of reach, add a hatch there too.</li>
 </ul>
 
 <h2 class="page">For the ceiling builder: distances to the walls</h2>
 ${table(['Line', 'Shape', ...SIDES.map(([t]) => t)], setting, 'tight')}
-<p class="meta">From the line to the finished wall, with left and right as on the plan. Taken from the drawings, so measure the finished rooms first and keep the lines centred or parallel as shown. “Open” means that there is no wall on that side.</p>
+<p class="meta">From the line to the finished wall, with left and right as on the plan. Taken from the drawings, so measure the finished rooms first and keep the lines centred or parallel as shown. “Open” means that there is no wall on that side. In the bedrooms, 1.15 m leaves 50 cm in front of a 65 cm deep wardrobe.</p>
 
 <h2 class="page">Flush lines, drivers and hatches</h2>
 <div class="boxed hatchview"><div>${detail}${boxPicture}</div><div>
@@ -602,9 +603,9 @@ ${table(['Item', 'Requirement'], [
   ['Strip', 'COB type, 24 V DC, single colour, 12 W/m, at least 1200 lm/m, at most 12 mm wide with its seal. No dots show behind the cover'],
   ['Colour', '2700, 3000 or 4000 K as listed for each room, CRI 90 or higher, R9 50 or higher, one production batch per room (3-step MacAdam)'],
   ['Protection', 'IP67 in showers and bathroom 3, IP65 in the other bathrooms and toilets, IP44 or better in the laundry, at the wall cabinets and on the island, IP20 in the other rooms'],
-  ['Flush profile', 'Aluminium with wings for plasterboard and an opal cover, no deeper than the board, inside width at least 12.5 mm, rated for 12 W/m'],
+  ['Flush profile', 'Aluminium with wings for plasterboard and an opal cover, no deeper than the board, inside width at least 12.5 mm, rated for 12 W/m. In the laundry: inside width at least 25 mm, for two strips side by side, rated for 24 W/m'],
   ['Other profiles', 'Recessed aluminium with an opal cover, set in a groove so that nothing sticks out: in the front porch ceiling (IP67), under the wall cabinets, sideboard and hall shelf, and at the island'],
-  ['Feeding', 'No strip piece longer than 5 m from one feed point. Feed the island strip as two halves'],
+  ['Feeding', 'No strip piece longer than 5 m from one feed point. Feed the island strip, the corridor line and the living room line along the sliding doors as two halves'],
   ['Above the ceiling', 'Driver on the concrete or a steel bracket, never lying on the board, with free air around it. Controller and joints in a closed plastic box, IP65 in bathrooms and toilets. Within arm’s reach of the opening'],
   ['Hatch', '30 × 30 cm clear opening, plasterboard door, no metal sheet, so that the Wi-Fi signal gets out. Moisture-resistant in bathrooms and toilets'],
 ], 'tight dense')}
@@ -742,16 +743,16 @@ ${table(['Summary', 'Indoor lighting', 'Pendants and lamp', 'Fans', 'Outdoor pro
 <h2 class="page">Confirm before ordering</h2>
 <ol class="tight">
 <li><strong>Ceilings and fan fixings.</strong> That all ceilings are flat, the living room included. Whether the concrete at the four fan positions can carry 30 kg each. That the fans are clear of the air ducts. The finished room height. About 3.05 m is expected, and the light levels are calculated for 3.00 m.</li>
-<li><strong>What is installed.</strong> This assumes the cables and switch boxes follow the 2022 electrical drawing. Later drawings show no electrical points. Check them now, while the ceilings are open.</li>
-<li><strong>SketchUp model.</strong> It has no beams over the bedroom terraces, which the architect’s plan shows, and it does not show the ceilings. Confirm the beams.</li>
+<li><strong>What is installed.</strong> This assumes the cables and switch boxes follow the 2022 electrical drawing. Check them now, while the ceilings are open.</li>
+<li><strong>Cupboards.</strong> Wardrobes at most 65 cm deep, ending before the switch. The laundry cupboard on the corridor wall at most 40 cm deep, and starting about 25 cm further from the door than drawn, clear of the air conditioner’s hatch.</li>
+<li><strong>SketchUp model.</strong> The beams over the bedroom terraces are on the architect’s plan but not in the model.</li>
 <li><strong>Cables for the outside lamps.</strong> Cables are in place on every pillar and on both sides of every sliding door. Confirm where they start, their height, and that they are 230 V.</li>
 <li><strong>Outdoor work.</strong> Where the light cables in the veranda seat wall and at the pool edge start, and their thickness. Where a new supply can start.</li>
 <li><strong>Island strip.</strong> If installed, sound and 24 V, keep it and replace only the driver.</li>
 <li><strong>Flush lines and hatches.</strong> Order the profiles now, because they go in with the boards. Agree the positions with the ceiling builder and the air conditioning installer, and approve one bedroom before the rest.</li>
 <li><strong>Bathroom 3.</strong> Its ceiling frame crosses above the shower screen, so the screen must stop below the ceiling.</li>
-<li><strong>Colour.</strong> The three light colours are proposals. Compare samples in the evening, above all 4000 K behind the glass wall of the learning space.</li>
-<li><strong>Mirrors.</strong> The model, its light colour, and that it lights up as soon as it gets power.</li>
-<li><strong>Skylights.</strong> Whether the roof has openings for the two skylights on the plan. Closing them is not in this budget.</li>
+<li><strong>Colour.</strong> Compare samples of the three light colours in the evening, above all 4000 K in the learning space.</li>
+<li><strong>Mirrors and skylights.</strong> That the mirrors light up as soon as they get power. Whether the roof has openings for the two skylights on the plan. Closing them is not in this budget.</li>
 <li><strong>Scope.</strong> Shutters and towel radiators are not included. The other systems have their own specifications.</li>
 </ol>
 
