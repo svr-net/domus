@@ -5,7 +5,6 @@
   "listed": {
     "Plus RGBW PM": 30.9,
     "Pro RGBWW PM": 68.9,
-    "1L Gen4": 33.9,
     "i4 Gen4": 16.9,
     "BLU Wall Switch 4": 17.9,
     "1 Mini Gen4": 19.9,
@@ -29,6 +28,10 @@
     "XLG-200-24": 55,
     "HLG-480H-24": 170,
     "strip IP44": 13,
+    "strip IP20 strong": 12,
+    "motion sensor": 25,
+    "sensor relay": 8,
+    "strip IP44 strong": 15,
     "strip IP65": 14,
     "strip IP67": 17,
     "strip steps": 12,
@@ -59,6 +62,7 @@
     "pendant": 150,
     "arc lamp": 220,
     "garden spot": 45,
+    "sensor lamp": 45,
     "pool lip": 80
   },
   "work": {
@@ -69,6 +73,7 @@
       "other unit": 1.5,
       "wired switch position": 0.75,
       "battery switch position": 0.5,
+      "motion sensor": 1,
       "set-up per Wi-Fi device": 0.25,
       "recess unit": 5,
       "mirror relay": 1,
@@ -79,7 +84,8 @@
       "pool line": 12,
       "pendants": 3,
       "garden spot": 1,
-      "wall lamp": 0.75
+      "wall lamp": 0.75,
+      "permanent supply": 4
     },
     "electrical certificate": 200
   },

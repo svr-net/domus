@@ -74,17 +74,19 @@ ${plan.columns.map((c) => `<polygon class="column" points="${poly(c)}"/>`).join(
 
 // The room, to scale, with the same part numbers as the render. Metres become 100 drawing units.
 const [roomW, roomD] = room.size;
-const PLANT_POINTS = [[0.4796, 0.6185], [0.2282, 0.6423], [0.606, 0.3607], [0.5081, 0.3469], [0.6655, 0.3048], [0.7257, 0.4443], [0.7764, 0.3452], [0.7955, 0.7483], [0.4652, 0.1975], [0.9058, 0.9586]]; // from the renderer
+const PLANT_POINTS = [[0.4817, 0.6312], [0.2554, 0.6478], [0.595, 0.4022], [0.5076, 0.3892], [0.6475, 0.352], [0.7019, 0.474], [0.7456, 0.3845], [0.767, 0.745], [0.4688, 0.2519], [0.8689, 0.9337]]; // from the renderer
 const plantPicture = `<svg class="box" viewBox="0 0 240 150" role="img" aria-label="Computer render of the pool plant room with numbered parts"><image href="images/render-plant.jpg" width="240" height="150"/>${PLANT_POINTS.map(([x, y], i) => `<circle cx="${(x * 240).toFixed(1)}" cy="${(y * 150).toFixed(1)}" r="4.6"/><text x="${(x * 240).toFixed(1)}" y="${(y * 150 + 1.8).toFixed(1)}">${i + 1}</text>`).join('')}</svg>`;
 const c100 = (v) => Math.round(v * 100);
 const part = Object.fromEntries(room.parts.map((x) => [x.id, x.box.map(c100)]));
 const [doorA, doorB] = room.door.map(c100);
 const spot = { hatch: [375, -15], fan: [212, 184], level: [296, 24], flow: [423, 132], heating: [423, 75], salt: [423, 174], acid: [396, 241] };
+const { lights: LIGHTS, sensor: SENSOR } = room;
 const roomPlan = `<svg class="plan room-plan" viewBox="-60 -165 530 560" role="img" aria-label="Plan of the pool plant room with numbered parts">
 <rect class="walls" x="-30" y="-160" width="${c100(roomW) + 60}" height="${c100(roomD) + 190}"/>
 <rect class="water" x="0" y="-130" width="${c100(roomW)}" height="100"/><rect class="floor" x="0" y="0" width="${c100(roomW)}" height="${c100(roomD)}"/>
 <rect class="floor" x="${part.hatch[0]}" y="-30" width="90" height="31"/><rect class="floor" x="-31" y="${doorA}" width="32" height="${doorB - doorA}"/><path class="swing" d="M0 ${doorA} H${doorB - doorA} A${doorB - doorA} ${doorB - doorA} 0 0 1 0 ${doorB}"/>
 <path class="duct" d="M-30 184 H390"/>
+${LIGHTS.map(([x, y]) => `<rect class="lamp" x="${c100(x) - 60}" y="${c100(y) - 6}" width="120" height="12"/>`).join('')}<circle class="sensor" cx="${c100(SENSOR[0])}" cy="${c100(SENSOR[1])}" r="8"/>
 <path class="pvc" d="M292 -30 V50 H266 M239 50 H138 V66 M138 66 V12 H423 V275 H465 M138 90 V138 H-30"/>
 ${room.parts.map((x) => { const [a, b, c, d] = part[x.id]; return x.id === 'hatch' || x.id === 'heating' || x.id === 'flow' ? '' : x.id === 'filter' ? `<circle class="part" cx="${(a + c) / 2}" cy="${(b + d) / 2}" r="${(c - a) / 2}"/>` : `<rect class="part" x="${a}" y="${b}" width="${c - a}" height="${d - b}"/>`; }).join('')}
 ${room.parts.map((x, i) => { const [a, b, c, d] = part[x.id]; const [cx, cy] = spot[x.id] ?? [(a + c) / 2, (b + d) / 2]; return `<circle class="mark" cx="${cx}" cy="${cy}" r="10"/><text class="num" x="${cx}" y="${cy + 4.5}">${i + 1}</text>`; }).join('')}
@@ -117,7 +119,7 @@ ${WIRING}
 .plan .socket { fill: #d9480f; }
 .boxed.big { grid-template-columns: 158mm 1fr; } .two { columns: 2; column-gap: 6mm; } .plan .cap { font-size: 27px; fill: #1d2630; text-anchor: middle; } .plan .cap.strong { font-weight: 700; }
 .plan .walls { fill: #d9d6cc; stroke: #8a97a5; } .plan .floor { fill: #f7f8f9; stroke: none; } .plan .swing { fill: none; stroke: #8a97a5; stroke-width: 1.5; } .plan .duct { fill: none; stroke: #c9d1d9; stroke-width: 16; } .plan .pvc { fill: none; stroke: #0b7285; stroke-width: 6; stroke-linejoin: round; } .plan .part { fill: #e2ecdf; stroke: #1d2630; stroke-width: 1.5; }
-.plan .mark { fill: #0f1b2d; stroke: #fff; stroke-width: 1.2; } .plan .num { font-size: 12px; font-weight: 700; fill: #fff; text-anchor: middle; } .plan.room-plan .cap { font-size: 14px; }
+.plan .lamp { fill: #f2b705; stroke: #1d2630; stroke-width: 1; } .plan .sensor { fill: #0f766e; stroke: #fff; stroke-width: 1.5; } .plan .mark { fill: #0f1b2d; stroke: #fff; stroke-width: 1.2; } .plan .num { font-size: 12px; font-weight: 700; fill: #fff; text-anchor: middle; } .plan.room-plan .cap { font-size: 14px; }
 .products.five { gap: 4mm 6mm; } .products.five img { height: 31mm; }
 </style></head><body>
 <h1>Pool plant room: equipment, control and cost</h1>
@@ -138,6 +140,7 @@ ${table(['Part', 'Proposal', 'Quantity'], [
   ['Chlorine and pH', 'Innowater SMC 30 salt unit, rated for 150 m³, with a pH and redox controller', '1 + 1'],
   ['Balance tank', 'Level controller, filling valve, low-water stop', 1],
   ['Room', 'Extractor fan, drain pump, control panel', '1 of each'],
+  ['Room lights', 'Two closed lights, 120 cm, about 4,000 lm each, on a motion sensor', '2 + 1'],
   ['App control', 'Shelly Pro 2, Pro 2PM, and Plus i4 DC with Plus Add-on', '1 of each'],
   ['Pool robot', 'Zodiac RA 6900 iQ, with a 25 m cable, and an outdoor socket on the veranda wall', '1 + 1'],
 ], 'tight')}
@@ -165,6 +168,7 @@ ${table(['Part', 'Requirement'], [
   ['Salt unit', 'At least 25 g of chlorine an hour. Its own flow protection must stop it when the water stops, because it also makes hydrogen gas. Last in line after the filter and heat pump'],
   ['pH and redox controller', 'Measures before the salt unit and doses after it. Only while water is flowing, with a limit on the daily dose. The app does not change any dose'],
   ['Heat pump', 'From the solar extension, if ordered. After the filter, with a bypass. It must have its own flow switch'],
+  ['Room lights', 'Closed, at least IP65, plastic, one on each side of the fan duct: about 180 lx, enough to read valves and labels. The motion sensor works day and night. Set it to stay on for 15 minutes after the last movement, so that it does not go dark while you handle chemicals. A switch by the door keeps the lights on. All on 230 V, without batteries, and without the app'],
   ['Pool light', 'The cabinet of the pool light line (E8) from the lighting specification also goes in this room. Keep it away from the salt unit and chemicals. Confirm that the strip accepts salt water'],
 ], 'tight')}
 
@@ -174,7 +178,7 @@ ${table(['Part', 'Requirement'], [
 
 <h2 class="page">How it could be installed</h2>
 <div class="boxed big"><figure class="plain">${plantPicture}<figcaption class="meta">Computer render, to scale, not a photo. The wall with the control panel is left out, so 11 and 12 are only on the plan.</figcaption></figure>
-<figure class="plain">${roomPlan}<figcaption class="meta">Plan. The main room is ${roomW.toFixed(2)} × ${roomD.toFixed(2)} m.</figcaption></figure></div>
+<figure class="plain">${roomPlan}<figcaption class="meta">Plan. The main room is ${roomW.toFixed(2)} × ${roomD.toFixed(2)} m. Yellow: the two room lights. Green dot: the motion sensor.</figcaption></figure></div>
 <div class="cols"><div>
 <ol class="tight two">${room.parts.map((x) => `<li>${x.name}</li>`).join('')}</ol>
 </div><div>
@@ -293,14 +297,12 @@ ${table(['Unit', 'Terminal', 'Connect to', 'Note'], [
 <h2 class="page">Cost of the plant room and robot</h2>
 ${table(['Item', 'Number', 'Each', 'Cost', 'Basis', 'Note'], [
   ...costRows,
-  [`Contingency, ${costs.contingency * 100}%`, '', '', euro(net * costs.contingency), '', ''],
+  [`Contingency, ${costs.contingency * 100}%`, '', '', euro(net * costs.contingency), '', `Likely range of the total: ${range}`],
   { total: ['Total, VAT included', '', '', euro(total), '', ''] },
 ], 'dense')}
-<ul class="tight">
-<li>This is a budget, not a quote. Likely range ${range}. “Shop price” was seen online on ${costs.checked}, mostly at shops in other EU countries, without delivery. The rest are assumptions to replace with quotes. “What it includes” lists what is left out.</li>
-</ul>
 
 <h2 class="page">Confirm before ordering</h2>
+<p class="meta"><strong>About the cost on the page before:</strong> it is a budget, not a quote. “Shop price” was seen online on ${costs.checked}, mostly at shops in other EU countries, without delivery. The rest are assumptions to replace with quotes. “What it includes” lists what is left out.</p>
 <ol class="tight">
 <li><strong>What is there now or already bought.</strong> Send photos of the plant room, or the contractor’s equipment list. This is the biggest open point in the cost.</li>
 <li><strong>The overflow edge.</strong> Its length, and whether it is a slot or a falling sheet.</li>

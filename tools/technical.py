@@ -208,9 +208,13 @@ def plant():
     K.cyl(V(qx, qy, 0.135), 0.07, 0.03, blue)
     pipe([(qx, qy, 0.14), (qx, qy, 0.30), (W - 0.05, qy, 0.30), (W - 0.05, qy, top)], 0.018, pvc)
     # Ceiling lights
-    for x in (1.0, 3.2):
-        bx(x - 0.6, 1.40, top - 0.07, x + 0.6, 1.50, top - 0.001, m('tubelight', (1, 1, 1), emit=6.0))
-        lamp(V(x, 1.45, top - 0.09), 0.9, 34)
+    for x, y in room['lights']:
+        bx(x - 0.6, y - 0.05, top - 0.02, x + 0.6, y + 0.05, top - 0.001, body)
+        bx(x - 0.59, y - 0.045, top - 0.08, x + 0.59, y + 0.045, top - 0.02, m('tubelight', (1, 1, 1), emit=6.0), 0.012)
+        lamp(V(x, y, top - 0.10), 0.9, 34)
+    x, y = room['sensor']
+    K.cyl(V(x, y, top - 0.02), 0.055, 0.04, body)
+    K.cyl(V(x, y, top - 0.05), 0.035, 0.03, m('lens', (0.92, 0.92, 0.94), 0.25))
     lamp(V(1.6, 4.9, 2.1), 1.2, 30, aim=V(2.4, 0.6, 0.7))
     marks = {
         'pump': V(px1 - 0.14, py + 0.13, 0.34), 'filter': V(fx + 0.05, fy + 0.45, 0.62), 'hatch': V((hx0 + hx1) / 2 + 0.2, 0, 1.55), 'level': V(lx, 0.09, 1.64),
@@ -218,7 +222,7 @@ def plant():
         'fan': V((dx0 + dx1) / 2, dy, dz - 0.1), 'drain': V(qx, qy, 0.05),
     }
     order = [p['id'] for p in room['parts'] if p['id'] in marks]
-    return V(1.35, 4.75, 1.78), V(2.62, 0.9, 0.98), 20.5, {i + 1: marks[q] for i, q in enumerate(order)}
+    return V(1.35, 4.80, 1.72), V(2.62, 0.9, 1.10), 18.5, {i + 1: marks[q] for i, q in enumerate(order)}
 
 
 def tank():

@@ -52,6 +52,7 @@ const solar = spec('docs/solar-extension.html', 'solar');
 const plantRoom = spec('docs/pool-plant-room.html', 'plant');
 const hotWater = spec('docs/hot-water.html', 'water');
 const airCon = spec('docs/air-conditioning.html', 'air');
+const entrance = spec('docs/entrance-path.html', 'entrance');
 
 // The renders move to the overview.
 const RENDER = /<figure class="render"><img[^>]*src="([^"]+)" alt="([^"]*)"><figcaption>([\s\S]*?)<\/figcaption><\/figure>/;
@@ -67,7 +68,7 @@ light.sections = light.sections.filter((s) => {
   s.html = s.html.replace(RENDER, '');
   return s.html.replace(/<[^>]+>/g, '').trim() !== '';
 });
-if (shots.length !== 12) throw new Error(`Expected 12 renders, found ${shots.length}`);
+if (shots.length !== 13) throw new Error(`Expected 13 renders, found ${shots.length}`);
 
 // The budget chart takes its totals from the cost tables.
 const amounts = (text) => [...text.matchAll(/€([\d,]+)/g)].map((m) => Number(m[1].replaceAll(',', '')));
@@ -82,12 +83,15 @@ const waterTotals = totals(hotWater).flat();
 if (waterTotals.length !== 1) throw new Error('Expected 1 hot water total');
 const airTotals = totals(airCon).flat();
 if (airTotals.length !== 1) throw new Error('Expected 1 air conditioning total');
+const drawn = need(totals(entrance).flat()[0], 'the entrance path total');
+const lean = amounts(need(entrance.sections[0].html.match(/<tr class="total">([\s\S]*?)<\/tr>/), 'the entrance path summary')[1])[1];
 const costs = [
   ...['Indoor lighting', 'Pendants and lamp', 'Ceiling fans', 'Outdoor and pool lighting'].map((name, i) => [name, lightTotals[i], '']),
   ...['Tiles indoors', 'Tiles on the terraces', 'Tiles in the pool'].map((name, i) => [name, tileTotals[i], 'tile']),
   ['Air conditioning, drains and power', airTotals[0], 'air'],
   ['Solar hot water', waterTotals[0], 'water'],
   ['Pool plant room and robot', plantTotals[0], 'plant'],
+  ['Entrance path and planters, as drawn', drawn, 'path'],
   ...['Solar panels and battery', 'Air conditioning control', 'Pool heating and cover', 'Car charging point'].map((name, i) => [name, solarTotals[i], 'sun']),
 ];
 const most = Math.max(...costs.map((c) => c[1]));
@@ -96,8 +100,8 @@ const saving = need(read('docs/solar-extension.html').match(/save about (€[\d,
 const view = ({ intro, sections }) => `${screen(intro)}<div class="spec"><nav class="toc" aria-label="Sections">${sections.map((s) => `<a href="#${s.id}">${s.title}</a>`).join('')}</nav><div>${sections.map((s) => `<section id="${s.id}"><h2>${s.title}</h2>${s.html}</section>`).join('\n')}</div></div>`;
 const hundreds = (v) => euro(Math.round(v / 100) * 100);
 const fill = {
-  SVGCSS: [...new Set([...drawingCss(light.css), ...drawingCss(tiling.css), ...drawingCss(solar.css), ...drawingCss(plantRoom.css), ...drawingCss(hotWater.css), ...drawingCss(airCon.css)])].join('\n'),
-  INTRO: 'New linear lighting for the house, veranda and pool, the tiling, solar hot water, the pool plant room and robot, and solar power, car charging and a heated pool as options.',
+  SVGCSS: [...new Set([...drawingCss(light.css), ...drawingCss(tiling.css), ...drawingCss(solar.css), ...drawingCss(plantRoom.css), ...drawingCss(hotWater.css), ...drawingCss(airCon.css), ...drawingCss(entrance.css)])].join('\n'),
+  INTRO: 'New linear lighting for the house, veranda and pool, the tiling, solar hot water, the pool plant room and robot, the entrance path, and solar power, car charging and a heated pool as options.',
   TOTAL: hundreds(costs.reduce((sum, c) => sum + c[1], 0)),
   SAVING: saving,
   BARS: costs.map(([name, value, cls]) => `<span>${name}</span><b>${hundreds(value)}</b><i class="${cls}" style="width:${((value / most) * 100).toFixed(1)}%"></i>`).join(''),
@@ -109,6 +113,8 @@ const fill = {
   PLANT: view(plantRoom),
   WATER: view(hotWater),
   AIR: view(airCon),
+  ENTRANCE: view(entrance),
+  LEAN: hundreds(drawn - lean),
 };
 // The demo runs the same server and app files as the house does, joined into one script.
 const NODE = { 'node:crypto': 'node', 'node:events': 'events', 'node:fs': 'node', 'node:http': 'http', 'node:net': 'node', 'node:path': 'node' };
