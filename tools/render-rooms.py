@@ -448,6 +448,8 @@ def lay(x0, y0, x1, y1, axes=(0, 1, 2), kinds=None, loose=False):
     for kind, axis, side, at, points in tiling['tiles']:
         if axis not in axes or (kinds and kind not in kinds):
             continue
+        if axis == 1 and side == 1 and 659 < at < 661:  # the back of a tile over each bathroom door, which would show in the bedroom
+            continue
         xyz = [Vector((at, p, q) if axis == 0 else (p, at, q) if axis == 1 else (p, q, at)) for p, q, _, _ in points]
         if not all(x0 <= p.x <= x1 and y0 <= p.y <= y1 for p in xyz):
             continue
