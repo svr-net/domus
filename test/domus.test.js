@@ -17,6 +17,7 @@ import { DAYS, monthlyYield, simulateYear } from '../tools/solar.js';
 const house = JSON.parse(fs.readFileSync(new URL('../config/house.json', import.meta.url)));
 const solar = JSON.parse(fs.readFileSync(new URL('../config/solar.json', import.meta.url)));
 const poolConfig = JSON.parse(fs.readFileSync(new URL('../config/pool.json', import.meta.url)));
+const hvac = JSON.parse(fs.readFileSync(new URL('../config/hvac.json', import.meta.url)));
 const listen = (server) => new Promise((ok) => server.listen(0, '127.0.0.1', () => ok(server.address().port)));
 
 async function boot(t, { password, demo = true, ...options } = {}) {
@@ -132,6 +133,15 @@ test('every room is bright enough, and fans are only where they belong', () => {
       const gap = Math.max(Math.min(ax, bx) - x, x - Math.max(ax, bx), Math.min(ay, by) - y, y - Math.max(ay, by));
       assert.ok(gap * at > 0.18, `${d.id} hatch touches ${c.id}`);
     }
+  }
+  // Air outlets, grilles and hatches keep clear of the flush lines, the light hatches and the fan blades.
+  const box = ([ax, ay, bx, by]) => [Math.min(ax, bx), Math.min(ay, by), Math.max(ax, bx), Math.max(ay, by)];
+  const apart = (p, q) => Math.max(p[0] - q[2], q[0] - p[2], p[1] - q[3], q[1] - p[3]) * at;
+  const flush = house.circuits.filter((c) => c.kind === 'linear' && !c.mount).flatMap((c) => c.fixtures.flatMap((f) => f.slice(1).map((p, i) => [c.id, box([...f[i], ...p])])));
+  for (const u of hvac.units.filter((x) => x.type === 'concealed')) for (const o of [...u.slots, ...u.returns, ...u.hatches].map(box)) {
+    for (const [id, l] of flush) assert.ok(apart(o, l) > 0.1, `${u.id} opening ${o} touches ${id}`);
+    for (const d of house.devices.filter((x) => x.hatch)) assert.ok(apart(o, [d.hatch[0] - 7, d.hatch[1] - 7, d.hatch[0] + 7, d.hatch[1] + 7]) > 0.1, `${u.id} opening ${o} touches the hatch of ${d.id}`);
+    for (const f of house.circuits.filter((c) => c.kind === 'fan')) assert.ok(apart(o, [...f.fixtures[0], ...f.fixtures[0]]) - f.diameter / 2 > 0.3, `${u.id} opening ${o} is too close to ${f.id}`);
   }
   const hanging = house.circuits.filter((c) => c.mount === 'pendant').flatMap((c) => c.fixtures);
   for (const f of house.circuits.filter((c) => c.kind === 'fan')) {

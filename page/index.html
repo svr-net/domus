@@ -31,7 +31,7 @@ code{overflow-wrap:anywhere}p,ul,ol{margin:0 0 14px;max-width:68ch}li{margin-bot
 .shots button{padding:0;border:0;background:none;cursor:zoom-in;width:100%;display:block}
 figcaption{margin-top:8px;font-size:15px;color:var(--soft)}figcaption strong{display:block;color:var(--ink)}
 .cost{display:grid;grid-template-columns:minmax(150px,1.1fr) 76px 3fr;gap:9px 14px;align-items:center;margin:0 0 18px}
-.cost i{display:block;height:26px;background:var(--teal)}.cost i.sun{background:#f0a878}.cost i.plant{background:#8db4dc}.cost i.water{background:#e58a8a}.cost i.tile{background:#b8ac97}.cost b{text-align:right;font-variant-numeric:tabular-nums}
+.cost i{display:block;height:26px;background:var(--teal)}.cost i.sun{background:#f0a878}.cost i.plant{background:#8db4dc}.cost i.water{background:#e58a8a}.cost i.air{background:#a99ad6}.miss{color:#ff9f8f;font-weight:700}.done{color:#7fd8a6}.cost i.tile{background:#b8ac97}.cost b{text-align:right;font-variant-numeric:tabular-nums}
 .sand{background:var(--sand)}.raise{background:var(--raise)}
 .go{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}.go h3{margin-top:0}
 .btn{display:inline-block;background:#40508a;color:#fff;text-decoration:none;padding:11px 18px;border-radius:4px}
@@ -67,14 +67,14 @@ table{font-size:13.5px}.stack thead{display:none}.stack tr{display:grid;padding-
 <div class="hero"><div class="w t"><h1>Light, sun and water, run from one app</h1><p>@@INTRO@@</p></div><img src="images/render-pool.jpg" alt="Computer render of the house at dusk, with lit steps and a lit pool"></div>
 <div class="band"><div class="w"><h2>What it could cost: about @@TOTAL@@ for everything</h2>
 <div class="cost">@@BARS@@</div>
-<p>VAT and installation are included. These are budgets, not quotes: expect up to about 25% either way. Each part can be ordered alone. Not in any budget: the plasterboard ceilings, floor insulation and screed, painting, mirrors and bathroom fittings, and delivery. The air conditioning is already installed. The solar panels and battery should save about @@SAVING@@ a year.</p></div></div>
+<p>VAT and installation are included. These are budgets, not quotes: expect up to about 25% either way. Each part can be ordered alone. Not in any budget: the plasterboard ceilings, floor insulation and screed, painting, mirrors and bathroom fittings, and delivery. The air conditioning units are already bought and hung, so only finishing them is counted. The solar panels and battery should save about @@SAVING@@ a year.</p></div></div>
 <div class="band raise" id="renders"><div class="w"><h2>How it could look</h2><div class="shots">@@SHOTS@@</div>
 <p class="meta" style="margin-top:24px">@@RENDERNOTE@@</p></div></div>
 <div class="band"><div class="w go">
 <div><h3>Try the app</h3><p>Switch lights on the floor plan, run scenes, and watch the heat pumps follow the sun.</p><a class="btn" href="#app">Open the app</a></div>
 <div><h3>Read the lighting specification</h3><p>Every room and the outside: light for each purpose, products, wiring, switches, fans, prices and sources.</p><a class="btn" href="#lighting">Open lighting</a></div>
 <div><h3>See the tiles</h3><p>Pictures of all 13 tiles by room, coloured plans, grout colours, slip ratings, how much to buy and prices.</p><a class="btn" href="#tiling">Open tiling</a></div>
-<div><h3>See the air conditioning</h3><p>The five installed Daikin units, the ceiling below them, checks, care and control.</p><a class="btn" href="#air">Open air conditioning</a></div>
+<div><h3>See the air conditioning</h3><p>What is done and what is missing on the five Daikin units, with a plan, the order of work and the cost to finish.</p><a class="btn" href="#air">Open air conditioning</a></div>
 <div><h3>See the solar hot water</h3><p>Tank in the laundry, two collectors on the roof, pictures of the installation, and hot water for every bathroom, the kitchen and the laundry.</p><a class="btn" href="#water">Open hot water</a></div>
 <div><h3>See the pool plant room</h3><p>Photos of every part, a picture and plan of the installed room, the pool robot, safety contacts and cost.</p><a class="btn" href="#plant">Open pool plant</a></div>
 <div><h3>Read the solar specification</h3><p>Panels, battery, car charging, pool heating and control of the air conditioning you already have.</p><a class="btn" href="#solar">Open solar and heating</a></div>
@@ -82,7 +82,7 @@ table{font-size:13.5px}.stack thead{display:none}.stack tr{display:grid;padding-
 <div class="band sand"><div class="w"><h2>Check these first</h2><ul>
 <li>That all ceilings are flat, and that there is solid concrete above the four fans to anchor them. <a href="#light-confirm-before-ordering">All lighting checks</a></li>
 <li>Whether the electricity supply is three-phase, and its agreed power. <a href="#solar-confirm-before-ordering">All solar checks</a></li>
-<li>Number, rooms, brand and model of the existing air conditioners.</li>
+<li>Drains, air ducts, power and height of the air conditioners, before any ceiling is closed. <a href="#air">What is left to do</a></li>
 <li>Whether 24 solar panels need a change to the building permit, which shows 10.</li></ul>
 <p class="meta">Printable versions: <a href="https://github.com/svr-net/domus/blob/main/docs/lighting-spec.pdf">lighting PDF</a>, <a href="https://github.com/svr-net/domus/blob/main/docs/tiling-spec.pdf">tiling PDF</a>, <a href="https://github.com/svr-net/domus/blob/main/docs/solar-extension.pdf">solar PDF</a>, <a href="https://github.com/svr-net/domus/blob/main/docs/air-conditioning.pdf">air conditioning PDF</a>, <a href="https://github.com/svr-net/domus/blob/main/docs/hot-water.pdf">hot water PDF</a> and <a href="https://github.com/svr-net/domus/blob/main/docs/pool-plant-room.pdf">pool plant PDF</a>, on GitHub.</p></div></div>
 </div>

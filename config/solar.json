@@ -6,10 +6,10 @@
     { "id": "INV1", "brand": "Fronius", "model": "Symo GEN24 10.0 Plus", "role": "inverter", "location": "Next to the battery" },
     { "id": "PH1", "model": "1 Gen4", "role": "relay", "location": "Pool plant room. Heat pump contact SW1" },
     { "id": "PH2", "model": "1 Gen4", "role": "relay", "location": "Pool plant room. Heat pump contact SW2" },
-    { "id": "AC1", "model": "1 Gen4", "role": "relay", "location": "Living space, above the ceiling by the unit" },
+    { "id": "AC1", "model": "1 Gen4", "role": "relay", "location": "Corridor, above the ceiling by the unit" },
     { "id": "AC2", "model": "1 Gen4", "role": "relay", "location": "Learning space, above the ceiling by the unit" },
-    { "id": "AC3", "model": "1 Gen4", "role": "relay", "location": "Bedroom 1, above the ceiling by the unit" },
-    { "id": "AC4", "model": "1 Gen4", "role": "relay", "location": "Bedroom 2, above the ceiling by the unit" }
+    { "id": "AC3", "model": "1 Gen4", "role": "relay", "location": "Laundry, above the ceiling by the unit" },
+    { "id": "AC4", "model": "1 Gen4", "role": "relay", "location": "Bedroom 2 hall, above the ceiling by the unit" }
   ],
   "loads": [
     { "id": "AC1", "name": "Living, dining and kitchen", "kind": "aircon", "kw": 13.4, "relays": ["AC1"], "levels": [{ "name": "Off", "watts": 0, "set": [false] }, { "name": "On", "watts": 2400, "set": [true] }] },

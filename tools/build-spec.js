@@ -115,7 +115,7 @@ const wiredCount = points.filter((p) => p.by !== 'BLU Wall Switch 4').length;
 // Bill of materials: [item, quantity, unit, price key, note].
 const above = controllers.filter((d) => /^Above the ceiling/.test(d.location));
 const hatches = above.filter((d) => d.hatch);
-const byAir = above.filter((d) => !d.hatch); // reached through the air conditioner's opening
+const edge = above.filter((d) => ['52.2', '54.1', '55.1', '56.1'].includes(linear.find((c) => c.device === d.id && c.feed)?.id)); // lines along the walls of the main rooms
 const damp = above.filter((d) => ['bath1', 'bath2', 'bath3', 'wc1', 'wc2'].includes(linear.find((c) => c.device === d.id).room));
 const existing = linear.filter((c) => c.existing);
 const hidden = added.filter((c) => ['wash', 'low'].includes(c.mount));
@@ -216,8 +216,8 @@ const outdoorItems = priced([
 
 const lightTasks = work([
   ['Site survey and checks', 1, hours.survey],
-  ['Edge lights, bedrooms, learning space and living room: run the cable, fit driver and controller above the ceiling, and the strip', byAir.length, hours['recess unit']],
-  ['Other ceiling lines: the same', hatches.length, hours['ceiling unit']],
+  ['Edge lights, bedrooms, learning space and living room: run the cable, fit driver and controller above the ceiling, and the strip', edge.length, hours['recess unit']],
+  ['Other ceiling lines: the same', above.length - edge.length, hours['ceiling unit']],
   ['Mirror relays, and connecting the lit mirrors', mirrors.length, hours['mirror relay']],
   ['Drivers and controllers at worktop, island, sideboard and hall shelving', controllers.length - above.length, hours['other unit']],
   ['Convert wired switch positions', wiredCount, hours['wired switch position']],
@@ -378,18 +378,18 @@ const setting = LINES.map((ids) => {
   };
   const [w, h] = [x1 - x0, y1 - y0].map((v) => n(v * house.plan.metresPerUnit, 2));
   const f = list[0].fixtures;
-  const shape = f.length > 1 ? `Two lines, ${w} m long, ${h} m apart` : f[0].length === 5 ? `Frame, ${w} × ${h} m` : list.length === 3 ? `Three lines, ${w} m, ${h} m and ${w} m` : f[0].length === 3 ? `Corner, ${w} m and ${h} m` : `Line, ${n(Math.max(w, h), 2)} m`;
+  const shape = f.length > 1 ? `Two lines, ${w} m long, ${h} m apart` : f[0].length === 5 ? `Frame, ${w} × ${h} m` : f[0].length === 6 ? `Frame, ${w} × ${h} m, open for ${n((f[0][5][0] - f[0][0][0]) * house.plan.metresPerUnit, 2)} m by the air conditioner` : list.length === 3 ? `Three lines, ${w} m, ${h} m and ${w} m` : f[0].length === 3 ? `Corner, ${w} m and ${h} m` : `Line, ${n(Math.max(w, h), 2)} m`;
   return [`<strong>${name}</strong> ${ids.map((id) => `A.${id}`).join(', ')}`, shape, ...SIDES.map(gap)];
 });
 const square = ([x, y]) => `<rect class="hatch" x="${x - 7}" y="${y - 7}" width="14" height="14"/>`;
-const flushPlan = planSvg({ ...house, rooms, circuits: [...flush, ...fans] }, { extra: idLabels([...flush, ...fans]) + hatches.map((d) => square(d.hatch)).join('') + airUnits.map((u) => `<rect class="hatch air" x="${u.box[0]}" y="${u.box[1]}" width="${u.box[2] - u.box[0]}" height="${u.box[3] - u.box[1]}"/>`).join(''), view: house.plan.indoor });
+const flushPlan = planSvg({ ...house, rooms, circuits: [...flush, ...fans] }, { extra: airUnits.map((u) => [u.box, ...u.returns, ...u.hatches].map(([x0, y0, x1, y1], i) => `<rect class="hatch air${i ? '' : ' unit'}" x="${x0}" y="${y0}" width="${x1 - x0}" height="${y1 - y0}"/>`).join('') + u.slots.map(([x0, y0, x1, y1]) => `<path class="airslot" d="M${x0} ${y0} L${x1} ${y1}"/>`).join('')).join('') + idLabels([...flush, ...fans]) + hatches.map((d) => square(d.hatch)).join(''), view: house.plan.indoor });
 
 const bathPlan = planSvg({ ...house, rooms, circuits }, { extra: idLabels(circuits) + feeds, view: [128, 655, 212, 172] });
 const livingPlan = planSvg({ ...house, rooms, circuits }, { extra: idLabels(circuits) + feeds, view: [826, 398, 356, 274] });
 
 const html = `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Lighting specification</title>
-<style>${STYLE} .hatchview { margin-bottom: 3mm; } .hatchview .box { width: 82%; } .plan .hatch { fill: #fff; stroke: #1d2630; stroke-width: 2.5; } .plan .hatch.air { stroke: #257de0; stroke-dasharray: 5 4; }</style></head><body>
+<style>${STYLE} .hatchview { margin-bottom: 3mm; } .hatchview .box { width: 82%; } .plan .hatch { fill: #fff; stroke: #1d2630; stroke-width: 2.5; } .plan .hatch.air { fill: none; stroke: #257de0; stroke-dasharray: 5 4; } .plan .hatch.unit { fill: #cfe1f5; stroke-dasharray: none; } .plan .airslot { fill: none; stroke: #257de0; stroke-width: 5; }</style></head><body>
 <h1>Lighting specification</h1>
 <p class="meta">Ground floor, veranda and pool area. Based on electrical drawing ΗΛ02 (2022), the architect’s drawings (January 2026) and your SketchUp model (December 2026), which decides where they differ. For pricing and for the electrical engineer’s review.</p>
 
@@ -443,9 +443,9 @@ ${table(['Room', 'Colour', 'Target', 'Light needed', 'Light installed', 'Average
 <div class="boxed">${edgeSection}<div>
 <h3>Bedrooms: a warm, flush line along two walls</h3>
 <ul>
-<li>The line runs 15 cm from the wall, above the headboard and the terrace window. That is clear of the curtains and of the air slot by the window.</li>
+<li>The line runs 15 cm from the wall, above the headboard and the terrace window. That is clear of the curtains.</li>
 <li>The two walls are two outputs that always dim together.</li>
-<li>The driver sits above the ceiling beside the air conditioner, and is reached through the same opening.</li>
+<li>The driver sits above the ceiling near the hall, behind a small hatch.</li>
 <li>The fan hangs at the light point, over the foot of the bed. Moving shadows should be faint, because the light starts beyond its blades.</li>
 </ul>
 <h3>Learning space: three lines, each on its own button</h3>
@@ -497,7 +497,7 @@ ${table(['Room', 'Ceiling frame', 'Load', 'Lit mirrors', 'Relay', 'Light level']
 <h3>A quiet edge, lit walls and two fans</h3>
 <ul>
 <li>A flush line, as in the bedrooms, runs 15 cm from the terrace window. It lights the room from the side and leaves the middle of the ceiling to the fans.</li>
-<li>It has two outputs, for the lounge (A.52.2) and the dining side (A.52.3). One driver and controller (CU523) serve both, above the ceiling beside the air conditioner.</li>
+<li>It has two outputs, for the lounge (A.52.2) and the dining side (A.52.3). One driver and controller (CU523) serve both, behind a small hatch on the corridor side.</li>
 <li>One fan (F4) hangs over the sofa and one (F5) over the dining table, ${n(lineLength([fans.find((f) => f.id === 'F4').fixtures[0], fans.find((f) => f.id === 'F5').fixtures[0]]))} m apart. Place the foot of the arc lamp so that its arm stays at least 30 cm from the blades.</li>
 <li>The pelmet hides the strip above the television wall. The light falls down the wall behind the screen, so it does not shine on the picture.</li>
 <li>Use 2700 K for every light in this room. The kitchen ceiling, pendants and island are part of the same view, so they are 2700 K too.</li>
@@ -529,7 +529,7 @@ ${table(['Item', 'Requirement'], [
 <li><strong>Drilling.</strong> First find the steel, cables and pipes in the slab with a detector, and drill beside them. Use metal anchors approved for ceilings, not the supplied screws, which are for wood only. The support must not swing or turn.</li>
 <li><strong>Supply.</strong> There must be a permanent live, a neutral and an earth at the light point. The light and the fan share it.</li>
 <li><strong>Isolation.</strong> The manual asks for a switch that cuts all poles, and for a separate one per fan, so that each remote can be paired on its own. The Shelly switches only the live wire, so the breaker must provide the full cut.</li>
-<li><strong>Shelly.</strong> Place it above the ceiling, in the box with the light controller beside the air conditioner, not inside the fan. In the living room, one box serves both fans.</li>
+<li><strong>Shelly.</strong> Place it above the ceiling, in the box with the light controller, not inside the fan. In the living room, one box serves both fans.</li>
 <li><strong>Hidden cables.</strong> Every fan cable runs in conduit above the board and comes out under the fan’s own cover. Supports and cables go in before the ceiling is closed.</li>
 </ul></div></div>
 <p class="meta">The 2.3 m, 0.3 m, 30 kg and isolation rules come from Lucci Air manuals for similar DC fans. Follow the booklet in the box. Order the “NL” (no light) versions. The Climate IV with a light looks the same and has a different code. Greek shops list the Climate IV white NL as 8021610330.</p>
@@ -570,12 +570,13 @@ ${table(['Room', 'Instead of', 'Install', 'Circuits', 'Length', 'Load'], [
 
 <h2 class="page">For the ceiling builder: lines and hatches</h2>
 ${flushPlan}
-<p class="key"><b style="background:#d9480f"></b>Flush line of light<b style="background:#7a3e9d"></b>Fan, on a steel support<b class="dot" style="background:#fff;outline:1.5pt solid #1d2630"></b>Service hatch, 30 × 30 cm<b style="background:#257de0"></b>Air conditioner (dashed), assumed place</p>
+<p class="key"><b style="background:#d9480f"></b>Flush line of light<b style="background:#7a3e9d"></b>Fan, on a steel support<b class="dot" style="background:#fff;outline:1.5pt solid #1d2630"></b>Service hatch, 30 × 30 cm<b style="background:#cfe1f5;height:8pt"></b>Air conditioner<b style="background:#257de0"></b>Its air slots, and grilles and hatches (dashed), proposed</p>
 <p class="note"><strong>Mark every line, air slot and hatch on site and approve them together before the steel channels go up.</strong> Run the channels so that none crosses a hatch, and keep pipes and ducts out of the space above it.</p>
 <ul class="tight">
 <li>The numbers are circuit numbers. The table that follows has the distances to the walls.</li>
-<li>By the bedroom, living room and learning space windows, the line is 15 cm from the wall and the air slot about 25 cm. Keep at least 3 cm of board between their frames.</li>
-<li>The four air conditioners need a service opening anyway, and the light drivers beside them are reached through it. If one is out of reach, add a hatch there too.</li>
+<li><strong>Air conditioning:</strong> the units are drawn where the site photos show them. Slots, grilles and ducts are a proposal. Do not close a ceiling until the installer has confirmed them, and see the air conditioning specification.</li>
+<li><strong>Heights:</strong> the units seem to hang too low for a ceiling at 3.20 m. The proposal is about 3.10 m in the corridor, laundry and bedroom 2 hall, and 3.20 m elsewhere. Measure first.</li>
+<li>Four light drivers sit beside air conditioners and are reached through their hatches. If one is out of reach, add a hatch there too.</li>
 </ul>
 
 <h2 class="page">For the ceiling builder: distances to the walls</h2>
@@ -733,7 +734,7 @@ ${table(['Summary', 'Indoor lighting', 'Pendants, lamp and plasterwork', 'Fans',
 
 <h2 class="page">Confirm before ordering</h2>
 <ol class="tight">
-<li><strong>Ceilings and fan fixings.</strong> That all ceilings are flat, the living room included. Whether the concrete at the four fan positions can carry 30 kg each. That the bedroom fans are clear of the air conditioners’ service openings. The finished room height. About 3.05 m is expected, and the light levels are calculated for 3.00 m.</li>
+<li><strong>Ceilings and fan fixings.</strong> That all ceilings are flat, the living room included. Whether the concrete at the four fan positions can carry 30 kg each. That the fans are clear of the air ducts. The finished room height. About 3.05 m is expected, and the light levels are calculated for 3.00 m.</li>
 <li><strong>What is installed.</strong> This assumes the cables and switch boxes follow the 2022 electrical drawing. Later drawings show no electrical points. Check them now, while the ceilings are open.</li>
 <li><strong>SketchUp model.</strong> It has no beams over the bedroom terraces, which the architect’s plan shows, and it does not show the ceilings. Confirm the beams.</li>
 <li><strong>Cables for the outside lamps.</strong> Cables are in place on every pillar and on both sides of every sliding door. Confirm where they start, their height, and that they are 230 V.</li>
