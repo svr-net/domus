@@ -183,7 +183,7 @@ ${table(['', ...kinds.map((u) => `${u.indoor} with ${u.outdoor}`)], [
 <li>Each unit cools and heats, without a rattle.</li>
 <li>All copper pipes and drains are insulated, with no gaps.</li>
 <li>The filter, drain pan and electrical box can be reached.</li>
-<li>Air slots and grilles are marked on the ceiling plan, clear of the edge lights and curtains.</li>
+<li>Air slots and grilles are marked on the ceiling plan together with the flush lines of light. By the windows the line is 15 cm from the wall and the slot about 25 cm. The service openings also give access to the light drivers.</li>
 <li>The control cable for the app is in place.</li>
 <li>Take photos of every open ceiling, with a tape measure in view.</li>
 </ol>

@@ -72,7 +72,7 @@ test('house config is consistent with the drawing and the device ratings', () =>
     const lines = p.buttons.filter((b) => !wall(b[0])).length;
     assert.ok(lines <= 4 && Boolean(lines) === Boolean(p.by), p.place);
   }
-  assert.equal(house.switchPoints.filter((p) => !p.new).reduce((n, p) => n + p.buttons.length, 0), 39);
+  assert.equal(house.switchPoints.filter((p) => !p.new).reduce((n, p) => n + p.buttons.length, 0), 45); // 39 on the drawing. The study has three lights, so two of its switches have four buttons
   // Every new line must pass over the light point that feeds it, or state the length of its cable hidden in the ceiling.
   for (const c of house.circuits.filter((x) => x.feed)) {
     const [x, y] = c.feed;
@@ -85,9 +85,13 @@ test('house config is consistent with the drawing and the device ratings', () =>
   }
   const total = (key) => house.circuits.reduce((n, c) => n + (c[key] ?? 0), 0);
   const walls = house.circuits.filter((c) => c.kind === 'wall');
-  assert.deepEqual([total('replacesSpots'), total('replacesCeiling'), walls.reduce((n, c) => n + (c.drawn ?? c.fixtures.length), 0)], [26, 14, 6]);
+  assert.deepEqual([total('replacesSpots'), total('replacesCeiling'), walls.reduce((n, c) => n + (c.mount === 'pillar' ? 0 : c.drawn ?? c.fixtures.length), 0)], [26, 14, 6]);
   // One lamp on each side of every veranda opening.
-  for (const c of walls) assert.equal(c.fixtures.length, c.room === 'utility' ? 1 : 2, c.id);
+  const pillars = walls.filter((c) => c.mount === 'pillar');
+  for (const c of walls) if (!pillars.includes(c)) assert.equal(c.fixtures.length, c.room === 'utility' ? 1 : 2, c.id);
+  // One lamp on the front of every pillar, where the cable comes out.
+  const middle = house.plan.columns.map((p) => [(p[0][0] + p[1][0]) / 2, Math.min(...p.map(([, y]) => y))].map((v) => v.toFixed(0)).join());
+  assert.deepEqual(pillars.flatMap((c) => c.fixtures).map((p) => p.map((v) => v.toFixed(0)).join()).sort(), middle.sort());
 });
 
 test('every room is bright enough, and fans are only where they belong', () => {
@@ -99,14 +103,36 @@ test('every room is bright enough, and fans are only where they belong', () => {
   assert.deepEqual(house.circuits.filter((c) => c.kind === 'fan').map((c) => c.room), ['bed1', 'bed2', 'living', 'living']);
   // One light colour for each purpose, and one for lights that are seen together.
   for (const c of house.circuits) assert.equal(Boolean(c.kelvin), ['linear', 'lamp'].includes(c.kind), c.id);
-  // Bathrooms have a closed frame on the ceiling and mirrors with their own light. The study is lit from its ceiling edges.
+  // Bathrooms have a closed frame on the ceiling and mirrors with their own light. The study has three lines that switch separately.
   for (const id of ['bath1', 'bath2', 'bath3']) {
     const list = house.circuits.filter((c) => c.room === id);
     const [frame] = list.find((c) => c.name === 'Ceiling frame').fixtures;
     assert.ok(frame.length === 5 && frame[0].join() === frame[4].join(), id);
     assert.equal(list.filter((c) => c.mount === 'mirror').length, 1, id);
   }
-  assert.equal(house.circuits.find((c) => c.id === '54.1').mount, 'corner');
+  const study = house.circuits.filter((c) => c.room === 'learning' && c.kind === 'linear');
+  assert.deepEqual(study.map((c) => [c.id, c.device, ...c.channels]), [['54.1', 'CU541', 0], ['54.3', 'CU541', 1], ['54.4', 'CU541', 2]]);
+  // Flush lines stay at least 12 cm from the walls, so that the profile fits beside the edge channel and a curtain.
+  for (const c of house.circuits.filter((x) => ['52.2', '52.3', '54.1', '54.3', '54.4', '55.1', '56.1'].includes(x.id))) {
+    const { outline } = house.rooms.find((r) => r.id === c.room);
+    const [xs, ys] = [0, 1].map((k) => outline.map((p) => p[k]));
+    for (const [x, y] of c.fixtures.flat()) assert.ok(Math.min(x - Math.min(...xs), Math.max(...xs) - x, y - Math.min(...ys), Math.max(...ys) - y) * house.plan.metresPerUnit > 0.12, c.id);
+  }
+  // Every driver above a ceiling can be reached: through a hatch in its room, clear of the lines and fans, or beside an air conditioner.
+  const at = house.plan.metresPerUnit;
+  for (const d of house.devices.filter((x) => x.driver && x.location.startsWith('Above the ceiling'))) {
+    if (d.location.endsWith('by the air conditioner')) continue;
+    const own = house.circuits.filter((c) => c.device === d.id && !c.mount);
+    const { outline } = house.rooms.find((r) => r.id === own[0].room);
+    const [xs, ys] = [0, 1].map((k) => outline.map((p) => p[k]));
+    const [x, y] = d.hatch;
+    assert.ok(Math.min(x - Math.min(...xs), Math.max(...xs) - x, y - Math.min(...ys), Math.max(...ys) - y) * at > 0.2, `${d.id} hatch is in a wall`);
+    for (const c of house.circuits.filter((q) => q.kind === 'linear' && !q.mount && q.room === own[0].room)) for (const f of c.fixtures) for (let i = 1; i < f.length; i++) {
+      const [[ax, ay], [bx, by]] = [f[i - 1], f[i]];
+      const gap = Math.max(Math.min(ax, bx) - x, x - Math.max(ax, bx), Math.min(ay, by) - y, y - Math.max(ay, by));
+      assert.ok(gap * at > 0.18, `${d.id} hatch touches ${c.id}`);
+    }
+  }
   const hanging = house.circuits.filter((c) => c.mount === 'pendant').flatMap((c) => c.fixtures);
   for (const f of house.circuits.filter((c) => c.kind === 'fan')) {
     for (const p of hanging) assert.ok(Math.hypot(p[0] - f.fixtures[0][0], p[1] - f.fixtures[0][1]) * house.plan.metresPerUnit > 1.2, `${f.id} is too close to a pendant`);
@@ -152,8 +178,9 @@ test('lights switch, dim and reject bad input', async (t) => {
   const { call, hub } = await boot(t);
   const on = await call('POST', '/api/circuits/55.4', { on: true, brightness: 50 });
   assert.deepEqual(on.data, { on: true, brightness: 50, watts: 43.2, online: true });
-  assert.equal((await call('POST', '/api/circuits/52.4', { on: true })).data.on, true);
-  assert.equal((await call('POST', '/api/circuits/52.4', { brightness: 10 })).status, 400);
+  assert.equal((await call('POST', '/api/circuits/53.6', { on: true })).data.on, true);
+  assert.equal((await call('POST', '/api/circuits/53.6', { brightness: 10 })).status, 400);
+  assert.equal((await call('POST', '/api/circuits/E1', { on: true, brightness: 50 })).data.watts, 26, 'four pillar lamps at half');
   assert.equal((await call('POST', '/api/circuits/55.4', { brightness: 0 })).status, 400);
   assert.equal((await call('POST', '/api/circuits/55.4', {})).status, 400);
   assert.equal((await call('POST', '/api/circuits/99.9', { on: true })).status, 404);
@@ -161,11 +188,11 @@ test('lights switch, dim and reject bad input', async (t) => {
   assert.equal((await call('POST', '/api/circuits/55.3', { brightness: 50 })).status, 400, 'mirrors do not dim');
   await call('POST', '/api/off', { room: 'bath1' });
   assert.equal(hub.state['55.4'].on, false);
-  assert.equal(hub.state['52.4'].on, true);
+  assert.equal(hub.state['53.6'].on, true);
   await call('POST', '/api/circuits/F1', { on: true });
   assert.equal((await call('POST', '/api/circuits/F1', { brightness: 50 })).status, 400);
   await call('POST', '/api/circuits/55.1', { on: true, brightness: 50 });
-  assert.equal(hub.state['55.1'].watts, 54, 'both halves of an edge light count');
+  assert.equal(hub.state['55.1'].watts, 50.4, 'both halves of an edge light count');
   await call('POST', '/api/off', {});
   assert.ok(Object.entries(hub.state).every(([id, s]) => s.on === (id === 'F1')), 'only the fan keeps running');
 });
@@ -178,13 +205,13 @@ test('commands use the documented Shelly methods and one dead device does not bl
     return { 'light:0': { output: true, brightness: 20, apower: 5 }, 'light:1': { output: true, brightness: 20, apower: 5 }, 'light:2': { output: true, brightness: 20, apower: 5 }, 'switch:0': { output: false } };
   };
   const { store, hub, call } = await boot(t, { demo: false, rpc: rpcFake });
-  store.data.addresses = { RL524: '10.0.0.2', CU523: '10.0.0.9', CU541: '10.0.0.1' };
+  store.data.addresses = { DM524: '10.0.0.2', CU523: '10.0.0.9', CU541: '10.0.0.1' };
   await call('POST', '/api/off', { room: 'learning' }); // the wall light there has no address
   const { data } = await call('POST', '/api/off', { room: 'living' });
   assert.deepEqual(data.failed.map((f) => f.id).sort(), ['52.1', '52.2', '52.3', '52.6', '52.7', '52.8', '52.9', 'L1']);
-  assert.deepEqual(sent.sort(), [['10.0.0.1', 'Light.Set', { id: 0, on: false }], ['10.0.0.1', 'Light.Set', { id: 1, on: false }], ['10.0.0.1', 'Light.Set', { id: 2, on: false }], ['10.0.0.2', 'Switch.Set', { id: 0, on: false }]]);
+  assert.deepEqual(sent.sort(), [['10.0.0.1', 'Light.Set', { id: 0, on: false }], ['10.0.0.1', 'Light.Set', { id: 1, on: false }], ['10.0.0.1', 'Light.Set', { id: 2, on: false }], ['10.0.0.2', 'Light.Set', { id: 0, on: false }]]);
   assert.equal(hub.state['54.1'].brightness, 20);
-  assert.equal(hub.state['54.1'].watts, 15);
+  assert.equal(hub.state['54.1'].watts, 5);
   assert.equal(hub.state['52.2'].online, false);
 });
 
