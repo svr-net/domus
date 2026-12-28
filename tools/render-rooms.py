@@ -968,9 +968,6 @@ def kitchen():
     cable([P(1057, 808, 0.92), P(1057, 808, 1.26), P(1057, 804, 1.31), P(1057, 799, 1.25), P(1057, 799, 1.18)], 0.011, steel)
     box(1000, 795, 1016, 808, 0.915, 1.25, dark, 0.01)  # coffee machine
     box(1020, 798, 1031, 807, 0.915, 1.08, ceramic, 0.02)
-    # Light line on the wall, under the window sill
-    box(1006, 810.8, 1139.2, 812, 1.115, 1.13, alu)
-    box(1006.4, 810.9, 1138.8, 811.8, 1.110, 1.115, lit('worktop', 840, 0.021, 0.7))
     box(1016, 810.2, 1113, 814, 1.13, 1.152, white, 0.002)
     # Island: 3.0 x 1.3 m, with open shelves at the ends and on the stool side
     box(1016, 690, 1112, 727, 0.08, 0.86, white)
@@ -1187,22 +1184,22 @@ def suite(mirrored):
     doorset('x', 212, 255, 656, -1)
     frame('x', 268, 286, 656, -1, 0.35, 1.95, 1.6, 1.0, walnut)
     box(268, 655.4, 286, 656, 0.35, 1.95, mat('mirror', (0.9, 0.9, 0.9), 0.01, 1.0))
-    # Bed with a quilted headboard, bench at its foot
-    rug(150, 446, 255, 577)
+    # Bed with a quilted headboard, as far from the window as from the dressing table, and a bench at its foot
+    rug(150, 467, 255, 598)
     for i in range(3):
-        box(107.5, 464 + i * 31.4, 112, 464 + (i + 1) * 31.4 - 0.2, 0.25, 1.08, cream, 0.03)
-    box(111, 465, 208, 558, 0.12, 0.34, cream, 0.02)
-    box(111.5, 466, 206, 557, 0.34, 0.56, white, 0.05)
-    box(146, 462.6, 209, 560.4, 0.22, 0.60, quilt(), 0.05)
+        box(107.5, 485 + i * 31.4, 112, 485 + (i + 1) * 31.4 - 0.2, 0.25, 1.08, cream, 0.03)
+    box(111, 486, 208, 579, 0.12, 0.34, cream, 0.02)
+    box(111.5, 487, 206, 578, 0.34, 0.56, white, 0.05)
+    box(146, 483.6, 209, 581.4, 0.22, 0.60, quilt(), 0.05)
     for x in (116, 203):
-        for y in (469, 554):
+        for y in (490, 575):
             box(x - 1.5, y - 1.5, x + 1.5, y + 1.5, 0, 0.12, walnut)
-    for y, m, lean, x in ((468, white, -28, 114), (514, white, -28, 114), (472, pillow, -20, 122), (518, pillow, -20, 122), (482, linen, -16, 128), (528, linen, -16, 128)):
+    for y, m, lean, x in ((489, white, -28, 114), (535, white, -28, 114), (493, pillow, -20, 122), (539, pillow, -20, 122), (503, linen, -16, 128), (549, linen, -16, 128)):
         o = box(x, y, x + 7, y + (39 if m is white else 23), 0.56, 0.98 if m is white else 0.96, m, 0.07)
         o.rotation_euler.y = math.radians(-lean if flip else lean)
-    box(214, 474, 233, 550, 0.26, 0.45, cream, 0.03)
-    rods([(P(x, y, 0), P(x, y, 0.27)) for x in (217, 230) for y in (480, 544)], 0.009, dark)
-    for y in (439, 562):
+    box(214, 495, 233, 571, 0.26, 0.45, cream, 0.03)
+    rods([(P(x, y, 0), P(x, y, 0.27)) for x in (217, 230) for y in (501, 565)], 0.009, dark)
+    for y in (460, 583):
         box(107.5, y, 129, y + 24, 0.08, 0.44, cream, 0.004)
         box(107.5, y - 0.4, 129.6, y + 24.4, 0.44, 0.47, walnut, 0.003)
         box(129, y + 0.4, 129.5, y + 23.6, 0.262, 0.268, dark)
@@ -1230,7 +1227,7 @@ def suite(mirrored):
         frame('x', a, b, 656, -1, z0, z1, 0.8, 0.9, white)
         panel('x', b, a, 655.6, z0, z1, picture('jungle' if i % 2 else 'forest'), (0.1 + 0.2 * i, 0.15 + 0.1 * i, 0.32 + 0.2 * i, 0.5 + 0.1 * i))
     palm(130, 632, 1.45, 5, (108.5, 580, 170, 654))
-    for y in (452, 588):
+    for y in (473, 610):
         plate(107.4, y, 1, (1, 0), 0.8)
     plate(206, 656, 3, (0, -1))
     # Bathroom
@@ -1778,7 +1775,7 @@ CAMERAS = {  # position, target (plan units and metres), lens
     'living': ((896, 652, 1.6), (1062, 470, 1.4), 17),
     'dining': ((1135, 560, 1.6), (872, 618, 1.38), 18),
     'kitchen': ((972, 592, 1.62), (1088, 765, 1.4), 15),
-    'bedroom': ((1338, 596, 1.45), (1500, 515, 1.72), 14),
+    'bedroom': ((1338, 548, 1.5), (1500, 538, 1.75), 13),
     'bathroom': ((1320, 757, 1.55), (1464, 715, 1.42), 13),
     'learning': ((674, 586, 1.55), (545, 466, 1.52), 14),
     'bathroom3': ((808, 733, 1.5), (700, 693, 1.6), 12),

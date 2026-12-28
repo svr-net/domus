@@ -65,7 +65,29 @@ function pieces(house, room, circuits) {
   return out;
 }
 
-/** Light level per room, in lux. Rooms with the same `space` are open to each other. */
+/** Direct light at every point of a grid inside an outline, in lux. */
+function grid(outline, plane, u, sources) {
+  const poly = outline.map((p) => p.map((v) => v * u));
+  const [xs, ys] = [0, 1].map((k) => poly.map((p) => p[k]));
+  const lux = [];
+  for (let x = Math.min(...xs) + ASSUMED.step / 2; x < Math.max(...xs); x += ASSUMED.step) {
+    for (let y = Math.min(...ys) + ASSUMED.step / 2; y < Math.max(...ys); y += ASSUMED.step) {
+      if (!inside(poly, x, y)) continue;
+      let e = 0;
+      for (const s of sources) {
+        const d = [x - s.x, y - s.y, plane - s.z];
+        const r2 = d[0] ** 2 + d[1] ** 2 + d[2] ** 2;
+        const out = d[0] * s.normal[0] + d[1] * s.normal[1] + d[2] * s.normal[2];
+        if (out <= 0) continue;
+        e += ((s.lumens / Math.PI) * out * -d[2]) / r2 ** 2;
+      }
+      lux.push(e);
+    }
+  }
+  return lux;
+}
+
+/** Light level per room, in lux. Rooms with the same `space` are open to each other. A room may name a `spot`: one work surface in it. */
 export function illuminance(house, uses = (c) => c.general) {
   const u = house.plan.metresPerUnit;
   const { height } = house.ceiling;
@@ -81,23 +103,7 @@ export function illuminance(house, uses = (c) => c.general) {
     const direct = {};
     for (const r of group) {
       const poly = r.outline.map((p) => p.map((v) => v * u));
-      const xs = poly.map((p) => p[0]);
-      const ys = poly.map((p) => p[1]);
-      const lux = [];
-      for (let x = Math.min(...xs) + ASSUMED.step / 2; x < Math.max(...xs); x += ASSUMED.step) {
-        for (let y = Math.min(...ys) + ASSUMED.step / 2; y < Math.max(...ys); y += ASSUMED.step) {
-          if (!inside(poly, x, y)) continue;
-          let e = 0;
-          for (const s of sources) {
-            const d = [x - s.x, y - s.y, r.plane - s.z];
-            const r2 = d[0] ** 2 + d[1] ** 2 + d[2] ** 2;
-            const out = d[0] * s.normal[0] + d[1] * s.normal[1] + d[2] * s.normal[2];
-            if (out <= 0) continue;
-            e += ((s.lumens / Math.PI) * out * -d[2]) / r2 ** 2;
-          }
-          lux.push(e);
-        }
-      }
+      const lux = grid(r.outline, r.plane, u, sources);
       const a = shoelace(poly);
       direct[r.id] = lux;
       landed += (lux.reduce((p, q) => p + q, 0) / lux.length) * a;
@@ -111,7 +117,8 @@ export function illuminance(house, uses = (c) => c.general) {
     for (const r of group) {
       const lux = direct[r.id].map((e) => e + reflected);
       const mean = lux.reduce((a, b) => a + b, 0) / lux.length;
-      results[r.id] = { lux: mean, lowest: Math.min(...lux), reflected };
+      const spot = r.spot && grid(r.spot.outline, r.spot.plane, u, sources);
+      results[r.id] = { lux: mean, lowest: Math.min(...lux), reflected, spot: spot && reflected + spot.reduce((a, b) => a + b, 0) / spot.length };
     }
   }
   return results;
