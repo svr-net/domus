@@ -10,7 +10,8 @@ export function fixtureSvg(circuit) {
     if (circuit.kind === 'linear') return `<polyline points="${pts(f)}"/>`;
     const [x, y] = f;
     if (circuit.kind === 'fan') return `<path d="M${x},${y} m-3,0 a3,3 0 1 0 6,0 a3,3 0 1 0 -6,0 M${x},${y - 3} V${y - 24} M${x + 2.6},${y + 1.5} l18.2,10.5 M${x - 2.6},${y + 1.5} l-18.2,10.5"/>`;
-    return circuit.kind === 'wall' ? `<path d="M${x - 8},${y} a8,8 0 0 1 16,0 z"/>` : `<circle cx="${x}" cy="${y}" r="8"/>`;
+    // Lamps by the doors face the pool, lamps on the pillars face the house.
+    return circuit.kind === 'wall' ? `<path d="M${x - 8},${y} a8,8 0 0 ${circuit.mount === 'pillar' ? 0 : 1} 16,0 z"/>` : `<circle cx="${x}" cy="${y}" r="8"/>`;
   };
   return `<g class="light ${circuit.kind}${circuit.kind !== 'wall' && circuit.kind !== 'fan' && !circuit.existing ? ' new' : ''}" data-circuit="${circuit.id}">${circuit.fixtures.map(shape).join('')}</g>`;
 }

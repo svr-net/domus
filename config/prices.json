@@ -16,7 +16,12 @@
     "fan Whitehaven 142": 329,
     "pool strip": 43.5,
     "Dimmer Gen3": 29.9,
-    "Plug S Gen3": 23.9
+    "Plug S Gen3": 23.9,
+    "Dimmer bypass": 4.9,
+    "flush profile": 5,
+    "up and down lamp": 10.6,
+    "GU10 wide": 5.28,
+    "GU10 narrow": 5.28
   },
   "estimated": {
     "XLG-100-24": 32,
@@ -27,12 +32,14 @@
     "strip IP65": 14,
     "strip IP67": 17,
     "strip steps": 12,
-    "profile corner": 8,
     "profile": 12,
     "profile small": 5,
     "profile outdoor": 15,
     "box": 15,
-    "box recess": 25,
+    "hatch": 25,
+    "hatch damp": 35,
+    "flush fitting": 15,
+    "hatch fitting": 15,
     "box IP65": 25,
     "frame": 4,
     "access point": 110,
@@ -50,9 +57,7 @@
     "pendant": 150,
     "arc lamp": 220,
     "pelmet": 40,
-    "veranda ledge": 30,
     "garden spot": 45,
-    "wall lamp": 60,
     "pool lip": 80
   },
   "work": {
@@ -73,7 +78,8 @@
       "pool line": 12,
       "pendants": 3,
       "garden spot": 1,
-      "wall lamp": 1.5
+      "new lamp cable": 1.5,
+      "wall lamp": 0.75
     },
     "electrical certificate": 200
   },

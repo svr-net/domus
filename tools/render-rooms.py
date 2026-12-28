@@ -252,57 +252,17 @@ def lit(name, lumens_per_metre, width, dim, color=WARM):
 
 
 def line(circuit, dim):
-    """Surface profile 30 x 22 mm on the ceiling with an opal face."""
+    """Trimless profile in the plasterboard: only its opal cover shows, 15 mm wide and flush with the ceiling."""
     c = next(c for c in house['circuits'] if c['id'] == circuit)
     if evening:
         dim = min(dim, 0.15)
-    if c.get('mount') == 'corner':
-        return edge(c, dim)
-    m = lit('line' + circuit, c['wattsPerMetre'] * 70, 0.026, dim, LIGHT[c['kelvin']])
+    m = lit('line' + circuit, c['wattsPerMetre'] * 70, 0.015, dim, LIGHT[c['kelvin']])
     for path in c['fixtures']:
         for (x0, y0), (x1, y1) in zip(path, path[1:]):
             a, b = P(x0, y0, H), P(x1, y1, H)
-            along = (b - a).normalized() * (0.015 if len(path) > 2 else 0)  # so that the corners of a frame close
+            along = (b - a).normalized() * 0.0075  # so that corners close
             side = Vector((0, 1, 0)) if y0 == y1 else Vector((1, 0, 0))
-            mesh_box(a - along - side * 0.015, b + along + side * 0.015 - Vector((0, 0, 0.018)), white)
-            mesh_box(a - along * 0.8 - side * 0.013 - Vector((0, 0, 0.018)), b + along * 0.8 + side * 0.013 - Vector((0, 0, 0.023)), m)
-    if 'feed' in c:
-        fx, fy = c['feed']
-        if 'hiddenCable' in c:  # the box stands at the nearest side of the frame
-            sides = [q for f in c['fixtures'] for q in zip(f, f[1:])]
-            near = [(min(max(fx, min(a[0], b[0])), max(a[0], b[0])), min(max(fy, min(a[1], b[1])), max(a[1], b[1]))) for a, b in sides]
-            fx, fy = min(near, key=lambda q: math.dist(q, (fx, fy)))
-        (x0, y0), (x1, y1) = next(q for f in c['fixtures'] for q in zip(f, f[1:]) if min(q[0][0], q[1][0]) - 0.1 <= fx <= max(q[0][0], q[1][0]) + 0.1 and min(q[0][1], q[1][1]) - 0.1 <= fy <= max(q[0][1], q[1][1]) + 0.1)
-        f = P(fx, fy, H)
-        along, across = (Vector((1, 0, 0)), Vector((0, 1, 0))) if y0 == y1 else (Vector((0, 1, 0)), Vector((1, 0, 0)))
-        if len(c['fixtures'][0]) > 2 and (P(*c['fixtures'][0][0], H) + P(*c['fixtures'][0][2], H) - 2 * f).dot(across) > 0:
-            across = -across  # the box stands outside the frame
-        mesh_box(f - along * 0.13 + across * 0.016, f + along * 0.13 + across * 0.126 - Vector((0, 0, 0.06)), white, 0.004)
-
-
-def edge(c, dim):
-    """45 degree corner profile where the ceiling meets the walls. Its cable runs hidden in the ceiling."""
-    s = 0.024
-    m = lit('line' + c['id'], c['wattsPerMetre'] * 70, s * 1.3, dim, LIGHT[c['kelvin']])
-    pts = [P(*p, H) for p in c['fixtures'][0]]
-    outline = next(r for r in house['rooms'] if r['id'] == c['room'])['outline']
-    mid = sum((P(*p, H) for p in outline), Vector()) / len(outline)
-    for a, b in zip(pts, pts[1:]):
-        t = (b - a).normalized()
-        n = Vector((-t.y, t.x, 0))
-        n = n if n.dot(mid - a) > 0 else -n
-        for k, material in ((1.0, white), (1.06, m)):
-            low, side = Vector((0, 0, -s * k)), n * s * k
-            v = [a, a + side, a + low, b, b + side, b + low]
-            me = bpy.data.meshes.new('profile')
-            me.from_pydata([tuple(p) for p in v], [], [(1, 4, 5, 2)] if material is m else [(0, 1, 2), (3, 5, 4), (0, 3, 4, 1), (0, 2, 5, 3)])
-            me.materials.append(material)
-            bpy.context.collection.objects.link(bpy.data.objects.new('profile', me))
-    if 'feed' not in c:
-        return
-    x, y = c['feed']
-    wall_y = c['fixtures'][0][1][1]
-    box(x - 6.2, wall_y + 2, x + 6.2, wall_y + 7.2, H - 0.055, H, white, 0.004)
+            mesh_box(a - along - side * 0.0075, b + along + side * 0.0075 - Vector((0, 0, 0.001)), m)
 
 
 def fan(circuit, turn=0.3):
@@ -1126,7 +1086,8 @@ def learning():
             bpy.ops.mesh.primitive_uv_sphere_add(radius=rnd.uniform(0.018, 0.045), segments=16, ring_count=10, location=V(a, r, z - 0.07 * i))
             bpy.context.object.data.materials.append(mat(f'toy{i % 4}', ((0.6, 0.03, 0.03), (0.75, 0.45, 0.03), (0.05, 0.30, 0.28), (0.6, 0.03, 0.03))[i % 4], 0.35))
     cage()
-    line('54.1', 0.8)
+    for c in ('54.1', '54.3', '54.4'):
+        line(c, 0.8)
 
 
 def parrot(at):
@@ -1456,33 +1417,51 @@ def bush(x, y, z, r, seed):
     leaves(at, r, 0.05, 1500, mat('bush', (0.10, 0.15, 0.06), 0.8), seed)
 
 
-def wall_lights(level, lumens=200):
-    """Wall lamps on both sides of each veranda opening, shining up and down (lumens each way)."""
+def lounger(x):
+    """Sunbed: a frame on four legs carries the seat, and struts carry the raised back."""
+    rail, seat, hinge, long, tilt = DECK + 0.26, DECK + 0.30, 160, 0.62, math.radians(32)
+    for a in (x, x + 28.5):
+        box(a, 108, a + 1.5, 186, rail, rail + 0.04, dark)
+        for y in (112, 180):
+            box(a, y, a + 1.5, y + 2, DECK, rail, dark)
+    for y in (108, 146, 184.5):
+        box(x, y, x + 30, y + 1.5, rail, rail + 0.04, dark)
+    box(x + 0.6, 109, x + 29.4, hinge, seat, seat + 0.08, linen, 0.02)
+    away = (P(x, hinge + 10) - P(x, hinge)).normalized()
+    at = lambda px, s, up: P(px, hinge, seat) + away * (s * math.cos(tilt) - up * math.sin(tilt)) + Vector((0, 0, s * math.sin(tilt) + up * math.cos(tilt)))
+    v = [tuple(at(px, s, up)) for px in (x + 0.6, x + 29.4) for s, up in ((0, 0), (long, 0), (long, 0.08), (0, 0.08))]
+    me = bpy.data.meshes.new('back')
+    me.from_pydata(v, [], [(0, 1, 2, 3), (7, 6, 5, 4), (0, 4, 5, 1), (1, 5, 6, 2), (2, 6, 7, 3), (3, 7, 4, 0)])
+    me.materials.append(linen)
+    bpy.context.collection.objects.link(bpy.data.objects.new('back', me))
+    rods([(at(a, 0, -0.012), at(a, long, -0.012)) for a in (x + 1, x + 29)] + [(at(a, long * 0.72, -0.012), P(a, 182, rail + 0.02)) for a in (x + 1, x + 29)] + [(at(x + 1, long * 0.72, -0.012), at(x + 29, long * 0.72, -0.012))], 0.011, dark)
+
+
+def wall_lights(dim):
+    """Up and down lamps with two bulbs of 575 lm, 85% of it through the glass: beside the doors, and on the house side of the pillars."""
+    glow = mat('walllight', WARMER, emit=dim)
     for c in house['circuits']:
-        if c['kind'] == 'wall':
-            for x, _ in c['fixtures'] if c['room'] != 'utility' else ():
-                box(x - 2, 409.5, x + 2, 414, 1.9, 2.15, dark)
-                for z, up in ((1.895, 0), (2.15, 1)):
-                    box(x - 1.6, 409.9, x + 1.6, 413.6, z, z + 0.005, mat('walllight', WARM, emit=level))
-                    bpy.ops.object.light_add(type='SPOT', location=P(x, 410.6, z + (0.03 if up else -0.02)))
-                    o = bpy.context.object
-                    o.rotation_euler.x = math.pi * up
-                    o.data.energy, o.data.color = lumens / 683 * 4, WARMER
-                    o.data.spot_size, o.data.spot_blend, o.data.shadow_soft_size = math.radians(75), 0.6, 0.02
+        if c['kind'] != 'wall' or c['room'] == 'utility':
+            continue
+        pillar = c.get('mount') == 'pillar'
+        for x, _ in c['fixtures']:
+            y0, y1 = (344, 346.7) if pillar else (411.3, 414)
+            box(x - 2.2, y0, x + 2.2, y1, 2.0, 2.15, dark, 0.002)
+            # Up: wide below the veranda ceiling, narrow along the wall by the doors, none below the open sky.
+            for z, up, angle in ((1.996, 0, 120), (2.15, 1, 120 if pillar else 36)):
+                if up and c['wattsEach'] < 13:
+                    continue
+                box(x - 1.7, y0 + 0.5, x + 1.7, y1 - 0.5, z, z + 0.004, glow)
+                bpy.ops.object.light_add(type='SPOT', location=P(x, (y0 + y1) / 2, z + (0.02 if up else -0.015)))
+                o = bpy.context.object
+                o.rotation_euler.x = math.pi * up
+                cone = 2 * math.pi * (1 - math.cos(math.radians(angle / 2)))
+                o.data.energy, o.data.color = 575 * 0.85 * dim / 683 * 4 * math.pi / cone, WARMER
+                o.data.spot_size, o.data.spot_blend, o.data.shadow_soft_size = math.radians(min(angle * 1.25, 170)), 0.7, 0.02
 
 
 def outdoor_lights(plaster, pool):
-    """The pool leads, the steps are faint, the veranda ceiling glows and the olive trees are lit."""
-    # Veranda: strip on a ledge behind the front beam, lighting the ceiling 14 cm above it
-    glow = lit('veranda', 1248, 0.010, 0.7, WARMER)
-    for x0, x1 in ((869, 1136), (505, 663)):
-        z = SOFFIT - 0.15
-        box(x0, 343, x1, 343.5, z, BEAM, plaster)
-        box(x0, 343, x1, 348.5, z, z + 0.010, plaster)
-        box(x0, 348, x1, 348.5, z + 0.010, z + 0.045, plaster)
-        for x in (x0, x1 - 0.5):
-            box(x, 343, x + 0.5, 348, z + 0.010, BEAM, plaster)
-        box(x0 + 3, 345.4, x1 - 3, 345.9, z + 0.010, z + 0.013, glow)
+    """The pool leads, the steps are faint, the lamps on the pillars light the veranda and the olive trees are lit."""
     # Steps: the same strips, front edges only, just bright enough to walk by
     steps = lit('steps', 350, 0.006, 0.04, WARMER)
     for i in range(3):
@@ -1524,7 +1503,7 @@ def outdoor_lights(plaster, pool):
         z = -1.69 - 0.16 * i - 0.03
         box(-66 + 15 * i, -108, -65.7 + 15 * i, -65, z - 0.003, z, steps)
     box(1711, -66, 1711.6, -9, 1.27, 1.273, steps)
-    wall_lights(0.4)
+    wall_lights(0.35)
 
 
 def west_side(plaster, pave):
@@ -1671,16 +1650,7 @@ def exterior(view):
     box(1428, -133, 1660, -132.4, DECK, DECK + 0.95, glass())
     # Furniture on the deck
     for x in (582, 661, 739, 1254, 1357):
-        box(x, 109, x + 30, 160, DECK + 0.25, DECK + 0.33, linen, 0.02)
-        o = box(x, 158, x + 30, 185, DECK + 0.25, DECK + 0.33, linen, 0.02)
-        o.rotation_euler.x = math.radians(-32)
-        o.location.z += 0.15
-        for a in (x + 2, x + 27):
-            for y in (112, 178):
-                box(a, y, a + 1.5, y + 1.5, DECK, DECK + 0.25, dark)
-    leg_table(870, 366, 960, 396, 0.42, walnut)
-    box(1010, 372, 1120, 402, 0.1, 0.42, linen, 0.05)
-    box(1010, 396, 1120, 406, 0.1, 0.78, linen, 0.05)
+        lounger(x)
     # Barbecue and shower walls
     box(1690, 60, 1702, 245, DECK, 1.3, plaster)
     box(1660, 80, 1690, 239, DECK, DECK + 0.87, timber)
@@ -1718,45 +1688,51 @@ def exterior(view):
 
 
 def open_box():
-    """Close-up of one ceiling box, seen from below, with its cover off."""
-    W = Vector((0, 0, 1))
+    """Looking up through an open service hatch, 30 x 30 cm, at the driver and controller on the concrete."""
     grey = mat('driver', (0.55, 0.56, 0.58), 0.35, 0.8)
     yellow = mat('yellow', (0.9, 0.62, 0.02), 0.4)
     grn = mat('terminal', (0.02, 0.30, 0.06), 0.4)
     blk = mat('cable', (0.015, 0.015, 0.015), 0.5)
     red = mat('red', (0.5, 0.02, 0.02), 0.5)
     label = mat('label', (0.8, 0.8, 0.8), 0.5)
-    mesh_box((-2, -2, 0), (2, 2, 0.02), ceil)
-    m = lit('detail', 840, 0.026, 0.05)
-    mesh_box((-2, -0.103, 0), (2, -0.073, -0.018), white)
-    mesh_box((-2, -0.101, -0.018), (2, -0.075, -0.023), m)
-    # Tray, 260 x 110 x 60 mm
-    t = 0.0025
-    mesh_box((-0.13, -0.055, 0), (0.13, 0.055, -t), white)
-    for a, b in (((-0.13, -0.055, 0), (0.13, -0.055 + t, -0.057)), ((-0.13, 0.055 - t, 0), (0.13, 0.055, -0.057)),
-                 ((-0.13, -0.055, 0), (-0.13 + t, 0.055, -0.057)), ((0.13 - t, -0.055, 0), (0.13, 0.055, -0.057))):
-        mesh_box(a, b, white)
-    # Existing light point, with its cable
-    cyl((-0.110, 0.034, -0.0035), 0.013, 0.003, mat('hole', (0.02, 0.02, 0.02), 0.9))
-    cable([(-0.110, 0.034, 0), (-0.110, 0.034, -0.02), (-0.112, 0.01, -0.026), (-0.100, 0.0, -0.022), (-0.082, 0.0, -0.020)], 0.0035, blk)
-    # Driver, 140 x 63 x 32 mm
-    mesh_box((-0.085, -0.038, -0.003), (0.055, 0.025, -0.035), grey, 0.003)
-    mesh_box((-0.072, -0.030, -0.035), (0.042, 0.017, -0.0354), label)
-    mesh_box((-0.070, -0.028, -0.0354), (-0.052, 0.015, -0.0357), dark)
-    mesh_box((0.022, -0.028, -0.0354), (0.040, 0.015, -0.0357), dark)
-    # Controller, 42 x 37 x 12 mm
-    mesh_box((0.076, -0.024, -0.010), (0.118, 0.013, -0.022), yellow, 0.002)
-    mesh_box((0.079, -0.029, -0.010), (0.115, -0.020, -0.020), grn, 0.001)
+    slab = mat('slab', (0.42, 0.42, 0.41), 0.95)
+    h, t, top = 0.15, 0.0125, 0.30
+    for lo, hi in (((-2, h), (2, 2)), ((-2, -2), (2, -h)), ((-2, -h), (-h, h)), ((h, -h), (2, h))):
+        mesh_box((*lo, 0), (*hi, t), ceil)
+    mesh_box((-2, -2, top), (2, 2, top + 0.05), slab)
+    # The line of light, flush with the board
+    m = lit('detail', 840, 0.015, 0.05)
+    mesh_box((-2, -0.3575, -0.0006), (2, -0.3425, 0.001), m)
+    # Aluminium frame of the hatch, and its door hanging open
+    for a, b in (((-h, -h), (h, -h + 0.004)), ((-h, h - 0.004), (h, h)), ((-h, -h), (-h + 0.004, h)), ((h - 0.004, -h), (h, h))):
+        mesh_box((*a, -0.0005), (*b, 0.03), steel)
+    mesh_box((-h - 0.013, -h + 0.006, -0.29), (-h - 0.0005, h - 0.006, 0.0), white, 0.001)
+    # Driver, 140 x 63 x 32 mm, screwed to the concrete
+    mesh_box((-0.115, -0.075, top - 0.032), (0.025, -0.012, top), grey, 0.003)
+    mesh_box((-0.102, -0.067, top - 0.0324), (0.012, -0.020, top - 0.032), label)
+    for x in (-0.100, -0.008):
+        mesh_box((x, -0.065, top - 0.0327), (x + 0.018, -0.022, top - 0.0324), dark)
+    # Controller, 42 x 37 x 12 mm, in a plastic box with its lid off
+    e = 0.002
+    mesh_box((0.050, -0.090, top - e), (0.130, -0.010, top), white)
+    for a, b in (((0.050, -0.090), (0.130, -0.090 + e)), ((0.050, -0.010 - e), (0.130, -0.010)), ((0.050, -0.090), (0.050 + e, -0.010)), ((0.130 - e, -0.090), (0.130, -0.010))):
+        mesh_box((*a, top - 0.030), (*b, top), white)
+    mesh_box((0.069, -0.062, top - 0.018), (0.111, -0.025, top - 0.006), yellow, 0.002)
+    mesh_box((0.072, -0.068, top - 0.017), (0.108, -0.058, top - 0.007), grn, 0.001)
+    # Mains cable from the light point in the concrete, and 24 V to the line
+    cyl((-0.120, 0.070, top - 0.002), 0.013, 0.004, mat('hole', (0.02, 0.02, 0.02), 0.9))
+    cable([(-0.120, 0.070, top), (-0.120, 0.070, top - 0.03), (-0.132, 0.02, top - 0.02), (-0.130, -0.040, top - 0.016), (-0.113, -0.043, top - 0.016)], 0.004, blk)
     for i, k in enumerate((red, blk)):
         d = i * 0.005
-        cable([(0.055, 0.002 - d, -0.018), (0.064, 0.002 - d, -0.020), (0.069, -0.030 - d / 2, -0.020), (0.082 + d, -0.040, -0.018), (0.083 + d, -0.028, -0.016)], 0.0014, k)
-        cable([(0.106 + d, -0.028, -0.016), (0.106 + d, -0.040, -0.018), (0.108 + d, -0.052, -0.014), (0.108 + d, -0.075, -0.010)], 0.0014, k)
-    bpy.ops.object.light_add(type='AREA', location=(-0.5, 0.7, -0.8), rotation=(math.radians(-140), 0, math.radians(35)))
-    k = bpy.context.object.data
-    k.energy, k.size, k.color = 1.1, 0.8, (1, 0.95, 0.88)
+        cable([(0.025, -0.040 - d, top - 0.016), (0.040, -0.044 - d, top - 0.012), (0.055, -0.074, top - 0.012), (0.076 + d, -0.078, top - 0.013), (0.077 + d, -0.066, top - 0.012)], 0.0015, k)
+        cable([(0.100 + d, -0.066, top - 0.012), (0.100 + d, -0.092, top - 0.013), (0.098 + d, -0.160, top - 0.06), (0.080 + d, -0.300, 0.05), (0.075 + d, -0.350, 0.014)], 0.0015, k)
+    for at, power, size in (((-0.4, 0.8, -1.0), 2.2, 0.8), ((0.0, 0.10, 0.02), 0.06, 0.12)):
+        bpy.ops.object.light_add(type='AREA', location=at)
+        o = bpy.context.object
+        o.rotation_euler = (Vector((0, -0.05, top)) - Vector(at)).to_track_quat('-Z', 'Y').to_euler()
+        o.data.energy, o.data.size, o.data.color = power, size, (1, 0.95, 0.88)
     return {
-        'light point': (-0.110, 0.034, -0.01), 'driver': (-0.015, 0.0, -0.036), 'controller': (0.097, 0.0, -0.023),
-        'line': (-0.13, -0.088, -0.023),
+        'line': (0.10, -0.35, 0), 'hatch': (-h - 0.006, 0.0, -0.20), 'driver': (-0.045, -0.043, top - 0.033), 'controller': (0.090, -0.043, top - 0.019), 'light point': (-0.120, 0.070, top - 0.01),
     }
 
 
@@ -1840,7 +1816,7 @@ def setup(view):
         bpy.context.object.data.energy, bpy.context.object.data.angle = 1.6, 0.05
     elif view == 'box':
         points = open_box()
-        pos, aim, cam.lens = Vector((-0.03, 0.20, -0.52)), Vector((-0.005, -0.018, -0.02)), 48
+        pos, aim, cam.lens = Vector((0.03, 0.16, -0.78)), Vector((0.0, -0.10, 0.02)), 38
         sky, power = (0.9, 0.95, 1), 0.06
         sc.view_settings.exposure = 2.2
     elif view in technical.VIEWS:

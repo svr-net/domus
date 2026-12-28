@@ -14,7 +14,7 @@ export function createSimulator(house) {
       devices.get(c.device)[`${component}:${channel}`] = {
         output: false,
         ...(component === 'light' && { brightness: 70 }),
-        full: c.kind === 'linear' ? (c.wattsPerMetre * c.length) / c.channels.length : c.kind === 'lamp' ? c.wattsEach * c.fixtures.length : (c.kind === 'fan' ? 30 : 10) * c.fixtures.length,
+        full: c.kind === 'linear' ? (c.wattsPerMetre * c.length) / c.channels.length : (c.wattsEach ?? 30) * c.fixtures.length, // a fan has no figure of its own
       };
     }
   }
