@@ -130,7 +130,7 @@ ${table(['Item', 'Quantity', 'Price each', 'Cost', 'Note'], [...costRows(lean), 
 <h2>Sources</h2>
 <p>Checked on ${checked}, mostly read as search summaries, so check them before relying on them. The paving prices are from other countries. We found no published prices for Crete.</p>
 <ul class="tight">
-<li>Glued pebbles: ${link('https://www.hausjournal.net/natursteinteppich-preis', '€120 to €250 per m² fitted in Germany, and no epoxy outdoors')}, ${link('https://www.hornbach.at/p/steinteppich-set-ravello-grob-8-10-mm-1-m2-grau/7921602/', 'material set for 1 m²')}</li>
+<li>Glued pebbles: ${link('https://hausjournal.net/steinteppich-kosten', '€120 to €250 per m² fitted in Germany, and no epoxy outdoors')}, ${link('https://www.hornbach.at/p/steinteppich-set-ravello-grob-8-10-mm-1-m2-grau/7921602/', 'material set for 1 m²')}</li>
 <li>Washed pebble concrete: ${link('https://blog.trustup.be/fr/prix-beton-desactive-m2/', '€50 to €120 per m² fitted in Belgium')}</li>
 <li>Honeycomb: ${link('https://www.hornbach.de/p/kieswabe-76-4x117-6x3-2-cm-grau/6236059/', 'about €17 per m² for the plastic')}, ${link('https://www.bauhaus.info/produkte/aco-self-stabilisierungsmatte-kieswabe-eco/p/28140324', 'base for cars and stone size')}</li>
 <li>Screens: ${link('https://www.hornbach.de/c/garten/gartenzaeune-sichtschutz/metallzaeune/metallsichtschutz/S25267', 'leaf-pattern panel, 90 × 180 cm, €139')}. Solar lamps: ${link('https://ledkia.com/uk/buy-led-solar-lights/74659-15w-praslin-solar-led-outdoor-bollard-60cm.html', 'example, 60 cm')}. Pebbles: ${link('https://www.skroutz.gr/s/53757836/Pebbles-1200kg-203472694.html', 'Greek price')}</li>
