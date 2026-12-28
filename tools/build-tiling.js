@@ -480,7 +480,7 @@ ${table(['Area', 'Adhesive', 'Grout', 'Under the tiles', 'Net area'], Object.ent
 
 <h2 class="page">Adhesive and grout to order</h2>
 ${table(['Product', 'Use', 'Class', 'Quantity', 'Pack price', 'Price from'], Object.entries(products).map(([name, x]) => [name, x.what, x.class, `${Math.ceil(amounts[name] / x.pack)} ${x.unit}s of ${x.pack} kg`, unitEuro(x.price), x.shop]), 'tight')}
-<p class="meta">With ${tiling['product waste'] * 100}% waste. Keralevel, primer, tape, clips and sealant depend on the site, so the tiler should count them. Planogel Rheo is only for covering new floor heating in the bathrooms and toilets, 8 mm on average. Aquastop Nanoflex is only for the terraces. The prices come from saved search pages and may have changed. Delivery is not included. Shops: Lemonakis Home, Heraklion, 2810 299217, and Ioannis Aggelakis, Chania, 28210 92108.</p>
+<p class="meta">With ${tiling['product waste'] * 100}% waste. Keralevel, primer, tape, clips and sealant depend on the site, so the tiler should count them. Planogel Rheo is only for covering new floor heating in the bathrooms and toilets, 8 mm on average. Aquastop Nanoflex is only for the terraces. The Aggelakis prices were seen on 28 December 2026. The others come from saved search pages and may have changed. Delivery is not included. Shops: Lemonakis Home, Heraklion, 2810 299217, and Ioannis Aggelakis, Chania, 28210 92108.</p>
 ${table(['Area', 'Adhesive', 'Grout', 'Clips and sealant', 'Material per m²'], Object.values(systems).map((s) => [s.name, `${s.adhesive[1]} kg/m²`, `${s.grout[1]} kg/m²`, unitEuro(s.extras), unitEuro(fixing(s))]), 'tight')}
 <p><strong>If a floor is not flat,</strong> allow about €2 per m² of leveller for each millimetre indoors, plus labour and primer. This is not in the budget, because the floors have not been measured.</p>
 <p class="note"><strong>Before ordering for the pool:</strong> ask Kerakoll to confirm in writing that the adhesive and grout suit your existing waterproofing and a salt-water pool with about 4 g of salt per litre. The data sheets cover swimming pools but do not mention salt.</p>
@@ -499,22 +499,22 @@ ${table(['Summary', 'Indoor', 'Terraces', 'Pool', 'Basis'], [
 ], 'tight')}
 <ul class="tight">
 <li>Together about <strong>${hundred(tileTotal)}</strong>, likely between ${hundred(tileTotal - tileMargin)} and ${hundred(tileTotal + tileMargin)}. This is a budget, not a quote.</li>
-<li>Tile prices are from one Italian online shop on 26 December 2026, with Italian VAT. Delivery to the house is not included, and the load is heavy, so ask a Greek dealer for a delivered price.</li>
+<li>Tile prices are from one Italian online shop on 28 December 2026, with Italian VAT. Some sizes are to order only. Delivery to the house is not included, and the load is heavy, so ask a Greek dealer for a delivered price.</li>
 <li>Laying rates are estimates for Crete, with 24% VAT added. A Heraklion price guide gives €12 to €20 per m² for labour, and that sets the two smaller floor sizes. It has no rate for large tiles, so 60×120 cm and larger starts from the lowest national price, €25. For the pool no price was found in Crete, so the highest national price for large tiles is used, €40.</li>
 <li>The pool, bathroom floors and showers are already waterproofed, so that is not included. New waterproofing under the terrace tiles is included, at an estimated ${unitEuro(tiling.membrane.price)} per m². If the terraces are waterproofed too, take it off. Take off the bathroom levelling if the floor heating is already covered.</li>
 <li>Removing old tiles, new screed, levelling outside the bathrooms and toilets, repair of the existing waterproofing, skirting outside the bathrooms, setting skirting flush, step edges, trims and mosaics are not included.</li>
 </ul>
 
 <h2 class="page">Confirm before ordering</h2>
-<ul>
+<ul class="tight">
 <li><strong>Pool joints.</strong> The whole pool stays in 80×160 cm, R10. Steps, step fronts and bench share one set of joints, centred on the steps. The coping behind the bench is cut in thirds (53 cm) so that every third joint meets them. The other coping and the pool walls follow the pool floor joints. Set these lines out first. The R11 finish comes only in 61×122 cm, which would break them.</li>
 <li><strong>Salt water.</strong> The maker’s sheets do not mention it. Ask for written confirmation that the pool tiles suit a salt-water pool.</li>
 <li><strong>Side walls of bathrooms 1 and 2.</strong> The shower head is about 2 m from both side walls, so they stay dry. Washable bathroom paint is enough.</li>
 <li><strong>Edges of the outdoor steps.</strong> The maker makes step treads of 34 × 122.2 cm with a 4 cm front edge, to order, in at least 20 working days. The treads here are about 39 cm deep, so ask what fits, or use the normal tile with a metal edge strip.</li>
 <li><strong>Veranda finish.</strong> Decide whether the open parts should have the R11 finish. Limestone Beige has it only in 60×120.</li>
-<li><strong>Areas.</strong> Measure on site before ordering. The areas come from the model.</li>
-<li><strong>Bathroom and toilet walls.</strong> The model tiles them to 3.20 m above the finished floor. About 3.05 m is expected on site, so the bottom row is 60 cm high instead of 75, and 4 to 5 m² less is needed. Do not reduce the order until the screed is in and the height is measured. On the patterned walls, then leave out the 15 cm strip at the floor or cut one row.</li>
-<li><strong>One batch.</strong> Order each tile from one production batch, with the spares included.</li>
+<li><strong>Bathroom and toilet walls.</strong> The model tiles them to 3.20 m above the finished floor. About 3.05 m is expected on site, so the bottom row is 60 cm high instead of 75, and 4 to 5 m² less is needed. Do not reduce the order until the screed is in and the height is measured. On the patterned walls, then leave out the 15 cm floor strip or cut one row.</li>
+<li><strong>Bathroom waterproofing.</strong> The heights were measured from bare concrete. If the waterproofing lies on that concrete, below the future screed, the bathroom and toilet floors need a new layer on the screed. That is ${n(sum(tiling.areas.filter((a) => systemOf(a).level), (a) => a.area), 0)} m², about ${hundred(sum(tiling.areas.filter((a) => systemOf(a).level), (a) => a.area) * tiling.membrane.price)}, and not in the budget.</li>
+<li><strong>Areas and batch.</strong> The areas come from the model, so measure on site first. Order each tile from one production batch, with the spares included.</li>
 </ul>
 
 <h2>Sources</h2>

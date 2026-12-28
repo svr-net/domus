@@ -190,9 +190,9 @@ ${table(['Part', 'Proposal', 'Quantity'], [
 <div class="boxed big roofs"><figure class="plain">${numbered('collectors', 'Computer render of the two collectors on the roof of bedroom 1', ROOF_POINTS)}<figcaption class="meta">Computer render, to scale, not a photo. 1: collectors. 2: insulated pipes over the low wall. 3: sealed opening above the laundry.</figcaption></figure>
 <figure class="plain">${roof}<figcaption class="meta">Blue: collectors. Orange: pipes. Red circle: the tank below. Dashed: solar electricity panels, if ordered. They do not overlap.</figcaption></figure></div>
 <ul class="tight">
-<li><strong>Place:</strong> ${((right - cx) * U).toFixed(2)} m wide and ${deep.toFixed(2)} m deep, ${((place.skylight[1] - back) * U).toFixed(1)} m in front of the skylight of bathroom 1 and ${((cy - 422) * U).toFixed(1)} m behind the front roof wall.</li>
+<li><strong>Place:</strong> ${((right - cx) * U).toFixed(2)} m wide and ${deep.toFixed(2)} m deep, ${((place.skylight[1] - back) * U).toFixed(1)} m in front of the place where the roof plan draws a skylight over bathroom 1, and ${((cy - 422) * U).toFixed(1)} m behind the front roof wall.</li>
 <li><strong>Height:</strong> the top edge is about ${(0.16 + long * Math.sin(tilt)).toFixed(1)} m above the gravel, and the roof wall is about 0.3 m. This far back, the roof edge should hide them from the pool deck. They can be seen from the sides and from higher ground.</li>
-<li><strong>Weight:</strong> about ${system.collectors * system.collectorWeight} kg for the collectors, plus several hundred kilograms of concrete blocks against the wind. The structural engineer must approve this.</li>
+<li><strong>Weight:</strong> about ${system.collectors * system.collectorWeight} kg for the collectors, plus several hundred kilograms of concrete blocks against the wind. The roof insulation lies on top of the concrete, so the blocks need wide pads that do not crush it. The structural engineer must approve this.</li>
 <li><strong>No screws through the waterproofing.</strong> The only opening is the one for the pipes.</li>
 </ul>
 
@@ -289,7 +289,7 @@ ${table(['System', 'Equipment', 'For', 'Against'], [
 <h2 class="page">Confirm before ordering</h2>
 <ol class="tight">
 <li><strong>What is already bought or installed.</strong> A solar water heater, a tank, or pipes in the walls would change this plan and its cost.</li>
-<li><strong>Return pipe.</strong> Whether one already runs from the far bathrooms to the laundry.</li>
+<li><strong>Return pipe.</strong> Whether one already runs from the far bathrooms to the laundry. If not, lay it now, before the ceilings are closed.</li>
 <li><strong>Energy study.</strong> The share of hot water it asks from the sun, and the system it names.</li>
 <li><strong>Roof.</strong> Its strength, the waterproofing, and whether the collectors need a change to the permit, because the roof plan does not show them.</li>
 <li><strong>Laundry.</strong> The real size of the corner, the drain, and that the tank does not block the switch panel in the corridor or the inverter drawn on the wall by toilet 1.</li>

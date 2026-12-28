@@ -91,7 +91,7 @@ const roomRows = rooms.map((r) => {
     return `A.${c.id} ${c.name.toLowerCase()}: ${what} (${c.device})`;
   });
   const places = points.filter((p) => p.room === r.id).map((p) => `${capital(p.place)}: ${buttonText(p)}${p.new ? ' (new)' : ''}`);
-  return [`<strong>${r.name}</strong><br>${r.ref ? `${r.ref}, ` : ''}${n(areaOf(r), measured(r) ? 1 : 2)} m²${measured(r) ? '*' : ''}`, before.join('<br>'), after.join('<br>'), places.join('<br>'), `${round(suite.lux, 10)} lx`];
+  return [`<strong>${r.name}</strong><br>${r.ref ? `${r.ref}, ` : ''}${n(areaOf(r), measured(r) ? 1 : 2)} m²${measured(r) ? '*' : ''}`, before.join('<br>'), after.join('<br>'), places.join('<br>'), `${round(suite.lux, 5)} lx`];
 });
 
 // Nudges for labels that would sit on top of something: [dx, dy, anchor].
@@ -202,7 +202,7 @@ const outdoorItems = priced([
 const ceilingUnits = boxes(/^Ceiling box|^Sealed/);
 const lightTasks = work([
   ['Site survey and checks', 1, hours.survey],
-  ['Edge lights, bedrooms, learning space and living room: remove old light, fit strip, driver and controller', cornerUnits, hours['recess unit']],
+  ['Edge lights, bedrooms, learning space and living room: bring the cable down to the ceiling, fit strip, driver and controller', cornerUnits, hours['recess unit']],
   ['Other ceiling lines: the same', ceilingUnits - cornerUnits, hours['ceiling unit']],
   ['Mirror relays, and connecting the lit mirrors', mirrors.length, hours['mirror relay']],
   ['Drivers and controllers at worktop, island, sideboard and hall shelving', controllers.length - ceilingUnits, hours['other unit']],
@@ -219,9 +219,8 @@ const outdoorTasks = work([
   ['Fit the extra wall lamps, and move the cables of the others', extraLamps, hours['wall lamp']],
   ['Fit the pool line, with the pool empty', 1, hours['pool line']],
 ]);
-const repairs = totalSpots * prices.work['spot hole repair'];
 const certificate = prices.work['electrical certificate'];
-const cost = { light: budget(lightItems, lightTasks, repairs + certificate), style: budget(styleItems, styleTasks, 0), fan: budget(fanItems, fanTasks, 0), outdoor: budget(outdoorItems, outdoorTasks, certificate) };
+const cost = { light: budget(lightItems, lightTasks, certificate), style: budget(styleItems, styleTasks, 0), fan: budget(fanItems, fanTasks, 0), outdoor: budget(outdoorItems, outdoorTasks, certificate) };
 const hundred = (v) => euro(round(v, 100));
 const rangeOf = (b) => `${hundred(b.total - b.margin)} to ${hundred(b.total + b.margin)}`;
 const indoorTotal = cost.light.total + cost.style.total + cost.fan.total;
@@ -287,7 +286,7 @@ const RENDERS = [
   ['dining', 'Dining table and hall', 'The second fan (F5) hangs over the dining table, clear of the arc lamp. The walnut hall shelving has its own light under the top shelf (A.52.8), and the corridor line (A.53.1) is dimmed.'],
   ['kitchen', 'Kitchen', 'A frame of light (A.51.1) on the flat ceiling surrounds the three pendants (A.51.4) over the island. The worktop is lit from under the window sill (A.51.2) and under the wall cabinets (A.51.5). The island strip (A.51.3) is under the top.'],
   ['bedroom', 'Bedroom 2', 'Warm light (A.56.1, 2700 K) follows the ceiling edge above the bed and the window. The fan (F2) hangs at the light point, close under the flat ceiling. Bedroom 1 mirrors this room.'],
-  ['bathroom', 'Bathroom 2', 'A square frame of light (A.56.4) on the flat, closed ceiling replaces the spots. There is no skylight. Both round mirrors have LED built in (A.56.3). The shower line (A.56.5) is behind the half-height wall. Bathroom 1 mirrors this room.'],
+  ['bathroom', 'Bathroom 2', 'A square frame of light (A.56.4) on the flat, closed ceiling is used instead of spots. There is no skylight. Both round mirrors have LED built in (A.56.3). The shower line (A.56.5) is behind the half-height wall. Bathroom 1 mirrors this room.'],
   ['learning', 'Learning space', 'Neutral white light (A.54.1, 4000 K) follows the ceiling edge along three walls, in the same corner profile as the bedrooms. It ends at the wall with the door. There is no fan.'],
   ['bathroom3', 'Bathroom 3', 'A rectangular frame of light (A.53.4) on the ceiling reaches over the shower screen, and the round mirror has LED built in (A.53.8).'],
 ];
@@ -349,11 +348,11 @@ const html = `<!doctype html>
 
 <h2>What changes</h2>
 <ul style="margin-bottom:4pt">
-<li>All ${totalSpots} spots and ${totalCeiling} ceiling lights are replaced by ${n(sum(suites, (s) => s.metres))} m of COB linear LED in all ${rooms.length} indoor spaces, and three pendants over the kitchen island.</li>
-<li><strong>Light for the purpose of each room.</strong> Warm light where you rest, neutral white where you study and work, with a target level for each room. All lights and fans work from the wall buttons and the Domus web app, without a cloud account.</li>
+<li>${n(sum(suites, (s) => s.metres))} m of COB linear LED and three pendants, instead of the ${totalSpots} spots and ${totalCeiling} ceiling lights on the drawing.</li>
+<li><strong>Light for the purpose of each room.</strong> Warm light where you rest, neutral white where you study and work, with a target level for each room. Everything works from wall buttons and the Domus web app, without a cloud account.</li>
 <li><strong>All ceilings are flat.</strong> No recesses. Light follows the ceiling edge in the living room, bedrooms and learning space, and forms a frame in the kitchen and bathrooms. The bathrooms have no skylights, and their mirrors have LED built in.</li>
 <li><strong>Four Lucci Air fans without lights:</strong> two Whitehaven 142 cm in the living room and a Climate IV 132 cm in each bedroom. They hang from the concrete on steel supports.</li>
-<li><strong>Fan cables run above the ceiling.</strong> Put in the ${fans.length} supports and about ${fanCable} m of cable before the boards go up.</li>
+<li><strong>Fan cables run above the ceiling.</strong> Put in the ${fans.length} supports and about ${fanCable} m of cable before the boards go up. Cut no spot holes.</li>
 <li><strong>Outdoor lighting is a separate proposal</strong> for the terraces, stairs, BBQ, shower and pool. It needs a new supply, because the electrical drawing shows none there.</li>
 </ul>
 ${table(['Function', 'Recommended product', 'Quantity'], [
@@ -516,7 +515,7 @@ ${table(['Room', 'On the electrical drawing', 'To install (Shelly device)', 'Wal
 <p>* Measured from the plan. The drawings give 55.92 m² (ΙΣ.07) for the living space, entrance and kitchen together, and no area for the corridor or the bedroom 2 hall.</p>
 
 <h2 class="page">New linear LED</h2>
-${table(['Room', 'Remove', 'Install', 'Circuits', 'Length', 'Load'], [
+${table(['Room', 'Instead of', 'Install', 'Circuits', 'Length', 'Load'], [
   ...suites.map((s) => [s.r.name, s.old, s.layout, s.list.map((c) => `A.${c.id}`).join(', '), `${n(s.metres)} m`, `${n(s.w)} W`]),
   { total: ['Total', `${totalSpots} spots, ${totalCeiling} ceiling lights`, '', '', `${n(sum(suites, (s) => s.metres))} m`, `${n(sum(suites, (s) => s.w))} W`] },
 ])}
@@ -537,7 +536,7 @@ ${table(['Item', 'Requirement'], [
 <div class="boxed">${boxPicture}<div><h3>Inside a ceiling box (render, seen from below, cover off)</h3><ol>${BOX_PARTS.map(([a, b]) => `<li><strong>${a}.</strong> ${b}</li>`).join('')}</ol></div></div>
 
 <h2 class="page">Drivers and Shelly controllers</h2>
-<p>The driver, controller and strip are close together, so voltage drop in the 24 V wiring is negligible. In the toilets, pull the short cable between two lines through the old spot holes before closing them.</p>
+<p>The driver, controller and strip are close together, so voltage drop in the 24 V wiring is negligible. In the toilets, lay the short cable between the two lines before the boards go up.</p>
 ${driverTable(controllers, linear)}
 
 <h2 class="page">Outdoor proposal: layout</h2>
@@ -584,7 +583,7 @@ ${table(['Item', 'Requirement'], [
 <li>Earth the metal driver housings and the fans. Keep the boxes below 40 °C, the limit for the Shelly devices. Test the closed kitchen and learning space boxes first, because the 200 W drivers give off the most heat.</li>
 <li>Protect the circuits with breakers of 16 A at most, and 10 A where a 1L Gen4 is fitted, type B or C. Check the breaker type against the inrush current at 230 V, 50 A for each XLG-75 or XLG-150 and 65 A for each XLG-200. Circuits A.52, A.53, A.55 and A.56 have several drivers each.</li>
 <li>The Plus RGBW PM accepts wires up to 1 mm².</li>
-<li>Fill and paint the spot holes that the profiles and boxes do not cover, using moisture-resistant board in the bathrooms.</li>
+<li>Lay every cable that runs above a ceiling before the boards go up, and bring each light point down to the board. Cut no spot holes. Use moisture-resistant board in the bathrooms and toilets.</li>
 </ul>
 
 <h2 class="page">Network and app</h2>
@@ -626,31 +625,31 @@ ${table(['Work', 'Quantity', 'Hours each', 'Hours', 'Cost'], [
 ${table(['Summary', 'Indoor lighting', 'Pendants, lamp and plasterwork', 'Fans', 'Outdoor proposal', 'Basis'], [
   ['Materials', euro(cost.light.materials), euro(cost.style.materials), euro(cost.fan.materials), euro(cost.outdoor.materials), 'From the price tables'],
   ['Electrician', euro(cost.light.labour), euro(cost.style.labour), euro(cost.fan.labour), euro(cost.outdoor.labour), `Estimated hours at ${unitEuro(prices.work['hourly rate'])} with VAT`],
-  ['Spot holes and certificate', euro(cost.light.extras), '', '', euro(cost.outdoor.extras), `Estimate, ${totalSpots} holes at ${euro(prices.work['spot hole repair'])}, certificates at ${euro(certificate)}`],
+  ['Electrical certificates', euro(cost.light.extras), '', '', euro(cost.outdoor.extras), 'Estimate'],
   ['Contingency', euro(cost.light.contingency), euro(cost.style.contingency), euro(cost.fan.contingency), euro(cost.outdoor.contingency), `${prices.contingency * 100}% of the above`],
   { total: ['Total, VAT included', euro(cost.light.total), euro(cost.style.total), euro(cost.fan.total), euro(cost.outdoor.total), ''] },
   ['Likely range', rangeOf(cost.light), rangeOf(cost.style), rangeOf(cost.fan), rangeOf(cost.outdoor), `${prices.estimateMargin * 100}% either way, except on shop prices`],
 ], 'tight')}
 <ul class="tight">
-<li>This is a budget, not a quote. “Shop price” is a price seen online on 25 or 26 December 2026, VAT included, without delivery. “Estimate” is an assumption to replace with real quotes. Electricians: a published Greek rate of about €40 plus VAT.</li>
+<li>This is a budget, not a quote. “Shop price” is a price seen online on 25 or 26 December 2026, VAT included, without delivery. All but the Whitehaven fan were checked again on 28 December. “Estimate” is an assumption to replace with real quotes. Electricians: a published Greek rate of about €40 plus VAT.</li>
 <li>If the worktop and island strips are already installed and can stay, materials cost about ${hundred(existingSaving)} less.</li>
-<li>Quantities include 10% waste, except the pool strip. Not included: mirrors, furniture, trees, repainting, lifting paving, emptying the pool, design fees and hidden problems.</li>
+<li>Quantities include 10% waste, except the pool strip. Not included: the plasterboard ceilings, mirrors, furniture, trees, repainting, lifting paving, emptying the pool, design fees and hidden problems.</li>
 </ul>
 
 <h2 class="page">Confirm before ordering</h2>
-<ol>
+<ol class="tight">
 <li><strong>Ceilings and fan fixings.</strong> That all ceilings are flat, the living room included. Whether the concrete at the four fan positions can carry 30 kg each. That the bedroom fans are clear of the air conditioners’ service openings. The finished room height. About 3.05 m is expected, and the light levels are calculated for 3.00 m.</li>
-<li><strong>What is installed.</strong> This assumes the lights, cables and switches were built as on the 2022 electrical drawing. Later drawings show no electrical points, so check them on site.</li>
+<li><strong>What is installed.</strong> This assumes the cables and switch boxes follow the 2022 electrical drawing. Later drawings show no electrical points. Check them now, while the ceilings are open.</li>
 <li><strong>SketchUp model.</strong> It has no beams over the bedroom terraces, which the architect’s plan shows, and it does not show the ceilings. Confirm the beams.</li>
 <li><strong>Terrace wall lamps.</strong> The bedrooms and the learning space are drawn with one lamp. Bring a cable to both sides of each opening before painting.</li>
 <li><strong>Outdoor work.</strong> Whether paving, steps and pool are already tiled, and where a new supply can start.</li>
 <li><strong>Worktop and island strips.</strong> If installed, sound and 24 V, keep them and replace only the driver.</li>
-<li><strong>Appearance.</strong> Boxes and profiles are visible. Approve one bedroom before ordering the rest.</li>
+<li><strong>Appearance.</strong> Boxes and profiles are visible below the ceiling. While it is open, the boxes could still go above the boards, each with a service hatch. Decide now, and approve one bedroom before ordering the rest.</li>
 <li><strong>Bathroom 3.</strong> Its ceiling frame crosses above the shower screen, so the screen must stop below the ceiling.</li>
-<li><strong>Colour.</strong> The three light colours are proposals. Compare samples in the evening, above all 4000 K in the learning space, which you can see through its glass wall.</li>
+<li><strong>Colour.</strong> The three light colours are proposals. Compare samples in the evening, above all 4000 K behind the glass wall of the learning space.</li>
 <li><strong>Mirrors.</strong> The model, its light colour, and that it lights up as soon as it gets power.</li>
-<li><strong>Skylights.</strong> That the architect removes both bathroom skylights. Closing openings is not in this budget.</li>
-<li><strong>Scope.</strong> Shutters and towel radiators are not part of this specification. Tiling, air conditioning, hot water, the pool plant room and solar power have their own specifications.</li>
+<li><strong>Skylights.</strong> Whether the roof has openings for the two skylights on the plan. Closing them is not in this budget.</li>
+<li><strong>Scope.</strong> Shutters and towel radiators are not included. The other systems have their own specifications.</li>
 </ol>
 
 <h2>Sources</h2>

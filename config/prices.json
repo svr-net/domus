@@ -1,5 +1,5 @@
 {
-  "checked": "26 December 2026",
+  "checked": "28 December 2026",
   "currency": "EUR",
   "vatIncluded": true,
   "listed": {
@@ -75,7 +75,6 @@
       "garden spot": 1,
       "wall lamp": 1.5
     },
-    "spot hole repair": 25,
     "electrical certificate": 200
   },
   "contingency": 0.1,
