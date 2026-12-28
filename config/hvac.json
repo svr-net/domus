@@ -1,11 +1,54 @@
 {
-  "checked": "27 December 2026",
+  "checked": "28 December 2026",
+  "photos": "28 December 2026",
   "units": [
-    {"id": "AC1", "name": "Living, dining and kitchen", "areas": ["living", "kitchen", "corridor"], "indoor": "FBA140A", "outdoor": "AZAS140MY1", "type": "concealed", "cooling": 13.4, "heating": 15.5, "seer": 5.5, "scop": 3.85, "input": 4.8, "air": 34, "size": [1.4, 0.245, 0.8], "weight": 46, "sound": [32, 37], "box": [971, 452, 1037, 490], "pipes": [9.52, 15.9], "supply": "400 V, three-phase", "outdoorSize": [0.94, 0.99, 0.32], "outdoorWeight": 77, "outdoorSound": 54},
-    {"id": "AC2", "name": "Learning space", "areas": ["learning"], "indoor": "FBA50A9", "outdoor": "RXM50R", "type": "concealed", "cooling": 5.0, "heating": 5.5, "seer": 6.27, "scop": 4.06, "input": 1.41, "air": 15, "size": [0.7, 0.245, 0.8], "weight": 28, "sound": [29, 35], "box": [561, 452, 594, 490], "pipes": [6.35, 12.7], "supply": "230 V", "outdoorSize": [0.954, 0.734, 0.401], "outdoorWeight": 49, "outdoorSound": 48},
-    {"id": "AC3", "name": "Bedroom 1", "areas": ["bed1"], "indoor": "FBA50A9", "outdoor": "RXM50R", "type": "concealed", "cooling": 5.0, "heating": 5.5, "seer": 6.27, "scop": 4.06, "input": 1.41, "air": 15, "size": [0.7, 0.245, 0.8], "weight": 28, "sound": [29, 35], "box": [217.5, 452, 250.5, 490], "slots": [[185, 443, 303, 443]], "pipes": [6.35, 12.7], "supply": "230 V", "outdoorSize": [0.954, 0.734, 0.401], "outdoorWeight": 49, "outdoorSound": 48},
-    {"id": "AC4", "name": "Bedroom 2", "areas": ["bed2"], "indoor": "FBA50A9", "outdoor": "RXM50R", "type": "concealed", "cooling": 5.0, "heating": 5.5, "seer": 6.27, "scop": 4.06, "input": 1.41, "air": 15, "size": [0.7, 0.245, 0.8], "weight": 28, "sound": [29, 35], "box": [1388.5, 452, 1421.5, 490], "pipes": [6.35, 12.7], "supply": "230 V", "outdoorSize": [0.954, 0.734, 0.401], "outdoorWeight": 49, "outdoorSound": 48},
-    {"id": "AC5", "name": "Laundry", "areas": ["utility"], "indoor": "FTXC35E", "outdoor": "RXC35E", "type": "wall", "cooling": 3.5, "heating": 4.0, "input": 1.05, "size": [0.77, 0.288, 0.234], "weight": 9.5, "sound": [22, 41], "box": [600, 735, 636, 746], "pipes": [6.35, 9.52], "supply": "230 V", "outdoorSize": [0.658, 0.55, 0.273], "outdoorWeight": 26, "outdoorSound": 46}
+    {"id": "AC1", "name": "Living, dining and kitchen", "areas": ["living", "kitchen", "corridor"], "indoor": "FBA140A", "outdoor": "AZAS140MY1", "type": "concealed", "cooling": 13.4, "heating": 15.5, "seer": 5.5, "scop": 3.85, "input": 4.8, "air": 34, "size": [1.4, 0.245, 0.8], "weight": 46, "sound": [32, 37], "box": [716, 560, 782, 598], "pipes": [9.52, 15.9], "supply": "400 V, three-phase", "outdoorSize": [0.94, 0.99, 0.32], "outdoorWeight": 77, "outdoorSound": 54, "place": "Corridor, by the patio window", "returns": [[717, 549, 755, 577], [757, 549, 795, 577]], "hatches": [[800, 560, 819, 579]], "slots": [[868, 600, 915, 600], [925, 600, 972, 600], [1040, 600, 1087, 600], [1095, 600, 1142, 600], [973, 664, 973, 711], [973, 715, 973, 762]], "back": [], "status": ["Done", "Done", "Done", "Missing", "Missing", "Missing"], "drainTo": "bathroom 3", "ducts": [[[749, 598], [749, 616], [1118, 616], [1118, 600]], [[891, 616], [891, 600]], [[948, 616], [948, 600]], [[1063, 616], [1063, 600]], [[973, 616], [973, 664]]]},
+    {"id": "AC2", "name": "Learning space", "areas": ["learning"], "indoor": "FBA50A9", "outdoor": "RXM50R", "type": "concealed", "cooling": 5.0, "heating": 5.5, "seer": 6.27, "scop": 4.06, "input": 1.41, "air": 15, "size": [0.7, 0.245, 0.8], "weight": 28, "sound": [29, 35], "box": [540, 534, 573, 572], "pipes": [6.35, 12.7], "supply": "230 V", "outdoorSize": [0.954, 0.734, 0.401], "outdoorWeight": 49, "outdoorSound": 48, "place": "Learning space, 40 cm from the glass wall", "returns": [[538, 545, 576, 573]], "hatches": [[515, 548, 534, 567]], "slots": [[486, 490, 628, 490]], "back": [], "status": ["Done", "Done", "Not visible", "Not visible", "Missing", "Not visible"], "drainTo": "bathroom 3", "ducts": [[[556, 534], [556, 490]]]},
+    {"id": "AC3", "name": "Bedroom 1", "areas": ["bed1"], "indoor": "FBA50A9", "outdoor": "RXM50R", "type": "concealed", "cooling": 5.0, "heating": 5.5, "seer": 6.27, "scop": 4.06, "input": 1.41, "air": 15, "size": [0.7, 0.245, 0.8], "weight": 28, "sound": [29, 35], "box": [512, 667, 550, 700], "slots": [[180, 645, 322, 645]], "pipes": [6.35, 12.7], "supply": "230 V", "outdoorSize": [0.954, 0.734, 0.401], "outdoorWeight": 49, "outdoorSound": 48, "place": "Laundry, above the door side", "returns": [[290, 500, 328, 528]], "hatches": [[511, 664, 551, 701]], "back": [[[309, 528], [309, 612], [590, 612], [590, 683], [550, 683]]], "status": ["Done", "Done", "Done", "Missing", "Missing", "Not visible"], "drainTo": "the laundry", "ducts": [[[512, 683], [440, 683], [440, 640], [322, 640], [322, 645]]]},
+    {"id": "AC4", "name": "Bedroom 2", "areas": ["bed2"], "indoor": "FBA50A9", "outdoor": "RXM50R", "type": "concealed", "cooling": 5.0, "heating": 5.5, "seer": 6.27, "scop": 4.06, "input": 1.41, "air": 15, "size": [0.7, 0.245, 0.8], "weight": 28, "sound": [29, 35], "box": [1225, 618, 1263, 651], "pipes": [6.35, 12.7], "supply": "230 V", "outdoorSize": [0.954, 0.734, 0.401], "outdoorWeight": 49, "outdoorSound": 48, "place": "Hall outside bedroom 2", "returns": [[1312, 500, 1350, 528]], "hatches": [[1224, 618, 1264, 651]], "slots": [[1318, 645, 1460, 645]], "back": [[[1331, 528], [1331, 612], [1214, 612], [1214, 634], [1225, 634]]], "status": ["Done", "Done", "Done", "Missing", "Missing", "Not visible"], "drainTo": "bathroom 2 or toilet 2", "ducts": [[[1263, 645], [1318, 645]]]},
+    {"id": "AC5", "name": "Laundry", "areas": ["utility"], "indoor": "FTXC35E", "outdoor": "RXC35E", "type": "wall", "cooling": 3.5, "heating": 4.0, "input": 1.05, "size": [0.77, 0.288, 0.234], "weight": 9.5, "sound": [22, 41], "box": [428, 707, 439, 743], "pipes": [6.35, 9.52], "supply": "230 V", "outdoorSize": [0.658, 0.55, 0.273], "outdoorWeight": 26, "outdoorSound": 46, "place": "Laundry, on the wall by toilet 1", "status": ["Missing", "Pipe ends in the wall", "Cable in the wall", "Hose end in the wall", "Not needed", "Remote control"], "drainTo": "toilet 1 or the laundry"}
   ],
-  "ceiling": {"concrete": 3.5, "finished": 3.2, "boards": 0.04, "drawnConcrete": 3.45, "floorBuildUp": 0.15, "slab": 0.25, "insulation": 0.1, "glassTop": 2.75}
+  "ceiling": {"concrete": 3.7, "finished": 3.2, "boards": 0.04, "drawnConcrete": 3.45, "floorBuildUp": 0.15, "slab": 0.25, "insulation": 0.1, "glassTop": 2.75, "hang": 0.05},
+  "finish": {
+    "contingency": 0.1,
+    "toPay": [
+      ["Drains", [
+        ["Drain pipe, 32 mm, insulated, with hangers, metres", 22, 8, "Estimate", "Five units to the nearest waste pipes"],
+        ["Trap and joint to the waste pipe", 5, 35, "Estimate", "The trap keeps smells out"],
+        ["Plumber, hours", 14, 49.6, "Estimate", ""]
+      ]],
+      ["Electrical supply and control cables", [
+        ["Breaker with 30 mA RCD, 230 V", 4, 55, "Estimate", "One for each small outdoor unit"],
+        ["Breaker with 30 mA RCD, 400 V, 16 A", 1, 150, "Estimate", "For the large outdoor unit"],
+        ["Supply cable to the roof, metres", 90, 3, "Estimate", "Five cables. The electrician sets the size"],
+        ["Weatherproof switch beside each outdoor unit", 5, 35, "Estimate", ""],
+        ["Cable to the wall controllers, metres", 50, 1.2, "Estimate", "Two wires, 0.75 to 1.25 mm²"],
+        ["Electrician, hours", 16, 49.6, "Estimate", ""]
+      ]]
+    ],
+    "installer": [
+      ["Air ducts and outlets", [
+        ["Air box set for FBA50A, supply and return, galvanised and insulated", 3, 429, "Shop price", "France. Made for this unit, with 3 supply and 2 return outlets"],
+        ["Air box set for FBA140A", 1, 599, "Shop price", "France. 9 supply and 4 return outlets"],
+        ["Insulated flexible duct, 200 mm, metres", 70, 8.99, "Shop price", "Germany, in 10 m boxes. Air to the rooms"],
+        ["Insulated flexible duct, 250 mm, metres", 20, 10.99, "Shop price", "Germany. Air back from the two bedrooms"],
+        ["Slot outlet, 1 m, two slots, with insulated box", 15, 130, "Estimate", "6 living space and kitchen, 3 in each other room"],
+        ["Flush return grille with filter, hinged, 80 × 60 cm", 5, 235.3, "List price", "Italy. A plain white grille costs less"],
+        ["Large service hatch under the unit", 2, 120, "Estimate", "Laundry and bedroom 2 hall. Often the ceiling builder’s work, so ask"],
+        ["Service hatch on the pipe side", 2, 60, "Estimate", "Corridor and learning space. Often the ceiling builder’s work, so ask"],
+        ["Flexible joints, hangers, tape, extra insulation", 1, 400, "Estimate", ""],
+        ["Opening through a wall, closed again after", 4, 150, "Estimate", "Often the builder’s work, so ask. The structural engineer approves each one"],
+        ["Duct fitters, hours", 56, 49.6, "Estimate", "Two people for about three and a half days"]
+      ]],
+      ["Laundry unit, roof and start-up", [
+        ["Hang and join the laundry wall unit, hours", 3, 49.6, "Estimate", "After painting"],
+        ["Fixings and pipe cover for the wall unit", 1, 40, "Estimate", ""],
+        ["Rubber feet for each outdoor unit", 5, 40, "Estimate", "High enough for the finished roof layers"],
+        ["Sun-proof cover for the pipes on the roof, metres", 15, 15, "Estimate", ""],
+        ["Seal the pipe openings in the roof", 5, 60, "Estimate", "Together with the roof waterproofing"],
+        ["Pressure test, vacuum, start-up and papers, hours", 12, 49.6, "Estimate", "All five systems"],
+        ["Test gas, extra refrigerant and small parts", 1, 150, "Estimate", "Extra refrigerant only for long pipes"]
+      ]]
+    ]
+  }
 }

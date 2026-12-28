@@ -80,9 +80,12 @@ const plantTotals = totals(plantRoom).flat();
 if (plantTotals.length !== 1) throw new Error('Expected 1 plant room total');
 const waterTotals = totals(hotWater).flat();
 if (waterTotals.length !== 1) throw new Error('Expected 1 hot water total');
+const airTotals = totals(airCon).flat();
+if (airTotals.length !== 1) throw new Error('Expected 1 air conditioning total');
 const costs = [
-  ...['Indoor lighting', 'Pendants, lamp and plasterwork', 'Ceiling fans', 'Outdoor and pool lighting'].map((name, i) => [name, lightTotals[i], '']),
+  ...['Indoor lighting', 'Pendants and lamp', 'Ceiling fans', 'Outdoor and pool lighting'].map((name, i) => [name, lightTotals[i], '']),
   ...['Tiles indoors', 'Tiles on the terraces', 'Tiles in the pool'].map((name, i) => [name, tileTotals[i], 'tile']),
+  ['Air conditioning, drains and power', airTotals[0], 'air'],
   ['Solar hot water', waterTotals[0], 'water'],
   ['Pool plant room and robot', plantTotals[0], 'plant'],
   ...['Solar panels and battery', 'Air conditioning control', 'Pool heating and cover', 'Car charging point'].map((name, i) => [name, solarTotals[i], 'sun']),

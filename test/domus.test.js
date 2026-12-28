@@ -17,6 +17,7 @@ import { DAYS, monthlyYield, simulateYear } from '../tools/solar.js';
 const house = JSON.parse(fs.readFileSync(new URL('../config/house.json', import.meta.url)));
 const solar = JSON.parse(fs.readFileSync(new URL('../config/solar.json', import.meta.url)));
 const poolConfig = JSON.parse(fs.readFileSync(new URL('../config/pool.json', import.meta.url)));
+const hvac = JSON.parse(fs.readFileSync(new URL('../config/hvac.json', import.meta.url)));
 const listen = (server) => new Promise((ok) => server.listen(0, '127.0.0.1', () => ok(server.address().port)));
 
 async function boot(t, { password, demo = true, ...options } = {}) {
@@ -113,7 +114,7 @@ test('every room is bright enough, and fans are only where they belong', () => {
   const study = house.circuits.filter((c) => c.room === 'learning' && c.kind === 'linear');
   assert.deepEqual(study.map((c) => [c.id, c.device, ...c.channels]), [['54.1', 'CU541', 0], ['54.3', 'CU541', 1], ['54.4', 'CU541', 2]]);
   // Flush lines stay at least 12 cm from the walls, so that the profile fits beside the edge channel and a curtain.
-  for (const c of house.circuits.filter((x) => ['52.2', '52.3', '54.1', '54.3', '54.4', '55.1', '56.1'].includes(x.id))) {
+  for (const c of house.circuits.filter((x) => ['52.2', '52.3', '52.6', '54.1', '54.3', '54.4', '55.1', '56.1'].includes(x.id))) {
     const { outline } = house.rooms.find((r) => r.id === c.room);
     const [xs, ys] = [0, 1].map((k) => outline.map((p) => p[k]));
     for (const [x, y] of c.fixtures.flat()) assert.ok(Math.min(x - Math.min(...xs), Math.max(...xs) - x, y - Math.min(...ys), Math.max(...ys) - y) * house.plan.metresPerUnit > 0.12, c.id);
@@ -132,6 +133,15 @@ test('every room is bright enough, and fans are only where they belong', () => {
       const gap = Math.max(Math.min(ax, bx) - x, x - Math.max(ax, bx), Math.min(ay, by) - y, y - Math.max(ay, by));
       assert.ok(gap * at > 0.18, `${d.id} hatch touches ${c.id}`);
     }
+  }
+  // Air outlets, grilles and hatches keep clear of the flush lines, the light hatches and the fan blades.
+  const box = ([ax, ay, bx, by]) => [Math.min(ax, bx), Math.min(ay, by), Math.max(ax, bx), Math.max(ay, by)];
+  const apart = (p, q) => Math.max(p[0] - q[2], q[0] - p[2], p[1] - q[3], q[1] - p[3]) * at;
+  const flush = house.circuits.filter((c) => c.kind === 'linear' && !c.mount).flatMap((c) => c.fixtures.flatMap((f) => f.slice(1).map((p, i) => [c.id, box([...f[i], ...p])])));
+  for (const u of hvac.units.filter((x) => x.type === 'concealed')) for (const o of [...u.slots, ...u.returns, ...u.hatches].map(box)) {
+    for (const [id, l] of flush) assert.ok(apart(o, l) > 0.1, `${u.id} opening ${o} touches ${id}`);
+    for (const d of house.devices.filter((x) => x.hatch)) assert.ok(apart(o, [d.hatch[0] - 7, d.hatch[1] - 7, d.hatch[0] + 7, d.hatch[1] + 7]) > 0.1, `${u.id} opening ${o} touches the hatch of ${d.id}`);
+    for (const f of house.circuits.filter((c) => c.kind === 'fan')) assert.ok(apart(o, [...f.fixtures[0], ...f.fixtures[0]]) - f.diameter / 2 > 0.3, `${u.id} opening ${o} is too close to ${f.id}`);
   }
   const hanging = house.circuits.filter((c) => c.mount === 'pendant').flatMap((c) => c.fixtures);
   for (const f of house.circuits.filter((c) => c.kind === 'fan')) {
