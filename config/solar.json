@@ -121,7 +121,7 @@
     "sell": 0.04
   },
   "costs": {
-    "checked": "26 December 2026",
+    "checked": "26 and 28 December 2026",
     "contingency": 0.1,
     "batteryPart": 5000,
     "otherBattery": [9.5, -800],
@@ -129,7 +129,7 @@
     "solar": [
       ["Solar panels, 450 W class, glass on both sides", "panels", 110, "Estimate", "A 460 W panel was seen at €90 in a Belgian shop"],
       ["Fronius Symo GEN24 10.0 Plus", 1, 3199, "Shop price", "Austria, local VAT. Seen lower on a marketplace"],
-      ["Battery, 12.6 kWh, Fronius Reserva", 1, 5000, "Estimate", "Seen on a trade marketplace at €4,200, taken as before VAT"],
+      ["Battery, 12.6 kWh, Fronius Reserva", 1, 5000, "Estimate", "Austrian shops ask €4,989 to €5,269 with VAT"],
       ["Fronius Smart Meter, three-phase", 1, 250, "Estimate", "Tells the inverter what the house takes"],
       ["Shelly Pro 3EM, 120 A", 1, 157.9, "Shop price", "For the app, with its own energy counters"],
       ["Flat-roof frames with ballast and mats", "panels", 120, "Estimate", "No holes in the waterproofing"],
@@ -151,12 +151,12 @@
       ["Certificate and declaration to HEDNO", 1, 100, "Estimate", ""]
     ],
     "aircon": [
-      ["Shelly 1 Gen4", 4, 20, "Shop price", "One for each concealed unit"],
+      ["Shelly 1 Gen4", 4, 19.9, "Shop price", "One for each concealed unit"],
       ["Small box, cable and terminals, per unit", 4, 30, "Estimate", ""],
       ["Air conditioning technician and electrician, hours", 6, 49.6, "Estimate", "About an hour and a half a unit"]
     ],
     "pool": [
-      ["Norsup ProX 26T heat pump, three-phase", 1, 5254, "Shop price", "Also seen at €4,419. VAT not clear, stock to confirm"],
+      ["Norsup ProX 26T heat pump, three-phase", 1, 7500, "Estimate", "With VAT. A Dutch shop asks €7,495 for the 230 V version and €7,995 for the larger 35T. The distributor lists the 26T at €5,254 to €7,696 before VAT"],
       ["Shelly 1 Gen4, in a sealed box", 2, 40, "Estimate", "The relay alone is €20"],
       ["Pipes, valves and bypass", 1, 450, "Estimate", ""],
       ["Concrete base and rubber feet", 1, 200, "Estimate", ""],

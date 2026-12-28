@@ -188,7 +188,7 @@ ${table(['Part', 'Requirement'], [
 <h2 class="page">Pool robot</h2>
 <div class="boxed"><figure class="plain">${robotPlan}<figcaption class="meta">Orange dot: the socket. Dashed line: the farthest corner of the pool. Shaded: less than ${ROBOT.clearance} m from the water, so no control box here.</figcaption></figure><div>
 ${table(['Part', 'Requirement'], [
-  ['Robot', `Zodiac RA 6900 iQ or equal. For pools up to 20 × 10 m, because the pool floor is about 18.9 × 4.8 m. It cleans the floor, walls and waterline, or the floor only. About 150 W and 10 kg`],
+  ['Robot', `Zodiac RA 6900 iQ or equal. For pools up to 20 × 10 m, because the pool floor is about 18.0 × 4.0 m, plus the bench. It does not clean the overflow channel. It cleans the floor, walls and waterline, or the floor only. About 150 W and 10 kg`],
   ['Socket', `On the veranda wall beside the living space doors, on the learning space side, under the roof. Weatherproof, on its own circuit with a 30 mA RCD. Its place is ${edge.toFixed(1)} m from the water. The maker asks for at least ${ROBOT.clearance} m, shade, and no extension lead`],
   ['Cable reach', `${reach.toFixed(1)} m in a straight line to the farthest corner, and about ${ROBOT.down} m down to the floor: ${(reach + ROBOT.down).toFixed(0)} m of the ${ROBOT.cable} m cable. A socket near an end of the veranda could be too far away`],
   ['Water', '15 to 35 °C, pH 6.8 to 7.6 and chlorine below 3 mg a litre'],
