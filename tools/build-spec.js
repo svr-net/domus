@@ -400,7 +400,7 @@ const html = `<!doctype html>
 <li><strong>All ceilings are flat, and every ceiling line is flush with the board.</strong> Only a 15 mm line of light shows, along the walls or as a frame. The bathrooms have no skylights, and their mirrors have LED built in.</li>
 <li><strong>Four Lucci Air fans without lights:</strong> two in the living room and one in each bedroom, hung from the concrete.</li>
 <li><strong>No boxes show in the rooms.</strong> Drivers and controllers sit above the ceiling, behind ${hatches.length} small hatches and the openings of the air conditioners. Lines, supports and cables go in before the boards are closed.</li>
-<li><strong>Outdoor lighting is a separate proposal.</strong> Up and down lamps use the cables on the pillars and beside the sliding doors. The other lines need a supply, and some cables for them may already be there.</li>
+<li><strong>Outdoor lighting is a separate proposal.</strong> Up and down lamps use the cables on the pillars and beside the sliding doors. The seat and pool lines can use light cables that are already there. The rest needs a new supply.</li>
 </ul>
 ${table(['Function', 'Recommended product', 'Quantity'], [
   ['Light source', 'COB LED strip, 24 V, mostly 12 W/m, CRI 90, in 2700 K, 3000 K or 4000 K by room', `${n(sum(linear, (c) => c.length))} m`],
@@ -619,7 +619,8 @@ ${table(['Light', 'What it does', 'Length', 'Load'], outside.map((c) => [`<stron
 ${driverTable(cabinets, outside)}
 <ul class="tight">
 <li><strong>Control:</strong> one new Shelly BLU Wall Switch 4 indoors, beside the terrace window. Its four buttons switch the pillar lamps (E1 and E2), steps and terrace edges (E3, E4, E5, E7, E10 and E11), BBQ and shower (E6 and E12), and pool and trees (E8 and E9). The app also has an “Evening outside” scene with the step lights at 10%.</li>
-<li><strong>Supply:</strong> a new circuit with its own 30 mA RCD and surge protection. The cables run in ducts along the walls and under the paving. <strong>The paving is not laid yet (28 December), so lay the ducts first.</strong> Cables already come out of the veranda seat wall and at the house side of the pool. Trace them before you lay new ones.</li>
+<li><strong>Supply:</strong> a new circuit with its own 30 mA RCD and surge protection. The cables run in ducts along the walls and under the paving. <strong>The paving is not laid yet (28 December), so lay the ducts first.</strong> Protect every cable that is already there.</li>
+<li><strong>Light cables already in place:</strong> in the veranda seat wall and along the house side of the pool. Use the first for the seat line (E7) and the second for the pool line (E8). Both lines run on 24 V, so each cable must be connected only to its 24 V driver at the other end, and never share a cable with the 230 V lamps. Test the length and thickness of each first.</li>
 <li><strong>Cabinets:</strong> IP65, plastic, in the shade: one near the living veranda, one behind the BBQ wall, one at the west terrace and one in the pool plant room. Check the Wi-Fi signal inside each.</li>
 <li><strong>Cable:</strong> 2.5 mm² for the 24 V side, with runs of at most 15 m from cabinet to strip. The pool line has its own rule, on its page.</li>
 <li><strong>Colour:</strong> 2700 K everywhere outside. Place the tree spotlights (E9) when the trees on the plan are planted.</li>
@@ -660,7 +661,7 @@ ${table(['Item', 'Requirement'], [
   ['Pieces', 'Three straight runs of about 5.8 m, 7.3 m and 4.9 m, made to length with sealed ends. There are no corners to bend round'],
   ['Controller', 'Shelly Pro RGBWW PM (OC3), one output per run, 3.1 to 4.6 A each against a limit of 6 A. The three outputs dim together'],
   ['Driver', '24 V DC, 480 W, in the plant room. <strong>It must be certified as a safety supply (SELV).</strong> The data sheet of the HLG-480H-24 does not say so, so get this in writing or choose another 24 V DC safety supply'],
-  ['Cable', 'At least 4 mm² from the plant room, with runs of at most 20 m. Joints above water in sealed boxes, outside the pool'],
+  ['Cable', 'At least 4 mm² from the plant room, with runs of at most 20 m. Joints above water in sealed boxes, outside the pool. The light cables already at the pool edge can serve if they meet this and end in the plant room. <strong>Never connect them to 230 V</strong>'],
 ], 'tight')}
 </div></div>
 <p class="note"><strong>The pool contractor and electrical engineer must approve this design</strong> to ELOT HD 60364-7-702. Published summaries of the standard give a limit of 30 V DC inside the pool, with the power supply outside all pool zones. The current text was not checked. Every hole through the pool’s waterproof layer needs the contractor’s own sealing detail, and the line must be fitted with the pool empty.</p>
@@ -726,6 +727,7 @@ ${table(['Summary', 'Indoor lighting', 'Pendants, lamp and plasterwork', 'Fans',
 <ul class="tight">
 <li>This is a budget, not a quote. “Shop price” is a price seen online on 25 or 26 December 2026, VAT included, without delivery. All but the Whitehaven fan were checked again on 28 December. Lamps and bulbs are at their normal prices, not the offer. “Estimate” is an assumption to replace with real quotes. Electricians: a published Greek rate of about €40 plus VAT.</li>
 <li>If the worktop and island strips are already installed and can stay, materials cost about ${hundred(existingSaving)} less.</li>
+<li>The outdoor budget still has all 125 m of new cable. If the light cables at the seat wall and pool can be used, an estimated 60 m falls away, which saves about ${hundred(60 * prices.estimated['outdoor cable'] * (1 + prices.contingency))}.</li>
 <li>Quantities include 10% waste, except the pool strip. Not included: the plasterboard ceilings, mirrors, furniture, trees, repainting, lifting paving, emptying the pool, design fees and hidden problems.</li>
 </ul>
 
@@ -735,7 +737,7 @@ ${table(['Summary', 'Indoor lighting', 'Pendants, lamp and plasterwork', 'Fans',
 <li><strong>What is installed.</strong> This assumes the cables and switch boxes follow the 2022 electrical drawing. Later drawings show no electrical points. Check them now, while the ceilings are open.</li>
 <li><strong>SketchUp model.</strong> It has no beams over the bedroom terraces, which the architect’s plan shows, and it does not show the ceilings. Confirm the beams.</li>
 <li><strong>Cables for the outside lamps.</strong> Cables are in place on every pillar and on both sides of every sliding door. Confirm where they start, their height, and that they are 230 V.</li>
-<li><strong>Outdoor work.</strong> What the cables in the veranda seat wall and at the pool edge were meant for, where they start, and where a new supply can start.</li>
+<li><strong>Outdoor work.</strong> Where the light cables in the veranda seat wall and at the pool edge start, and their thickness. Where a new supply can start.</li>
 <li><strong>Worktop and island strips.</strong> If installed, sound and 24 V, keep them and replace only the driver.</li>
 <li><strong>Flush lines and hatches.</strong> Order the profiles now, because they go in with the boards. Agree the positions with the ceiling builder and the air conditioning installer, and approve one bedroom before the rest.</li>
 <li><strong>Bathroom 3.</strong> Its ceiling frame crosses above the shower screen, so the screen must stop below the ceiling.</li>
