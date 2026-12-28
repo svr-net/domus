@@ -1,0 +1,52 @@
+{
+  "checked": "28 December 2026",
+  "contingency": 0.1,
+  "sections": 31,
+  "screen": [1.83, 2.5],
+  "planter": [1.8, 0.3, 0.59],
+  "path": { "width": 4.0, "front": 119, "ends": [229, 228] },
+  "yards": [[-13.9, 3.9], [33.7, 52.3]],
+  "house": [3.2, 34.4, 2.77, 6.2],
+  "start": -6.0,
+  "versions": {
+    "drawn": {
+      "name": "As drawn",
+      "groups": [
+        ["Screens", [
+          ["Laser-cut screens, 1.83 × 2.50 m, galvanised and painted black", 31, 420, "From shop panels at about €85 per m²"],
+          ["Posts, base plates and anchors", 32, 90, "For a windy place. The engineer sets the size"],
+          ["Fine metal mesh to close the gaps, set", 1, 350, "Bottom, top and both ends"]
+        ]],
+        ["Planters and plants", [
+          ["Steel planters, 1.80 × 0.30 × 0.59 m, with drain holes", 31, 160, "Galvanised and painted"],
+          ["Soil and drainage layer, m³", 10, 90, ""],
+          ["White and dark pebbles on top, bag of about 1 tonne", 1, 310, "Greek shop price for white pebbles"],
+          ["Plants, 4 in each planter", 124, 6, "Native herbs, small pots"],
+          ["Drip watering with timer, set", 1, 450, ""]
+        ]],
+        ["Solar lamps", [["Solar lamps, about 60 cm, warm white", 31, 35, "Shops ask about £30 to £39"]]],
+        ["Labour", [["Fit screens, planters, plants and lamps, hours", 109, 49.6, ""]]],
+        ["Paving", [["Small pebbles glued with outdoor resin on a concrete base, m²", 576, 130, "Fitted. The whole area in the model"]]]
+      ]
+    },
+    "lean": {
+      "name": "Cheaper version",
+      "groups": [
+        ["Cover for the rock", [["Galvanised mesh fixed to the rock, for climbing plants, m²", 142, 25, "With anchors"]]],
+        ["Planters and plants", [
+          ["Steel planters, 1.80 × 0.30 × 0.59 m, with drain holes", 31, 160, "The same planters"],
+          ["Soil and drainage layer, m³", 10, 90, ""],
+          ["White and dark pebbles on top, bag of about 1 tonne", 1, 310, "Greek shop price for white pebbles"],
+          ["Evergreen climbing plants, one per metre", 57, 15, "Larger pots, about 1 m tall"],
+          ["Drip watering with timer, set", 1, 450, ""]
+        ]],
+        ["Solar lamps", [["Solar lamps, about 60 cm, warm white", 31, 35, "The same lamps"]]],
+        ["Labour", [["Fit mesh, planters, plants and lamps, hours", 75, 49.6, ""]]],
+        ["Paving", [
+          ["Washed pebble concrete on the path in front of the house, m²", 119, 70, "Fitted"],
+          ["Small pebbles in a plastic honeycomb at both ends, m²", 457, 40, "Fitted, on a compacted base that carries cars"]
+        ]]
+      ]
+    }
+  }
+}

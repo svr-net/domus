@@ -16,7 +16,7 @@
   "hours": { "filter": ["09:00", "17:00"], "overflow": ["19:00", "22:00"] },
   "water": { "volume": 105, "area": 80, "tankArea": 4.35, "saltGramsPerLitre": 4, "backwashMinutes": 4, "backwashFlow": 28 },
   "room": {
-    "area": 19.88, "height": "2.05 to 2.40", "size": [4.35, 3.65], "door": [2.40, 3.50],
+    "area": 19.88, "height": "2.05 to 2.40", "size": [4.35, 3.65], "door": [2.40, 3.50], "lights": [[2.2, 0.95], [2.2, 2.75]], "sensor": [0.95, 2.75],
     "parts": [
       { "id": "pump", "name": "Circulation pump", "box": [2.02, 0.36, 2.68, 0.64] },
       { "id": "filter", "name": "Filter with 6-way valve", "box": [0.33, 0.33, 1.23, 1.23] },
@@ -52,7 +52,9 @@
     "room": [
       ["Extractor fan, duct and grilles", 1, 350, "Estimate", "Fresh air low, exhaust to the open air"],
       ["Drain pump with float switch", 1, 90, "Estimate", "Works by itself, without the app"],
-      ["Control panel, IP65, with breakers, RCDs and stop button", 1, 650, "Estimate", ""]
+      ["Control panel, IP65, with breakers, RCDs and stop button", 1, 650, "Estimate", ""],
+      ["Room lights, closed, IP65, 120 cm, with cable and switch", 2, 80, "Estimate", "About 4,000 lm each. Switch: automatic, or always on"],
+      ["Motion sensor for the ceiling, 230 V, IP65", 1, 60, "Estimate", "Works day and night. Up to 30 minutes"]
     ],
     "control": [
       ["Shelly Pro 2 (PP1)", 1, 70.9, "Shop price", "Out of stock when checked"],
@@ -70,7 +72,7 @@
     ],
     "labour": [
       ["Pool technician, hours", 40, 49.6, "Estimate", "Fit, connect, fill, test and set the water"],
-      ["Electrician, hours", 18, 49.6, "Estimate", "Panel, wiring, bonding and app setup"],
+      ["Electrician, hours", 21, 49.6, "Estimate", "Panel, wiring, bonding, room lights and app setup"],
       ["Electrical certificate", 1, 200, "Estimate", "For the plant room"]
     ]
   }
