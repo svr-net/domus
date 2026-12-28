@@ -29,7 +29,7 @@ BEAM, SOFFIT, TOP = 3.42, 3.42, 3.72  # front beam, veranda ceiling, top of the 
 OPENING = HEAD = 2.49  # top of the terrace windows
 SILL, PATIO = 0.50, 2.30  # windows to the patios
 draft = '--draft' in sys.argv
-views = [a for a in sys.argv[1:] if not a.startswith('--')] or ['living', 'dining', 'kitchen', 'bedroom', 'bathroom', 'learning', 'bathroom3', 'box', 'pool', 'terrace', 'deck', 'west', *technical.VIEWS, *samples]
+views = [a for a in sys.argv[1:] if not a.startswith('--')] or ['living', 'dining', 'kitchen', 'bedroom', 'wardrobe', 'bathroom', 'learning', 'bathroom3', 'box', 'pool', 'terrace', 'deck', 'west', *technical.VIEWS, *samples]
 OUTSIDE = ('pool', 'terrace', 'deck', 'west')
 outside = False
 evening = False  # house lights dimmed for the evening
@@ -447,6 +447,8 @@ def lay(x0, y0, x1, y1, axes=(0, 1, 2), kinds=None, loose=False):
     made, laid = {}, 0
     for kind, axis, side, at, points in tiling['tiles']:
         if axis not in axes or (kinds and kind not in kinds):
+            continue
+        if axis == 1 and side == 1 and 659 < at < 661:  # the back of a tile over each bathroom door, which would show in the bedroom
             continue
         xyz = [Vector((at, p, q) if axis == 0 else (p, at, q) if axis == 1 else (p, q, at)) for p, q, _, _ in points]
         if not all(x0 <= p.x <= x1 and y0 <= p.y <= y1 for p in xyz):
@@ -1169,13 +1171,14 @@ def suite(mirrored):
     box(153, 430.4, 297, 431, HEAD, H, beige)
     box(100, 431, 107, 662, 0, H, beige)
     panel('y', 656, 431, 107.3, 0, H, picture('forest'))
-    # Wardrobe, 3.80 m
+    # Wardrobe, 3.50 m long and 0.65 m deep. It ends before the light switch beside the room door
     for i in range(5):
-        w = 175 / 5
-        box(304.4, 431 + i * w + 0.12, 306, 431 + (i + 1) * w - 0.12, 0.05, H - 0.02, closet)
+        w = 165.4 / 5
+        box(302.7, 431 + i * w + 0.12, 304.3, 431 + (i + 1) * w - 0.12, 0.05, H - 0.02, closet)
         y = 431 + (i + (0.94 if i % 2 == 0 else 0.06)) * w
-        box(303.4, y - 0.7, 304.6, y + 0.7, 1.05, 1.22, white, 0.003)
-    box(305.8, 431, 333, 606, 0, H, closet)
+        box(301.7, y - 0.7, 302.9, y + 0.7, 1.05, 1.22, white, 0.003)
+    box(304.1, 431, 333, 596.4, 0, H, closet)
+    plate(333, 603.5, 2, (-1, 0))
     # Wall with the room door
     box(333, 431, 340, 822, 0, H, beige)
     doorset('y', 612, 652, 333, -1, -1)
@@ -1184,22 +1187,22 @@ def suite(mirrored):
     doorset('x', 212, 255, 656, -1)
     frame('x', 268, 286, 656, -1, 0.35, 1.95, 1.6, 1.0, walnut)
     box(268, 655.4, 286, 656, 0.35, 1.95, mat('mirror', (0.9, 0.9, 0.9), 0.01, 1.0))
-    # Bed with a quilted headboard, as far from the window as from the dressing table, and a bench at its foot
-    rug(150, 467, 255, 598)
+    # Bed with a quilted headboard, on the middle line of the room, and a bench at its foot
+    rug(150, 478, 255, 609)
     for i in range(3):
-        box(107.5, 485 + i * 31.4, 112, 485 + (i + 1) * 31.4 - 0.2, 0.25, 1.08, cream, 0.03)
-    box(111, 486, 208, 579, 0.12, 0.34, cream, 0.02)
-    box(111.5, 487, 206, 578, 0.34, 0.56, white, 0.05)
-    box(146, 483.6, 209, 581.4, 0.22, 0.60, quilt(), 0.05)
+        box(107.5, 496 + i * 31.4, 112, 496 + (i + 1) * 31.4 - 0.2, 0.25, 1.08, cream, 0.03)
+    box(111, 497, 208, 590, 0.12, 0.34, cream, 0.02)
+    box(111.5, 498, 206, 589, 0.34, 0.56, white, 0.05)
+    box(146, 494.6, 209, 592.4, 0.22, 0.60, quilt(), 0.05)
     for x in (116, 203):
-        for y in (490, 575):
+        for y in (501, 586):
             box(x - 1.5, y - 1.5, x + 1.5, y + 1.5, 0, 0.12, walnut)
-    for y, m, lean, x in ((489, white, -28, 114), (535, white, -28, 114), (493, pillow, -20, 122), (539, pillow, -20, 122), (503, linen, -16, 128), (549, linen, -16, 128)):
+    for y, m, lean, x in ((500, white, -28, 114), (546, white, -28, 114), (504, pillow, -20, 122), (550, pillow, -20, 122), (514, linen, -16, 128), (560, linen, -16, 128)):
         o = box(x, y, x + 7, y + (39 if m is white else 23), 0.56, 0.98 if m is white else 0.96, m, 0.07)
         o.rotation_euler.y = math.radians(-lean if flip else lean)
-    box(214, 495, 233, 571, 0.26, 0.45, cream, 0.03)
-    rods([(P(x, y, 0), P(x, y, 0.27)) for x in (217, 230) for y in (501, 565)], 0.009, dark)
-    for y in (460, 583):
+    box(214, 506, 233, 582, 0.26, 0.45, cream, 0.03)
+    rods([(P(x, y, 0), P(x, y, 0.27)) for x in (217, 230) for y in (512, 576)], 0.009, dark)
+    for y in (471, 594):
         box(107.5, y, 129, y + 24, 0.08, 0.44, cream, 0.004)
         box(107.5, y - 0.4, 129.6, y + 24.4, 0.44, 0.47, walnut, 0.003)
         box(129, y + 0.4, 129.5, y + 23.6, 0.262, 0.268, dark)
@@ -1227,7 +1230,7 @@ def suite(mirrored):
         frame('x', a, b, 656, -1, z0, z1, 0.8, 0.9, white)
         panel('x', b, a, 655.6, z0, z1, picture('jungle' if i % 2 else 'forest'), (0.1 + 0.2 * i, 0.15 + 0.1 * i, 0.32 + 0.2 * i, 0.5 + 0.1 * i))
     palm(130, 632, 1.45, 5, (108.5, 580, 170, 654))
-    for y in (473, 610):
+    for y in (484, 621):
         plate(107.4, y, 1, (1, 0), 0.8)
     plate(206, 656, 3, (0, -1))
     # Bathroom
@@ -1300,10 +1303,10 @@ def bulb(name, lumens, radius):
 
 
 def living_lights():
-    """Light along the ceiling edge above the window and the television wall, pendants on the island and light in the hall."""
+    """Light on three sides of the ceiling, pendants on the island and light in the hall."""
     fan('F4', 0.5)
     fan('F5', 0.9)
-    for c, d in (('52.2', 0.25), ('52.3', 0.25), ('52.6', 0.35), ('51.1', 0.12 if evening else 0.5), ('53.1', 0.15), ('53.9', 0.15)):
+    for c, d in (('52.2', 0.25), ('52.3', 0.25), ('52.6', 0.35), ('51.1', 0.12 if evening else 0.5), ('53.1', 0.15)):
         line(c, d)
     # Three bottle-shaped pendants over the island
     hung = next(c for c in house['circuits'] if c['id'] == '51.4')
@@ -1775,7 +1778,8 @@ CAMERAS = {  # position, target (plan units and metres), lens
     'living': ((896, 652, 1.6), (1062, 470, 1.4), 17),
     'dining': ((1135, 560, 1.6), (872, 618, 1.38), 18),
     'kitchen': ((972, 592, 1.62), (1088, 765, 1.4), 15),
-    'bedroom': ((1338, 548, 1.5), (1500, 538, 1.75), 13),
+    'bedroom': ((1341, 548, 1.5), (1500, 541, 1.75), 13),
+    'wardrobe': ((1522, 462, 1.55), (1352, 566, 1.6), 13),
     'bathroom': ((1320, 757, 1.55), (1464, 715, 1.42), 13),
     'learning': ((674, 586, 1.55), (545, 466, 1.52), 14),
     'bathroom3': ((808, 733, 1.5), (700, 693, 1.6), 12),
