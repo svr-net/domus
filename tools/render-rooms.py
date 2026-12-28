@@ -1483,28 +1483,49 @@ def outdoor_lights(plaster, pool):
 
 
 def garden():
-    """Path, screens, planter and trees of the entrance side. With DOMUS_GARDEN they are the ones of the model, which stay out of this repository."""
-    glow = mat('solarlamp', WARMER, emit=0.25)
-    for k in range(31):  # the solar lamps, one in each planter
-        x = (49.43 - 1.40 - 1.83 * k) / U
-        cyl(P(x, 1031.8, 1.13), 0.028, 0.07, glow)
-        bpy.ops.object.light_add(type='POINT', location=P(x, 1029.5, 1.13))
-        o = bpy.context.object
-        o.data.energy, o.data.color, o.data.shadow_soft_size = 30 / 683, WARMER, 0.04
-    file = os.environ.get('DOMUS_GARDEN', '')
-    if os.path.exists(file):
-        with bpy.data.libraries.load(os.path.abspath(file), link=True) as (there, here):
-            here.collections = there.collections
-        o = bpy.data.objects.new('garden', None)
-        o.instance_type, o.instance_collection = 'COLLECTION', here.collections[0]
-        bpy.context.collection.objects.link(o)
-        return
-    box(-1500, FRONT - 0.2, 3000, 1027, -0.3, -0.04, mat('pebble', (0.48, 0.47, 0.45), 0.95))
-    box(-1500, 1027, 3000, 1041, -0.3, 0.55, dark)
-    box(-1500, 1041, 3000, 1042, -0.3, 2.5, dark)
-    box(-1500, 1046, 3000, 2000, -0.3, 2.6, mat('gravel', (0.34, 0.27, 0.22), 1))
-    for i, x in enumerate(range(-200, 1200, 60)):
-        bush(x, 1034, 0.5, 0.18, 60 + i)
+    """Pebble path, steel screen in front of the rock, and the land behind it, on the entrance side."""
+    # Pebbles washed out of the surface of the concrete
+    pebble = mat('pebble', (0.55, 0.51, 0.46), 0.9)
+    new, join = pebble.node_tree.nodes.new, pebble.node_tree.links.new
+    at, cells, split, ramp, bump = new('ShaderNodeNewGeometry'), new('ShaderNodeTexVoronoi'), new('ShaderNodeSeparateColor'), new('ShaderNodeValToRGB'), new('ShaderNodeBump')
+    cells.inputs['Scale'].default_value = 75
+    ramp.color_ramp.interpolation = 'CONSTANT'
+    for k, c in enumerate(((0.62, 0.58, 0.52), (0.45, 0.42, 0.38), (0.72, 0.69, 0.64), (0.36, 0.33, 0.30), (0.56, 0.46, 0.36))):
+        e = ramp.color_ramp.elements[k] if k < 2 else ramp.color_ramp.elements.new(k / 5)
+        e.position, e.color = k / 5, (*c, 1)
+    bump.invert = True
+    bump.inputs['Strength'].default_value, bump.inputs['Distance'].default_value = 0.6, 0.006
+    p = pebble.node_tree.nodes['Principled BSDF']
+    join(at.outputs['Position'], cells.inputs['Vector']); join(cells.outputs['Color'], split.inputs[0]); join(split.outputs[0], ramp.inputs[0])
+    join(ramp.outputs[0], p.inputs['Base Color']); join(cells.outputs['Distance'], bump.inputs['Height']); join(bump.outputs[0], p.inputs['Normal'])
+
+    a, b, kerb = -324, 2310, 1027
+    box(-1500, FRONT - 0.2, 3000, kerb + 12, -0.3, -0.055, mat('joint', (0.20, 0.17, 0.14), 1))
+    for k in range(8):  # slabs of 4 x 4 m along the house
+        x = 116 + 189 * k
+        box(x, FRONT + 0.1, x + 188.5, kerb, -0.2, -0.04, pebble)
+    box(116 - 378, FRONT + 0.1, 116 - 0.5, kerb, -0.2, -0.04, mat('brushed', (0.50, 0.465, 0.41), 0.9))
+    box(-1500, FRONT + 0.1, 116 - 378.5, kerb, -0.2, -0.045, mat('earth', (0.30, 0.22, 0.14), 1))
+    box(a, kerb, b, kerb + 12, -0.2, 0.2, mat('kerb', (0.50, 0.47, 0.42), 0.9), 0.01)
+    # Ribs 20 mm deep, every 15 cm
+    steel, face, line = mat('sheet', (0.50, 0.43, 0.33), 0.45), kerb + 5, []
+    for r in range(12):
+        z = 0.2 + 0.15 * r
+        line += [(face, z), (face, z + 0.075), (face + 0.02 / U, z + 0.09), (face + 0.02 / U, z + 0.135)]
+    line.append((face, 2.0))
+    n = len(line)
+    me = bpy.data.meshes.new('sheet')
+    me.from_pydata([tuple(P(x, y, z)) for x in (a, b) for y, z in line], [], [(i, i + 1, n + i + 1, n + i) for i in range(n - 1)])
+    me.materials.append(steel)
+    bpy.context.collection.objects.link(bpy.data.objects.new('sheet', me))
+    box(a, face - 1.4, b, kerb + 26, 1.99, 2.03, steel)
+    box(-1500, kerb + 24, 3000, 2600, -0.3, 1.94, mat('ground', (0.30, 0.22, 0.14), 1))
+    rnd = random.Random(4)
+    for i in range(170):
+        bush(rnd.uniform(-600, 1300), rnd.uniform(1080, 1500), 1.9, rnd.uniform(0.22, 0.45), 300 + i)
+    for x, y in ((835, 848), (953, 848), (985, 1007)):
+        pot(x, y, 0.62, 0.27)
+        bush(x, y, 0.62, 0.32, x)
 
 
 def rubble():

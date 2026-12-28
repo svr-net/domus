@@ -1,142 +1,157 @@
-// Builds docs/entrance-path.html and .pdf from config/entrance.json: path, planters, plants and solar lamps on the entrance side.
+// Builds docs/entrance-path.html and .pdf from config/entrance.json: the screen in front of the rock, the pebble path and the pots on the entrance side.
 import fs from 'node:fs';
 import path from 'node:path';
 import { STYLE, euro, link, publish, table } from './page.js';
 
-const { checked, contingency, sections, screen, planter, path: paving, yards, house, start, versions } = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, '..', 'config', 'entrance.json'), 'utf8'));
+const { checked, contingency, screen, path: paving, parking, yards, house, asDrawn, rates, groups } = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, '..', 'config', 'entrance.json'), 'utf8'));
 const sum = (list) => list.reduce((a, b) => a + b, 0);
 const hundred = (v) => euro(Math.round(v / 100) * 100);
 const groupSum = ([, rows]) => sum(rows.map(([, count, price]) => count * price));
-const net = (v) => sum(v.groups.map(groupSum));
-const total = (v) => net(v) * (1 + contingency);
-const part = (v, name) => groupSum(v.groups.find(([n]) => n === name));
-const { drawn, lean } = versions;
-const area = paving.front + sum(paving.ends);
-const wide = sections * screen[0];
-const rate = (v, i) => v.groups.find(([n]) => n === 'Paving')[1][i][2];
-const [glued, washed, comb] = [rate(drawn, 0), rate(lean, 0), rate(lean, 1)];
-const cover = (v) => net(v) - part(v, 'Paving');
+const [rock, floor] = groups.map(groupSum);
+const net = rock + floor;
+const total = net * (1 + contingency);
+const reserve = `Reserve, ${Math.round(contingency * 100)}%`;
+const [kerbWide, kerbHigh] = screen.kerb;
+// Ways to spend less, with the reserve
+const digging = groups[0][1][0];
+const perMetre = ((rock - digging[1] * digging[2]) / screen.length) * (1 + contingency);
+const SMALL = 40, SHORT = 35; // m² of pebbles at the front door, m of screen opposite the house
+const fewerPebbles = (paving.front - SMALL) * (rates.washed - rates.brushed) * (1 + contingency);
+const shorter = (screen.length - SHORT) * perMetre;
+const softParking = parking.area * (rates.brushed - rates.crushed) * (1 + contingency);
 
 // Plan in metres, with the pool side up. Taken from the SketchUp model.
 const Y = (y) => (12.6 - y).toFixed(2);
 const box = (x0, x1, y0, y1, cls) => `<rect class="${cls}" x="${x0}" y="${Y(y1)}" width="${(x1 - x0).toFixed(2)}" height="${(y1 - y0).toFixed(2)}"/>`;
 const [hx0, hx1, front, back] = house;
-const plan = `<svg class="plan ground" viewBox="-15 -0.4 69 17" role="img" aria-label="Plan of the paving, planters and lamps on the entrance side">
-${box(yards[0][0], yards[1][1], -1.23, front, 'pebble')}${yards.map(([a, b]) => box(a, b, front, 11.9, 'pebble')).join('')}
+const foot = front - paving.width, end = screen.start + screen.length;
+const door = 20.4;
+const plan = `<svg class="plan ground" viewBox="-15 -0.4 69 17.4" role="img" aria-label="Plan of the screen, the pebble path and the parking on the entrance side">
+${yards.map(([a, b]) => box(a, b, foot, 11.9, 'earth')).join('')}${box(yards[0][1], yards[1][0], foot, front, 'pebble')}${box(yards[0][1] - parking.size[0], yards[0][1], foot, foot + parking.size[1], 'brushed')}
 ${box(hx0, hx1, back, 12.6, 'block')}${box(yards[0][1], yards[1][0], front, back, 'block')}
-${Array.from({ length: sections }, (_, i) => box(start + i * screen[0] + 0.03, start + (i + 1) * screen[0] - 0.03, -1.53, -1.23, 'tub') + `<circle class="lamp" cx="${(start + (i + 0.5) * screen[0]).toFixed(2)}" cy="${Y(-1.38)}" r="0.16"/>`).join('')}
-<path class="screen" d="M${start} ${Y(-1.6)} H${(start + wide).toFixed(2)}"/>
-<path class="dim" d="M18.8 ${Y(-1.23)} V${Y(front)} M18.6 ${Y(-1.23)} h.4 M18.6 ${Y(front)} h.4 M${start} ${Y(-2.5)} H${(start + wide).toFixed(2)} M${start} ${Y(-2.3)} v.4 M${(start + wide).toFixed(2)} ${Y(-2.3)} v.4"/>
-<text x="18.8" y="${Y(7.6)}">House</text><text x="-5.2" y="${Y(7)}">${paving.ends[0]} m²</text><text x="43.4" y="${Y(7)}">${paving.ends[1]} m²</text><text x="9" y="${Y(0.45)}">Path, ${paving.front} m²</text><text x="20.9" y="${Y(0.45)}">${paving.width.toFixed(1)} m</text><text x="22" y="${Y(-3.6)}">${sections} sections, ${wide.toFixed(0)} m</text>
+<path class="screen" d="M${screen.start} ${Y(foot - 0.2)} H${end}"/>
+${[[door - 1.3, front - 0.4], [door + 1.3, front - 0.4], [door + 1.9, foot + 0.4]].map(([x, y]) => `<circle class="tub" cx="${x.toFixed(2)}" cy="${Y(y)}" r="0.36"/>`).join('')}
+<path class="dim" d="M28.6 ${Y(foot)} V${Y(front)} M28.4 ${Y(foot)} h.4 M28.4 ${Y(front)} h.4 M${screen.start} ${Y(foot - 1.4)} H${end} M${screen.start} ${Y(foot - 1.2)} v.4 M${end} ${Y(foot - 1.2)} v.4"/>
+<text x="18.8" y="${Y(7.6)}">House</text><text x="-5.2" y="${Y(8)}">Left as it is</text><text x="43.4" y="${Y(8)}">Left as it is</text><text x="${(yards[0][1] - parking.size[0] / 2).toFixed(1)}" y="${Y(foot + 2.1)}">2 cars, ${parking.area} m²</text><text x="10" y="${Y(0.45)}">Pebbles, ${paving.front} m²</text><text x="30.7" y="${Y(0.45)}">${paving.width.toFixed(1)} m</text><text x="22" y="${Y(foot - 2.9)}">Screen, ${screen.length} m. The rock is behind it</text>
 </svg>`;
 
-const PLANTS = [
-  ['Rosemary', '<i>Salvia rosmarinus</i>', 'Upright or trailing, evergreen. The safest choice for a narrow box'],
-  ['Greek sage', '<i>Salvia fruticosa</i>', 'Grey evergreen leaves. Cut back once a year'],
-  ['Pink savory', '<i>Satureja thymbra</i>', 'Low, strong smell'],
-  ['Cretan oregano', '<i>Origanum onites</i>', 'Also for the kitchen'],
-  ['Dittany', '<i>Origanum dictamnus</i>', 'Grows wild only on Crete. Hangs over the edge'],
-  ['French lavender', '<i>Lavandula stoechas</i>', 'The wild lavender of the region, in place of the English lavender in the model'],
-];
-const costRows = (v) => [
-  ...v.groups.flatMap((g) => [...g[1].map(([item, count, price, note]) => [item, count, `€${price.toFixed(2)}`, euro(count * price), note]), [`<strong>${g[0]}</strong>`, '', '', `<strong>${euro(groupSum(g))}</strong>`, '']]),
-  [`Reserve, ${Math.round(contingency * 100)}%`, '', '', euro(net(v) * contingency), ''],
-];
+const costRows = groups.flatMap((g) => [...g[1].map(([item, count, price, note]) => [item, count, `€${price.toFixed(2)}`, euro(count * price), note]), [`<strong>${g[0]}</strong>`, '', '', `<strong>${euro(groupSum(g))}</strong>`, '']]);
 
-const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Entrance path and planters</title><style>${STYLE}
-.plan.ground .pebble { fill: #d5dade; stroke: none; } .plan.ground .block { fill: #fbfaf6; stroke: #8a97a5; stroke-width: .08; } .plan.ground .tub { fill: #cfdccb; stroke: #1d2630; stroke-width: .05; } .plan.ground .lamp { fill: #d9480f; stroke: none; } .plan.ground .screen { stroke: #1d2630; stroke-width: .18; } .plan.ground .dim { fill: none; stroke: #566372; stroke-width: .06; } .plan.ground text { font-size: 1.05px; fill: #1d2630; text-anchor: middle; }
+const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Entrance path and rock screen</title><style>${STYLE}
+.plan.ground .earth { fill: #efe6da; stroke: none; } .plan.ground .pebble { fill: #cfd3d6; stroke: none; } .plan.ground .brushed { fill: #e4ddcf; stroke: #a99d86; stroke-width: .06; } .plan.ground .block { fill: #fbfaf6; stroke: #8a97a5; stroke-width: .08; } .plan.ground .tub { fill: #6f9a66; stroke: #1d2630; stroke-width: .06; } .plan.ground .screen { fill: none; stroke: #b08a55; stroke-width: .4; } .plan.ground .dim { fill: none; stroke: #566372; stroke-width: .06; } .plan.ground text { font-size: 1.05px; fill: #1d2630; text-anchor: middle; }
 </style></head><body>
-<h1>Entrance path and planters</h1>
-<p class="meta">Path, planters with screens, plants and solar lamps on the side of the entrance and laundry. Quantities are measured in the SketchUp model of December 2026. Prices are first estimates, for comparing and for asking quotes.</p>
+<h1>Entrance path and rock screen</h1>
+<p class="meta">A screen that hides the bare rock, a pebble path and parking for two cars, on the side of the entrance and laundry. Lengths come from the SketchUp model of December 2026. Prices are first estimates, to compare with quotes.</p>
 
 <h2>The cost in short</h2>
-${table(['', drawn.name, lean.name], [
-  ['Cover for the bare rock, planters, plants and lamps', `${hundred(cover(drawn))}: laser-cut screens`, `${hundred(cover(lean))}: climbing plants on mesh, same planters and lamps`],
-  [`Paving, ${area} m²`, `${hundred(part(drawn, 'Paving'))}: small pebbles glued with resin`, `${hundred(part(lean, 'Paving'))}: washed pebble concrete at the house, pebbles in a honeycomb at both ends`],
-  [`Reserve, ${Math.round(contingency * 100)}%`, hundred(net(drawn) * contingency), hundred(net(lean) * contingency)],
-  { total: ['Together, VAT included', `about ${hundred(total(drawn))}`, `about ${hundred(total(lean))}`] },
+${table(['Part', 'What you get', 'Cost'], [
+  ['Hiding the rock', `A plain steel screen in a sand colour, ${screen.length} m long and ${screen.height.toFixed(1)} m high, on a low concrete kerb`, hundred(rock)],
+  ['Path and parking', `${paving.front} m² of pebble concrete in front of the house, ${parking.area} m² of brushed concrete for two cars, three large pots`, hundred(floor)],
+  [reserve, 'For surprises', hundred(net * contingency)],
+  { total: ['Together, VAT included', '', `about ${hundred(total)}`] },
 ])}
-<p class="note"><strong>Glued pebbles are the dearest paving here, not the cheapest.</strong> The model paves ${area} m², because it also covers both ends of the house. At about €${glued} per m², that is ${hundred(part(drawn, 'Paving'))}. Pebbles washed out of the surface of a concrete slab look almost the same for about €${washed}, and pebbles in a plastic honeycomb cost about €${comb}.</p>
-<p style="max-width:none"><strong>Our advice: take the cheaper version, and keep a few laser-cut screens</strong> where you see them most, opposite the entrance. Each section costs about ${euro(Math.round((420 + 90 + 1.5 * 49.6) / 10) * 10)} fitted, without its planter. The likely range of both totals is 25% lower to 35% higher until you have local quotes.</p>
+<p class="note"><strong>Why this costs so much less than the SketchUp model.</strong> As drawn, the model would cost about ${euro(asDrawn.all)}, for two reasons: laser-cut screens with a planter in front of each, and glued pebbles on 576 m², which includes the ground at both ends of the house.</p>
+<h3>If the quotes come in higher, save in this order</h3>
+<ul class="tight">
+<li><strong>Pebbles only at the front door, ${SMALL} m²,</strong> and brushed concrete on the rest of the path: saves about ${hundred(fewerPebbles)}.</li>
+<li><strong>Rolled crushed stone for the two cars</strong> instead of concrete: saves about ${hundred(softParking)}. A few stones will come loose.</li>
+<li><strong>Screen only opposite the house, ${SHORT} m,</strong> and the rock left bare at both ends: saves about ${hundred(shorter)}.</li>
+</ul>
 
-<h2 class="page">What the model has</h2>
+<h2 class="page">The plan</h2>
 ${plan}
-<p class="key"><b style="background:#d5dade"></b>Pebble paving<b style="background:#cfdccb"></b>Planter<b style="background:#1d2630"></b>Screen in front of the rock<b class="dot" style="background:#d9480f"></b>Solar lamp</p>
-${table(['Part', 'Quantity', 'Size in the model'], [
-  ['Screens with a leaf pattern', sections, `${screen[0]} × ${screen[1].toFixed(2)} m each, ${Math.round(wide * screen[1])} m² in all`],
-  ['Planters in front of them', sections, `${planter[0].toFixed(2)} × ${planter[1].toFixed(2)} m, ${planter[2]} m high`],
-  ['Lamps in the planters', sections, 'One in each planter, about 60 cm high. No cables'],
-  ['Pebble paving', `${area} m²`, `${paving.front} m² in front of the house, on a path ${paving.width.toFixed(1)} m wide, and ${paving.ends[0]} and ${paving.ends[1]} m² at the ends`],
-  ['Plants', 'Agave and lavender', 'In turn along the planters'],
-], 'tight')}
+<p class="key"><b style="background:#b08a55"></b>Screen on a kerb<b style="background:#cfd3d6"></b>Washed pebble concrete<b style="background:#e4ddcf"></b>Brushed concrete<b style="background:#efe6da"></b>Ground left as it is<b class="dot" style="background:#6f9a66"></b>Pot</p>
+<ul>
+<li><strong>Width needed: about ${(paving.width + kerbWide + 0.15).toFixed(1)} m</strong> from the house to the foot of the rock: ${paving.width.toFixed(1)} m of path, ${kerbWide * 100} cm of kerb and a small gap behind it. The drone photo suggests 4 to 5 m. Where the rock comes closer, make the path narrower.</li>
+<li><strong>Both ends stay as they are for now.</strong> Rolled crushed stone can follow later, for about €${rates.crushed} per m².</li>
+<li><strong>No new lamps or cables.</strong> The sensor lamps on the house light the path.</li>
+</ul>
 
 <h2 class="page">How it could look in the evening</h2>
-<figure class="render"><img src="images/render-front.jpg" alt="Computer render of the entrance path in the evening"><figcaption>Path, screens and planters as in the SketchUp model, with the wall lamps from the lighting specification. The solar lamps add only a faint glow. A computer render, not a photo.</figcaption></figure>
+<figure class="render"><img src="images/render-front.jpg" alt="Computer render of the pebble path and the sand-coloured screen in the evening"><figcaption>The screen hides the rock along the whole path, and the wall lamps come from the lighting specification. A computer render, not a photo.</figcaption></figure>
 
-<h2 class="page">Paving: the choices</h2>
-${table(['Paving', 'About, fitted', `All ${area} m²`, 'Good', 'Watch out'], [
-  ['Small pebbles glued with resin', `€${glued} per m²`, hundred(area * glued), 'Smooth, clean, no loose stones', 'Needs a sound concrete base and a dry week. Use a resin made for outdoors: epoxy is not suitable outside'],
-  ['<strong>Washed pebble concrete</strong>', `€${washed} per m²`, hundred(area * washed), 'Almost the same look. Hard-wearing, carries cars, easy to sweep', 'Needs joints about every 4 m, and a slope away from the house'],
-  ['<strong>Pebbles in a plastic honeycomb</strong>', `€${comb} per m²`, hundred(area * comb), 'Rain sinks in. Easy to repair. Carries cars on a good base', 'A few stones come loose, and weeds need removing'],
-  ['Loose crushed stone', '€15 per m²', hundred(area * 15), 'Cheapest', 'Moves under wheels and shoes, and is carried into the house'],
-])}
-<p style="max-width:none"><strong>Suggested:</strong> washed concrete on the ${paving.front} m² in front of the house, where you walk with shoes, shopping and laundry, and the honeycomb at both ends, where cars stand. If you do not need all of the ends paved, each 100 m² less saves about ${euro(comb * 100)}, or ${euro(glued * 100)} with glued pebbles.</p>
-<ul class="tight">
-<li><strong>Water first.</strong> Rain runs down the rock onto the path. Put a drain channel along the foot of the planters before any paving. It is not in this cost.</li>
-<li><strong>Pipes and cables first:</strong> conduits under the path for the gate, watering and any later lights.</li>
-</ul>
-
-<h2 class="page">Covering the bare rock</h2>
-${table(['Cover', 'About, fitted, with planters and lamps', 'Good', 'Watch out'], [
-  ['Laser-cut screens, as drawn', hundred(cover(drawn)), 'Finished on the first day. Looks good with light', 'Most expensive. At 2.50 m high they catch the wind, so the posts and anchors need an engineer. Near the sea, steel must be galvanised before painting'],
-  ['<strong>Climbing plants on mesh fixed to the rock</strong>', hundred(cover(lean)), 'About half the price. Cooler and greener. No narrow gap behind it', 'Takes two to three years to close. Needs drip watering in summer'],
-  ['Trailing rosemary planted along the top edge', 'about €2,500', 'Very cheap, hangs down over the rock', 'Covers about the upper metre. Needs soil and access at the top'],
-])}
-<ul>
-<li><strong>Have the rock checked first.</strong> An engineer should look for loose stones and say if it needs a net or bolts. This is not in the cost.</li>
-<li><strong>Solar lamps</strong> give a soft glow, not enough to light the path. The wall lamps in the lighting specification do that. The house shades the planters for part of the day: we calculate about 4.5 hours of direct sun in December, in clear weather, and nearly 6 in March. Choose lamps with a battery that can be replaced.</li>
-</ul>
-
-<h2 class="page">Plants, mosquitoes, snakes and spiders</h2>
+<h2 class="page">Hiding the rock</h2>
 <div class="cols"><div>
-<h3>Suggested plants</h3>
-${table(['Plant', 'Name for the nursery', 'Notes'], PLANTS, 'tight')}
-<p class="meta">All suit dry, sunny places, and grow in Greece. Ask a nursery on Crete to confirm them for a box 30 cm wide with some shade.</p>
-<p><strong>Leave out the agave.</strong> It comes from Mexico, and its hard, sharp points would stand beside a path. It also outgrows a 30 cm box.</p>
+<h3>How the screen is built</h3>
+<ol>
+<li><strong>Clean the rock first.</strong> An excavator takes down loose stones, the overhang and the large block at the top edge, and digs a small ditch above, so that rain does not run down the face.</li>
+<li><strong>Kerb.</strong> A strip of concrete ${kerbWide * 100} cm wide and ${kerbHigh * 100} cm high. It carries the posts, protects the screen from wheels and lets water out.</li>
+<li><strong>Posts</strong> of galvanised steel, one every 2 m.</li>
+<li><strong>Painted sheets with the ribs running sideways,</strong> so that they look like long boards. Sheets 6 m long give few joints.</li>
+<li><strong>A cap that bends back to the rock.</strong> It closes the gap at the top. Fine metal mesh closes the ends and the drain outlets.</li>
+</ol>
+</div><div>
+<h3>Why this one</h3>
+<ul>
+<li><strong>Nothing grows on it,</strong> so there is nothing to water or trim, and few places for insects.</li>
+<li><strong>Crumbs and red soil stay behind it</strong> and do not reach the path. Make one sheet at each end removable, to look and clean behind.</li>
+<li><strong>Sand colour, not dark grey.</strong> It goes with the walls, reflects light to the kitchen, and shows less dust.</li>
+<li><strong>It cannot burn.</strong></li>
+</ul>
+<p class="note"><strong>The screen hides the rock but does not hold it.</strong> Small crumbs are no problem. If large pieces or whole pockets of soil come down during the cleaning, stop and call a geotechnical engineer before building. Securing the rock is not in this cost.</p>
+</div></div>
+${table(['Other ways', `About, for ${screen.length} m`, 'Why not'], [
+  ['Reed or heather mats on posts', '€2,500', 'Last only a few years, burn easily and give insects a home'],
+  ['Evergreen shrubs along the foot', '€2,500', 'Need two to three years to close, water, and trimming. They also attract insects'],
+  ['Plastered block wall, painted like the house', '€10,000 or more', 'Looks best with the house, but needs a foundation, reinforcement and an engineer, because of earthquakes'],
+  ['Laser-cut screens with planters, as in the model', hundred(asDrawn.screens), 'Four times the price. A few single panels can still be added later, opposite the front door'],
+], 'tight')}
+
+<h2 class="page">The pebble path</h2>
+${table(['Paving', 'Per m², fitted', `All ${paving.front} m²`, 'Good', 'Watch out'], [
+  ['<strong>Washed pebble concrete, chosen</strong>', `€${rates.washed}`, hundred(paving.front * rates.washed), 'Real pebbles, held in the concrete. No loose stones. Carries cars. Hose it down now and then', 'Needs a slope away from the house. Ask for small, round pebbles, pleasant to walk on'],
+  ['Pebbles glued with resin', `€${rates.glued}`, hundred(paving.front * rates.glued), 'Same look, a little smoother', 'Needs a concrete slab underneath to carry cars, so you pay for two floors'],
+  ['Brushed concrete', `€${rates.brushed}`, hundred(paving.front * rates.brushed), 'Cheapest hard floor, not slippery', 'Plain'],
+  ['Rolled crushed stone', `€${rates.crushed}`, hundred(paving.front * rates.crushed), 'Very cheap, and rain sinks in', 'Dust and small stones are carried into the house'],
+])}
+<p style="max-width:none"><strong>Why glued pebbles are not the cheap way:</strong> the resin costs more than the stones, and under cars it still needs concrete below. In washed concrete the pebbles are part of the slab: the top is rinsed before it hardens, and they show.</p>
+<ul class="tight">
+<li><strong>Order of work:</strong> rock, then pipes and cables under the path, then kerb and screen, and the concrete last.</li>
+<li><strong>Joints</strong> every 4 m, so that the concrete does not crack anywhere else.</li>
+<li><strong>Rain:</strong> slope the path away from the house towards the kerb, and along the kerb to the lower end.</li>
+<li><strong>Sample first:</strong> ask for 1 m² with the chosen pebbles before the whole path is poured.</li>
+</ul>
+
+<h2 class="page">Pots, mosquitoes, snakes and spiders</h2>
+<div class="cols"><div>
+<h3>Plants for the three pots</h3>
+${table(['Plant', 'Name for the nursery', 'Notes'], [
+  ['Rosemary', '<i>Salvia rosmarinus</i>', 'Evergreen, the easiest choice'],
+  ['Greek sage', '<i>Salvia fruticosa</i>', 'Grey evergreen leaves. Cut back once a year'],
+  ['Dittany', '<i>Origanum dictamnus</i>', 'Grows wild only on Crete. Hangs over the edge'],
+  ['French lavender', '<i>Lavandula stoechas</i>', 'The wild lavender of the region'],
+], 'tight')}
+<p>All suit dry places and need little water. Bees like them when they flower. If someone is allergic, cut the flowers.</p>
 </div><div>
 <h3>What really keeps animals away</h3>
 <ul>
-<li><strong>Plants alone do not.</strong> University advisers in the USA found no field study in which living plants kept mosquitoes out of a garden, and no evidence that any plant keeps snakes away. Strong-smelling herbs do no harm, but do not rely on them.</li>
-<li><strong>Mosquitoes need standing water.</strong> Use drip watering, drain holes and no saucers, and drain the foot of the rock.</li>
-<li><strong>Snakes and spiders look for gaps.</strong> The space between screens and rock is an ideal hiding place. Close every opening larger than 6 mm with fine metal mesh. Keep plants off the ground, and stones and wood away from the wall.</li>
-<li><strong>Light attracts insects, and insects attract spiders.</strong> Choose warm white lamps, 2700 K or less.</li>
-<li><strong>The snakes of Crete are considered harmless to people,</strong> including the cat snake, the only one with venom.</li>
-<li><strong>Bees like all of these herbs</strong> when they flower. If someone is allergic, cut the flowers.</li>
+<li><strong>Close every gap larger than 6 mm.</strong> Snakes and spiders look for hiding places, and the space behind the screen would be ideal. That is why the cap and the mesh matter.</li>
+<li><strong>No standing water,</strong> because mosquitoes breed in it. Give the pots drain holes and no saucers, and keep the drain outlets free.</li>
+<li><strong>Warm light, only when needed.</strong> Light attracts insects, and insects attract spiders. The lamps are warm white, with sensors.</li>
+<li><strong>Plants alone do not keep animals away.</strong> University advisers in the USA found no proof that living plants keep mosquitoes or snakes out of a garden.</li>
+<li><strong>The snakes of Crete are considered harmless to people.</strong></li>
 </ul></div></div>
 
-<h2 class="page">Cost as drawn</h2>
-${table(['Item', 'Quantity', 'Price each', 'Cost', 'Note'], [...costRows(drawn), { total: ['Total, VAT included', '', '', euro(total(drawn)), ''] }], 'tight')}
-<h2 class="page">Cost of the cheaper version</h2>
-${table(['Item', 'Quantity', 'Price each', 'Cost', 'Note'], [...costRows(lean), { total: ['Total of the cheaper version, VAT included', '', '', euro(total(lean)), ''] }], 'tight')}
-<p class="meta">All prices are estimates. Not included in either version: drain channel, checking and securing the rock, digging and removing soil, the gate, and the trees and paving on the upper level.</p>
+<h2 class="page">Cost in detail</h2>
+${table(['Item', 'Quantity', 'Price each', 'Cost', 'Note'], [...costRows, [reserve, '', '', euro(net * contingency), ''], { total: ['Total, VAT included', '', '', euro(total), ''] }], 'tight')}
+<p class="meta">All prices are estimates. Not included: securing the rock if it proves loose, digging to lower the ground, taking soil away, an engineer, the gate, and the ground at both ends beyond the parking.</p>
 
 <h2 class="page">To confirm</h2>
 <ol>
-<li><strong>How much to pave.</strong> The model paves all ${area} m². Is that what you want at both ends?</li>
-<li><strong>The rock.</strong> Its real height and shape. The model shows a straight wall of 2.50 m. Where the rock is lower, lower screens or less mesh will do.</li>
-<li><strong>The width.</strong> The path, planters and screens need about 4.35 m from the house. The drone photo suggests 4 to 5 m to the foot of the rock, so measure it at several points.</li>
-<li><strong>Two or three local quotes</strong> for washed pebble concrete, glued pebbles and laser-cut screens. Ask for a sample of 1 m².</li>
-<li><strong>Tests of the soil under the paving</strong> where cars stand.</li>
+<li><strong>The rock.</strong> See what comes down when the excavator cleans it, before ordering the screen.</li>
+<li><strong>The width</strong> from the house to the rock, and the height of the rock, every 5 m. Where the rock is lower, the screen can be lower and cheaper.</li>
+<li><strong>Two or three local quotes,</strong> each with a fixed total: one for the concrete work, one for the metalwork.</li>
+<li><strong>Whether the screen and the paving need an approval for small works.</strong> Ask your engineer.</li>
+<li><strong>Where the cars arrive.</strong> The plan puts the parking at the bedroom 1 end.</li>
+<li><strong>The colour,</strong> from a real sheet held against the wall of the house in daylight.</li>
 </ol>
 <h2>Sources</h2>
-<p>Checked on ${checked}, mostly read as search summaries, so check them before relying on them. The paving prices are from other countries. We found no published prices for Crete.</p>
+<p>Checked on ${checked}. Some were read only as search summaries, so check them before relying on them. We found no published prices for this work on Crete.</p>
 <ul class="tight">
-<li>Glued pebbles: ${link('https://hausjournal.net/steinteppich-kosten', '€120 to €250 per m² fitted in Germany, and no epoxy outdoors')}, ${link('https://www.hornbach.at/p/steinteppich-set-ravello-grob-8-10-mm-1-m2-grau/7921602/', 'material set for 1 m²')}</li>
-<li>Washed pebble concrete: ${link('https://blog.trustup.be/fr/prix-beton-desactive-m2/', '€50 to €120 per m² fitted in Belgium')}</li>
-<li>Honeycomb: ${link('https://www.hornbach.de/p/kieswabe-76-4x117-6x3-2-cm-grau/6236059/', 'about €17 per m² for the plastic')}, ${link('https://www.bauhaus.info/produkte/aco-self-stabilisierungsmatte-kieswabe-eco/p/28140324', 'base for cars and stone size')}</li>
-<li>Screens: ${link('https://www.hornbach.de/c/garten/gartenzaeune-sichtschutz/metallzaeune/metallsichtschutz/S25267', 'leaf-pattern panel, 90 × 180 cm, €139')}. Solar lamps: ${link('https://ledkia.com/uk/buy-led-solar-lights/74659-15w-praslin-solar-led-outdoor-bollard-60cm.html', 'example, 60 cm')}. Pebbles: ${link('https://www.skroutz.gr/s/53757836/Pebbles-1200kg-203472694.html', 'Greek price')}</li>
+<li>Steel sheet with ribs: ${link('https://www.steelprofil.eu/el/kataskeves-kai-chalyvas/trapezoeidis-lamarina-t18-timi-ana-m2-kai-epilogi-fyllon-v-dialogis/', '€6.73 per m² painted, second grade')}, ${link('https://www.e-metalshop.gr/sidera-1/lamarynes/trapezoeideis/trapezoeidis-lamarina-aluzinc', '€6.85 per metre unpainted, 0.40 mm')}. Our price allows for a better grade and delivery</li>
+<li>Concrete: ${link('https://myconstructor.gr/katalogos/dapeda-mpetou/stampoto-dapedo-300', 'stamped concrete in Greece, €25 per m² plus VAT for more than 300 m²')}. Washed pebble concrete: ${link('https://blog.trustup.be/fr/prix-beton-desactive-m2/', '€50 to €120 per m² fitted in Belgium')}</li>
+<li>Glued pebbles: ${link('https://hausjournal.net/steinteppich-kosten', '€120 to €250 per m² fitted in Germany')}</li>
 <li>Mosquitoes: ${link('https://hgic.clemson.edu/can-plants-repel-problematic-insects/', 'Clemson University')}, ${link('https://extension.msstate.edu/blog/can-fragrant-plants-help-repel-insects', 'Mississippi State University')}. Snakes: ${link('https://gardenerspath.com/how-to/animals-and-wildlife/plants-repel-snakes/', 'review of plants')}, ${link('https://www.maine.gov/DACF/php/gotpests/othercritters/factsheets/snakes-ICWDM.pdf', 'closing gaps')}, ${link('https://cretanbeaches.com/en/fauna-and-animal-species/reptiles/snakes', 'snakes of Crete')}</li>
-<li>Plants tested on Crete: ${link('https://www.mdpi.com/2073-445X/11/11/2038', 'drought- and salt-tolerant plants')}</li>
 </ul>
 </body></html>`;
 
