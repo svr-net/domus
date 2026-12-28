@@ -109,7 +109,7 @@ const roomRows = rooms.map((r) => {
 });
 
 // Nudges for labels that would sit on top of something: [dx, dy, anchor].
-const NUDGE = { 53.1: [70, 15, 'middle'], 53.2: [-42, 14, 'middle'], '53.8': [-10, -12, 'end'], '55.3': [12, 5, 'start'], '56.3': [12, 5, 'start'], '53.4': [14, 17, 'middle'], '55.4': [0, 16, 'middle'], '56.4': [0, 16, 'middle'], '54.1': [-70, 15, 'middle'], '54.3': [8, 4, 'start'], '54.4': [40, -7, 'middle'], '51.3': [0, -6, 'middle'], E11: [0, 19, 'middle'], E12: [-6, 0, 'end'], 52.9: [0, 14, 'middle'], 51.1: [-40, -7, 'middle'], 51.6: [6, -30, 'start'], 51.7: [50, -7, 'middle'], 53.3: [0, 33, 'middle'], 53.7: [26, 29, 'middle'], 55.6: [0, -6, 'middle'], 56.6: [0, -6, 'middle'], 55.8: [0, -7, 'middle'], 56.8: [0, -7, 'middle'], 51.4: [34, 19, 'middle'], 51.5: [-7, 0, 'end'], 52.2: [0, 16, 'middle'], 52.3: [8, -30, 'start'], 52.6: [-7, 44, 'end'], 52.7: [-16, 4, 'end'], 52.8: [8, 24, 'start'], L1: [12, 5, 'start'], E9: [12, -14, 'middle'], E3: [0, -8, 'middle'], E7: [0, -8, 'middle'], E6: [-8, 4, 'end'], E8: [0, -10, 'middle'], E4: [-34, 4, 'end'], E5: [-36, 24, 'end'] };
+const NUDGE = { 53.1: [70, 15, 'middle'], 53.2: [-42, 14, 'middle'], '53.8': [-10, -12, 'end'], '55.3': [12, 5, 'start'], '56.3': [12, 5, 'start'], '53.4': [14, 17, 'middle'], '55.4': [0, 16, 'middle'], '56.4': [0, 16, 'middle'], '54.1': [-70, 15, 'middle'], '54.3': [8, 4, 'start'], '54.4': [40, -7, 'middle'], '51.3': [0, -6, 'middle'], E11: [0, 19, 'middle'], E12: [-6, 0, 'end'], 51.1: [-40, -7, 'middle'], 51.6: [6, -30, 'start'], 51.7: [50, -7, 'middle'], 53.3: [0, 33, 'middle'], 53.7: [26, 29, 'middle'], 55.6: [0, -6, 'middle'], 56.6: [0, -6, 'middle'], 55.8: [0, -7, 'middle'], 56.8: [0, -7, 'middle'], 51.4: [34, 19, 'middle'], 51.5: [-7, 0, 'end'], 52.2: [0, 16, 'middle'], 52.3: [8, -30, 'start'], 52.6: [-7, 44, 'end'], 52.7: [-16, 4, 'end'], 52.8: [8, 24, 'start'], L1: [12, 5, 'start'], E9: [12, -14, 'middle'], E3: [0, -8, 'middle'], E7: [0, -8, 'middle'], E6: [-8, 4, 'end'], E8: [0, -10, 'middle'], E4: [-34, 4, 'end'], E5: [-36, 24, 'end'] };
 const idLabels = (list) => list
   .map((c) => {
     if (c.mount === 'pillar') return c.fixtures.map(([x, y]) => `<text class="cid cnew" x="${x}" y="${y - 12}" style="text-anchor:middle">${c.id}</text>`).join('');
@@ -133,16 +133,16 @@ const damp = above.filter((d) => ['bath1', 'bath2', 'bath3', 'wc1', 'wc2'].inclu
 const existing = linear.filter((c) => c.existing);
 const flush = added.filter((c) => !c.mount);
 const [narrowLines, wideLines] = [false, true].map((two) => flush.filter((c) => Boolean(c.strips) === two));
-const grooved = added.filter((c) => c.mount); // set in a groove in furniture or in the porch ceiling
+const grooved = added.filter((c) => c.mount); // set in a groove in furniture
 const doorLamps = walls.filter((c) => /^DM/.test(c.device));
 const pillarLamps = outside.filter((c) => c.kind === 'wall');
 const allLamps = [...walls, ...pillarLamps];
 const lampCount = sum(allLamps, (c) => c.fixtures.length);
-const bulbs = lampCount * 2;
-const front = walls.find((c) => c.id === '53.9');
-const laundryLamps = walls.find((c) => c.id === '53.6');
-const newPoints = front.fixtures.length + laundryLamps.fixtures.length - laundryLamps.drawn;
-const narrow = 2 * sum(pillarLamps, (c) => c.fixtures.length) + front.fixtures.length; // narrow beams on the pillars, and upwards on the front wall
+const bulbs = (lampCount + house.sensorLamps.flatMap((x) => x.fixtures).length) * 2;
+const { sensorLamps } = house; // entrance side and short ends: lamps with their own motion sensor, on the cables seen in the site photos
+const sensorCount = sum(sensorLamps, (s) => s.fixtures.length);
+const openDoors = sum(doorLamps.filter((c) => ['bed1', 'bed2'].includes(c.room)), (c) => c.fixtures.length); // open beams above
+const narrow = 2 * sum(pillarLamps, (c) => c.fixtures.length) + sensorCount + openDoors; // on the pillars, and upwards where there is no ceiling
 const priced = (list) => list.map(([item, quantity, unit, key, note]) => {
   const listed = key in prices.listed;
   const price = listed ? prices.listed[key] : prices.estimated[key];
@@ -160,19 +160,18 @@ const lightItems = priced([
   ['Shelly Bypass for Dimmer', doorLamps.length, '', 'Dimmer bypass', 'At the door lamps, where the switch box has no neutral'],
   ['Shelly Plug S Gen3', count('Plug S Gen3'), '', 'Plug S Gen3', 'Arc lamp'],
   ['Shelly 1 Mini Gen4', mirrors.length, '', '1 Mini Gen4', 'One per bathroom, for the mirror lights'],
-  ['Shelly 1L Gen4', count('1L Gen4'), '', '1L Gen4', 'Laundry terrace lamps, and front wall lamps. Shelly Bypass included'],
   ['Shelly i4 Gen4', i4.length, '', 'i4 Gen4', 'Behind the button plates'],
   ['Shelly BLU Wall Switch 4', blu.length, '', 'BLU Wall Switch 4', `${blu.filter((p) => p.new).length} of them at new positions`],
   ['Motion sensor, 24 V, recessed, with daylight setting', sensors.length, '', 'motion sensor', 'Corridor (2), bedroom 2 hall and pantry'],
   ['Small 24 V relay with a dry contact', new Set(sensors.map((x) => x.room)).size, '', 'sensor relay', 'One per controller with a sensor'],
   ...['XLG-75-24', 'XLG-150-24', 'XLG-200-24'].map((d) => [`MEAN WELL ${d}`, drivers(d), '', d, '24 V driver']),
-  ...[['IP20', 'Dry rooms, 2700 K and 4000 K'], ['IP44', 'Wall cabinets 3000 K, island 2700 K'], ['IP65', 'Bathrooms 1 and 2 and toilets, 3000 K'], ['IP67', 'Showers and bathroom 3, 3000 K, and front porch, 2700 K']].map(([ip, where]) => [`COB strip, ${ip}`, order(metresOf(ip)), 'm', `strip ${ip}`, `${where}, ${n(metresOf(ip))} m net`]),
+  ...[['IP20', 'Dry rooms, 2700 K and 4000 K'], ['IP44', 'Wall cabinets 3000 K, island 2700 K'], ['IP65', 'Bathrooms 1 and 2 and toilets, 3000 K'], ['IP67', 'Showers and bathroom 3, 3000 K']].map(([ip, where]) => [`COB strip, ${ip}`, order(metresOf(ip)), 'm', `strip ${ip}`, `${where}, ${n(metresOf(ip))} m net`]),
   ...[['IP20', 'Kitchen, learning space, pantry ceiling and bedroom 2 hall'], ['IP44', 'Laundry, two strips side by side']].map(([ip, where]) => [`COB strip, 14.4 W/m, ${ip}`, order(metresOf(ip, true)), 'm', `strip ${ip} strong`, `${where}, ${n(metresOf(ip, true))} m net`]),
   ['Flush plasterboard profile with opal cover', order(sum(narrowLines, (c) => c.length)), 'm', 'flush profile', `All ceiling lines but the laundry and toilets, ${n(sum(narrowLines, (c) => c.length))} m net. €9.00 and €1.00 per 2 m`],
   ['The same, wide enough for two strips', order(sum(wideLines, (c) => c.length)), 'm', 'flush profile wide', `Laundry and toilets, ${n(sum(wideLines, (c) => c.length))} m net`],
   ['Fitting the profile: cut, fix and fill', Math.ceil(sum(flush, (c) => c.length)), 'm', 'flush fitting', 'By the ceiling builder, before painting'],
-  ['Recessed profile with opal cover', order(sum(grooved, (c) => c.length)), 'm', 'profile recessed', `Front porch, wall cabinets, sideboard, hall shelf and pantry shelf, ${n(sum(grooved, (c) => c.length))} m net`],
-  ['Cutting the grooves for it', Math.ceil(sum(grooved, (c) => c.length)), 'm', 'flush fitting', 'By the joiner, and the plasterer at the porch'],
+  ['Recessed profile with opal cover', order(sum(grooved, (c) => c.length)), 'm', 'profile recessed', `Wall cabinets, sideboard, hall shelf and pantry shelf, ${n(sum(grooved, (c) => c.length))} m net`],
+  ['Cutting the grooves for it', Math.ceil(sum(grooved, (c) => c.length)), 'm', 'flush fitting', 'By the joiner'],
   ['Profile for the island', order(sum(existing, (c) => c.length)), 'm', 'profile small', 'Reuse what is installed where possible'],
   ['Cable in conduit above the ceiling, from light point to driver', otherCable, 'm', 'ceiling cable', 'Rooms without a fan, 3 m down to the pantry shelf and 9 m to the motion sensors'],
   ['Plastic boxes for the controllers, above the ceiling', above.length - damp.length, '', 'box', 'Dry rooms'],
@@ -218,9 +217,10 @@ const poolLip = 10.7; // the two wall parts; over the bench the strip sits under
 const outdoorItems = priced([
   ['Shelly Pro RGBWW PM', cabinets.length, '', 'Pro RGBWW PM', 'One per cabinet'],
   ['Shelly Dimmer Gen3', outdoorDevices.length - cabinets.length, '', 'Dimmer Gen3', 'Middle and outer pillars'],
-  ['Up and down lamp, IP65, for two GU10 bulbs', lampCount, '', 'up and down lamp', `${sum(pillarLamps, (c) => c.fixtures.length)} on the pillars, ${sum(doorLamps, (c) => c.fixtures.length)} beside the terrace doors, ${front.fixtures.length} on the front wall, ${laundryLamps.fixtures.length} on the laundry terrace`],
-  ['GU10 LED, 6.5 W, 575 lm, 2700 K, dimmable, 120°', bulbs - narrow, '', 'GU10 wide', 'Beside the doors, laundry terrace, and front wall downwards'],
-  ['The same bulb, 36°', narrow, '', 'GU10 narrow', 'On the pillars, and front wall upwards'],
+  ['Up and down lamp, IP65, for two GU10 bulbs', lampCount, '', 'up and down lamp', `${sum(pillarLamps, (c) => c.fixtures.length)} on the pillars, ${sum(doorLamps, (c) => c.fixtures.length)} beside the terrace doors`],
+  ['The same type with its own motion and darkness sensor', sensorCount, '', 'sensor lamp', 'Entrance side and short ends of the house, on the cables that are there'],
+  ['GU10 LED, 6.5 W, 575 lm, 2700 K, dimmable, 120°', bulbs - narrow, '', 'GU10 wide', 'Beside the terrace doors, and downwards on the entrance side'],
+  ['The same bulb, 36°', narrow, '', 'GU10 narrow', 'On the pillars, and upwards where the sky is open'],
   ['Shelly BLU Wall Switch 4', 1, '', 'BLU Wall Switch 4', ''],
   ['MEAN WELL HLG-480H-24', 2, '', 'HLG-480H-24', 'Veranda and pool cabinets'],
   ['MEAN WELL XLG-150-24', 2, '', 'XLG-150-24', 'BBQ and west terrace cabinets'],
@@ -231,7 +231,6 @@ const outdoorItems = priced([
   ['Setting the profile flush in the edges', Math.ceil(outMetres), 'm', 'outdoor groove', 'By the tiler, while the steps and edges are laid'],
   ['Outdoor cabinets, IP65', cabinets.length, '', 'outdoor cabinet', ''],
   ['Cable and duct', 125, 'm', 'outdoor cable', 'Length assumed'],
-  ['Cable in conduit to the new lamps at the entrance side', 45, 'm', 'ceiling cable', 'Above the ceilings, then through the wall. Length assumed'],
   ['Breakers, 30 mA RCD, surge protection', 1, 'set', 'outdoor breakers', ''],
   ['Pool strip 15 W/m, IP68, warm white', Math.ceil(pool.length), 'm', 'pool strip', 'XPRO POOL L Series, price taken as per metre'],
   ['Stone lip in the pool, fitted', Math.ceil(poolLip), 'm', 'pool lip', 'By the pool contractor, before tiling'],
@@ -256,8 +255,8 @@ const outdoorTasks = work([
   ['Fit and wire the cabinets', cabinets.length, hours['outdoor cabinet']],
   ['Fit strip and profile, per metre', round(outMetres, 1), hours['outdoor strip metre']],
   ['Fit the garden spotlights', trees.fixtures.length, hours['garden spot']],
-  ['New lamp points at the entrance side', newPoints, hours['new lamp point']],
-  ['Fit the up and down lamps', lampCount, hours['wall lamp']],
+  ['Trace the lamp cables of the entrance side and give them a permanent supply', 1, hours['permanent supply']],
+  ['Fit the up and down lamps', lampCount + sensorCount, hours['wall lamp']],
   ['Fit the pool line, with the pool empty', 1, hours['pool line']],
 ]);
 const certificate = prices.work['electrical certificate'];
@@ -310,7 +309,6 @@ const PRODUCTS = [
   ['plus-rgbw-pm', 'Shelly Plus RGBW PM', `Dims the strips. ${count('Plus RGBW PM')} pieces, 42 × 37 × 12 mm`],
   ['pro-rgbww-pm', 'Shelly Pro RGBWW PM', `Dims the island strip. ${count('Pro RGBWW PM')} piece, and ${cabinets.length} more outdoors`],
   ['xlg-75-24', 'MEAN WELL XLG driver, 24 V', `${drivers('XLG-75-24')} × XLG-75 (photo, 140 mm long), ${drivers('XLG-150-24')} × XLG-150 (180 mm) and ${drivers('XLG-200-24')} × XLG-200 (199 mm)`],
-  ['1l-gen4', 'Shelly 1L Gen4', `Switches the front wall lamps and the laundry terrace lamps. ${count('1L Gen4')} pieces`],
   ['1-mini-gen4', 'Shelly 1 Mini Gen4', `Switches a ceiling fan or the mirror lights of a bathroom. ${count('1 Mini Gen4')} pieces`],
 ];
 const SWITCHES = [
@@ -335,16 +333,16 @@ const OUTDOOR_RENDERS = [
   ['terrace', 'Living veranda and main steps', 'The lamps are only where the cables are: on the front of the pillars (E1 and E2) and on each side of the sliding door (A.52.4). There is no light in the veranda ceiling. Strips under every second step edge (E3) are dimmed to a trace.'],
   ['pool', 'House from the pool', 'The pool line (E8) leads, and the olive tree in the planter is lit from the ground (E9). Steps (E3 and E4) and the veranda seat (E7) stay faint. The lamps on the front of the pillars (E1 and E2) draw narrow beams up and down, and those beside the doors light the veranda behind.'],
   ['deck', 'Pool deck from the side terrace', 'From the house the pool reads as a sheet of lit water, because the strip is hidden under the stone lip. The line under the veranda seat (E7) is at the right.'],
-  ['front', 'Entrance side', 'Five lamps on the front wall (A.53.9) light the path, the entrance and the wall. The porch has its flush line (A.52.9). Three lamps (A.53.6) light the covered terrace of the laundry. The path, dark screens, planters and trees come from the SketchUp model. The solar lamps in the planters add a faint glow.'],
+  ['front', 'Entrance side', 'The lamps are only where the cables are: four on the laundry terrace, two in the entrance recess, two beside the kitchen window and one at toilet 2 and at each bathroom. Each has its own motion sensor, and here all are on. Stone walls and beams follow your site photos. The path, dark screens, planters and trees come from the SketchUp model. The solar lamps in the planters add a faint glow.'],
   ['west', 'West terrace and garden stairs', 'A faint line at the foot of the glass railing (E10) marks the edge of the terrace. Every second step of the garden stairs is lit (E11), so that they are safe to use at night.'],
 ];
 // The entrance side, with the openings of the model.
 const entrancePlan = (() => {
-  const wall = 'M119 700 V837.7 H351 V767.7 H822 V837.7 H843 V790 M945 790 V837.7 H1526 V700';
+  const wall = 'M119 670 V837.7 H351 V767.7 H822 V837.7 H843 V790 M945 790 V837.7 H1526 V670';
   const openings = [[162, 181], [290, 308], [1021, 1116], [1259, 1277], [1336, 1354], [1463, 1481]].map((x) => [...x, 834]).concat([[376, 397], [494, 540], [568, 587], [613, 634], [737, 757]].map((x) => [...x, 764]), [[843, 945, 788]]);
-  const names = [[235, 800, 'Bathroom 1'], [586, 748, 'Laundry'], [775, 748, 'Bathroom 3'], [378, 748, 'Toilet 1'], [1068, 800, 'Kitchen'], [1250, 800, 'Toilet 2'], [1425, 800, 'Bathroom 2'], [894, 775, 'Entrance'], [586, 812, 'Laundry terrace'], [820, 965, 'Path']];
-  const lamp = ([x, y], old) => `<circle class="${old ? 'old' : 'fresh'}" cx="${x}" cy="${y + 4}" r="8"/>`;
-  return `<svg class="plan entrance" viewBox="85 700 1475 345" role="img" aria-label="Plan of the lamps on the entrance side and the laundry terrace"><path class="shell" d="${wall}"/>${openings.map(([a, b, y]) => `<path class="gap" d="M${a} ${y + 3.7} H${b}"/>`).join('')}<rect class="patio" x="85" y="1027" width="1475" height="14"/><path class="fence" d="M85 1043 H1560"/>${names.map(([x, y, t]) => `<text x="${x}" y="${y}">${t}</text>`).join('')}<text x="820" y="1019">Planters and dark screens</text><path class="porch" d="M846 806 H938"/>${front.fixtures.map((f) => lamp(f)).join('')}${laundryLamps.fixtures.map((f, i) => lamp(f, i === 1)).join('')}</svg>`;
+  const names = [[235, 800, 'Bathroom 1'], [586, 748, 'Laundry'], [775, 748, 'Bathroom 3'], [378, 748, 'Toilet 1'], [1068, 800, 'Kitchen'], [1250, 800, 'Toilet 2'], [1425, 800, 'Bathroom 2'], [894, 765, 'Entrance'], [586, 812, 'Open laundry terrace'], [820, 893, 'Path']];
+  const lamp = ([x, y, dx, dy]) => `<circle class="fresh" cx="${x + 7 * dx}" cy="${y + 8 * dy}" r="8"/>`;
+  return `<svg class="plan entrance" viewBox="65 662 1515 288" role="img" aria-label="Plan of the sensor lamps on the entrance side, the laundry terrace and the short ends of the house"><path class="shell" d="${wall}"/>${openings.map(([a, b, y]) => `<path class="gap" d="M${a} ${y + 3.7} H${b}"/>`).join('')}<path class="gap" d="M119 696 V724 M1526 696 V724"/><path class="beam" d="M351 831 H822 M467 772 V831 M716 772 V831"/><rect class="patio" x="85" y="932" width="1475" height="14"/><path class="fence" d="M85 948 H1560"/>${names.map(([x, y, t]) => `<text x="${x}" y="${y}">${t}</text>`).join('')}<text x="820" y="924">Planters and dark screens</text>${sensorLamps.flatMap((x) => x.fixtures).map(lamp).join('')}<circle class="old" cx="894" cy="796" r="7"/></svg>`;
 })();
 const figures = (list, first, note) => list.map(([file, name, text], i) => `<h2 class="page">${i ? '' : first}${i ? name : name.toLowerCase()}</h2>
 <figure class="render"><img src="images/render-${file}.jpg" alt="Computer render in the evening: ${name.toLowerCase()}"><figcaption>${text}${i ? '' : ` <span class="meta">${note}</span>`}</figcaption></figure>`).join('\n');
@@ -443,7 +441,7 @@ const livingPlan = planSvg({ ...house, rooms, circuits }, { extra: idLabels(circ
 const html = `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Lighting specification</title>
 <style>${STYLE}
-.plan.entrance text { font-size: 17px; fill: #1d2630; text-anchor: middle; } .plan.entrance .shell { fill: none; stroke: #8a97a5; stroke-width: 7; } .plan.entrance .gap { stroke: #bcdde6; stroke-width: 4; } .plan.entrance .fence { stroke: #1d2630; stroke-width: 4; } .plan.entrance .porch { stroke: #d9480f; stroke-width: 5; } .plan.entrance .fresh { fill: #d9480f; } .plan.entrance .old { fill: #1d2630; } .packed td { padding-top: .5pt; padding-bottom: .5pt; } .boxed.pantry { grid-template-columns: 62mm 1fr; } .plan .sensor { fill: #0b7285; stroke: #fff; stroke-width: 1.5; } .hatchview { margin-bottom: 3mm; } .hatchview .box { width: 82%; } .plan .hatch { fill: #fff; stroke: #1d2630; stroke-width: 2.5; } .plan .hatch.air { fill: none; stroke: #257de0; stroke-dasharray: 5 4; } .plan .hatch.unit { fill: #cfe1f5; stroke-dasharray: none; } .plan .airslot { fill: none; stroke: #257de0; stroke-width: 5; }</style></head><body>
+.plan.entrance text { font-size: 17px; fill: #1d2630; text-anchor: middle; } .plan.entrance .shell { fill: none; stroke: #8a97a5; stroke-width: 7; } .plan.entrance .gap { stroke: #bcdde6; stroke-width: 4; } .plan.entrance .fence { stroke: #1d2630; stroke-width: 4; } .plan.entrance .beam { fill: none; stroke: #8a97a5; stroke-width: 2; stroke-dasharray: 9 7;} .plan.entrance .fresh { fill: #d9480f; } .plan.entrance .old { fill: #1d2630; } .packed td { padding-top: .5pt; padding-bottom: .5pt; } .boxed.pantry { grid-template-columns: 62mm 1fr; } .plan .sensor { fill: #0b7285; stroke: #fff; stroke-width: 1.5; } .hatchview { margin-bottom: 3mm; } .hatchview .box { width: 82%; } .plan .hatch { fill: #fff; stroke: #1d2630; stroke-width: 2.5; } .plan .hatch.air { fill: none; stroke: #257de0; stroke-dasharray: 5 4; } .plan .hatch.unit { fill: #cfe1f5; stroke-dasharray: none; } .plan .airslot { fill: none; stroke: #257de0; stroke-width: 5; }</style></head><body>
 <h1>Lighting specification</h1>
 <p class="meta">Ground floor, veranda and pool area. Based on electrical drawing ΗΛ02 (2022), the architect’s drawings (January 2026) and your SketchUp model (December 2026), which decides where they differ. For pricing and for the electrical engineer’s review.</p>
 
@@ -453,7 +451,7 @@ const html = `<!doctype html>
 <li><strong>Light for the purpose of each room.</strong> Warm where you rest, neutral white where you study and work. It works from wall buttons and the Domus web app, without a cloud account.</li>
 <li><strong>All ceilings are flat, and every line of light is flush.</strong> Only a 15 mm line of light shows. The bathrooms have no skylights, and their mirrors have LED built in.</li>
 <li><strong>Every line has its own button and dimmer.</strong> In the bedrooms, living room, kitchen and learning space, use one line, two or all three. In bathrooms 1 and 2, the square and the shower line are separate.</li>
-<li><strong>Motion sensors</strong> in the corridor, bedroom 2 hall and pantry. The first two stay off by day.</li>
+<li><strong>Motion sensors</strong> in the corridor, bedroom 2 hall and pantry, and in the lamps of the entrance side.</li>
 <li><strong>Four Lucci Air fans without lights:</strong> two in the living room and one in each bedroom, hung from the concrete.</li>
 <li><strong>No boxes show in the rooms.</strong> Drivers and controllers sit above the ceiling, behind ${hatches.length} small hatches and the openings of the air conditioners.</li>
 </ul>
@@ -463,7 +461,7 @@ ${table(['Function', 'Recommended product', 'Quantity'], [
   ['24 V drivers', 'MEAN WELL XLG-75-24, XLG-150-24 and XLG-200-24', `${drivers('XLG-75-24')} + ${drivers('XLG-150-24')} + ${drivers('XLG-200-24')}`],
   ['Pendants and lamp', '3 pendants on a Shelly Dimmer Gen3 and an arc lamp on a Shelly Plug S Gen3', sum(lampsIn, (c) => c.fixtures.length)],
   ['Ceiling fans', 'Lucci Air, no lights: 2 Whitehaven 142 cm and 2 Climate IV 132 cm. Shelly 1 Mini Gen4 for on and off', fans.length],
-  ['Outside lamps', 'Up and down, on the pillars, beside the sliding doors, and at the entrance and laundry. Dimmable on the pool side', lampCount],
+  ['Outside lamps', 'Up and down, where the cables are. Dimmable on the pool side, with motion sensors on the entrance side', lampCount + sensorCount],
   ['Wall buttons', '250 V push buttons with a Shelly i4 Gen4 next to a socket. Battery-powered Shelly BLU Wall Switch 4 elsewhere', `${i4.length} + ${blu.length}`],
 ], 'tight')}
 <p class="note"><strong>Indoor budget: about ${hundred(indoorTotal)} including VAT and installation</strong>, of which ${hundred(cost.fan.total)} is for the fans and ${hundred(cost.style.total)} for the pendants and arc lamp. Likely range ${hundred(indoorTotal - indoorMargin)} to ${hundred(indoorTotal + indoorMargin)}. The outdoor proposal adds about ${hundred(cost.outdoor.total)}. The tiling has its own specification.</p>
@@ -471,7 +469,7 @@ ${table(['Function', 'Recommended product', 'Quantity'], [
 <h2 class="page">Indoor layout</h2>
 ${drawing}
 <p class="key"><b style="background:#d9480f"></b>New linear LED<b style="background:#3d7fb8"></b>LED strip already drawn<b class="dot" style="background:#1d2630"></b>Existing light point<b style="background:#7a3e9d"></b>Ceiling fan<b style="background:#5b6b7c"></b>Outside wall light<b class="dot" style="background:#d9480f"></b>Pendant, lamp or lit mirror</p>
-<p class="meta">Schematic, not for setting out. Numbers are circuit numbers without the “A.” prefix. 51.4 to 51.7, 52.6 to 52.9, 53.7 to 53.9, 54.3, 54.4, 55.5 to 55.8 and 56.5 to 56.8 are new names, for new lights or for parts of the original circuits. F1, F2, F4 and F5 are the fans. L1 is the plug-in arc lamp.</p>
+<p class="meta">Schematic, not for setting out. Numbers are circuit numbers without the “A.” prefix. 51.4 to 51.7, 52.6 to 52.8, 53.7, 53.8, 54.3, 54.4, 55.5 to 55.8 and 56.5 to 56.8 are new names, for new lights or for parts of the original circuits. F1, F2, F4 and F5 are the fans. L1 is the plug-in arc lamp.</p>
 
 ${figures(RENDERS, 'How it could look: ', 'These are computer renders, not photos. Tiles follow your SketchUp model, and furniture your interior design images. Brightness is approximate. The living and dining views are dimmed for the evening.')}
 
@@ -631,12 +629,13 @@ ${table(['Item', 'Requirement'], [
 <ul>
 <li><strong>i4 Gen4:</strong> needs a neutral. Take its live and neutral from the socket in the same plate, never one from each circuit.</li>
 <li><strong>BLU Wall Switch 4:</strong> pair it with the nearest i4 Gen4, and close the old switch box with a blank plate.</li>
-<li><strong>Dimmer Gen3</strong> (terrace doors) and <strong>1L Gen4</strong> (laundry terrace): go in the switch box with the button on the input. Fit a Shelly Bypass at the lamp, because there is no neutral. Hold the button to dim. The <strong>1L Gen4 of the front wall lamps</strong> sits in the box beside the front door, and the i4 there switches it over the Wi-Fi.</li>
+<li><strong>Dimmer Gen3</strong> (terrace doors): goes in the switch box with the button on the input. Fit a Shelly Bypass at the lamp, because there is no neutral. Hold the button to dim.</li>
+<li><strong>Back door of the laundry:</strong> keep an ordinary switch, always on. Off stops the sensor lamps of the laundry terrace.</li>
 </ul></div></div>
 
 <h2 class="page">Wall switch schedule</h2>
-${table(['Position', 'Buttons', 'Method'], points.filter((p) => p.place !== 'right of bed').map((p) => [`${room(p.room).name}: ${p.place.replace('left of bed', 'both sides of the bed')}${p.new ? ' <strong>(new)</strong>' : ''}`, buttonText(p), [p.by && `Shelly ${p.by}`, p.buttons.some(isWall) && `${p.by ? '' : 'Shelly '}${devices.find((d) => d.id === circuits.find((c) => c.id === p.buttons.find(isWall)[0]).device).model}`].filter(Boolean).join(', ')]), 'tight dense')}
-<p class="note"><strong>The buttons for the LED lines and fans need the Wi-Fi</strong>, but not the internet or the app. Only the lamps beside the terrace doors and on the laundry terrace work without it. Put the router and access points on a small battery backup (UPS).</p>
+${table(['Position', 'Buttons', 'Method'], points.filter((p) => p.place !== 'right of bed').map((p) => [`${room(p.room).name}: ${p.place.replace('left of bed', 'both sides of the bed')}${p.new ? ' <strong>(new)</strong>' : ''}`, buttonText(p), [p.by && `Shelly ${p.by}`, p.buttons.some(isWall) && `${p.by ? '' : 'Shelly '}${devices.find((d) => d.id === circuits.find((c) => c.id === p.buttons.find(isWall)[0]).device).model}`].filter(Boolean).join(', ')]).concat([['Laundry: back door', 'Sensor lamps of the laundry terrace (A.53.6), always on', 'Ordinary switch']]), 'tight dense')}
+<p class="note"><strong>The buttons for the LED lines and fans need the Wi-Fi</strong>, but not the internet or the app. The lamps beside the terrace doors and the sensor lamps on the entrance side work without it. Put the router and access points on a small battery backup (UPS).</p>
 
 <h2 class="page">Lighting products</h2>
 ${gallery(PRODUCTS)}
@@ -684,7 +683,7 @@ ${table(['Item', 'Requirement'], [
   ['Colour', '2700, 3000 or 4000 K as listed for each room, CRI 90 or higher, R9 50 or higher, one production batch per room (3-step MacAdam)'],
   ['Protection', 'IP67 in showers and bathroom 3, IP65 in the other bathrooms and toilets, IP44 or better in the laundry, at the wall cabinets and on the island, IP20 in the other rooms'],
   ['Flush profile', 'Aluminium with wings for plasterboard and an opal cover, no deeper than the board, inside width at least 12.5 mm, rated for 14.4 W/m. In the laundry and toilets: inside width at least 25 mm, for two strips side by side, rated for 28.8 W/m'],
-  ['Other profiles', 'Recessed aluminium with an opal cover, set in a groove so that nothing sticks out: in the front porch ceiling (IP67), under the wall cabinets, sideboard, hall shelf and middle pantry shelf, and at the island'],
+  ['Other profiles', 'Recessed aluminium with an opal cover, set in a groove so that nothing sticks out: under the wall cabinets, sideboard, hall shelf and middle pantry shelf, and at the island'],
   ['Feeding', 'No strip piece longer than 5 m from one feed point. Feed the island strip, the corridor line and the living room line along the sliding doors as two halves'],
   ['Above the ceiling', 'Driver on the concrete or a steel bracket, never lying on the board, with free air around it. Controller and joints in a closed plastic box, IP65 in bathrooms and toilets. Within arm’s reach of the opening'],
   ['Hatch', '30 × 30 cm clear opening, plasterboard door, no metal sheet, so that the Wi-Fi signal gets out. Moisture-resistant in bathrooms and toilets'],
@@ -722,35 +721,37 @@ ${driverTable(cabinets, outside)}
 <li><strong>More light for less money.</strong> A complete lamp gives about 1,150 lm for about €21. The branded up and down lamps we compared cost €71 to €95, with a lower protection class (IP55).</li>
 <li><strong>Bulbs you can change.</strong> You choose the beam, colour and brightness, and a failed bulb costs a few euros.</li>
 <li><strong>Plastic body.</strong> It does not rust in salty air. Black plastic can fade in strong sun, so approve one sample first. Similar lamps exist in white.</li>
-<li><strong>One look.</strong> The same lamp on every pillar and beside every door.</li>
+<li><strong>One look.</strong> The same lamp on every pillar and beside every terrace door, and the same shape on the entrance side.</li>
+<li><strong>Safety.</strong> The lamps must be on a circuit with a 30 mA RCD. Seal the cable entry and the top edge against the wall.</li>
 </ul></div><div>
 ${table(['Place', 'Lamps', 'Bulb up', 'Bulb down', 'Why'], [
   ['Front of the pillars (E1, E2)', '8', '36°', '36°', 'A slim beam up and down each pillar, and light at the top of the steps. The narrow bulbs dazzle less from the pool'],
-  ['Beside the sliding doors', String(sum(doorLamps, (c) => c.fixtures.length)), '120°', '120°', 'Wide beams, because these lamps light the veranda itself: floor and ceiling'],
-  ['Laundry terrace (A.53.6)', String(laundryLamps.fixtures.length), '120°', '120°', 'Wide beams, for the floor and the ceiling of the terrace'],
-  ['Front wall (A.53.9)', String(front.fixtures.length), '36°', '120°', 'Wide light on the path, and a slim beam up the wall'],
+  ['Doors of the living room and learning space', String(sum(doorLamps, (c) => c.fixtures.length) - openDoors), '120°', '120°', 'Wide beams, for the veranda floor and its ceiling'],
+  ['Doors of the bedrooms', String(openDoors), '36°', '120°', 'The beams above are open, so a wide bulb would light the sky'],
+  ['Entrance side and short ends, with sensor', String(sensorCount), '36°', '120°', 'Wide light on the floor, and a slim beam up the stone. See the next page'],
 ], 'tight')}
 <h3>Fitting</h3>
 <ul>
 <li>On the pool side all cables are already there: one on each pillar and one on each side of every sliding door. On the pillars they come out on the front, towards the pool, about 1.7 m above the present floor. That is judged from a site photo, so measure it. The lamp covers the cable hole.</li>
 <li><strong>No light in the veranda ceiling.</strong> There is no cable for it.</li>
-<li>The door lamps give the veranda roughly 30 lx on average, enough to sit and walk. For a meal, add a table lamp. This is a simple calculation, so try two lamps first.</li>
+<li>The door lamps give the covered part of the veranda roughly 30 lx on average, and less in front of the bedrooms. That is enough to sit and walk. For a meal, add a table lamp. This is a simple calculation, so try two lamps first.</li>
 <li>Two Shelly Dimmer Gen3 dim the middle and the outer pillars separately. If all eight cables are joined, one dimmer is enough (104 W, limit 150 W). <strong>The cables are taken to be 230 V, like the rest of the house. Measure one, and find out where they start.</strong></li>
-<li>The lamps must be on a circuit with a 30 mA RCD. Seal the cable entry and the top edge against the wall.</li>
 </ul></div></div>
-<h2 class="page">Outdoor proposal: entrance side, laundry terrace and garden stairs</h2>
+<h2 class="page">Outdoor proposal: entrance side with sensors, and garden stairs</h2>
 ${entrancePlan}
-<p class="key"><b class="dot" style="background:#d9480f"></b>New lamp<b class="dot" style="background:#1d2630"></b>Lamp at the light point already drawn<b style="background:#d9480f"></b>Flush line in the porch ceiling</p>
-${table(['Lights', 'Where', 'Light on the floor', 'Button'], [
-  ['<strong>A.53.9</strong> Front wall', `${front.fixtures.length} lamps, 2.0 m high: one on each side of the entrance, one between the kitchen and toilet 2, and one at each bathroom`, 'About 20 lx on the path beside the wall, and 40 lx at the entrance', 'Front door, fourth button'],
-  ['<strong>A.53.6</strong> Laundry terrace', `${laundryLamps.fixtures.length} lamps: one above the door, where the drawing has one, and two on the wall`, 'About 30 lx. One lamp alone gave 10 lx, and left both ends dark', 'Laundry, back door'],
-  ['<strong>A.52.9</strong> Porch', 'Flush line, unchanged', 'Comes on top at the door', 'Front door, first button'],
+<p class="key"><b class="dot" style="background:#d9480f"></b>Lamp with its own sensor, on a cable that is there<b class="dot" style="background:#1d2630"></b>Cable above the front door, spare</p>
+${table(['Place', 'Lamps', 'Where the cables are', 'Light on the floor, all lamps on'], [
+  ['Laundry terrace (A.53.6)', '4', 'Two on the stone wall and one on each side wall', 'About 30 lx'],
+  ['Entrance recess', '2', 'One on each side wall', 'About 50 lx'],
+  ['Front wall', '5', 'One on each side of the kitchen window, one at toilet 2 and one at each bathroom', 'About 30 lx beside the wall'],
+  ['Short ends of the house', '2', 'Beside the bathroom window', 'Not calculated'],
 ], 'tight')}
-<ul class="tight">
-<li><strong>Same lamp as on the pool side.</strong> On the front wall the upper bulb has a narrow beam, so that little light goes into the sky.</li>
-<li><strong>${newPoints} new cables.</strong> Bring them through the wall from above the ceilings, before these are closed. If cables are already in the wall there, tell the electrician, and move the lamps to them.</li>
-<li><strong>In the app:</strong> the scene “Evening outside” turns on the front wall lamps. A schedule can do this at sunset.</li>
-<li><strong>The small lamps in the planters</strong> are solar lamps and need no cable. They give a soft glow, but do not light the path. They are in the specification of the entrance path and planters, with their cost.</li>
+<ul class="tight" style="max-width:none">
+<li><strong>No new cables and no new places.</strong> All ${sensorCount} cables come out about 1.95 m above the floor, judged from your site photos. There may be one more on the stone wall beside the veranda of bedroom 2.</li>
+<li><strong>Each lamp has its own motion and darkness sensor,</strong> so it needs only 230 V. No battery, Wi-Fi or app. Set it to work in the dark only, for about two minutes. It must allow both settings, and be at least IP54.</li>
+<li><strong>The cables need a permanent supply,</strong> behind a 30 mA RCD. The electrician finds where they start, and checks that they are 230 V and have an earth.</li>
+<li><strong>If one sensor should light a whole group,</strong> lamps such as the Steinel L 810 SC join by radio. They cost about €150 each, instead of about €55 with bulbs.</li>
+<li><strong>Spare cables:</strong> the one above the front door, 2.85 m high, can serve a camera. The black cables in the entrance recess look like the doorbell or intercom, so ask the electrician.</li>
 </ul>
 <h3>Garden stairs (E11): lines or sensor lamps?</h3>
 <p style="max-width:none"><strong>They cost about the same, so keep the lines.</strong> Both flights have a line under every second step, like the main steps, for about ${euro(round(stairLines, 10))} fitted. Sensor lamps in the side walls, one at each of the same eight steps, would cost about ${euro(round(stairLamps(8), 10))}, because each needs a hole in the wall and a 230 V cable. Five lamps would cost about ${euro(round(stairLamps(5), 10))}, but leave dark steps between them. The lines use only about ${n(watts(stairs) * 0.1, 0)} W in the evening, so a sensor saves almost nothing.</p>
@@ -778,7 +779,7 @@ ${table(['Item', 'Requirement'], [
 <li>In the bathrooms and toilets, keep all 230 V parts outside the protection zones and away from the showers. The Shelly controllers are rated for 30 to 70% humidity, so their boxes must be sealed. If the electrician does not accept a box there, place it on the bedroom side, where the switch cable passes.</li>
 <li>Confirm that the supplied drivers are certified as SELV before using them for bathroom strips.</li>
 <li>Earth the metal driver housings and the fans. Keep the space around the Shelly devices below 40 °C, their limit. Do not cover drivers with insulation. Test the kitchen and learning space first, because the 200 W drivers give off the most heat.</li>
-<li>Protect the circuits with breakers of 16 A at most, and 10 A where a 1L Gen4 is fitted, type B or C. Check the breaker type against the inrush current at 230 V, 50 A for each XLG-75 or XLG-150 and 65 A for each XLG-200. Circuits A.52, A.53, A.55 and A.56 have several drivers each.</li>
+<li>Protect the circuits with breakers of 16 A at most, type B or C. Check the breaker type against the inrush current at 230 V, 50 A for each XLG-75 or XLG-150 and 65 A for each XLG-200. Circuits A.52, A.53, A.55 and A.56 have several drivers each.</li>
 <li>The Plus RGBW PM accepts wires up to 1 mm².</li>
 <li>Lay every cable that runs above a ceiling before the boards go up, and photograph the cables, drivers and channels before it is closed. Cut no spot holes. Use moisture-resistant board in the bathrooms and toilets.</li>
 </ul>
@@ -856,13 +857,14 @@ ${table(['Summary', 'Indoor lighting', 'Pendants and lamp', 'Fans', 'Outdoor pro
 <h2 class="page">Sources</h2>
 <p>Checked on 25 to 28 December 2026.</p>
 <ul class="tight dense">
-<li>Shelly: ${[['Plus RGBW PM', 'shelly-plus-rgbw-pm'], ['Pro RGBWW PM', 'shelly-pro-rgbww-pm'], ['1L Gen4', 'shelly-1l-gen4'], ['i4 Gen4', 'shelly-i4-gen4'], ['BLU Wall Switch 4', 'shelly-blu-wall-switch-4']].map(([t, u]) => link(`https://www.shelly.com/blogs/documentation/${u}`, t)).join(', ')}, ${link('https://kb.shelly.cloud/knowledge-base/shelly-wall-switch-1-2-and-4', 'Wall Switch 1, 2 and 4 rating')}, ${link('https://www.shelly.com/de/products/shelly-dimmer-gen3', 'Dimmer Gen3')}, ${link('https://www.shelly.com/es/products/shelly-plug-s-gen3-2', 'Plug S Gen3')}, ${link('https://www.shelly.com/', 'prices')}</li>
+<li>Shelly: ${[['Plus RGBW PM', 'shelly-plus-rgbw-pm'], ['Pro RGBWW PM', 'shelly-pro-rgbww-pm'], ['i4 Gen4', 'shelly-i4-gen4'], ['BLU Wall Switch 4', 'shelly-blu-wall-switch-4']].map(([t, u]) => link(`https://www.shelly.com/blogs/documentation/${u}`, t)).join(', ')}, ${link('https://kb.shelly.cloud/knowledge-base/shelly-wall-switch-1-2-and-4', 'Wall Switch 1, 2 and 4 rating')}, ${link('https://www.shelly.com/de/products/shelly-dimmer-gen3', 'Dimmer Gen3')}, ${link('https://www.shelly.com/es/products/shelly-plug-s-gen3-2', 'Plug S Gen3')}, ${link('https://www.shelly.com/', 'prices')}</li>
 <li>Shelly guides: ${link('https://shelly.guide/en/application-guide/led-strip-control/', 'LED strip control')}, ${link('https://shelly-api-docs.shelly.cloud/gen2/ComponentsAndServices/HTTP', 'passwords in addresses')}</li>
 <li>Motion sensors: ${link('https://www.rayzeek.com/products/rz038-12v-24v', 'Rayzeek RZ038')}, ${link('https://shelly.pt/wp-content/uploads/2024/06/Shelly-Plus-RGBW-PM-multilingual-printed-user-and-safety-guide.pdf', 'Shelly guide with the input wiring')}, ${link('https://shelly-api-docs.shelly.cloud/gen2/ComponentsAndServices/Webhook', 'actions with hours')}</li>
 <li>Strip and profiles: ${link('https://ledtek.fi/en/product/cri90-cob-led-nauha-3000k-12w-24v-luxus-2/', 'Ledtek COB strip')}, ${link('https://ledokosmos.gr/profil-alouminiou/trimless-choneeta/profil-yepsosanithas-2m-cubalux.html', 'Cubalux flush profile')}, ${link('https://www.kanlux.com/en/product/39136/EXIN-LED-PIR-O-B-NW', 'Kanlux sensor stair lamp')} and ${link('https://www.led-lumino.sk/produkt/svietidla/interierove/nastenne-interierove/schodiskove-svietidlo-exin-led-pir-230v-2-5w-50lm-4000k-cierne', 'its price')}</li>
 <li>Push buttons: ${link('https://www.elektro-wandelt.de/GIRA-315500-Wipptaster-Wechsler-2f-Einsatz.html', 'Gira 315500 insert')}, ${link('https://www.elektro-wandelt.de/GIRA-329503-Wippe-2f-System-55-Reinweiss.html', 'Gira 329503 rocker')}. Fans: ${link('https://www.e-lucehabitat.gr/showprod.php?id=10644', 'Climate IV price')}, ${link('https://pyrostia.gr/anemistiras-orofis-climate-iv-white-lucci-air', 'Climate IV data')}, ${link('https://www.beacon.gr/en/xoris-fota/lucci-air-Whitehaven%20-dc-white-nl.html', 'Whitehaven price')}, ${link('https://beaconlighting-europe.com/collections/lucci-air-deckenventilator', 'Beacon Lighting Europe')}, ${link('https://www.meerdanlicht.nl/media/user_manuals/510523_IM.pdf', 'Lucci Air DC manual')}</li>
 <li>Drivers: ${['XLG-75', 'XLG-150', 'XLG-200', 'HLG-480H'].map((w) => link(`https://www.meanwell.com/Upload/PDF/${w}/${w}-SPEC.PDF`, w)).join(', ')}, ${link('https://www.longlife-led.de/Mean-Well-XLG-75-24-A-LED-Netzteil-74.4W-24V-3.1A-IP67-Schaltnetzteil-CV/4336', 'XLG-75-24-A price')}</li>
 <li>Outside lamps: ${link('https://toled.gr/shop/aplika-up-down-2xgu10-exoterikou-xorou-mavro-plastiko-ip65-sl8211gu10b/', 'ACA SL8211GU10B')}, ${link('https://toled.gr/shop/laba-led-gu10-dimmable-65w-120-2700k-575lm-44122573/', 'Radium GU10, 120°')}, ${link('https://toled.gr/shop/laba-led-gu10-dimmable-65w-36-2700k-575lm-43922570/', 'Radium GU10, 36°')}, ${link('https://www.shelly.com/products/shelly-dimmer-gen3', 'Dimmer Gen3 and Bypass')}</li>
+<li>Lamps with a sensor, read as search summaries: ${link('https://www.hornbach.de/p/prios-tetje-mit-bewegungsmelder-modern-in-schwarz-aus-aluminium-2-flammig-gu10/12340775/', 'Prios Tetje')}, ${link('https://into-led.com/en/blenda-with-sensor-black-2700k-5446276.html', 'Blenda')}, ${link('https://www.obi.de/p/7213598/steinel-led-aussenleuchte-l-810-sc-anthrazit', 'Steinel L 810 SC')} and ${link('https://www.galaxus.de/en/s14/product/steinel-l-810-sc-679-lm-ip44-outdoor-wall-lamp-37314786', 'its wireless groups')}</li>
 <li>Pool strip: ${link('https://www.xpropool.com/en/neon-swimming-pool-strip/proline-ip68-l-series-24v-neon-led-strip-for-swimming-pools', 'XPRO POOL PROLINE L Series')}. Pool rules: ${link('https://standards.iteh.ai/catalog/standards/iec/cfce5465-be96-4923-8e6b-807179069cd1/iec-60364-7-702-1997', 'summary of IEC 60364-7-702, 1997 edition')}</li>
 <li>Light colour and level: ${link('https://www.homebuilding.co.uk/advice/cool-light-vs-warm-light', 'Homebuilding')}, ${link('https://www.loxone.com/enen/blog/guide-to-lighting-basics/', 'Loxone')}, ${link('https://www.ledyilighting.com/residential-recommended-lighting-levels/', 'LEDYi')}</li>
 <li>Electrician rates: ${link('https://electrologos365.gr/ilektrologikes-ergasies-times/', 'Electrologos365')}</li>

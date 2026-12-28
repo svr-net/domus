@@ -98,45 +98,6 @@ def mat(name, color, rough=0.6, metal=0.0, emit=0.0, tex=None):
     return m
 
 
-def cladding():
-    """Split local stone in uneven courses, for walls facing either way."""
-    if 'cladding' in mats:
-        return mats['cladding']
-    m = mat('cladding', (0.36, 0.32, 0.26), 0.95)
-    nt = m.node_tree
-    new = nt.nodes.new
-    co, sep, add, uv = new('ShaderNodeTexCoord'), new('ShaderNodeSeparateXYZ'), new('ShaderNodeMath'), new('ShaderNodeCombineXYZ')
-    warp, mixv, brick, bump, tone = new('ShaderNodeTexNoise'), new('ShaderNodeVectorMath'), new('ShaderNodeTexBrick'), new('ShaderNodeBump'), new('ShaderNodeTexNoise')
-    scale = new('ShaderNodeVectorMath')
-    nt.links.new(co.outputs['Object'], sep.inputs[0])
-    nt.links.new(sep.outputs['X'], add.inputs[0])
-    nt.links.new(sep.outputs['Y'], add.inputs[1])
-    nt.links.new(add.outputs[0], uv.inputs['X'])
-    nt.links.new(sep.outputs['Z'], uv.inputs['Y'])
-    warp.inputs['Scale'].default_value = 3.5
-    nt.links.new(uv.outputs[0], warp.inputs['Vector'])
-    scale.operation = 'SCALE'
-    scale.inputs['Scale'].default_value = 0.07
-    nt.links.new(warp.outputs['Color'], scale.inputs[0])
-    nt.links.new(uv.outputs[0], mixv.inputs[0])
-    nt.links.new(scale.outputs[0], mixv.inputs[1])
-    brick.offset, brick.squash, brick.squash_frequency = 0.37, 1.7, 3
-    for k, v in (('Scale', 1), ('Brick Width', 0.34), ('Row Height', 0.115), ('Mortar Size', 0.007), ('Mortar Smooth', 0.3), ('Bias', -0.1)):
-        brick.inputs[k].default_value = v
-    brick.inputs['Color1'].default_value = (0.42, 0.36, 0.28, 1)
-    brick.inputs['Color2'].default_value = (0.21, 0.19, 0.17, 1)
-    brick.inputs['Mortar'].default_value = (0.09, 0.08, 0.07, 1)
-    nt.links.new(mixv.outputs[0], brick.inputs['Vector'])
-    b = nt.nodes['Principled BSDF']
-    nt.links.new(brick.outputs['Color'], b.inputs['Base Color'])
-    bump.inputs['Strength'].default_value, bump.inputs['Distance'].default_value = 1.0, 0.03
-    bump.invert = True
-    nt.links.new(brick.outputs['Fac'], bump.inputs['Height'])
-    nt.links.new(bump.outputs[0], b.inputs['Normal'])
-    nt.nodes.remove(tone)
-    return m
-
-
 def glass():
     if 'glass' in mats:
         return mats['glass']
@@ -1454,25 +1415,25 @@ def lounger(x):
 def wall_lights(dim, entrance=False):
     """Up and down lamps with two bulbs of 575 lm, 85% of it through the glass: beside the doors, and on the front of the pillars, where the cables are."""
     glow = mat('walllight', WARMER, emit=dim)
-    for c in house['circuits']:
-        if c['kind'] != 'wall' or (c['id'] in ('53.6', '53.9')) != entrance:
-            continue
-        pillar = c.get('mount') == 'pillar'
-        for x, _ in c['fixtures']:
-            y0, y1, z0 = (313.3, 316, 1.68) if pillar else (411.3, 414, 2.0)
-            if entrance:  # the laundry door has its lamp above it
-                y0, y1, z0 = (FRONT, FRONT + 2.7, 2.0) if c['id'] == '53.9' else (PORCH, PORCH + 2.7, 2.72 if 494 < x < 540 else 2.0)
-            box(x - 2.2, y0, x + 2.2, y1, z0, z0 + 0.15, dark, 0.002)
-            # Narrow beams along the pillars, wide ones for the veranda floor and ceiling by the doors.
-            for z, up in ((z0 - 0.004, 0), (z0 + 0.15, 1)):
-                angle = 36 if pillar or (up and c['id'] == '53.9') else 120
-                box(x - 1.7, y0 + 0.5, x + 1.7, y1 - 0.5, z, z + 0.004, glow)
-                bpy.ops.object.light_add(type='SPOT', location=P(x, (y0 + y1) / 2, z + (0.02 if up else -0.015)))
-                o = bpy.context.object
-                o.rotation_euler.x = math.pi * up
-                cone = 2 * math.pi * (1 - math.cos(math.radians(angle / 2)))
-                o.data.energy, o.data.color = 575 * 0.85 * dim / 683 * 4 * math.pi / cone, WARMER
-                o.data.spot_size, o.data.spot_blend, o.data.shadow_soft_size = math.radians(min(angle * 1.25, 170)), 0.7, 0.02
+    # [x, y at the wall, direction the lamp faces, underside, beam down, beam up]. Narrow beams along the pillars and where no ceiling is above.
+    if entrance:
+        lamps = [(x, y, dx, dy, 1.88, 120, 36) for s in house['sensorLamps'] for x, y, dx, dy in s['fixtures']]
+    else:
+        lamps = [(x, 316, 0, -1, 1.68, 36, 36) if c.get('mount') == 'pillar' else (x, 414, 0, -1, 2.0, 120, 36 if c['room'] in ('bed1', 'bed2') else 120)
+                 for c in house['circuits'] if c['kind'] == 'wall' for x, _ in c['fixtures']]
+    for x, y, dx, dy, z0, down, up in lamps:
+        def block(half, near, far, z, height, m, bevel=0):
+            a, b = sorted((x - half * dy + near * dx, x + half * dy + far * dx)), sorted((y - half * dx + near * dy, y + half * dx + far * dy))
+            box(a[0], b[0], a[1], b[1], z, z + height, m, bevel)
+        block(2.2, 0, 2.7, z0, 0.15, dark, 0.002)
+        for z, angle, turn in ((z0 - 0.004, down, 0), (z0 + 0.15, up, 1)):
+            block(1.7, 0.5, 2.2, z, 0.004, glow)
+            bpy.ops.object.light_add(type='SPOT', location=P(x + 1.35 * dx, y + 1.35 * dy, z + (0.02 if turn else -0.015)))
+            o = bpy.context.object
+            o.rotation_euler.x = math.pi * turn
+            cone = 2 * math.pi * (1 - math.cos(math.radians(angle / 2)))
+            o.data.energy, o.data.color = 575 * 0.85 * dim / 683 * 4 * math.pi / cone, WARMER
+            o.data.spot_size, o.data.spot_blend, o.data.shadow_soft_size = math.radians(min(angle * 1.25, 170)), 0.7, 0.02
 
 
 def outdoor_lights(plaster, pool):
@@ -1546,8 +1507,84 @@ def garden():
         bush(x, 1034, 0.5, 0.18, 60 + i)
 
 
+def rubble():
+    """Natural stone walls as built: grey, rust and beige blocks of two sizes, with light joints."""
+    if 'rubble' in mats:
+        return mats['rubble']
+    m = mat('rubble', (0.3, 0.27, 0.24), 0.9)
+    nt = m.node_tree
+    new, join = nt.nodes.new, nt.links.new
+    pos, split, uv = new('ShaderNodeNewGeometry'), new('ShaderNodeSeparateXYZ'), new('ShaderNodeCombineXYZ')
+    join(pos.outputs['Position'], split.inputs[0])
+    along = new('ShaderNodeMath')
+    join(split.outputs[0], along.inputs[0])
+    join(split.outputs[1], along.inputs[1])
+    join(along.outputs[0], uv.inputs[0])
+    join(split.outputs[2], uv.inputs[1])
+    noise, bend, shift = new('ShaderNodeTexNoise'), new('ShaderNodeVectorMath'), new('ShaderNodeVectorMath')
+    noise.inputs['Scale'].default_value = 4
+    join(uv.outputs[0], noise.inputs['Vector'])
+    bend.operation = 'SCALE'
+    bend.inputs['Scale'].default_value = 0.09
+    join(noise.outputs['Color'], bend.inputs[0])
+    join(uv.outputs[0], shift.inputs[0])
+    join(bend.outputs[0], shift.inputs[1])
+    bricks = []
+    for width, height, offset in ((0.34, 0.17, 0.5), (0.17, 0.085, 0)):
+        t = new('ShaderNodeTexBrick')
+        t.offset, t.inputs['Scale'].default_value = offset, 1
+        for k, v in (('Brick Width', width), ('Row Height', height), ('Mortar Size', 0.008), ('Mortar Smooth', 0.3)):
+            t.inputs[k].default_value = v
+        for k, v in (('Color1', 0), ('Color2', 1), ('Mortar', 0.5)):
+            t.inputs[k].default_value = (v, v, v, 1)
+        join(shift.outputs[0], t.inputs['Vector'])
+        bricks.append(t)
+    big, few = bricks
+    halve = new('ShaderNodeMath')  # half of the big blocks are four small ones
+    halve.operation = 'GREATER_THAN'
+    halve.inputs[1].default_value = 0.45
+    join(big.outputs['Color'], halve.inputs[0])
+
+    def mix(kind, factor, a, b, i=(2, 3), out=0):
+        n = new('ShaderNodeMix')
+        n.data_type = kind
+        i, out = ((6, 7), 2) if kind == 'RGBA' else (i, out)
+        join(factor, n.inputs[0])
+        for k, v in zip(i, (a, b)):
+            if hasattr(v, 'links'):
+                join(v, n.inputs[k])
+            else:
+                n.inputs[k].default_value = v
+        return n.outputs[out]
+    tone = mix('RGBA', halve.outputs[0], big.outputs['Color'], few.outputs['Color'])
+    joint = new('ShaderNodeMath')
+    joint.operation = 'MAXIMUM'
+    join(big.outputs['Fac'], joint.inputs[0])
+    join(mix('FLOAT', halve.outputs[0], 0.0, few.outputs['Fac']), joint.inputs[1])
+    ramp = new('ShaderNodeValToRGB')
+    ramp.color_ramp.interpolation = 'CONSTANT'
+    stones = ((0, (0.26, 0.255, 0.25)), (0.22, (0.42, 0.31, 0.22)), (0.36, (0.34, 0.33, 0.315)), (0.52, (0.52, 0.46, 0.37)), (0.64, (0.30, 0.295, 0.285)), (0.78, (0.44, 0.27, 0.17)), (0.88, (0.42, 0.395, 0.36)))
+    for k, (at, colour) in enumerate(stones):
+        e = ramp.color_ramp.elements[k] if k < 2 else ramp.color_ramp.elements.new(at)
+        e.position, e.color = at, (*colour, 1)
+    join(tone, ramp.inputs[0])
+    join(mix('RGBA', joint.outputs[0], ramp.outputs[0], (0.50, 0.46, 0.40, 1)), nt.nodes['Principled BSDF'].inputs['Base Color'])
+    rough, height, bump = new('ShaderNodeTexNoise'), new('ShaderNodeMath'), new('ShaderNodeBump')
+    rough.inputs['Scale'].default_value, rough.inputs['Detail'].default_value = 14, 6
+    join(uv.outputs[0], rough.inputs['Vector'])
+    height.operation = 'SUBTRACT'
+    join(rough.outputs[0], height.inputs[0])
+    join(joint.outputs[0], height.inputs[1])
+    bump.inputs['Strength'].default_value, bump.inputs['Distance'].default_value = 0.7, 0.02
+    join(height.outputs[0], bump.inputs['Height'])
+    join(bump.outputs[0], nt.nodes['Principled BSDF'].inputs['Normal'])
+    return m
+
+
 def entrance_side():
-    """The side of the house with the entrance and the laundry terrace. Openings are measured in the model."""
+    """The side of the house with the entrance and the laundry terrace. Openings are measured in the model, stone, beams and heights in the site photos."""
+    top, under = 4.4, 3.5  # top of the roof walls, underside of the front beam
+    stone, oak = rubble(), mat('lintel', (0.10, 0.075, 0.055), 0.75, tex='grain')
     plaster = mat('plaster', (0.62, 0.57, 0.49), 0.95)
     lime = mat('lime', (0.68, 0.64, 0.55), 0.95)
     door = mat('door', (0.10, 0.10, 0.11), 0.45)
@@ -1555,7 +1592,8 @@ def entrance_side():
     # Behind the glass only a plain lit room, since hardly anything shows from the path
     box(822, 433, 1205, 822, -0.05, 0, grout('stone120x60', 0.9))
     box(822, 650, 1205, 655, 0, H, wall)
-    box(822, 650, 1205, 822, H, H + 0.1, ceil)
+    box(822, 650, 1205, 782, H, H + 0.1, ceil)
+    box(959, 782, 1205, 822, H, H + 0.1, ceil)  # not in the entrance recess
     window(843, 788, 945, 788, panes=[0, 0.26, 0.79, 1], door=(1,), z1=2.55)
     box(919, 789.6, 920.5, 791.4, 0.75, 2.2, steel, 0.004)
     window(1021, 814, 1116, 814, 1.30, 2.65, panes=2)
@@ -1571,7 +1609,7 @@ def entrance_side():
         box(x0, y - 5.2, x1, y - 5, z0, z1, glass())
         box(x0, y - 9, x1, y - 8.6, z0, z1, glow)
 
-    def wall_with(x0, x1, y0, y1, top, holes):
+    def wall_with(x0, x1, y0, y1, top, holes, plaster=plaster):
         at = x0
         for a, b, z0, z1 in holes:
             box(at, y0, a, y1, -0.05, top, plaster)
@@ -1582,20 +1620,28 @@ def entrance_side():
         box(at, y0, x1, y1, -0.05, top, plaster)
     # The front wall: bathroom 1, the entrance, the kitchen, toilet 2 and bathroom 2
     tall = [(a, b, 0.58, 2.45) for a, b in ((162, 181), (290, 308), (1259, 1277), (1336, 1354), (1463, 1481))]
-    wall_with(119, 351, 826, FRONT, TOP, tall[:2])
-    box(351, 826, 822, FRONT, 3.33, TOP, plaster)
-    wall_with(822, 1526, 822, FRONT, TOP, [(843, 945, 0, 2.55), (1021, 1116, 1.30, 2.65), *tall[2:]])
+    wall_with(119, 351, 826, FRONT, top, tall[:2])
+    box(351, 826, 822, FRONT, under, top, plaster)
+    wall_with(822, 960, 822, FRONT, under, [(843, 945, 0, under)])
+    wall_with(960, 1174, 822, FRONT - 0.7, under, [(1021, 1116, 1.30, 2.65)], stone)
+    wall_with(1174, 1526, 822, FRONT, under, tall[2:])
+    box(822, 822, 1526, FRONT, under, top, plaster)
+    box(1008, 826, 1129, FRONT - 0.3, 2.65, 2.80, oak)
     for a, b, *_ in tall:
         slit(a, b, FRONT, 0.58, 2.45)
-    # Entrance: side walls and a flat ceiling with the line of light A.52.9 flush in it
-    box(828, 788, 843, 823, -0.05, 2.75, plaster)
-    box(945, 790, 959, 823, -0.05, 2.75, plaster)
-    box(842, 791, 946, 823, 2.55, 2.75, ceil)
-    box(842, 823, 946, FRONT - 0.5, 2.549, 2.56, ceil)
-    box(846, 805.6, 938, 806.4, 2.547, 2.55, lit('porchline', 12 * 70, 0.017, 0.35, WARMER))
-    # Laundry terrace: covered, with the doors and windows of toilet 1, the laundry and bathroom 3
+    # Entrance: side walls, bare ceiling and the wall above the door
+    box(828, 782, 843, 823, -0.05, under + 0.1, plaster)
+    box(945, 782, 959, 823, -0.05, under + 0.1, plaster)
+    box(842, 782, 946, 789, 2.55, under + 0.1, plaster)
+    box(842, 782, 946, FRONT - 0.5, under, under + 0.1, plaster)
+    # Laundry terrace: stone wall under open beams, with the doors and windows of toilet 1, the laundry and bathroom 3
     small = [(376, 397, 1.48, 2.55), (494, 540, 0, 2.55), (568, 587, 1.48, 2.55), (613, 634, 1.48, 2.55), (737, 757, 1.48, 2.55)]
-    wall_with(345, 828, PORCH - 8, PORCH, 3.4, small)
+    wall_with(345, 828, PORCH - 8, PORCH, 3.6, small, stone)
+    box(345, PORCH - 8, 828, PORCH - 0.5, 3.6, top, plaster)
+    for a, b in ((364, 407), (483, 643), (727, 770)):
+        box(a, PORCH - 6, b, PORCH + 0.4, 2.55, 2.70, oak)
+    for a, b in ((460, 475), (706, 725)):
+        box(a, PORCH - 1, b, 827, 3.55, top, plaster)
     for a, b, z0, z1 in small:
         if z0:
             slit(a, b, PORCH, z0, z1)
@@ -1603,11 +1649,10 @@ def entrance_side():
     for k in range(1, 6):
         box(494 + k * 7.67 - 0.15, PORCH - 3.05, 494 + k * 7.67 + 0.15, PORCH - 2.95, 0.02, 2.53, dark)
     box(535, PORCH - 3, 536.4, PORCH - 0.8, 0.75, 1.45, steel, 0.004)
-    box(340, 746, 351, 827, -0.05, 3.4, plaster)
-    box(822, 746, 828, 823, -0.05, 3.4, plaster)
-    box(345, PORCH - 8, 828, 827, 3.33, 3.45, lime)
+    box(340, 746, 351, 827, -0.05, top, plaster)
+    box(822, 746, 828, 823, -0.05, top, plaster)
     # Roof and floors
-    box(119, 600, 1526, 822, H + 0.25, TOP, plaster)
+    box(119, 600, 1526, PORCH - 8, H + 0.55, H + 0.75, plaster)
     box(300, 740, 1000, FRONT - 0.2, -0.2, -0.005, grout('stone120x60', 0.8))
     lay(341, 744, 946, 839, (2,), ('stone120x60',))
     garden()
@@ -1679,8 +1724,9 @@ def exterior(view):
         box(*e, lime)
     # Stone end walls
     for x0, x1, d in ((84, 100, 122), (1540, 1556, 1518)):
-        box(x0, 406, x1, 679, -0.04, TOP - 0.001, cladding())
-        box(min(x1, d), 406, max(x0, d), 414, 0, TOP - 0.001, cladding())
+        for z0, z1, m in ((-0.04, 2.9, rubble()), (2.9, TOP - 0.001, plaster)):
+            box(x0, 406, x1, 679, z0, z1, m)
+            box(min(x1, d), 406, max(x0, d), 414, max(z0, 0), z1, m)
     # Veranda floor, front beam and columns
     box(85, 316, 1602, 600, -0.2, -0.005, pave)
     box(1602, 362, 1662, 600, -0.2, -0.005, pave)
@@ -1899,7 +1945,7 @@ CAMERAS = {  # position, target (plan units and metres), lens
     'terrace': ((1290, 100, 0.65), (930, 400, 0.75), 22),
     'west': ((-235, -120, 2.3), (75, 230, -0.6), 19),
     'deck': ((372, 215, 1.65), (1000, 205, -0.55), 20),
-    'front': ((1135, 978, 1.65), (560, 845, 1.45), 18),
+    'front': ((1190, 985, 1.65), (590, 842, 1.5), 18),
 }
 
 

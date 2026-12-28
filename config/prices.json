@@ -5,7 +5,6 @@
   "listed": {
     "Plus RGBW PM": 30.9,
     "Pro RGBWW PM": 68.9,
-    "1L Gen4": 33.9,
     "i4 Gen4": 16.9,
     "BLU Wall Switch 4": 17.9,
     "1 Mini Gen4": 19.9,
@@ -63,6 +62,7 @@
     "pendant": 150,
     "arc lamp": 220,
     "garden spot": 45,
+    "sensor lamp": 45,
     "pool lip": 80
   },
   "work": {
@@ -85,7 +85,7 @@
       "pendants": 3,
       "garden spot": 1,
       "wall lamp": 0.75,
-      "new lamp point": 1.5
+      "permanent supply": 4
     },
     "electrical certificate": 200
   },

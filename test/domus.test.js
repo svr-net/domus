@@ -73,7 +73,7 @@ test('house config is consistent with the drawing and the device ratings', () =>
     const lines = p.buttons.filter((b) => !wall(b[0])).length;
     assert.ok(lines <= 4 && Boolean(lines) === Boolean(p.by), p.place);
   }
-  assert.equal(house.switchPoints.filter((p) => !p.new).reduce((n, p) => n + p.buttons.length, 0), 53); // 39 on the drawing. Where a room has three lines, one switch has a button for each line and one for all
+  assert.equal(house.switchPoints.filter((p) => !p.new).reduce((n, p) => n + p.buttons.length, 0), 51); // 39 on the drawing. Where a room has three lines, one switch has a button for each line and one for all
   // Every new line must pass over the light point that feeds it, or state the length of its cable hidden in the ceiling.
   for (const c of house.circuits.filter((x) => x.feed)) {
     const [x, y] = c.feed;
@@ -86,10 +86,12 @@ test('house config is consistent with the drawing and the device ratings', () =>
   }
   const total = (key) => house.circuits.reduce((n, c) => n + (c[key] ?? 0), 0);
   const walls = house.circuits.filter((c) => c.kind === 'wall');
-  assert.deepEqual([total('replacesSpots'), total('replacesCeiling'), walls.reduce((n, c) => n + (c.mount === 'pillar' ? 0 : c.drawn ?? c.fixtures.length), 0)], [26, 14, 6]);
-  // One lamp on each side of every veranda opening. The laundry terrace has three and the front of the house five.
+  assert.deepEqual([total('replacesSpots'), total('replacesCeiling'), walls.reduce((n, c) => n + (c.mount === 'pillar' ? 0 : c.drawn ?? c.fixtures.length), 0)], [26, 14, 5]);
+  // One lamp on each side of every veranda opening.
   const pillars = walls.filter((c) => c.mount === 'pillar');
-  for (const c of walls) if (!pillars.includes(c)) assert.equal(c.fixtures.length, ({ 53.6: 3, 53.9: 5 })[c.id] ?? 2, c.id);
+  for (const c of walls) if (!pillars.includes(c)) assert.equal(c.fixtures.length, 2, c.id);
+  // The entrance side has lamps with their own sensor, on the 13 cables seen in the site photos. The app does not switch them.
+  assert.equal(house.sensorLamps.flatMap((s) => s.fixtures).length, 13);
   // One lamp on the front of every pillar, where the cable comes out.
   const middle = house.plan.columns.map((p) => [(p[0][0] + p[1][0]) / 2, Math.min(...p.map(([, y]) => y))].map((v) => v.toFixed(0)).join());
   assert.deepEqual(pillars.flatMap((c) => c.fixtures).map((p) => p.map((v) => v.toFixed(0)).join()).sort(), middle.sort());
@@ -227,8 +229,8 @@ test('lights switch, dim and reject bad input', async (t) => {
   const { call, hub } = await boot(t);
   const on = await call('POST', '/api/circuits/55.4', { on: true, brightness: 50 });
   assert.deepEqual(on.data, { on: true, brightness: 50, watts: 43.2, online: true });
-  assert.equal((await call('POST', '/api/circuits/53.6', { on: true })).data.on, true);
-  assert.equal((await call('POST', '/api/circuits/53.6', { brightness: 10 })).status, 400);
+  assert.equal((await call('POST', '/api/circuits/53.8', { on: true })).data.on, true);
+  assert.equal((await call('POST', '/api/circuits/53.8', { brightness: 10 })).status, 400);
   assert.equal((await call('POST', '/api/circuits/E1', { on: true, brightness: 50 })).data.watts, 26, 'four pillar lamps at half');
   assert.equal((await call('POST', '/api/circuits/55.4', { brightness: 0 })).status, 400);
   assert.equal((await call('POST', '/api/circuits/55.4', {})).status, 400);
@@ -237,7 +239,7 @@ test('lights switch, dim and reject bad input', async (t) => {
   assert.equal((await call('POST', '/api/circuits/55.3', { brightness: 50 })).status, 400, 'mirrors do not dim');
   await call('POST', '/api/off', { room: 'bath1' });
   assert.equal(hub.state['55.4'].on, false);
-  assert.equal(hub.state['53.6'].on, true);
+  assert.equal(hub.state['53.8'].on, true);
   await call('POST', '/api/circuits/F1', { on: true });
   assert.equal((await call('POST', '/api/circuits/F1', { brightness: 50 })).status, 400);
   await call('POST', '/api/circuits/53.1', { on: true, brightness: 50 });
@@ -259,7 +261,7 @@ test('commands use the documented Shelly methods and one dead device does not bl
   store.data.addresses = { DM524: '10.0.0.2', CU523: '10.0.0.9', CU541: '10.0.0.1' };
   await call('POST', '/api/off', { room: 'learning' }); // the wall light there has no address
   const { data } = await call('POST', '/api/off', { room: 'living' });
-  assert.deepEqual(data.failed.map((f) => f.id).sort(), ['52.1', '52.2', '52.3', '52.6', '52.7', '52.8', '52.9', '53.9', 'L1']);
+  assert.deepEqual(data.failed.map((f) => f.id).sort(), ['52.1', '52.2', '52.3', '52.6', '52.7', '52.8', 'L1']);
   assert.deepEqual(sent.sort(), [['10.0.0.1', 'Light.Set', { id: 0, on: false }], ['10.0.0.1', 'Light.Set', { id: 1, on: false }], ['10.0.0.1', 'Light.Set', { id: 2, on: false }], ['10.0.0.2', 'Light.Set', { id: 0, on: false }]]);
   assert.equal(hub.state['54.1'].brightness, 20);
   assert.equal(hub.state['54.1'].watts, 5);
