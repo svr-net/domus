@@ -114,7 +114,7 @@ test('every room is bright enough, and fans are only where they belong', () => {
   const study = house.circuits.filter((c) => c.room === 'learning' && c.kind === 'linear');
   assert.deepEqual(study.map((c) => [c.id, c.device, ...c.channels]), [['54.1', 'CU541', 0], ['54.3', 'CU541', 1], ['54.4', 'CU541', 2]]);
   // Flush lines stay at least 12 cm from the walls, so that the profile fits beside the edge channel and a curtain.
-  for (const c of house.circuits.filter((x) => ['52.2', '52.3', '54.1', '54.3', '54.4', '55.1', '56.1'].includes(x.id))) {
+  for (const c of house.circuits.filter((x) => ['52.2', '52.3', '52.6', '54.1', '54.3', '54.4', '55.1', '56.1'].includes(x.id))) {
     const { outline } = house.rooms.find((r) => r.id === c.room);
     const [xs, ys] = [0, 1].map((k) => outline.map((p) => p[k]));
     for (const [x, y] of c.fixtures.flat()) assert.ok(Math.min(x - Math.min(...xs), Math.max(...xs) - x, y - Math.min(...ys), Math.max(...ys) - y) * house.plan.metresPerUnit > 0.12, c.id);

@@ -5,7 +5,6 @@
 // floor and walls is spread evenly over the room, using average reflectances. Furniture is ignored.
 export const ASSUMED = {
   lumensPerWatt: 100, // COB strip, 3000 K, CRI 90
-  wash: 0.35, // share that a lit painted wall sends back into the room
   dome: 0.7, // share that leaves a pendant, straight down
   shade: 0.6, // share that leaves a lampshade, half of it up and half down
   cover: 0.7, // share of the light that passes a frosted cover
@@ -27,7 +26,7 @@ const shoelace = (p) => Math.abs(p.reduce((a, [x, y], i) => a + x * p[(i + 1) % 
 const perimeter = (p) => p.reduce((a, [x, y], i) => a + Math.hypot(p[(i + 1) % p.length][0] - x, p[(i + 1) % p.length][1] - y), 0);
 
 /** Lumens that one metre of strip gives to the room, after ageing. Light near the floor is not counted. */
-export const stripLumens = (c) => c.wattsPerMetre * ASSUMED.lumensPerWatt * (c.mount ? ASSUMED[c.mount] ?? 0 : ASSUMED.cover) * ASSUMED.maintenance;
+export const stripLumens = (c) => c.wattsPerMetre * ASSUMED.lumensPerWatt * (c.mount ? 0 : ASSUMED.cover) * ASSUMED.maintenance;
 
 /** Pendants and lamps, as pieces that shine down, or up at the ceiling. Lit mirrors shine into the room. */
 function lamps(u, c) {
@@ -54,9 +53,8 @@ function pieces(house, room, circuits) {
         const [bx, by] = f[i].map((v) => v * u);
         const length = Math.hypot(bx - ax, by - ay);
         const k = Math.ceil(length / 0.1);
-        let normal = [0, 0, -1];
-        if (c.mount === 'wash') normal = [Math.sign(room.label[0] * u - ax), 0, 0];
-        const z = c.mount === 'wash' ? height / 2 : height; // the lines are flush with the ceiling
+        const normal = [0, 0, -1];
+        const z = height; // the lines are flush with the ceiling
         for (let j = 0; j < k; j++) {
           const t = (j + 0.5) / k;
           out.push({ x: ax + (bx - ax) * t, y: ay + (by - ay) * t, z, normal, lumens: (stripLumens(c) * length) / k });

@@ -1303,10 +1303,10 @@ def bulb(name, lumens, radius):
 
 
 def living_lights():
-    """Light along the ceiling edge above the window, a lit television wall, pendants on the island and light in the hall."""
+    """Light along the ceiling edge above the window and the television wall, pendants on the island and light in the hall."""
     fan('F4', 0.5)
     fan('F5', 0.9)
-    for c, d in (('52.2', 0.25), ('52.3', 0.25), ('51.1', 0.12 if evening else 0.5), ('53.1', 0.15), ('53.9', 0.15)):
+    for c, d in (('52.2', 0.25), ('52.3', 0.25), ('52.6', 0.35), ('51.1', 0.12 if evening else 0.5), ('53.1', 0.15), ('53.9', 0.15)):
         line(c, d)
     # Three bottle-shaped pendants over the island
     hung = next(c for c in house['circuits'] if c['id'] == '51.4')
@@ -1319,9 +1319,6 @@ def living_lights():
         cyl(at + Vector((0, 0, (z + 0.45 + H) / 2)), 0.002, H - z - 0.45, dark)
         cyl(at + Vector((0, 0, H - 0.012)), 0.05, 0.024, steel)
     box(n[0][0], n[0][1] - 0.4, n[-1][0], n[0][1] + 0.4, H - 0.01, H, white)
-    # The green wall is lit from behind a pelmet
-    box(1159.6, 433, 1160.4, 598, H - 0.09, H, ceil)
-    box(1162.6, 435, 1163.1, 596, H - 0.006, H - 0.003, lit('graze', 1248, 0.010, 0.35, WARMER))
     box(1149.6, 460, 1150.1, 549, 0.193, 0.197, lit('low', 600, 0.010, 0.6, WARMER))
     # Arc lamp over the dining table
     x, y = next(c for c in house['circuits'] if c['id'] == 'L1')['fixtures'][0]

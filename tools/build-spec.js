@@ -118,9 +118,8 @@ const hatches = above.filter((d) => d.hatch);
 const edge = above.filter((d) => ['52.2', '54.1', '55.1', '56.1'].includes(linear.find((c) => c.device === d.id && c.feed)?.id)); // lines along the walls of the main rooms
 const damp = above.filter((d) => ['bath1', 'bath2', 'bath3', 'wc1', 'wc2'].includes(linear.find((c) => c.device === d.id).room));
 const existing = linear.filter((c) => c.existing);
-const hidden = added.filter((c) => ['wash', 'low'].includes(c.mount));
 const flush = added.filter((c) => !c.mount);
-const surface = added.filter((c) => c.mount && !hidden.includes(c));
+const grooved = added.filter((c) => c.mount); // set in a groove in furniture or in the porch ceiling
 const doorLamps = walls.filter((c) => /^DM/.test(c.device));
 const pillarLamps = outside.filter((c) => c.kind === 'wall');
 const allLamps = [...walls, ...pillarLamps];
@@ -133,9 +132,9 @@ const priced = (list) => list.map(([item, quantity, unit, key, note]) => {
   if (price === undefined) throw new Error(`No price for ${key}`);
   return { item, quantity, unit, note, listed, price, total: quantity * price };
 });
-// The fan and edge light cables run above the plasterboard: from each light point to its box, and 0.6 m to the lounge fan.
+// The fan and edge light cables run above the plasterboard: from each light point to its box, 0.6 m to the lounge fan, and 8 m from the living room driver to the television wall line.
 const withFan = (c) => fans.some((f) => f.room === c.room);
-const fanCable = Math.ceil(sum(linear.filter(withFan), (c) => c.hiddenCable ?? 0) + 0.6);
+const fanCable = Math.ceil(sum(linear.filter(withFan), (c) => c.hiddenCable ?? 0) + 0.6 + 8);
 const otherCable = Math.ceil(sum(linear.filter((c) => !withFan(c)), (c) => c.hiddenCable ?? 0));
 const lightItems = priced([
   ['Shelly Plus RGBW PM', count('Plus RGBW PM'), '', 'Plus RGBW PM', 'One per light unit'],
@@ -151,8 +150,8 @@ const lightItems = priced([
   ...[['IP20', 'Dry rooms, 2700 K and 4000 K'], ['IP44', 'Laundry 4000 K, worktop 3000 K, island 2700 K'], ['IP65', 'Bathrooms 1 and 2 and toilets, 3000 K'], ['IP67', 'Showers and bathroom 3, 3000 K, and front porch, 2700 K']].map(([ip, where]) => [`COB strip, ${ip}`, order(metresOf(ip)), 'm', `strip ${ip}`, `${where}, ${n(metresOf(ip))} m net`]),
   ['Flush plasterboard profile with opal cover', order(sum(flush, (c) => c.length)), 'm', 'flush profile', `All ceiling lines, ${n(sum(flush, (c) => c.length))} m net. €9.00 and €1.00 per 2 m`],
   ['Fitting the profile: cut, fix and fill', Math.ceil(sum(flush, (c) => c.length)), 'm', 'flush fitting', 'By the ceiling builder, before painting'],
-  ['Surface profile, opal cover', order(sum(surface, (c) => c.length)), 'm', 'profile', 'Front porch and wall cabinets'],
-  ['Flat aluminium strip, no cover', order(sum(hidden, (c) => c.length)), 'm', 'profile small', `Hidden light, living space, ${n(sum(hidden, (c) => c.length))} m net`],
+  ['Recessed profile with opal cover', order(sum(grooved, (c) => c.length)), 'm', 'profile recessed', `Front porch, wall cabinets, sideboard and hall shelf, ${n(sum(grooved, (c) => c.length))} m net`],
+  ['Cutting the grooves for it', Math.ceil(sum(grooved, (c) => c.length)), 'm', 'flush fitting', 'By the joiner, and the plasterer at the porch'],
   ['Profile for worktop and island', order(sum(existing, (c) => c.length)), 'm', 'profile small', 'Reuse what is installed where possible'],
   ['Cable in conduit above the ceiling, from light point to driver', otherCable, 'm', 'ceiling cable', 'Learning space and bathrooms 1 and 2'],
   ['Plastic boxes for the controllers, above the ceiling', above.length - damp.length, '', 'box', 'Dry rooms'],
@@ -177,13 +176,11 @@ const fanItems = priced([
 ]);
 const { hours } = prices.work;
 const work = (list) => list.map(([task, quantity, each]) => ({ task, quantity, each, hours: quantity * each, total: quantity * each * prices.work['hourly rate'] }));
-// Pendants, lamp and building work for the living space and kitchen.
-const tvWall = circuits.find((c) => c.id === '52.6').length;
+// Pendants and lamp for the living space and kitchen.
 const pendants = circuits.find((c) => c.id === '51.4');
 const styleItems = priced([
   ['Pendants, slim white, about 20 cm wide', pendants.fixtures.length, '', 'pendant', 'With 8 W dimmable bulbs, 2700 K'],
   ['Arc lamp with a white shade', 1, '', 'arc lamp', 'With a 12 W bulb, 2700 K'],
-  ['Plaster pelmet above the television wall, fitted', Math.ceil(tvWall), 'm', 'pelmet', '9 cm high, painted'],
 ]);
 const styleTasks = work([['Fit the pendants and arc lamp', 1, prices.work.hours.pendants]]);
 const strips5 = outside.filter((c) => c.wattsPerMetre === 5);
@@ -191,6 +188,11 @@ const strips12 = outside.filter((c) => c.wattsPerMetre === 12);
 const pool = outside.find((c) => c.id === 'E8');
 const outMetres = sum([...strips5, ...strips12], (c) => c.length);
 const trees = outside.find((c) => c.id === 'E9');
+// Garden stairs: the lines as budgeted, against one sensor lamp (€22) with a box (€5) per lit step and 12 m of cable.
+const stairs = outside.find((c) => c.id === 'E11');
+const margin10 = 1 + prices.contingency;
+const stairLines = stairs.length * ((prices.estimated['strip steps'] + prices.estimated['profile outdoor']) * 1.1 + prices.estimated['outdoor groove'] + prices.work.hours['outdoor strip metre'] * prices.work['hourly rate']) * margin10;
+const stairLamps = (k) => (k * (22 + 5 + prices.work.hours['wall lamp'] * prices.work['hourly rate']) + 12 * prices.estimated['outdoor cable']) * margin10;
 const poolLip = 10.7; // the two wall parts; over the bench the strip sits under the bench edge
 const outdoorItems = priced([
   ['Shelly Pro RGBWW PM', cabinets.length, '', 'Pro RGBWW PM', 'One per cabinet'],
@@ -204,7 +206,8 @@ const outdoorItems = priced([
   ['COB strip 12 W/m, IP67', order(sum(strips12, (c) => c.length)), 'm', 'strip IP67', 'BBQ and shower'],
   ['COB strip 5 W/m, IP67', order(sum(strips5, (c) => c.length)), 'm', 'strip steps', 'Steps, garden stairs, terrace edges and shower'],
   ['Garden spotlights, 24 V, 6 W, IP67', trees.fixtures.length, '', 'garden spot', 'Two at each of two olive trees'],
-  ['Outdoor profile, opal cover', order(outMetres), 'm', 'profile outdoor', ''],
+  ['Outdoor profile for a groove, opal cover', order(outMetres), 'm', 'profile outdoor', ''],
+  ['Setting the profile flush in the edges', Math.ceil(outMetres), 'm', 'outdoor groove', 'By the tiler, while the steps and edges are laid'],
   ['Outdoor cabinets, IP65', cabinets.length, '', 'outdoor cabinet', ''],
   ['Cable and duct', 125, 'm', 'outdoor cable', 'Length assumed'],
   ['Breakers, 30 mA RCD, surge protection', 1, 'set', 'outdoor breakers', ''],
@@ -295,7 +298,7 @@ const SWITCHES = [
 ];
 const gallery = (list) => `<div class="products">${list.map(([file, name, text]) => `<figure><img src="images/product-${file}.jpg" alt="${name}"><figcaption><strong>${name}</strong>${text}</figcaption></figure>`).join('')}</div>`;
 const RENDERS = [
-  ['living', 'Living and dining in the evening', 'The ceiling is flat. A line of warm light (A.52.2 and A.52.3) lies flush in it, along the terrace window. The green television wall is lit from above (A.52.6), with a glow under the sideboard (A.52.7). The arc lamp (L1) hangs over the dining table, and the fans are over the sofa (F4) and the dining table (F5).'],
+  ['living', 'Living and dining in the evening', 'The ceiling is flat. A line of warm light lies flush in it, along the terrace window (A.52.2 and A.52.3) and round the corner above the green television wall (A.52.6). There is a glow under the sideboard (A.52.7). The arc lamp (L1) hangs over the dining table, and the fans are over the sofa (F4) and the dining table (F5).'],
   ['dining', 'Dining table and hall', 'The second fan (F5) hangs over the dining table, clear of the arc lamp. The walnut hall shelving has its own light under the top shelf (A.52.8), and the corridor line (A.53.1) is dimmed.'],
   ['kitchen', 'Kitchen', 'A frame of light (A.51.1), flush with the ceiling, surrounds the three pendants (A.51.4) over the island. The worktop is lit from under the window sill (A.51.2) and under the wall cabinets (A.51.5). The island strip (A.51.3) is under the top.'],
   ['bedroom', 'Bedroom 2', 'A flush line of warm light (A.56.1, 2700 K) runs 15 cm from the walls, above the bed and the window. The fan (F2) hangs at the light point, close under the flat ceiling. Bedroom 1 mirrors this room.'],
@@ -332,13 +335,13 @@ const OUTDOOR_TEXT = {
   E3: 'Under the edge of alternate steps, from the living veranda to the pool deck',
   E4: 'Under the edge of alternate steps, from the side terrace to the pool deck',
   E5: 'Under the edge of alternate steps at the BBQ end',
-  E6: 'Under the shelf above the BBQ worktop',
+  E6: 'In a groove under the shelf above the BBQ worktop',
   E7: 'In a groove under the front edge of the veranda seat, as a faint line',
   E8: 'Under water, in one straight line along the house side of the pool and under the bench edge',
   E9: 'Four spotlights in the ground, two at each of two olive trees in the planter',
-  E10: 'At the foot of the glass railing, along two sides of the west terrace',
-  E11: 'Under the edge of alternate steps, from the west side of the house down to the garden',
-  E12: 'Under the cap of the outdoor shower wall',
+  E10: 'In a groove at the foot of the glass railing, along two sides of the west terrace',
+  E11: 'Under the edge of alternate steps, on both flights from the west side down to the garden level',
+  E12: 'In a groove under the cap of the outdoor shower wall',
 };
 // Largest differences from the independent ray-tracing check, in percent.
 const CHECK = [1, 15];
@@ -360,7 +363,7 @@ const detail = `<svg class="section" viewBox="0 0 400 150" role="img" aria-label
 // Setting-out: distance from each line to the walls of its room, looking along the plan.
 const SIDES = [['Left', -1, 0], ['Right', 1, 0], ['Terrace side', 0, -1], ['Back', 0, 1]];
 const OPEN = { 51.1: ['Terrace side'], 52.1: ['Terrace side'], 52.2: ['Back'], 53.1: ['Right'] };
-const LINES = [['52.2', '52.3'], ['52.1'], ['51.1'], ['54.1', '54.3', '54.4'], ['55.1'], ['56.1'], ['53.1'], ['53.9'], ['53.2'], ['53.3'], ['53.5'], ['55.4'], ['55.5'], ['56.4'], ['56.5'], ['53.4'], ['55.6'], ['56.6']];
+const LINES = [['52.2', '52.3', '52.6'], ['52.1'], ['51.1'], ['54.1', '54.3', '54.4'], ['55.1'], ['56.1'], ['53.1'], ['53.9'], ['53.2'], ['53.3'], ['53.5'], ['55.4'], ['55.5'], ['56.4'], ['56.5'], ['53.4'], ['55.6'], ['56.6']];
 if (LINES.flat().sort().join() !== flush.map((c) => c.id).sort().join()) throw new Error('The setting-out table does not list every flush line');
 const setting = LINES.map((ids) => {
   const list = ids.map((id) => circuits.find((c) => c.id === id));
@@ -378,7 +381,7 @@ const setting = LINES.map((ids) => {
   };
   const [w, h] = [x1 - x0, y1 - y0].map((v) => n(v * house.plan.metresPerUnit, 2));
   const f = list[0].fixtures;
-  const shape = f.length > 1 ? `Two lines, ${w} m long, ${h} m apart` : f[0].length === 5 ? `Frame, ${w} × ${h} m` : f[0].length === 6 ? `Frame, ${w} × ${h} m, open for ${n((f[0][5][0] - f[0][0][0]) * house.plan.metresPerUnit, 2)} m by the air conditioner` : list.length === 3 ? `Three lines, ${w} m, ${h} m and ${w} m` : f[0].length === 3 ? `Corner, ${w} m and ${h} m` : `Line, ${n(Math.max(w, h), 2)} m`;
+  const shape = f.length > 1 ? `Two lines, ${w} m long, ${h} m apart` : f[0].length === 5 ? `Frame, ${w} × ${h} m` : f[0].length === 6 ? `Frame, ${w} × ${h} m, open for ${n((f[0][5][0] - f[0][0][0]) * house.plan.metresPerUnit, 2)} m by the air conditioner` : ids[0] === '54.1' ? `Three lines, ${w} m, ${h} m and ${w} m` : f[0].length === 3 || ids.includes('52.6') ? `Corner, ${w} m and ${h} m` : `Line, ${n(Math.max(w, h), 2)} m`;
   return [`<strong>${name}</strong> ${ids.map((id) => `A.${id}`).join(', ')}`, shape, ...SIDES.map(gap)];
 });
 const square = ([x, y]) => `<rect class="hatch" x="${x - 7}" y="${y - 7}" width="14" height="14"/>`;
@@ -397,7 +400,7 @@ const html = `<!doctype html>
 <ul style="margin-bottom:4pt">
 <li>${n(sum(suites, (s) => s.metres))} m of COB linear LED and three pendants, instead of the ${totalSpots} spots and ${totalCeiling} ceiling lights on the drawing.</li>
 <li><strong>Light for the purpose of each room.</strong> Warm light where you rest, neutral white where you study and work, with a target level for each room. Everything works from wall buttons and the Domus web app, without a cloud account.</li>
-<li><strong>All ceilings are flat, and every ceiling line is flush with the board.</strong> Only a 15 mm line of light shows, along the walls or as a frame. The bathrooms have no skylights, and their mirrors have LED built in.</li>
+<li><strong>All ceilings are flat, and every line of light is flush.</strong> Only a 15 mm line of light shows, along the walls or as a frame. The bathrooms have no skylights, and their mirrors have LED built in.</li>
 <li><strong>Four Lucci Air fans without lights:</strong> two in the living room and one in each bedroom, hung from the concrete.</li>
 <li><strong>No boxes show in the rooms.</strong> Drivers and controllers sit above the ceiling, behind ${hatches.length} small hatches and the openings of the air conditioners. Lines, supports and cables go in before the boards are closed.</li>
 <li><strong>Outdoor lighting is a separate proposal.</strong> Up and down lamps use the cables on the pillars and beside the sliding doors. The seat and pool lines can use light cables that are already there. The rest needs a new supply.</li>
@@ -411,7 +414,7 @@ ${table(['Function', 'Recommended product', 'Quantity'], [
   ['Outside lamps', 'Up and down, on every pillar, on each side of every sliding door and at the back door. Dimmed by Shelly Dimmer Gen3', lampCount],
   ['Wall buttons', '250 V push buttons with a Shelly i4 Gen4 next to a socket. Battery-powered Shelly BLU Wall Switch 4 elsewhere', `${i4.length} + ${blu.length}`],
 ], 'tight')}
-<p class="note"><strong>Indoor budget: about ${hundred(indoorTotal)} including VAT and installation</strong>, of which ${hundred(cost.fan.total)} is for the fans and ${hundred(cost.style.total)} for the pendants, arc lamp and plasterwork. Likely range ${hundred(indoorTotal - indoorMargin)} to ${hundred(indoorTotal + indoorMargin)}. The outdoor proposal adds about ${hundred(cost.outdoor.total)}. The tiling has its own specification.</p>
+<p class="note"><strong>Indoor budget: about ${hundred(indoorTotal)} including VAT and installation</strong>, of which ${hundred(cost.fan.total)} is for the fans and ${hundred(cost.style.total)} for the pendants and arc lamp. Likely range ${hundred(indoorTotal - indoorMargin)} to ${hundred(indoorTotal + indoorMargin)}. The outdoor proposal adds about ${hundred(cost.outdoor.total)}. The tiling has its own specification.</p>
 
 <h2 class="page">Indoor layout</h2>
 ${drawing}
@@ -436,7 +439,7 @@ ${table(['Room', 'Colour', 'Target', 'Light needed', 'Light installed', 'Average
 <li><strong>Colour and output:</strong> the same output is assumed for all colours, although 2700 K usually gives a little less.</li>
 </ul></div>
 <div><h3>Method</h3>
-<p>Direct light is added up from every 10 cm of strip at points 15 cm apart, at table height (floor level in the corridor and hall). Light reflected from the surfaces is added as an even amount. Assumed: ${ASSUMED.lumensPerWatt} lm/W, ${ASSUMED.cover * 100}% through the cover, ${ASSUMED.maintenance * 100}% left after ageing and dust, reflectance ${ASSUMED.reflect.ceiling * 100}% ceiling, ${ASSUMED.reflect.wall * 100}% walls and ${ASSUMED.reflect.floor * 100}% floor, no furniture. Share of light that reaches the room: from the television wall ${ASSUMED.wash * 100}%, from a pendant ${ASSUMED.dome * 100}% and from a lampshade ${ASSUMED.shade * 100}%. Light near the floor is not counted. A lit mirror gives 2,000 lm.</p>
+<p>Direct light is added up from every 10 cm of strip at points 15 cm apart, at table height (floor level in the corridor and hall). Light reflected from the surfaces is added as an even amount. Assumed: ${ASSUMED.lumensPerWatt} lm/W, ${ASSUMED.cover * 100}% through the cover, ${ASSUMED.maintenance * 100}% left after ageing and dust, reflectance ${ASSUMED.reflect.ceiling * 100}% ceiling, ${ASSUMED.reflect.wall * 100}% walls and ${ASSUMED.reflect.floor * 100}% floor, no furniture. Share of light that reaches the room: from a pendant ${ASSUMED.dome * 100}% and from a lampshade ${ASSUMED.shade * 100}%. Light near the floor is not counted. A lit mirror gives 2,000 lm.</p>
 <p>An earlier ray-tracing check of ceiling lights gave results ${CHECK[0]}% lower to ${CHECK[1]}% higher. The edge lights, frames and mirrors were not checked, so test them on site. The lumens are at the cover, when new.</p></div></div>
 
 <h2 class="page">Bedrooms, learning space and kitchen</h2>
@@ -496,15 +499,15 @@ ${table(['Room', 'Ceiling frame', 'Load', 'Lit mirrors', 'Relay', 'Light level']
 <div class="boxed">${livingPlan}<div>
 <h3>A quiet edge, lit walls and two fans</h3>
 <ul>
-<li>A flush line, as in the bedrooms, runs 15 cm from the terrace window. It lights the room from the side and leaves the middle of the ceiling to the fans.</li>
-<li>It has two outputs, for the lounge (A.52.2) and the dining side (A.52.3). One driver and controller (CU523) serve both, behind a small hatch on the corridor side.</li>
+<li>A flush line, as in the bedrooms, runs 15 cm from the terrace window and turns the corner above the television wall. It leaves the middle of the ceiling to the fans.</li>
+<li>It has three outputs that dim separately: dining side (A.52.3), lounge (A.52.2) and television wall (A.52.6). One driver and controller (CU523) serve all three, behind a small hatch on the corridor side.</li>
 <li>One fan (F4) hangs over the sofa and one (F5) over the dining table, ${n(lineLength([fans.find((f) => f.id === 'F4').fixtures[0], fans.find((f) => f.id === 'F5').fixtures[0]]))} m apart. Place the foot of the arc lamp so that its arm stays at least 30 cm from the blades.</li>
-<li>The pelmet hides the strip above the television wall. The light falls down the wall behind the screen, so it does not shine on the picture.</li>
+<li>There is no box above the television. That line has its own button, so turn it off or down for a film.</li>
 <li>Use 2700 K for every light in this room. The kitchen ceiling, pendants and island are part of the same view, so they are 2700 K too.</li>
 </ul></div></div>
 ${table(['Light', 'What it does', 'Size', 'Load', 'Evening scene'], [
   ['A.52.3', 'Flush line along the window, dining side'], ['A.52.2', 'Flush line along the window, lounge side'],
-  ['A.52.6', 'Strip behind a 9 cm pelmet at the top of the television wall'], ['A.52.7', 'Under the sideboard, facing the floor'], ['A.52.8', 'Under the top shelf of the walnut hall shelving'], ['L1', 'Over the dining table, on a switched plug'],
+  ['A.52.6', 'Flush line above the television wall, joined to A.52.2 at the corner'], ['A.52.7', 'In a groove under the sideboard, facing the floor'], ['A.52.8', 'In a groove under the top shelf of the walnut hall shelving'], ['L1', 'Over the dining table, on a switched plug'],
 ].map(([label, text]) => {
   const c = circuits.find((x) => circuitLabel(x.id) === label);
   const s = defaults.scenes.find((x) => x.id === 'evening').settings[c.id];
@@ -598,7 +601,7 @@ ${table(['Item', 'Requirement'], [
   ['Colour', '2700, 3000 or 4000 K as listed for each room, CRI 90 or higher, R9 50 or higher, one production batch per room (3-step MacAdam)'],
   ['Protection', 'IP67 in showers and bathroom 3, IP65 in the other bathrooms and toilets, IP44 or better in the laundry and on the worktop and island, IP20 in the other rooms'],
   ['Flush profile', 'Aluminium with wings for plasterboard and an opal cover, no deeper than the board, inside width at least 12.5 mm, rated for 12 W/m'],
-  ['Other profiles', 'Flat aluminium without a cover for the hidden strips. 12 W/m above the television wall, 5 W/m under the sideboard and in the hall shelving. Surface profile only at the front porch and under the wall cabinets'],
+  ['Other profiles', 'Recessed aluminium with an opal cover, set in a groove so that nothing sticks out: in the front porch ceiling (IP67), under the wall cabinets, sideboard and hall shelf, and at the worktop and island'],
   ['Feeding', 'No strip piece longer than 5 m from one feed point. Feed the island strip as two halves'],
   ['Above the ceiling', 'Driver on the concrete or a steel bracket, never lying on the board, with free air around it. Controller and joints in a closed plastic box, IP65 in bathrooms and toilets. Within arm’s reach of the opening'],
   ['Hatch', '30 × 30 cm clear opening, plasterboard door, no metal sheet, so that the Wi-Fi signal gets out. Moisture-resistant in bathrooms and toilets'],
@@ -619,13 +622,13 @@ ${figures(OUTDOOR_RENDERS, 'Outdoor render: ', 'Shown dimmed for the evening. Sh
 ${table(['Light', 'What it does', 'Length', 'Load'], outside.map((c) => [`<strong>${c.id}</strong> ${c.name}`, OUTDOOR_TEXT[c.id], c.kind === 'lamp' ? `${c.fixtures.length} spots` : c.kind === 'wall' ? `${c.fixtures.length} lamps` : `${n(c.length)} m`, `${n(watts(c), 0)} W`]), 'tight')}
 ${driverTable(cabinets, outside)}
 <ul class="tight">
-<li><strong>Control:</strong> one new Shelly BLU Wall Switch 4 indoors, beside the terrace window. Its four buttons switch the pillar lamps (E1 and E2), steps and terrace edges (E3, E4, E5, E7, E10 and E11), BBQ and shower (E6 and E12), and pool and trees (E8 and E9). The app also has an “Evening outside” scene with the step lights at 10%.</li>
+<li><strong>Control:</strong> one new Shelly BLU Wall Switch 4 indoors, beside the terrace window. Its buttons switch the pillar lamps (E1, E2), steps and edges (E3, E4, E5, E7, E10, E11), BBQ and shower (E6, E12), and pool and trees (E8, E9). The “Evening outside” scene sets the steps to 10%.</li>
 <li><strong>Supply:</strong> a new circuit with its own 30 mA RCD and surge protection. The cables run in ducts along the walls and under the paving. <strong>The paving is not laid yet (28 December), so lay the ducts first.</strong> Protect every cable that is already there.</li>
 <li><strong>Light cables already in place:</strong> in the veranda seat wall and along the house side of the pool. Use the first for the seat line (E7) and the second for the pool line (E8). Both lines run on 24 V, so each cable must be connected only to its 24 V driver at the other end, and never share a cable with the 230 V lamps. Test the length and thickness of each first.</li>
 <li><strong>Cabinets:</strong> IP65, plastic, in the shade: one near the living veranda, one behind the BBQ wall, one at the west terrace and one in the pool plant room. Check the Wi-Fi signal inside each.</li>
-<li><strong>Cable:</strong> 2.5 mm² for the 24 V side, with runs of at most 15 m from cabinet to strip. The pool line has its own rule, on its page.</li>
+<li><strong>Cable:</strong> 2.5 mm² for the 24 V side, with runs of at most 15 m from cabinet to strip. The pool has its own rule.</li>
+<li><strong>All flush:</strong> every strip lies in a groove. The tiler makes the grooves while the steps and edges are laid.</li>
 <li><strong>Colour:</strong> 2700 K everywhere outside. Place the tree spotlights (E9) when the trees on the plan are planted.</li>
-<li><strong>Planter steps:</strong> the edge of E4 nearest the pool is about 1.4 m from the water, so treat that strip as inside the pool zones too.</li>
 </ul>
 
 <h2 class="page">Outdoor proposal: lamps on the pillars and beside the doors</h2>
@@ -651,6 +654,8 @@ ${table(['Place', 'Lamps', 'Bulb up', 'Bulb down', 'Why'], [
 <li>Two Shelly Dimmer Gen3 dim the middle and the outer pillars separately. If all eight cables are joined, one dimmer is enough (104 W, limit 150 W). <strong>The cables are taken to be 230 V, like the rest of the house. Measure one, and find out where they start.</strong></li>
 <li>The lamps must be on a circuit with a 30 mA RCD. Seal the cable entry and the top edge against the wall.</li>
 </ul></div></div>
+<h3>Garden stairs (E11): lines or sensor lamps?</h3>
+<p style="max-width:none"><strong>They cost about the same, so keep the lines.</strong> Both flights have a line under every second step, like the main steps, for about ${euro(round(stairLines, 10))} fitted. Sensor lamps in the side walls, one at each of the same eight steps, would cost about ${euro(round(stairLamps(8), 10))}, because each needs a hole in the wall and a 230 V cable. Five lamps would cost about ${euro(round(stairLamps(5), 10))}, but leave dark steps between them. The lines use only about ${n(watts(stairs) * 0.1, 0)} W in the evening, so a sensor saves almost nothing.</p>
 
 <h2 class="page">Outdoor proposal: linear light in the pool</h2>
 <div class="boxed"><figure class="plain"><img src="images/product-pool-strip.jpg" alt="White silicone LED strip for swimming pools"><figcaption class="meta">Example: XPRO POOL PROLINE L Series, 16 × 16 mm, 24 V DC, 15 W/m, 480 lm/m in warm white, CRI 90, €43.50. The shop page does not state the unit, so it is taken as one metre here. Photo: XPRO POOL.</figcaption></figure><div>
@@ -665,7 +670,7 @@ ${table(['Item', 'Requirement'], [
   ['Cable', 'At least 4 mm² from the plant room, with runs of at most 20 m. Joints above water in sealed boxes, outside the pool. The light cables already at the pool edge can serve if they meet this and end in the plant room. <strong>Never connect them to 230 V</strong>'],
 ], 'tight')}
 </div></div>
-<p class="note"><strong>The pool contractor and electrical engineer must approve this design</strong> to ELOT HD 60364-7-702. Published summaries of the standard give a limit of 30 V DC inside the pool, with the power supply outside all pool zones. The current text was not checked. Every hole through the pool’s waterproof layer needs the contractor’s own sealing detail, and the line must be fitted with the pool empty.</p>
+<p class="note"><strong>The pool contractor and electrical engineer must approve this design</strong> to ELOT HD 60364-7-702. Published summaries of the standard give a limit of 30 V DC inside the pool, with the power supply outside all pool zones. The current text was not checked. Every hole through the pool’s waterproof layer needs the contractor’s own sealing detail, and the line must be fitted with the pool empty. The planter step nearest the pool (E4) is about 1.4 m from the water, so treat its strip as inside the pool zones too.</p>
 
 <h2 class="page">Installation requirements</h2>
 <ul>
@@ -705,10 +710,10 @@ ${table(['Item', 'Requirement'], [
 
 <h2 class="page">Materials and prices: indoor lighting</h2>
 ${priceTable(lightItems, cost.light)}
-<h2 class="page">Materials and prices: fans, pendants and plasterwork</h2>
+<h2 class="page">Materials and prices: fans and pendants</h2>
 <h3>Ceiling fans</h3>
 ${priceTable(fanItems, cost.fan)}
-<h3>Pendants, arc lamp and plasterwork</h3>
+<h3>Pendants and arc lamp</h3>
 ${priceTable(styleItems, cost.style)}
 <h2 class="page">Materials and prices: outdoor proposal</h2>
 ${priceTable(outdoorItems, cost.outdoor)}
@@ -717,7 +722,7 @@ ${priceTable(outdoorItems, cost.outdoor)}
 ${table(['Work', 'Quantity', 'Hours each', 'Hours', 'Cost'], [
   ...[['Indoor lighting', lightTasks], ['Pendants and lamp', styleTasks], ['Fans', fanTasks], ['Outdoor', outdoorTasks]].flatMap(([group, list]) => list.map((x) => [`${group}: ${x.task[0].toLowerCase()}${x.task.slice(1)}`, x.quantity, x.each, n(x.hours), euro(x.total)])),
 ], 'tight dense')}
-${table(['Summary', 'Indoor lighting', 'Pendants, lamp and plasterwork', 'Fans', 'Outdoor proposal', 'Basis'], [
+${table(['Summary', 'Indoor lighting', 'Pendants and lamp', 'Fans', 'Outdoor proposal', 'Basis'], [
   ['Materials', euro(cost.light.materials), euro(cost.style.materials), euro(cost.fan.materials), euro(cost.outdoor.materials), 'From the price tables'],
   ['Electrician', euro(cost.light.labour), euro(cost.style.labour), euro(cost.fan.labour), euro(cost.outdoor.labour), `Estimated hours at ${unitEuro(prices.work['hourly rate'])} with VAT`],
   ['Electrical certificates', euro(cost.light.extras), '', '', euro(cost.outdoor.extras), 'Estimate'],
@@ -753,7 +758,7 @@ ${table(['Summary', 'Indoor lighting', 'Pendants, lamp and plasterwork', 'Fans',
 <ul class="tight dense">
 <li>Shelly: ${[['Plus RGBW PM', 'shelly-plus-rgbw-pm'], ['Pro RGBWW PM', 'shelly-pro-rgbww-pm'], ['1L Gen4', 'shelly-1l-gen4'], ['i4 Gen4', 'shelly-i4-gen4'], ['BLU Wall Switch 4', 'shelly-blu-wall-switch-4']].map(([t, u]) => link(`https://www.shelly.com/blogs/documentation/${u}`, t)).join(', ')}, ${link('https://kb.shelly.cloud/knowledge-base/shelly-wall-switch-1-2-and-4', 'Wall Switch 1, 2 and 4 rating')}, ${link('https://www.shelly.com/de/products/shelly-dimmer-gen3', 'Dimmer Gen3')}, ${link('https://www.shelly.com/es/products/shelly-plug-s-gen3-2', 'Plug S Gen3')}, ${link('https://www.shelly.com/', 'prices')}</li>
 <li>Shelly guides: ${link('https://shelly.guide/en/application-guide/led-strip-control/', 'LED strip control')}, ${link('https://shelly-api-docs.shelly.cloud/gen2/ComponentsAndServices/HTTP', 'passwords in addresses')}</li>
-<li>Strip and profiles: ${link('https://ledtek.fi/en/product/cri90-cob-led-nauha-3000k-12w-24v-luxus-2/', 'Ledtek COB strip')}, ${link('https://ledokosmos.gr/profil-alouminiou/trimless-choneeta/profil-yepsosanithas-2m-cubalux.html', 'Cubalux flush profile')}, ${link('https://toled.gr/shop/led-strip-mounting-kit-with-diffuser-surface-20001510mm-v-tac-24296vt/', 'toLED surface profile')}</li>
+<li>Strip and profiles: ${link('https://ledtek.fi/en/product/cri90-cob-led-nauha-3000k-12w-24v-luxus-2/', 'Ledtek COB strip')}, ${link('https://ledokosmos.gr/profil-alouminiou/trimless-choneeta/profil-yepsosanithas-2m-cubalux.html', 'Cubalux flush profile')}, ${link('https://www.kanlux.com/en/product/39136/EXIN-LED-PIR-O-B-NW', 'Kanlux sensor stair lamp')} and ${link('https://www.led-lumino.sk/produkt/svietidla/interierove/nastenne-interierove/schodiskove-svietidlo-exin-led-pir-230v-2-5w-50lm-4000k-cierne', 'its price')}</li>
 <li>Push buttons: ${link('https://www.elektro-wandelt.de/GIRA-315500-Wipptaster-Wechsler-2f-Einsatz.html', 'Gira 315500 insert')}, ${link('https://www.elektro-wandelt.de/GIRA-329503-Wippe-2f-System-55-Reinweiss.html', 'Gira 329503 rocker')}. Fans: ${link('https://www.e-lucehabitat.gr/showprod.php?id=10644', 'Climate IV price')}, ${link('https://pyrostia.gr/anemistiras-orofis-climate-iv-white-lucci-air', 'Climate IV data')}, ${link('https://www.beacon.gr/en/xoris-fota/lucci-air-Whitehaven%20-dc-white-nl.html', 'Whitehaven price')}, ${link('https://beaconlighting-europe.com/collections/lucci-air-deckenventilator', 'Beacon Lighting Europe')}, ${link('https://www.meerdanlicht.nl/media/user_manuals/510523_IM.pdf', 'Lucci Air DC manual')}</li>
 <li>Drivers: ${['XLG-75', 'XLG-150', 'XLG-200', 'HLG-480H'].map((w) => link(`https://www.meanwell.com/Upload/PDF/${w}/${w}-SPEC.PDF`, w)).join(', ')}, ${link('https://www.longlife-led.de/Mean-Well-XLG-75-24-A-LED-Netzteil-74.4W-24V-3.1A-IP67-Schaltnetzteil-CV/4336', 'XLG-75-24-A price')}</li>
 <li>Outside lamps: ${link('https://toled.gr/shop/aplika-up-down-2xgu10-exoterikou-xorou-mavro-plastiko-ip65-sl8211gu10b/', 'ACA SL8211GU10B')}, ${link('https://toled.gr/shop/laba-led-gu10-dimmable-65w-120-2700k-575lm-44122573/', 'Radium GU10, 120°')}, ${link('https://toled.gr/shop/laba-led-gu10-dimmable-65w-36-2700k-575lm-43922570/', 'Radium GU10, 36°')}, ${link('https://www.shelly.com/products/shelly-dimmer-gen3', 'Dimmer Gen3 and Bypass')}</li>
