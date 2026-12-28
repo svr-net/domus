@@ -1438,19 +1438,18 @@ def lounger(x):
 
 
 def wall_lights(dim):
-    """Up and down lamps with two bulbs of 575 lm, 85% of it through the glass: beside the doors, and on the house side of the pillars."""
+    """Up and down lamps with two bulbs of 575 lm, 85% of it through the glass: beside the doors, and on the front of the pillars, where the cables are."""
     glow = mat('walllight', WARMER, emit=dim)
     for c in house['circuits']:
         if c['kind'] != 'wall' or c['room'] == 'utility':
             continue
         pillar = c.get('mount') == 'pillar'
         for x, _ in c['fixtures']:
-            y0, y1 = (344, 346.7) if pillar else (411.3, 414)
-            box(x - 2.2, y0, x + 2.2, y1, 2.0, 2.15, dark, 0.002)
-            # Up: wide below the veranda ceiling, narrow along the wall by the doors, none below the open sky.
-            for z, up, angle in ((1.996, 0, 120), (2.15, 1, 120 if pillar else 36)):
-                if up and c['wattsEach'] < 13:
-                    continue
+            y0, y1, z0 = (313.3, 316, 1.68) if pillar else (411.3, 414, 2.0)
+            box(x - 2.2, y0, x + 2.2, y1, z0, z0 + 0.15, dark, 0.002)
+            # Narrow beams along the pillars, wide ones for the veranda floor and ceiling by the doors.
+            for z, up in ((z0 - 0.004, 0), (z0 + 0.15, 1)):
+                angle = 36 if pillar else 120
                 box(x - 1.7, y0 + 0.5, x + 1.7, y1 - 0.5, z, z + 0.004, glow)
                 bpy.ops.object.light_add(type='SPOT', location=P(x, (y0 + y1) / 2, z + (0.02 if up else -0.015)))
                 o = bpy.context.object

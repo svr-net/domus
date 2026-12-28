@@ -89,8 +89,8 @@ test('house config is consistent with the drawing and the device ratings', () =>
   // One lamp on each side of every veranda opening.
   const pillars = walls.filter((c) => c.mount === 'pillar');
   for (const c of walls) if (!pillars.includes(c)) assert.equal(c.fixtures.length, c.room === 'utility' ? 1 : 2, c.id);
-  // One lamp on the house side of every pillar.
-  const middle = house.plan.columns.map((p) => [(p[0][0] + p[1][0]) / 2, Math.max(...p.map(([, y]) => y))].map((v) => v.toFixed(0)).join());
+  // One lamp on the front of every pillar, where the cable comes out.
+  const middle = house.plan.columns.map((p) => [(p[0][0] + p[1][0]) / 2, Math.min(...p.map(([, y]) => y))].map((v) => v.toFixed(0)).join());
   assert.deepEqual(pillars.flatMap((c) => c.fixtures).map((p) => p.map((v) => v.toFixed(0)).join()).sort(), middle.sort());
 });
 

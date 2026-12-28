@@ -63,7 +63,6 @@ const suites = rooms.map((r) => {
 });
 
 const walls = circuits.filter((c) => c.kind === 'wall');
-const extraLamps = sum(walls, (c) => c.fixtures.length - (c.drawn ?? c.fixtures.length));
 const outdoorPoint = house.switchPoints.find((p) => p.buttons.flat().some((id) => outside.some((c) => c.id === id)));
 const points = house.switchPoints.filter((p) => p !== outdoorPoint);
 const isWall = (b) => circuits.find((c) => c.id === b[0]).kind === 'wall';
@@ -100,7 +99,7 @@ const roomRows = rooms.map((r) => {
 const NUDGE = { '56.1': [-8, 4, 'end'], '51.2': [0, 13, 'middle'], '53.8': [-13, 4, 'end'], '55.3': [12, 5, 'start'], '56.3': [12, 5, 'start'], '53.4': [14, 17, 'middle'], '55.4': [0, 16, 'middle'], '56.4': [0, 16, 'middle'], '54.1': [-70, 15, 'middle'], 53.9: [-38, 15, 'middle'], '54.3': [8, 4, 'start'], '54.4': [40, -7, 'middle'], '51.3': [0, -6, 'middle'], E11: [0, 19, 'middle'], E12: [-6, 0, 'end'], 52.9: [0, 14, 'middle'], 51.1: [0, 88, 'middle'], 51.4: [34, 19, 'middle'], 51.5: [-7, 0, 'end'], 52.2: [-20, 16, 'middle'], 52.3: [0, 16, 'middle'], 52.6: [-7, 60, 'end'], 52.7: [-8, 4, 'end'], 52.8: [8, 24, 'start'], L1: [12, 5, 'start'], E9: [12, -14, 'middle'], E3: [0, -8, 'middle'], E7: [0, -8, 'middle'], E6: [-8, 4, 'end'], E8: [0, -10, 'middle'], E4: [-34, 4, 'end'], E5: [-36, 24, 'end'] };
 const idLabels = (list) => list
   .map((c) => {
-    if (c.mount === 'pillar') return c.fixtures.map(([x, y]) => `<text class="cid cnew" x="${x}" y="${y + 22}" style="text-anchor:middle">${c.id}</text>`).join('');
+    if (c.mount === 'pillar') return c.fixtures.map(([x, y]) => `<text class="cid cnew" x="${x}" y="${y - 12}" style="text-anchor:middle">${c.id}</text>`).join('');
     const f = c.kind === 'linear' ? c.fixtures[0] : c.fixtures;
     const [x, y] = c.kind === 'linear' ? [(f[0][0] + f[1][0]) / 2, (f[0][1] + f[1][1]) / 2] : f[0];
     const vertical = c.kind === 'linear' && f[0][0] === f[1][0];
@@ -126,8 +125,8 @@ const doorLamps = walls.filter((c) => /^DM/.test(c.device));
 const pillarLamps = outside.filter((c) => c.kind === 'wall');
 const allLamps = [...walls, ...pillarLamps];
 const lampCount = sum(allLamps, (c) => c.fixtures.length);
-const bulbs = sum(allLamps, (c) => c.fixtures.length * (c.wattsEach === 13 ? 2 : 1));
-const narrow = sum(doorLamps, (c) => c.fixtures.length); // the upper bulb beside the doors
+const bulbs = lampCount * 2;
+const narrow = 2 * sum(pillarLamps, (c) => c.fixtures.length); // the pillars have narrow beams
 const priced = (list) => list.map(([item, quantity, unit, key, note]) => {
   const listed = key in prices.listed;
   const price = listed ? prices.listed[key] : prices.estimated[key];
@@ -197,8 +196,8 @@ const outdoorItems = priced([
   ['Shelly Pro RGBWW PM', cabinets.length, '', 'Pro RGBWW PM', 'One per cabinet'],
   ['Shelly Dimmer Gen3', outdoorDevices.length - cabinets.length, '', 'Dimmer Gen3', 'Middle and outer pillars'],
   ['Up and down lamp, IP65, for two GU10 bulbs', lampCount, '', 'up and down lamp', `${sum(pillarLamps, (c) => c.fixtures.length)} on the pillars, ${sum(doorLamps, (c) => c.fixtures.length)} beside the terrace doors, 1 at the back door`],
-  ['GU10 LED, 6.5 W, 575 lm, 2700 K, dimmable, 120°', bulbs - narrow, '', 'GU10 wide', ''],
-  ['The same bulb, 36°', narrow, '', 'GU10 narrow', 'Upper bulb beside the terrace doors'],
+  ['GU10 LED, 6.5 W, 575 lm, 2700 K, dimmable, 120°', bulbs - narrow, '', 'GU10 wide', 'Beside the doors'],
+  ['The same bulb, 36°', narrow, '', 'GU10 narrow', 'On the pillars'],
   ['Shelly BLU Wall Switch 4', 1, '', 'BLU Wall Switch 4', ''],
   ['MEAN WELL HLG-480H-24', 2, '', 'HLG-480H-24', 'Veranda and pool cabinets'],
   ['MEAN WELL XLG-150-24', 2, '', 'XLG-150-24', 'BBQ and west terrace cabinets'],
@@ -231,7 +230,6 @@ const outdoorTasks = work([
   ['Fit and wire the cabinets', cabinets.length, hours['outdoor cabinet']],
   ['Fit strip and profile, per metre', round(outMetres, 1), hours['outdoor strip metre']],
   ['Fit the garden spotlights', trees.fixtures.length, hours['garden spot']],
-  ['Bring a cable to the side of each opening that has none', extraLamps, hours['new lamp cable']],
   ['Fit the up and down lamps', lampCount, hours['wall lamp']],
   ['Fit the pool line, with the pool empty', 1, hours['pool line']],
 ]);
@@ -306,8 +304,8 @@ const RENDERS = [
   ['bathroom3', 'Bathroom 3', 'A rectangular frame of light (A.53.4), flush with the ceiling, reaches over the shower screen, and the round mirror has LED built in (A.53.8).'],
 ];
 const OUTDOOR_RENDERS = [
-  ['terrace', 'Living veranda and main steps', 'The lamps are only where the cables are: on the house side of the pillars (E1) and on each side of the sliding door (A.52.4). There is no light in the veranda ceiling. Strips under every second step edge (E3) are dimmed to a trace.'],
-  ['pool', 'House from the pool', 'The pool line (E8) leads, and the olive tree in the planter is lit from the ground (E9). Steps (E3 and E4) and the veranda seat (E7) stay faint. Up and down lamps on each side of every opening light the walls. The lamps on the pillars (E1 and E2) face the house, so from here you see their light and not the bulbs.'],
+  ['terrace', 'Living veranda and main steps', 'The lamps are only where the cables are: on the front of the pillars (E1 and E2) and on each side of the sliding door (A.52.4). There is no light in the veranda ceiling. Strips under every second step edge (E3) are dimmed to a trace.'],
+  ['pool', 'House from the pool', 'The pool line (E8) leads, and the olive tree in the planter is lit from the ground (E9). Steps (E3 and E4) and the veranda seat (E7) stay faint. The lamps on the front of the pillars (E1 and E2) draw narrow beams up and down, and those beside the doors light the veranda behind.'],
   ['deck', 'Pool deck from the side terrace', 'From the house the pool reads as a sheet of lit water, because the strip is hidden under the stone lip. The line under the veranda seat (E7) is at the right.'],
   ['west', 'West terrace and garden stairs', 'A faint line at the foot of the glass railing (E10) marks the edge of the terrace. Every second step of the garden stairs is lit (E11), so that they are safe to use at night.'],
 ];
@@ -329,8 +327,8 @@ const driverTable = (units, lights) => table(['Unit', 'Location', 'Shelly', 'Dri
   return [`<strong>${d.id}</strong>`, d.location, d.model, d.driver, list.map((c) => `O${c.channels.map((x) => x + 1).join('+')}: ${circuitLabel(c.id)}`).join(', '), `${n(w)} W`, `${Math.round((w / DRIVER_W[d.driver]) * 100)}%`, list.map((c) => `${n(watts(c) / 24 / c.channels.length)} A`).join(', '), `${RATING[d.model].ch} A`];
 }), 'tight dense');
 const OUTDOOR_TEXT = {
-  E1: 'One up and down lamp on the house side of each of the four middle pillars. Lights the veranda floor and ceiling',
-  E2: 'The same lamp on the four outer pillars, with the lower bulb only, because there is no roof above them',
+  E1: 'One up and down lamp on the front of each of the four middle pillars, with narrow beams along the pillar',
+  E2: 'The same on the four outer pillars, in front of the bedroom terraces',
   E3: 'Under the edge of alternate steps, from the living veranda to the pool deck',
   E4: 'Under the edge of alternate steps, from the side terrace to the pool deck',
   E5: 'Under the edge of alternate steps at the BBQ end',
@@ -402,7 +400,7 @@ const html = `<!doctype html>
 <li><strong>All ceilings are flat, and every ceiling line is flush with the board.</strong> Only a 15 mm line of light shows, along the walls or as a frame. The bathrooms have no skylights, and their mirrors have LED built in.</li>
 <li><strong>Four Lucci Air fans without lights:</strong> two in the living room and one in each bedroom, hung from the concrete.</li>
 <li><strong>No boxes show in the rooms.</strong> Drivers and controllers sit above the ceiling, behind ${hatches.length} small hatches and the openings of the air conditioners. Lines, supports and cables go in before the boards are closed.</li>
-<li><strong>Outdoor lighting is a separate proposal.</strong> Up and down lamps use the cables on the pillars and beside the sliding doors. The other lines need a new supply.</li>
+<li><strong>Outdoor lighting is a separate proposal.</strong> Up and down lamps use the cables on the pillars and beside the sliding doors. The other lines need a supply, and some cables for them may already be there.</li>
 </ul>
 ${table(['Function', 'Recommended product', 'Quantity'], [
   ['Light source', 'COB LED strip, 24 V, mostly 12 W/m, CRI 90, in 2700 K, 3000 K or 4000 K by room', `${n(sum(linear, (c) => c.length))} m`],
@@ -621,7 +619,7 @@ ${table(['Light', 'What it does', 'Length', 'Load'], outside.map((c) => [`<stron
 ${driverTable(cabinets, outside)}
 <ul class="tight">
 <li><strong>Control:</strong> one new Shelly BLU Wall Switch 4 indoors, beside the terrace window. Its four buttons switch the pillar lamps (E1 and E2), steps and terrace edges (E3, E4, E5, E7, E10 and E11), BBQ and shower (E6 and E12), and pool and trees (E8 and E9). The app also has an “Evening outside” scene with the step lights at 10%.</li>
-<li><strong>Supply:</strong> a new circuit with its own 30 mA RCD and surge protection. The cables run in ducts along the walls and under the paving. <strong>If the paving is not finished, lay the ducts first.</strong></li>
+<li><strong>Supply:</strong> a new circuit with its own 30 mA RCD and surge protection. The cables run in ducts along the walls and under the paving. <strong>The paving is not laid yet (28 December), so lay the ducts first.</strong> Cables already come out of the veranda seat wall and at the house side of the pool. Trace them before you lay new ones.</li>
 <li><strong>Cabinets:</strong> IP65, plastic, in the shade: one near the living veranda, one behind the BBQ wall, one at the west terrace and one in the pool plant room. Check the Wi-Fi signal inside each.</li>
 <li><strong>Cable:</strong> 2.5 mm² for the 24 V side, with runs of at most 15 m from cabinet to strip. The pool line has its own rule, on its page.</li>
 <li><strong>Colour:</strong> 2700 K everywhere outside. Place the tree spotlights (E9) when the trees on the plan are planted.</li>
@@ -639,17 +637,16 @@ ${driverTable(cabinets, outside)}
 <li><strong>One look.</strong> The same lamp on every pillar and beside every door.</li>
 </ul></div><div>
 ${table(['Place', 'Lamps', 'Bulb up', 'Bulb down', 'Why'], [
-  ['Four middle pillars (E1)', '4', '120°', '120°', 'Lights both the veranda ceiling and the floor'],
-  ['Four outer pillars (E2)', '4', 'None', '120°', 'No roof above, so an upper bulb would only light the sky. Ask whether the lamp may be used with one bulb'],
-  ['Beside the sliding doors', String(sum(doorLamps, (c) => c.fixtures.length)), '36°', '120°', 'A narrow beam up the wall, and a wide one for the floor at the door'],
+  ['Front of the pillars (E1, E2)', '8', '36°', '36°', 'A slim beam up and down each pillar, and light at the top of the steps. The narrow bulbs dazzle less from the pool'],
+  ['Beside the sliding doors', String(sum(doorLamps, (c) => c.fixtures.length)), '120°', '120°', 'Wide beams, because these lamps light the veranda itself: floor and ceiling'],
   ['Back door', '1', '120°', '120°', 'Light for the step and lock'],
 ], 'tight')}
 <h3>Fitting</h3>
 <ul>
-<li>About 2 m above the floor, on the side of the pillar that faces the house, so that the bulbs do not shine at people by the pool. Check first on which side each cable comes out.</li>
+<li>All cables are already there: one on each pillar and one on each side of every sliding door. On the pillars they come out on the front, towards the pool, about 1.7 m above the present floor. That is judged from a site photo, so measure it. The lamp covers the cable hole.</li>
 <li><strong>No light in the veranda ceiling.</strong> There is no cable for it.</li>
-<li>With all pillar and door lamps on, the living veranda gets roughly 50 lx on average, enough for a meal outside. This is a simple calculation, so try two lamps first.</li>
-<li>Two Shelly Dimmer Gen3 dim the middle and the outer pillars. For this, the pillar cables must reach the veranda cabinet as two groups. <strong>First find out where they start and whether they are 230 V.</strong></li>
+<li>The door lamps give the veranda roughly 30 lx on average, enough to sit and walk. For a meal, add a table lamp. This is a simple calculation, so try two lamps first.</li>
+<li>Two Shelly Dimmer Gen3 dim the middle and the outer pillars separately. If all eight cables are joined, one dimmer is enough (104 W, limit 150 W). <strong>The cables are taken to be 230 V, like the rest of the house. Measure one, and find out where they start.</strong></li>
 <li>The lamps must be on a circuit with a 30 mA RCD. Seal the cable entry and the top edge against the wall.</li>
 </ul></div></div>
 
@@ -737,8 +734,8 @@ ${table(['Summary', 'Indoor lighting', 'Pendants, lamp and plasterwork', 'Fans',
 <li><strong>Ceilings and fan fixings.</strong> That all ceilings are flat, the living room included. Whether the concrete at the four fan positions can carry 30 kg each. That the bedroom fans are clear of the air conditioners’ service openings. The finished room height. About 3.05 m is expected, and the light levels are calculated for 3.00 m.</li>
 <li><strong>What is installed.</strong> This assumes the cables and switch boxes follow the 2022 electrical drawing. Later drawings show no electrical points. Check them now, while the ceilings are open.</li>
 <li><strong>SketchUp model.</strong> It has no beams over the bedroom terraces, which the architect’s plan shows, and it does not show the ceilings. Confirm the beams.</li>
-<li><strong>Cables for the outside lamps.</strong> On which side of each pillar the cable comes out, at what height, where it starts and its voltage. The bedrooms and the learning space are drawn with one lamp, so check that both sides of each opening have a cable before painting.</li>
-<li><strong>Outdoor work.</strong> Whether paving, steps and pool are already tiled, and where a new supply can start.</li>
+<li><strong>Cables for the outside lamps.</strong> Cables are in place on every pillar and on both sides of every sliding door. Confirm where they start, their height, and that they are 230 V.</li>
+<li><strong>Outdoor work.</strong> What the cables in the veranda seat wall and at the pool edge were meant for, where they start, and where a new supply can start.</li>
 <li><strong>Worktop and island strips.</strong> If installed, sound and 24 V, keep them and replace only the driver.</li>
 <li><strong>Flush lines and hatches.</strong> Order the profiles now, because they go in with the boards. Agree the positions with the ceiling builder and the air conditioning installer, and approve one bedroom before the rest.</li>
 <li><strong>Bathroom 3.</strong> Its ceiling frame crosses above the shower screen, so the screen must stop below the ceiling.</li>
