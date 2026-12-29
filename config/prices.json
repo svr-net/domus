@@ -61,7 +61,6 @@
     "pool sundries": 250,
     "pendant": 150,
     "arc lamp": 220,
-    "garden spot": 45,
     "sensor lamp": 45,
     "pool lip": 80
   },
@@ -83,7 +82,6 @@
       "outdoor supply": 24,
       "pool line": 12,
       "pendants": 3,
-      "garden spot": 1,
       "wall lamp": 0.75,
       "permanent supply": 4
     },

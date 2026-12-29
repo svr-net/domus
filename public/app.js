@@ -76,6 +76,7 @@ function circuitRow(circuit) {
       })
     : el('span');
   const detail = el('div', { className: 'detail' });
+  const steps = circuit.flights ? `, light on ${circuit.fixtures.length} of ${circuit.flights.reduce((a, b) => a + b)} steps` : '';
   const row = el('div', { className: 'row' }, el('div', {}, el('div', { textContent: circuit.name }), detail), slider, level, toggle);
   row.update = () => {
     const s = stateOf(circuit.id);
@@ -84,7 +85,7 @@ function circuitRow(circuit) {
     slider.disabled = !s.online;
     row.classList.toggle('off', !s.on || !s.online);
     detail.className = s.online ? 'detail' : 'detail offline';
-    detail.textContent = s.online ? `${circuitLabel(circuit.id)}${s.on && s.watts !== null ? `, ${s.watts.toFixed(0)} W` : ''}` : 'Offline';
+    detail.textContent = s.online ? `${circuitLabel(circuit.id)}${steps}${s.on && s.watts !== null ? `, ${s.watts.toFixed(0)} W` : ''}` : 'Offline';
     if (!dragging.has(circuit.id)) {
       if (s.brightness !== null) slider.value = s.brightness;
       level.textContent = !s.online ? '' : !s.on ? 'Off' : s.brightness === null ? 'On' : `${Math.round(s.brightness)}%`;
