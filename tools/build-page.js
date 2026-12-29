@@ -91,7 +91,7 @@ const costs = [
   ['Air conditioning, drains and power', airTotals[0], 'air'],
   ['Solar hot water', waterTotals[0], 'water'],
   ['Pool plant room and robot', plantTotals[0], 'plant'],
-  ['Entrance driveway and white rock', entranceTotals[0], 'path'],
+  ['Entrance driveway and rock', entranceTotals[0], 'path'],
   ...['Solar panels and battery', 'Air conditioning control', 'Pool heating and cover', 'Car charging point'].map((name, i) => [name, solarTotals[i], 'sun']),
 ];
 const most = Math.max(...costs.map((c) => c[1]));
