@@ -319,7 +319,7 @@ ${key(['Limestone Beige', 'Limestone Ash', 'Limestone Ice'])}
 <p class="meta">T13 is on the pool walls and step fronts, which the plan shows only from above. The house is shown for orientation. <strong style="color:#1668c7">Blue line: the open rain channel in the pool deck,</strong> about 28 m long, placed from the aerial photos. It gets a stainless steel cover, level with the tiles. Do not tile over it.</p>
 
 <h2 class="page">Rain channel with its steel cover</h2>
-<figure class="render"><img src="images/render-channel.jpg" alt="Computer render by day of the pool deck, with a stainless steel grate over the rain channel, level with the tiles"><figcaption>The cover is ${tiling.channel.metres} stainless steel grates of 13 × 100 cm, level with the tiles. It runs along the deck, behind the sunbeds, and turns towards the pool edge at the barbecue. This is the only channel. Its line comes from the aerial photos, so measure it on site.</figcaption></figure>
+<figure class="render"><img src="images/render-channel.jpg" alt="Computer render by day of the pool deck, with a stainless steel grate over the rain channel, level with the tiles"><figcaption>The cover is ${tiling.channel.metres} stainless steel grates of 13 × 100 cm, level with the tiles. It runs along the deck, behind the sunbeds, and turns to the outer edge of the deck at the barbecue end. It is the only channel in the deck. Its line comes from the aerial photos, so measure it on site.</figcaption></figure>
 
 ${CATEGORIES.map(([title, text, names], i) => `<h2${[1, 4].includes(i) ? '' : ' class="page"'}>${title}</h2>
 <p style="margin:0">${text}</p>
