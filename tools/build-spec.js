@@ -210,6 +210,7 @@ const outMetres = sum([...strips5, ...strips12], (c) => c.length);
 const trees = outside.find((c) => c.id === 'E9');
 // Garden stairs: the lines as budgeted, against one sensor lamp (€22) with a box (€5) per lit step and 12 m of cable.
 const stairs = outside.find((c) => c.id === 'E11');
+const lit = (upper) => stairs.fixtures.filter(([a, b]) => (a[1] === b[1]) === upper).length;
 const margin10 = 1 + prices.contingency;
 const stairLines = stairs.length * ((prices.estimated['strip steps'] + prices.estimated['profile outdoor']) * 1.1 + prices.estimated['outdoor groove'] + prices.work.hours['outdoor strip metre'] * prices.work['hourly rate']) * margin10;
 const stairLamps = (k) => (k * (22 + 5 + prices.work.hours['wall lamp'] * prices.work['hourly rate']) + 12 * prices.estimated['outdoor cable']) * margin10;
@@ -223,7 +224,8 @@ const outdoorItems = priced([
   ['The same bulb, 36°', narrow, '', 'GU10 narrow', 'On the pillars, and upwards where the sky is open'],
   ['Shelly BLU Wall Switch 4', 1, '', 'BLU Wall Switch 4', ''],
   ['MEAN WELL HLG-480H-24', 2, '', 'HLG-480H-24', 'Veranda and pool cabinets'],
-  ['MEAN WELL XLG-150-24', 2, '', 'XLG-150-24', 'BBQ and west terrace cabinets'],
+  ['MEAN WELL XLG-150-24', 1, '', 'XLG-150-24', 'BBQ cabinet'],
+  ['MEAN WELL XLG-200-24', 1, '', 'XLG-200-24', 'West terrace cabinet'],
   ['COB strip 12 W/m, IP67', order(sum(strips12, (c) => c.length)), 'm', 'strip IP67', 'BBQ and shower'],
   ['COB strip 5 W/m, IP67', order(sum(strips5, (c) => c.length)), 'm', 'strip steps', 'Steps, garden stairs, terrace edges and shower'],
   ['Garden spotlights, 24 V, 6 W, IP67', trees.fixtures.length, '', 'garden spot', 'Two at each of two olive trees'],
@@ -334,7 +336,7 @@ const OUTDOOR_RENDERS = [
   ['pool', 'House from the pool', 'The pool line (E8) leads, and the olive tree in the planter is lit from the ground (E9). Steps (E3 and E4) and the veranda seat (E7) stay faint. The lamps on the front of the pillars (E1 and E2) draw narrow beams up and down, and those beside the doors light the veranda behind.'],
   ['deck', 'Pool deck from the side terrace', 'From the house the pool reads as a sheet of lit water, because the strip is hidden under the stone lip. The line under the veranda seat (E7) is at the right.'],
   ['front', 'Entrance side', 'The lamps are only where the cables are: four on the laundry terrace, two in the entrance recess, two beside the kitchen window and one at toilet 2 and at each bathroom. Each has its own motion sensor, and here all are on. Stone walls and beams follow your site photos. The concrete driveway, the earth-coloured rock, and the planters with solar spots are the ones in the entrance document.'],
-  ['west', 'West terrace and garden stairs', 'A faint line at the foot of the glass railing (E10) marks the edge of the terrace. Every second step of the garden stairs is lit (E11), so that they are safe to use at night.'],
+  ['west', 'West terrace and garden stairs', 'A faint line at the foot of the glass railing (E10) marks the edge of the terrace. Every second step of the garden stairs is lit (E11), on both flights down to the plant room, so that they are safe to use at night.'],
 ];
 // The entrance side, with the openings of the model.
 const entrancePlan = (() => {
@@ -342,7 +344,7 @@ const entrancePlan = (() => {
   const openings = [[162, 181], [290, 308], [1021, 1116], [1259, 1277], [1336, 1354], [1463, 1481]].map((x) => [...x, 834]).concat([[376, 397], [494, 540], [568, 587], [613, 634], [737, 757]].map((x) => [...x, 764]), [[843, 945, 788]]);
   const names = [[235, 800, 'Bathroom 1'], [586, 748, 'Laundry'], [775, 748, 'Bathroom 3'], [378, 748, 'Toilet 1'], [1068, 800, 'Kitchen'], [1250, 800, 'Toilet 2'], [1425, 800, 'Bathroom 2'], [894, 765, 'Entrance'], [586, 812, 'Open laundry terrace'], [820, 893, 'Path']];
   const lamp = ([x, y, dx, dy]) => `<circle class="fresh" cx="${x + 7 * dx}" cy="${y + 8 * dy}" r="8"/>`;
-  return `<svg class="plan entrance" viewBox="65 662 1515 288" role="img" aria-label="Plan of the sensor lamps on the entrance side, the laundry terrace and the short ends of the house"><path class="shell" d="${wall}"/>${openings.map(([a, b, y]) => `<path class="gap" d="M${a} ${y + 3.7} H${b}"/>`).join('')}<path class="gap" d="M119 696 V724 M1526 696 V724"/><path class="beam" d="M351 831 H822 M467 772 V831 M716 772 V831"/><rect class="patio" x="85" y="932" width="1475" height="14"/><path class="fence" d="M85 948 H1560"/>${names.map(([x, y, t]) => `<text x="${x}" y="${y}">${t}</text>`).join('')}<text x="820" y="924">Planters and dark screens</text>${sensorLamps.flatMap((x) => x.fixtures).map(lamp).join('')}<circle class="old" cx="894" cy="796" r="7"/></svg>`;
+  return `<svg class="plan entrance" viewBox="65 662 1515 288" role="img" aria-label="Plan of the sensor lamps on the entrance side, the laundry terrace and the short ends of the house"><path class="shell" d="${wall}"/>${openings.map(([a, b, y]) => `<path class="gap" d="M${a} ${y + 3.7} H${b}"/>`).join('')}<path class="gap" d="M119 696 V724 M1526 696 V724"/><path class="beam" d="M351 831 H822 M467 772 V831 M716 772 V831"/>${[309, 687, 1065, 1443].map((x) => `<rect class="patio" x="${x - 42.5}" y="930" width="85" height="14"/>`).join('')}<path class="fence" d="M85 948 H1560"/>${names.map(([x, y, t]) => `<text x="${x}" y="${y}">${t}</text>`).join('')}<text x="820" y="924">Four long planters in front of the rock</text>${sensorLamps.flatMap((x) => x.fixtures).map(lamp).join('')}<circle class="old" cx="894" cy="796" r="7"/></svg>`;
 })();
 const figures = (list, first, note) => list.map(([file, name, text], i) => `<h2 class="page">${i ? '' : first}${i ? name : name.toLowerCase()}</h2>
 <figure class="render"><img src="images/render-${file}.jpg" alt="Computer render in the evening: ${name.toLowerCase()}"><figcaption>${text}${i ? '' : ` <span class="meta">${note}</span>`}</figcaption></figure>`).join('\n');
@@ -364,15 +366,15 @@ const driverTable = (units, lights) => table(['Unit', 'Location', 'Shelly', 'Dri
 const OUTDOOR_TEXT = {
   E1: 'One up and down lamp on the front of each of the four middle pillars, with narrow beams along the pillar',
   E2: 'The same on the four outer pillars, in front of the bedroom terraces',
-  E3: 'Under the edge of alternate steps, from the living veranda to the pool deck',
-  E4: 'Under the edge of alternate steps, from the side terrace to the pool deck',
-  E5: 'Under the edge of alternate steps at the BBQ end',
+  E3: 'Under every second step, 3 of 6, from the living veranda to the pool deck',
+  E4: 'Under every second step, 3 of 6, from the side terrace to the pool deck',
+  E5: 'Under every second step, 3 of 6, on the small stairs at bedroom 2',
   E6: 'In a groove under the shelf above the BBQ worktop',
   E7: 'In a groove under the front edge of the veranda seat, as a faint line',
   E8: 'Under water, in one straight line along the house side of the pool and under the bench edge',
   E9: 'Four spotlights in the ground, two at each of two olive trees in the planter',
   E10: 'In a groove at the foot of the glass railing, along two sides of the west terrace',
-  E11: 'Under the edge of alternate steps, on both flights from the west side down to the garden level',
+  E11: `Under every second step from the west side down to the plant room: ${lit(true)} on the upper flight and ${lit(false)} of 15 on the lower one`,
   E12: 'In a groove under the cap of the outdoor shower wall',
 };
 // Largest differences from the independent ray-tracing check, in percent.
@@ -441,7 +443,8 @@ const livingPlan = planSvg({ ...house, rooms, circuits }, { extra: idLabels(circ
 const html = `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Lighting specification</title>
 <style>${STYLE}
-.plan.entrance text { font-size: 17px; fill: #1d2630; text-anchor: middle; } .plan.entrance .shell { fill: none; stroke: #8a97a5; stroke-width: 7; } .plan.entrance .gap { stroke: #bcdde6; stroke-width: 4; } .plan.entrance .fence { stroke: #1d2630; stroke-width: 4; } .plan.entrance .beam { fill: none; stroke: #8a97a5; stroke-width: 2; stroke-dasharray: 9 7;} .plan.entrance .fresh { fill: #d9480f; } .plan.entrance .old { fill: #1d2630; } .packed td { padding-top: .5pt; padding-bottom: .5pt; } .boxed.pantry { grid-template-columns: 62mm 1fr; } .plan .sensor { fill: #0b7285; stroke: #fff; stroke-width: 1.5; } .hatchview { margin-bottom: 3mm; } .hatchview .box { width: 82%; } .plan .hatch { fill: #fff; stroke: #1d2630; stroke-width: 2.5; } .plan .hatch.air { fill: none; stroke: #257de0; stroke-dasharray: 5 4; } .plan .hatch.unit { fill: #cfe1f5; stroke-dasharray: none; } .plan .airslot { fill: none; stroke: #257de0; stroke-width: 5; }</style></head><body>
+.plan .step { stroke: #7d8a97; }
+.plan.entrance text { font-size: 17px; fill: #1d2630; text-anchor: middle; } .plan.entrance .shell { fill: none; stroke: #8a97a5; stroke-width: 7; } .plan.entrance .gap { stroke: #bcdde6; stroke-width: 4; } .plan.entrance .fence { stroke: #c8a56e; stroke-width: 4; } .plan.entrance .beam { fill: none; stroke: #8a97a5; stroke-width: 2; stroke-dasharray: 9 7;} .plan.entrance .fresh { fill: #d9480f; } .plan.entrance .old { fill: #1d2630; } .packed td { padding-top: .5pt; padding-bottom: .5pt; } .boxed.pantry { grid-template-columns: 62mm 1fr; } .plan .sensor { fill: #0b7285; stroke: #fff; stroke-width: 1.5; } .hatchview { margin-bottom: 3mm; } .hatchview .box { width: 82%; } .plan .hatch { fill: #fff; stroke: #1d2630; stroke-width: 2.5; } .plan .hatch.air { fill: none; stroke: #257de0; stroke-dasharray: 5 4; } .plan .hatch.unit { fill: #cfe1f5; stroke-dasharray: none; } .plan .airslot { fill: none; stroke: #257de0; stroke-width: 5; }</style></head><body>
 <h1>Lighting specification</h1>
 <p class="meta">Ground floor, veranda and pool area. Based on electrical drawing ΗΛ02 (2022), the architect’s drawings (January 2026) and your SketchUp model (December 2026), which decides where they differ. For pricing and for the electrical engineer’s review.</p>
 
@@ -695,10 +698,10 @@ ${driverTable(controllers, linear)}
 
 <h2 class="page">Outdoor proposal: layout</h2>
 ${outdoorDrawing}
-<p class="key"><b style="background:#d9480f"></b>New COB strip, IP67<b style="background:#0b7285"></b>Underwater pool strip, IP68</p>
+<p class="key"><b style="background:#d9480f"></b>New COB strip, IP67<b style="background:#0b7285"></b>Underwater pool strip, IP68<b style="background:#7d8a97"></b>Step without a light</p>
 <p class="meta">Schematic. The proposal is optional and priced separately. E1 and E2 are lamps on the existing pillar cables. The lamps beside the sliding doors are on the indoor plan. The pool deck is 0.90 m below the veranda.</p>
 
-${figures(OUTDOOR_RENDERS, 'Outdoor render: ', 'Shown dimmed for the evening. Shape, levels, steps and heights follow your SketchUp model. The planting is invented.')}
+${figures(OUTDOOR_RENDERS, 'Outdoor render: ', 'Shown dimmed for the evening. Shape, levels, steps and heights follow your SketchUp model. Only the lower garden stairs follow the building permit drawing and the drone photo, which show 15 steps. The planting is invented.')}
 
 <h2 class="page">Outdoor proposal: equipment</h2>
 ${table(['Light', 'What it does', 'Length', 'Load'], outside.map((c) => [`<strong>${c.id}</strong> ${c.name}`, OUTDOOR_TEXT[c.id], c.kind === 'lamp' ? `${c.fixtures.length} spots` : c.kind === 'wall' ? `${c.fixtures.length} lamps` : `${n(c.length)} m`, `${n(watts(c), 0)} W`]), 'tight')}
@@ -754,7 +757,7 @@ ${table(['Place', 'Lamps', 'Where the cables are', 'Light on the floor, all lamp
 <li><strong>Spare cables:</strong> the one above the front door, 2.85 m high, can serve a camera. The black cables in the entrance recess look like the doorbell or intercom, so ask the electrician.</li>
 </ul>
 <h3>Garden stairs (E11): lines or sensor lamps?</h3>
-<p style="max-width:none"><strong>They cost about the same, so keep the lines.</strong> Both flights have a line under every second step, like the main steps, for about ${euro(round(stairLines, 10))} fitted. Sensor lamps in the side walls, one at each of the same eight steps, would cost about ${euro(round(stairLamps(8), 10))}, because each needs a hole in the wall and a 230 V cable. Five lamps would cost about ${euro(round(stairLamps(5), 10))}, but leave dark steps between them. The lines use only about ${n(watts(stairs) * 0.1, 0)} W in the evening, so a sensor saves almost nothing.</p>
+<p style="max-width:none"><strong>They cost about the same, so keep the lines.</strong> Both flights have a line under every second step, like the main steps: ${lit(true)} lines on the upper flight and ${lit(false)} on the lower one, which has 15 steps down to the plant room. Together they cost about ${euro(round(stairLines, 10))} fitted. Sensor lamps in the side walls, one at each of the same ${stairs.fixtures.length} steps, would cost about ${euro(round(stairLamps(stairs.fixtures.length), 10))}, because each needs a hole in the wall and a 230 V cable. Five lamps would cost about ${euro(round(stairLamps(5), 10))}, but leave dark steps between them. The lines use only about ${n(watts(stairs) * 0.1, 0)} W in the evening, so a sensor saves almost nothing.</p>
 
 <h2 class="page">Outdoor proposal: linear light in the pool</h2>
 <div class="boxed"><figure class="plain"><img src="images/product-pool-strip.jpg" alt="White silicone LED strip for swimming pools"><figcaption class="meta">Example: XPRO POOL PROLINE L Series, 16 × 16 mm, 24 V DC, 15 W/m, 480 lm/m in warm white, CRI 90, €43.50. The shop page does not state the unit, so it is taken as one metre here. Photo: XPRO POOL.</figcaption></figure><div>
