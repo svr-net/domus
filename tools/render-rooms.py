@@ -1445,10 +1445,11 @@ def rosemary(x, y, z, seed):
     blades(rows, mat('rosemary', (0.17, 0.25, 0.13), 0.7), 'rosemary')
 
 
-def rain_channels():
+def rain_channels(view):
     """The open channels in the concrete of the pool deck and the west terrace, seen in the drone photos. They lie on tile joints of the model, under
-    pressed steel grates of 13 x 100 cm with cross slots, level with the tiles."""
-    inox, slot = mat('inox', (0.80, 0.79, 0.77), 0.42, 0.7), mat('slot', (0.012, 0.012, 0.013), 0.9)
+    pressed steel grates of 13 x 100 cm with cross slots, level with the tiles. From far away the steel is darker, or its line would not show at dusk."""
+    tone = 0.24 if view in ('pool', 'west') else 0.45
+    inox, slot = mat('inox', (tone, tone, tone), 0.38, 0.9), mat('slot', (0.012, 0.012, 0.013), 0.9)
     verts, faces = [], []
     leg = 1536.35
     for (a, b), length, turn, base in (((514.2, 173.1), (leg - 514.2) * U + 0.064, False, DECK), ((leg, -133), (173.1 + 133) * U - 0.064, True, DECK), ((-56.6, 173.65), 475 * U, False, 0.0)):
@@ -1940,7 +1941,7 @@ def exterior(view):
     for a in (72, 190):
         box(-59, a, -58.4, a + 116, 0.06, 0.92, glass())
     box(1428, -133, 1660, -132.4, DECK, DECK + 0.95, glass())
-    rain_channels()
+    rain_channels(view)
     # Furniture on the deck
     for x in (582, 661, 739, 1254, 1357):
         lounger(x)
