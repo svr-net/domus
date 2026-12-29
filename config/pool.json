@@ -34,7 +34,6 @@
   },
   "costs": {
     "checked": "26 and 28 December 2026",
-    "contingency": 0.1,
     "water": [
       ["Circulation pump, Speck BADU Delta Eco VS, 230 V", 1, 1389, "Shop price", "For pools up to 125 m³ and filters up to 900 mm", ["Pooldigital", "https://www.pooldigital.de/filterpumpen/filterpumpen-speck-badu/67/speck-badu-delta-eco-vs-1349"]],
       ["Filter, W’eau SPO-900, 90 cm, side valve", 1, 849, "Shop price", "32 m³ an hour, 6-way valve included. Out of stock when checked", ["Pool.shop", "https://www.pool.shop/p/weau-spo-900-polyester-side-mount-sand-filter/"]],

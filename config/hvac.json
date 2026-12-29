@@ -10,7 +10,6 @@
   ],
   "ceiling": {"concrete": 3.7, "finished": 3.2, "boards": 0.04, "drawnConcrete": 3.45, "floorBuildUp": 0.15, "slab": 0.25, "insulation": 0.1, "glassTop": 2.75, "hang": 0.05},
   "finish": {
-    "contingency": 0.1,
     "toPay": [
       ["Drains", [
         ["Drain pipe, 32 mm, insulated, with hangers, metres", 22, 8, "Estimate", "Five units to the nearest waste pipes"],

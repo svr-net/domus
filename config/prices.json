@@ -71,7 +71,7 @@
     "ups": 80,
     "app computer": 110,
     "sundries": 200,
-    "fan sundries": 20,
+    "fan sundries": 15,
     "ceiling cable": 8,
     "fan support": 75,
     "outdoor cabinet": 90,
@@ -97,7 +97,7 @@
       "set-up per Wi-Fi device": 0.25,
       "recess unit": 5,
       "mirror relay": 1,
-      "fan": 2.5,
+      "fan": 2,
       "outdoor cabinet": 5,
       "outdoor strip metre": 0.35,
       "outdoor supply": 24,
@@ -108,6 +108,5 @@
     },
     "electrical certificate": 200
   },
-  "contingency": 0.1,
   "estimateMargin": 0.25
 }

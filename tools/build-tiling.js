@@ -497,12 +497,11 @@ ${table(['Work', 'Area', 'Per m²', 'Cost'], TILE_GROUPS.flatMap(([group]) => ti
 ${table(['Summary', 'Indoor', 'Terraces', 'Pool', 'Basis'], [
   ['Tiles', ...TILE_GROUPS.map(([g]) => euro(tileCost[g].materials)), 'With cuts and 10% extra whole tiles'],
   ['Laying, adhesive, levelling, waterproofing', ...TILE_GROUPS.map(([g]) => euro(tileCost[g].labour)), 'Estimate per m², with 24% VAT'],
-  ['Contingency', ...TILE_GROUPS.map(([g]) => euro(tileCost[g].contingency)), `${prices.contingency * 100}% of the above`],
   { total: ['Total, VAT included', ...TILE_GROUPS.map(([g]) => euro(tileCost[g].total)), ''] },
   ['Likely range', ...TILE_GROUPS.map(([g]) => rangeOf(tileCost[g])), `${prices.estimateMargin * 100}% either way, except on shop prices`],
 ], 'tight')}
 <ul class="tight">
-<li>Together about <strong>${hundred(tileTotal)}</strong>, likely between ${hundred(tileTotal - tileMargin)} and ${hundred(tileTotal + tileMargin)}. This is a budget, not a quote.</li>
+<li>Together about <strong>${hundred(tileTotal)}</strong>, likely between ${hundred(tileTotal - tileMargin)} and ${hundred(tileTotal + tileMargin)}. This is a budget, not a quote, and it has no reserve for surprises.</li>
 <li>Tile prices are from one Italian online shop on 28 December 2026, with Italian VAT. Some sizes are to order only. Delivery to the house is not included, and the load is heavy, so ask a Greek dealer for a delivered price.</li>
 <li>Laying rates are estimates for Crete, with 24% VAT added. A Heraklion price guide gives €12 to €20 per m² for labour, and that sets the two smaller floor sizes. It has no rate for large tiles, so 60×120 cm and larger starts from the lowest national price, €25. For the pool no price was found in Crete, so the highest national price for large tiles is used, €40.</li>
 <li>The pool, bathroom floors and showers are already waterproofed, so that is not included. New waterproofing under the terrace tiles is included, at an estimated ${unitEuro(tiling.membrane.price)} per m². If the terraces are waterproofed too, take it off. Take off the bathroom levelling if the floor heating is already covered.</li>

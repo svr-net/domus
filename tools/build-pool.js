@@ -10,8 +10,7 @@ const { plan } = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, '..',
 const GROUPS = [['water', 'Water circuit'], ['treatment', 'Water treatment'], ['room', 'Room and panel'], ['control', 'App control'], ['robot', 'Pool robot'], ['labour', 'Labour']];
 const sum = (list) => list.reduce((a, [, count, price]) => a + count * price, 0);
 const hundred = (v) => euro(Math.round(v / 100) * 100);
-const net = GROUPS.reduce((a, [key]) => a + sum(costs[key]), 0);
-const total = net * (1 + costs.contingency);
+const total = GROUPS.reduce((a, [key]) => a + sum(costs[key]), 0);
 const range = `${hundred(total * 0.8)} to ${hundred(total * 1.25)}`;
 
 const span = ([from, to]) => { const [a, b] = [from, to].map((t) => Number(t.slice(0, 2)) + Number(t.slice(3)) / 60); return (b - a + 24) % 24; };
@@ -298,8 +297,7 @@ ${table(['Unit', 'Terminal', 'Connect to', 'Note'], [
 <h2 class="page">Cost of the plant room and robot</h2>
 ${table(['Item', 'Number', 'Each', 'Cost', 'Price from', 'Note'], [
   ...costRows,
-  [`Contingency, ${costs.contingency * 100}%`, '', '', euro(net * costs.contingency), '', `Likely range of the total: ${range}`],
-  { total: ['Total, VAT included', '', '', euro(total), '', ''] },
+  { total: ['Total, VAT included', '', '', euro(total), '', 'No reserve is included'] },
 ], 'dense')}
 
 <h2 class="page">Confirm before ordering</h2>

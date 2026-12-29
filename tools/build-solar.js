@@ -22,12 +22,12 @@ const lines = (list, panels) => list.map(([item, quantity, price, basis, note, s
   const count = quantity === 'panels' ? panels : quantity;
   return { item, count, price, basis, note, shop, total: count * price };
 });
-const totalOf = (list, panels = system.panels) => sum(lines(list, panels).map((x) => x.total)) * (1 + costs.contingency);
+const totalOf = (list, panels = system.panels) => sum(lines(list, panels).map((x) => x.total));
 const priceOf = ({ panels = system.panels, battery = system.batteryKwh } = {}) => {
   const [other, extra] = costs.otherBattery;
   if (![0, other, system.batteryKwh].includes(battery)) throw new Error(`No price for a ${battery} kWh battery`);
   const change = battery === 0 ? -costs.batteryPart : battery === other ? extra : 0;
-  return totalOf(costs.solar, panels) + change * (1 + costs.contingency);
+  return totalOf(costs.solar, panels) + change;
 };
 const total = priceOf();
 const airconCost = totalOf(costs.aircon);
@@ -135,7 +135,6 @@ const cases = [
 const priced = (list) => lines(list, system.panels).map((x) => [x.item, x.count, `€${x.price.toFixed(2)}`, euro(x.total), priceFrom(x.basis, x.shop), x.note]);
 const costTable = (list) => table(['Item', 'Quantity', 'Each', 'Cost', 'Price from', 'Note'], [
   ...priced(list),
-  [`Contingency, ${costs.contingency * 100}%`, '', '', euro(totalOf(list) - totalOf(list) / (1 + costs.contingency)), '', ''],
   { total: ['Total, VAT included', '', '', euro(totalOf(list)), '', ''] },
 ], 'tight');
 const cable = (count) => count * 52.9;
@@ -395,7 +394,7 @@ ${costTable(costs.solar)}
 <ul class="tight">
 <li>This is a budget, not a quote. A shop’s name links to the price seen online on ${costs.checked}, at a shop in another EU country or in Shelly’s own shop. Greek prices, delivery to Crete and the shop’s VAT rate will differ.</li>
 <li>As a check, Greek price guides for 2026 give about €1,100 to €1,800 per kWp installed, and €450 to €900 per kWh of battery. For this size that is ${hundred(kwp * 1100 + system.batteryKwh * 450)} to ${hundred(kwp * 1800 + system.batteryKwh * 900)}.</li>
-<li>Not included: roof repairs, a stronger grid supply, a new switch panel, the power-cut option, a slatted cover, chasing cables into walls and insurance. An inverter often needs replacing once in the life of the panels.</li>
+<li>Not included: a reserve, roof repairs, a stronger grid supply, a new switch panel, the power-cut option, a slatted cover, chasing cables into walls and insurance. An inverter often needs replacing once in the life of the panels.</li>
 <li>All costs here and on the next pages are separate from the lighting budget. The work can be done later, but if the ceilings or walls are open for the lighting, at the same time put in empty conduits from the main switch panel to the roof and the parking place, and control cables to the air conditioners.</li>
 </ul>
 <h2 class="page">Cost: air conditioning control, and pool heating</h2>

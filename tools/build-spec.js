@@ -152,10 +152,8 @@ const priced = (list) => list.map(([item, quantity, unit, key, note]) => {
   if (listed && !shop) throw new Error(`No shop for ${key}`);
   return { item, quantity, unit, note, listed, price, shop, total: quantity * price };
 });
-// The fan and room light cables run above the plasterboard: from each light point to its box, 0.6 m to the lounge fan, 0.9 m to each bedroom fan, and 8 m from the living room driver to the television side.
-const withFan = (c) => fans.some((f) => f.room === c.room);
-const fanCable = Math.ceil(sum(linear.filter(withFan), (c) => c.hiddenCable ?? 0) + 0.6 + 2 * 0.9 + 8);
-const otherCable = Math.ceil(sum(linear.filter((c) => !withFan(c)), (c) => c.hiddenCable ?? 0) + 3 + 9); // 3 m down to the pantry shelf, 9 m to the motion sensors
+// Light cables above the plasterboard: from each light point to its box, 3 m down to the pantry shelf, 9 m to the motion sensors, and 8 m from the living room driver to the television side. The fan cables are already there.
+const lightCable = Math.ceil(sum(linear, (c) => c.hiddenCable ?? 0) + 3 + 9 + 8);
 const lightItems = priced([
   ['Shelly Plus RGBW PM', count('Plus RGBW PM'), '', 'Plus RGBW PM', 'One per light unit'],
   ['Shelly Pro RGBWW PM', count('Pro RGBWW PM'), '', 'Pro RGBWW PM', 'Island'],
@@ -176,7 +174,7 @@ const lightItems = priced([
   ['Recessed profile with opal cover', order(sum(grooved, (c) => c.length)), 'm', 'profile recessed', `Wall cabinets, sideboard, hall shelf and pantry shelf, ${n(sum(grooved, (c) => c.length))} m net`],
   ['Cutting the grooves for it', Math.ceil(sum(grooved, (c) => c.length)), 'm', 'flush fitting', 'By the joiner'],
   ['Small profile, island and under the basins', order(sum([...existing, ...basins], (c) => c.length)), 'm', 'profile small', `${n(sum(basins, (c) => c.length))} m net for the basins. At the island, reuse what is installed where possible`],
-  ['Cable in conduit, from light point to driver', otherCable, 'm', 'ceiling cable', `With ${n(sum(basins, (c) => c.hiddenCable))} m in the walls to the basins, 3 m to the pantry shelf and 9 m to the sensors`],
+  ['Cable in conduit, from light point to driver', lightCable, 'm', 'ceiling cable', `With ${n(sum(basins, (c) => c.hiddenCable))} m in the walls to the basins, 8 m to the television side, 9 m to the sensors`],
   ['Plastic boxes for the controllers, above the ceiling', above.length - damp.length, '', 'box', 'Dry rooms'],
   ['The same, IP65', damp.length, '', 'box IP65', 'Bathrooms and toilets'],
   ['Service hatches, 30 × 30 cm', hatches.length - damp.length, '', 'hatch', 'Aluminium frame, plasterboard door'],
@@ -193,9 +191,8 @@ const fanItems = priced([
   ['Lucci Air Climate IV, 132 cm, white, no light', fans.filter((f) => f.diameter === 1.32).length, '', 'fan Climate IV 132', 'Bedrooms. Remote control included'],
   ['Lucci Air Whitehaven, 142 cm, white, no light', fans.filter((f) => f.diameter === 1.42).length, '', 'fan Whitehaven 142', 'Living room. Remote control included'],
   ['Shelly 1 Mini Gen4', fans.length, '', '1 Mini Gen4', 'One per fan'],
-  ['Concrete anchors, fixings and cable', fans.length, 'set', 'fan sundries', 'Anchors approved for ceilings'],
+  ['Concrete anchors and fixings', fans.length, 'set', 'fan sundries', 'Anchors approved for ceilings. The cables are already there'],
   ['Steel support, from the concrete to the ceiling board', fans.length, '', 'fan support', 'About 48 cm high and stiff, for 30 kg'],
-  ['Cable in conduit above the ceiling', fanCable, 'm', 'ceiling cable', 'Before the boards go up'],
 ]);
 const { hours } = prices.work;
 const work = (list) => list.map(([task, quantity, each]) => ({ task, quantity, each, hours: quantity * each, total: quantity * each * prices.work['hourly rate'] }));
@@ -213,9 +210,8 @@ const outMetres = sum([...strips5, ...strips12], (c) => c.length);
 // Garden stairs: the lines as budgeted, against one sensor lamp (€22) with a box (€5) per lit step and 12 m of cable.
 const stairs = outside.find((c) => c.id === 'E11');
 const lit = (upper) => stairs.fixtures.filter(([a, b]) => (a[1] === b[1]) === upper).length;
-const margin10 = 1 + prices.contingency;
-const stairLines = stairs.length * ((prices.estimated['strip steps'] + prices.estimated['profile outdoor']) * 1.1 + prices.estimated['outdoor groove'] + prices.work.hours['outdoor strip metre'] * prices.work['hourly rate']) * margin10;
-const stairLamps = (k) => (k * (22 + 5 + prices.work.hours['wall lamp'] * prices.work['hourly rate']) + 12 * prices.estimated['outdoor cable']) * margin10;
+const stairLines = stairs.length * ((prices.estimated['strip steps'] + prices.estimated['profile outdoor']) * 1.1 + prices.estimated['outdoor groove'] + prices.work.hours['outdoor strip metre'] * prices.work['hourly rate']);
+const stairLamps = (k) => k * (22 + 5 + prices.work.hours['wall lamp'] * prices.work['hourly rate']) + 12 * prices.estimated['outdoor cable'];
 const poolLip = 10.7; // the two wall parts; over the bench the strip sits under the bench edge
 const outdoorItems = priced([
   ['Shelly Pro RGBWW PM', cabinets.length, '', 'Pro RGBWW PM', 'One per cabinet'],
@@ -526,7 +522,7 @@ ${table(['Room', 'Line', 'Length', 'Average level alone', 'All together', 'Switc
 <li>They run 50 cm from the sliding doors, 50 cm in front of the wardrobe and 50 cm from the dressing table wall, and do not touch. The mural wall has none.</li>
 <li><strong>Wardrobe:</strong> at most 65 cm deep and about 3.2 m long. It starts 30 cm from the sliding door wall, where the air slot is, and ends before the light switch beside the room door. There is no television. The sockets drawn on that wall are behind the wardrobe, so close them or use one for a light inside.</li>
 <li><strong>Bed:</strong> it moves ${BED_MOVE} cm away from the sliding doors, so it stands in the middle of the room, 1.35 m from each side wall. </li>
-<li><strong>Fan:</strong> over the end of the bed and not over the pillows, 2.16 m from the mural wall. It is about 0.9 m from the light point, so extend its cable. Keep the air duct behind it at least 30 cm from the steel support.</li>
+<li><strong>Fan:</strong> over the end of the bed and not over the pillows, 2.16 m from the mural wall. Its cable is already there. Check that it reaches, because the fan is about 0.9 m from the light point on the electrical plan. Keep the air duct behind it at least 30 cm from the steel support.</li>
 </ul></div></div>
 <div class="cols"><div>
 <h3>Kitchen: two open corners round the island</h3>
@@ -640,7 +636,7 @@ ${table(['Item', 'Requirement'], [
 <li><strong>Supply.</strong> There must be a permanent live, a neutral and an earth at the light point. The light and the fan share it.</li>
 <li><strong>Isolation.</strong> The manual asks for a switch that cuts all poles, and for a separate one per fan, so that each remote can be paired on its own. The Shelly switches only the live wire, so the breaker must provide the full cut.</li>
 <li><strong>Shelly.</strong> Place it above the ceiling, in the box with the light controller, not inside the fan. In the living room, one box serves both fans.</li>
-<li><strong>Hidden cables.</strong> Every fan cable runs in conduit above the board and comes out under the fan’s own cover. Supports and cables go in before the ceiling is closed.</li>
+<li><strong>Hidden cables.</strong> The fan cables are already there. They stay above the board and come out under the fan’s own cover. Check that each one reaches, and fit the supports, before the ceiling is closed.</li>
 </ul></div></div>
 <p class="meta">The 2.3 m, 0.3 m, 30 kg and isolation rules come from Lucci Air manuals for similar DC fans. Follow the booklet in the box. Order the “NL” (no light) versions. The Climate IV with a light looks the same and has a different code. Greek shops list the Climate IV white NL as 8021610330, and the Whitehaven white NL as 9333509136439.</p>
 
@@ -861,15 +857,14 @@ ${table(['Summary', 'Indoor lighting', 'Pendants and lamp', 'Fans', 'Outdoor pro
   ['Materials', euro(cost.light.materials), euro(cost.style.materials), euro(cost.fan.materials), euro(cost.outdoor.materials), 'From the price tables'],
   ['Electrician', euro(cost.light.labour), euro(cost.style.labour), euro(cost.fan.labour), euro(cost.outdoor.labour), `Estimated hours at ${unitEuro(prices.work['hourly rate'])} with VAT`],
   ['Electrical certificates', euro(cost.light.extras), '', '', euro(cost.outdoor.extras), 'Estimate'],
-  ['Contingency', euro(cost.light.contingency), euro(cost.style.contingency), euro(cost.fan.contingency), euro(cost.outdoor.contingency), `${prices.contingency * 100}% of the above`],
   { total: ['Total, VAT included', euro(cost.light.total), euro(cost.style.total), euro(cost.fan.total), euro(cost.outdoor.total), ''] },
   ['Likely range', rangeOf(cost.light), rangeOf(cost.style), rangeOf(cost.fan), rangeOf(cost.outdoor), `${prices.estimateMargin * 100}% either way, except on shop prices`],
 ], 'tight')}
 <ul class="tight" style="max-width:none">
 <li>This is a budget, not a quote. A shop’s name under “Price from” is a link to the price seen online between 25 and 29 December 2026, with VAT and without delivery. Lamps and bulbs are at their normal prices, not the offer. “Estimate” is an assumption to replace with real quotes. Electricians: a published Greek rate of about €40 plus VAT.</li>
 <li>If the island strip is already installed and can stay, materials cost about ${hundred(existingSaving)} less.</li>
-<li>The outdoor budget still has all 125 m of new cable. If the light cables at the seat wall and pool can be used, an estimated 60 m falls away, which saves about ${hundred(60 * prices.estimated['outdoor cable'] * (1 + prices.contingency))}.</li>
-<li>Quantities include 10% waste, except the pool strip. Not included: the plasterboard ceilings, mirrors, furniture, trees, repainting, lifting paving, emptying the pool, design fees and hidden problems.</li>
+<li>The outdoor budget still has all 125 m of new cable. If the light cables at the seat wall and pool can be used, an estimated 60 m falls away, which saves about ${hundred(60 * prices.estimated['outdoor cable'])}.</li>
+<li>Quantities include 10% waste, except the pool strip. Not included: a reserve, the plasterboard ceilings, mirrors, furniture, trees, repainting, lifting paving, emptying the pool, design fees and hidden problems.</li>
 </ul>
 
 <h2 class="page">Confirm before ordering</h2>

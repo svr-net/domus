@@ -20,8 +20,7 @@ const percent = (v) => `${Math.round(v * 100)}%`;
 // Money.
 const GROUPS = [['kit', 'Solar kit'], ['house', 'Hot water in the house'], ['roof', 'Roof'], ['electrical', 'Electrical'], ['labour', 'Labour']];
 const groupSum = (key) => sum(costs[key].map(([, count, price]) => count * price));
-const net = sum(GROUPS.map(([key]) => groupSum(key)));
-const total = net * (1 + costs.contingency);
+const total = sum(GROUPS.map(([key]) => groupSum(key)));
 const range = `${hundred(total * 0.8)} to ${hundred(total * 1.25)}`;
 const costRows = GROUPS.flatMap(([key, name]) => [
   ...costs[key].map(([item, count, price, basis, note, shop]) => [item, count, `€${price.toFixed(2)}`, euro(count * price), priceFrom(basis, shop), note]),
@@ -276,10 +275,9 @@ ${table(['Part', 'Requirement'], [
 <h2 class="page">Cost of solar hot water</h2>
 ${table(['Item', 'Number', 'Each', 'Cost', 'Price from', 'Note'], [
   ...costRows,
-  [`Contingency, ${costs.contingency * 100}%`, '', '', euro(net * costs.contingency), '', ''],
   { total: ['Total, VAT included', '', '', euro(total), '', ''] },
 ], 'dense')}
-<p class="meta">A budget, not a quote. Likely range ${range}. Shop names link to prices seen on ${costs.checked}, without delivery. The rest are assumptions. Not included: pipes from the tank to the taps, taps and showers, a softener, a scaffold or crane, and yearly service.</p>
+<p class="meta">A budget, not a quote. Likely range ${range}. Shop names link to prices seen on ${costs.checked}, without delivery. The rest are assumptions. Not included: a reserve, pipes from the tank to the taps, taps and showers, a softener, a scaffold or crane, and yearly service.</p>
 <h3>Other ways to do it</h3>
 ${table(['System', 'Equipment', 'For', 'Against'], [
   ['<strong>This proposal</strong>', hundred(groupSum('kit')), 'Clean roof line, tank indoors where the plan shows it, sun covers most of the year', 'Highest installation cost, a pump and controller to look after'],

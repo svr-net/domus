@@ -8,11 +8,10 @@ const sum = (list, f) => list.reduce((a, x) => a + f(x), 0);
 /** Where a price comes from: the shop with a link, or an estimate. A shop is [name, address]. */
 export const priceFrom = (basis, shop) => (shop ? link(shop[1], shop[0].replaceAll(' ', '&nbsp;')) : basis.replaceAll(' ', '&nbsp;'));
 export const unitEuro = (v) => `€${v.toFixed(2)}`;
-/** Adds up materials, work and extras, with contingency and the margin on everything that is not a shop price. */
+/** Adds up materials, work and extras, with the margin on everything that is not a shop price. */
 export const budget = (items, tasks, extras) => {
   const b = { materials: sum(items, (x) => x.total), listed: sum(items.filter((x) => x.listed), (x) => x.total), labour: sum(tasks, (x) => x.total), extras };
-  b.contingency = (b.materials + b.labour + b.extras) * prices.contingency;
-  b.total = b.materials + b.labour + b.extras + b.contingency;
+  b.total = b.materials + b.labour + b.extras;
   b.margin = (b.total - b.listed) * prices.estimateMargin;
   return b;
 };

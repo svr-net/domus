@@ -41,7 +41,6 @@
   },
   "costs": {
     "checked": "27 and 28 December 2026",
-    "contingency": 0.1,
     "kit": [
       ["Solar kit, Helioakmi VS300/BL1: 300 L tank, two collectors, pump unit, controller, expansion vessel, antifreeze and roof frame", 1, 2234, "Shop price", "Athens, on order. Delivery to Crete is extra", ["OlaStore", "https://olastore.gr/product/helioakmi-vs300-bl1-black-selective/"]],
       ["Electric element, 4 kW, with thermostat and safety cut-out", 1, 120, "Estimate", "Not in the kit. It must fit this tank"]

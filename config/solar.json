@@ -122,7 +122,6 @@
   },
   "costs": {
     "checked": "26 and 28 December 2026",
-    "contingency": 0.1,
     "batteryPart": 5000,
     "otherBattery": [9.5, -800],
     "backupOption": 1200,
