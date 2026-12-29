@@ -1,142 +1,194 @@
-// Builds docs/entrance-path.html and .pdf from config/entrance.json: path, planters, plants and solar lamps on the entrance side.
+// Builds docs/entrance-path.html and .pdf from config/entrance.json: the coloured render on the rock, the concrete driveway, the planters and the solar lamps on the entrance side.
 import fs from 'node:fs';
 import path from 'node:path';
 import { STYLE, euro, link, publish, table } from './page.js';
 
-const { checked, contingency, sections, screen, planter, path: paving, yards, house, start, versions } = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, '..', 'config', 'entrance.json'), 'utf8'));
+const { checked, rock, path: paving, gate, slab, planters, lamps, house, wing, terrace, asDrawn, rates, groups, perSquareMetre } = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, '..', 'config', 'entrance.json'), 'utf8'));
 const sum = (list) => list.reduce((a, b) => a + b, 0);
 const hundred = (v) => euro(Math.round(v / 100) * 100);
 const groupSum = ([, rows]) => sum(rows.map(([, count, price]) => count * price));
-const net = (v) => sum(v.groups.map(groupSum));
-const total = (v) => net(v) * (1 + contingency);
-const part = (v, name) => groupSum(v.groups.find(([n]) => n === name));
-const { drawn, lean } = versions;
-const area = paving.front + sum(paving.ends);
-const wide = sections * screen[0];
-const rate = (v, i) => v.groups.find(([n]) => n === 'Paving')[1][i][2];
-const [glued, washed, comb] = [rate(drawn, 0), rate(lean, 0), rate(lean, 1)];
-const cover = (v) => net(v) - part(v, 'Paving');
+const [render, driveway, extras] = groups.map(groupSum);
+const total = render + driveway + extras;
+const area = paving.front + gate.area + paving.stairs;
+const rate = groups[1][1][0][2];
+if (Math.abs(sum(perSquareMetre.map((r) => r[1])) - rate) > 0.05) throw new Error('The price per m² does not match its parts');
+if (area !== sum(groups[1][1].map((r) => r[1]))) throw new Error('The driveway areas do not match the cost');
+if (render < rock.low || render > rock.high) throw new Error('The render cost is outside its range');
+const [planterRow, , , , spotRow, lampRow] = groups[2][1];
+if (planterRow[1] !== planters.at.length || spotRow[1] !== planters.at.length || lampRow[1] !== lamps.length) throw new Error('The plan and the cost show different planters or lamps');
+const [long, wide, high] = planters.size;
+const cm = (m) => Math.round(m * 100);
 
-// Plan in metres, with the pool side up. Taken from the SketchUp model.
-const Y = (y) => (12.6 - y).toFixed(2);
-const box = (x0, x1, y0, y1, cls) => `<rect class="${cls}" x="${x0}" y="${Y(y1)}" width="${(x1 - x0).toFixed(2)}" height="${(y1 - y0).toFixed(2)}"/>`;
+// Plan in metres, with the pool side up. The house comes from the SketchUp model, the rock and the gate from the drone photo.
+const Y = (y) => (12.9 - y).toFixed(2);
+const box = (x0, x1, y0, y1, cls, more = '') => `<rect class="${cls}" x="${x0}" y="${Y(y1)}" width="${(x1 - x0).toFixed(2)}" height="${(y1 - y0).toFixed(2)}"${more}/>`;
 const [hx0, hx1, front, back] = house;
-const plan = `<svg class="plan ground" viewBox="-15 -0.4 69 17" role="img" aria-label="Plan of the paving, planters and lamps on the entrance side">
-${box(yards[0][0], yards[1][1], -1.23, front, 'pebble')}${yards.map(([a, b]) => box(a, b, front, 11.9, 'pebble')).join('')}
-${box(hx0, hx1, back, 12.6, 'block')}${box(yards[0][1], yards[1][0], front, back, 'block')}
-${Array.from({ length: sections }, (_, i) => box(start + i * screen[0] + 0.03, start + (i + 1) * screen[0] - 0.03, -1.53, -1.23, 'tub') + `<circle class="lamp" cx="${(start + (i + 0.5) * screen[0]).toFixed(2)}" cy="${Y(-1.38)}" r="0.16"/>`).join('')}
-<path class="screen" d="M${start} ${Y(-1.6)} H${(start + wide).toFixed(2)}"/>
-<path class="dim" d="M18.8 ${Y(-1.23)} V${Y(front)} M18.6 ${Y(-1.23)} h.4 M18.6 ${Y(front)} h.4 M${start} ${Y(-2.5)} H${(start + wide).toFixed(2)} M${start} ${Y(-2.3)} v.4 M${(start + wide).toFixed(2)} ${Y(-2.3)} v.4"/>
-<text x="18.8" y="${Y(7.6)}">House</text><text x="-5.2" y="${Y(7)}">${paving.ends[0]} m²</text><text x="43.4" y="${Y(7)}">${paving.ends[1]} m²</text><text x="9" y="${Y(0.45)}">Path, ${paving.front} m²</text><text x="20.9" y="${Y(0.45)}">${paving.width.toFixed(1)} m</text><text x="22" y="${Y(-3.6)}">${sections} sections, ${wide.toFixed(0)} m</text>
+const [wx0, wx1] = wing;
+const foot = front - paving.width, end = rock.start + rock.length;
+const shape = (points, cls) => `<polygon class="${cls}" points="${points.map(([x, y]) => `${x},${Y(y)}`).join(' ')}"/>`;
+const plan = `<svg class="plan ground" viewBox="-17.5 -0.4 63 18" role="img" aria-label="Plan of the rendered rock, the concrete driveway, the planters and the solar lamps on the entrance side">
+${shape([[-12.4, foot], [terrace, foot], [terrace, 11.9], [hx1, 11.9], [hx1, back], [wx1, back], [wx1, front], [wx0, front], [wx0, back], [hx0, back], [hx0, 11.9], [-15.3, 11.9], [-15.3, 4.6], [-13.9, 4.3]], 'slab')}
+${box(hx0, hx1, back, 12.9, 'block')}${box(wx0, wx1, front, back, 'block')}${box(hx1, terrace, 11.9, 12.9, 'stairs')}
+${[0.7, -3].map((x) => box(x, x + 1.8, 5.2, 9.6, 'car', ' rx="0.5"')).join('')}
+<path class="rock" d="M${rock.start} ${Y(foot - 0.25)} H${end}"/><path class="rock side" d="M${end} ${Y(foot - 0.25)} V${Y(foot + rock.side)}"/>
+${planters.at.map((x) => `<rect class="tub" x="${x - long / 2}" y="${Y(foot + 0.1 + wide)}" width="${long}" height="${wide}"/>`).join('')}${lamps.map((x) => `<circle class="sun" cx="${x}" cy="${Y(foot + 0.15)}" r="0.32"/>`).join('')}
+<path class="dim" d="M28.6 ${Y(foot)} V${Y(front)} M28.4 ${Y(foot)} h.4 M28.4 ${Y(front)} h.4 M${rock.start} ${Y(foot - 1.4)} H${end} M${rock.start} ${Y(foot - 1.2)} v.4 M${end} ${Y(foot - 1.2)} v.4 M20.4 ${Y(front - 0.2)} v.9"/>
+<text x="18.8" y="${Y(8.4)}">House</text><text x="-9.2" y="${Y(7)}">Gate side, ${gate.area} m²</text><text x="10.6" y="${Y(0.45)}">${paving.front} m²</text><text x="20.4" y="${Y(0.7)}">Front door</text><text x="30.6" y="${Y(0.45)}">${paving.width.toFixed(1)} m</text><text x="-15.9" y="${Y(8.4)}" transform="rotate(-90 -15.9 ${Y(8.4)})">Gate</text><text x="36.7" y="${Y(9.4)}" style="text-anchor:start">Path, ${paving.stairs} m²</text><text x="36.7" y="${Y(12)}" style="text-anchor:start">Small stairs</text><text x="14" y="${Y(foot - 2.9)}">Rock with render, ${rock.length} m</text><text x="${end - 0.6}" y="${Y(4)}" style="text-anchor:end">Side</text>
 </svg>`;
 
-const PLANTS = [
-  ['Rosemary', '<i>Salvia rosmarinus</i>', 'Upright or trailing, evergreen. The safest choice for a narrow box'],
-  ['Greek sage', '<i>Salvia fruticosa</i>', 'Grey evergreen leaves. Cut back once a year'],
-  ['Pink savory', '<i>Satureja thymbra</i>', 'Low, strong smell'],
-  ['Cretan oregano', '<i>Origanum onites</i>', 'Also for the kitchen'],
-  ['Dittany', '<i>Origanum dictamnus</i>', 'Grows wild only on Crete. Hangs over the edge'],
-  ['French lavender', '<i>Lavandula stoechas</i>', 'The wild lavender of the region, in place of the English lavender in the model'],
-];
-const costRows = (v) => [
-  ...v.groups.flatMap((g) => [...g[1].map(([item, count, price, note]) => [item, count, `€${price.toFixed(2)}`, euro(count * price), note]), [`<strong>${g[0]}</strong>`, '', '', `<strong>${euro(groupSum(g))}</strong>`, '']]),
-  [`Reserve, ${Math.round(contingency * 100)}%`, '', '', euro(net(v) * contingency), ''],
-];
+// Section through the driveway, in centimetres
+const layers = [['Concrete C25/30, brushed on top', cm(slab.thick), '#cfccc5'], ['Plastic sheet', 0.8, '#2b6f9e'], ['Crushed stone, rolled', cm(slab.base), '#a9a094'], ['Firm, level ground', 9, '#8a5f45']];
+let depth = 1;
+const section = `<svg class="plan ground layers" style="min-width:0" viewBox="0 0 118 36" role="img" aria-label="Section through the driveway: concrete with steel mesh, plastic sheet, crushed stone and firm ground">${layers.map(([name, h, color]) => {
+  const y = depth;
+  depth += h;
+  return `<rect x="1" y="${y}" width="52" height="${h}" fill="${color}"/><path d="M53 ${y + h / 2} H57" stroke="#566372" stroke-width=".25"/><text x="58" y="${y + h / 2 + 1}">${name}${h > 1 && h !== 9 ? `, ${h} cm` : ''}</text>`;
+}).join('')}<path d="M3 7 H51" stroke="#1d2630" stroke-width=".5"/>${[6, 14, 22, 30, 38, 46].map((x) => `<circle cx="${x}" cy="7" r=".7" fill="#1d2630"/>`).join('')}<path d="M27 1 v3.6" stroke="#1d2630" stroke-width=".5"/><text x="58" y="3.4">Cut joint, 4 cm deep. Mesh in the middle</text></svg>`;
 
-const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Entrance path and planters</title><style>${STYLE}
-.plan.ground .pebble { fill: #d5dade; stroke: none; } .plan.ground .block { fill: #fbfaf6; stroke: #8a97a5; stroke-width: .08; } .plan.ground .tub { fill: #cfdccb; stroke: #1d2630; stroke-width: .05; } .plan.ground .lamp { fill: #d9480f; stroke: none; } .plan.ground .screen { stroke: #1d2630; stroke-width: .18; } .plan.ground .dim { fill: none; stroke: #566372; stroke-width: .06; } .plan.ground text { font-size: 1.05px; fill: #1d2630; text-anchor: middle; }
+const costRows = groups.flatMap((g) => [...g[1].map(([item, count, price, note]) => [item, count, `€${price.toFixed(2)}`, euro(count * price), note]), [`<strong>${g[0]}</strong>`, '', '', `<strong>${euro(groupSum(g))}</strong>`, '']]);
+
+const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Entrance driveway and rock</title><style>${STYLE}
+.plan.ground .slab { fill: #d9d6cc; stroke: #8a97a5; stroke-width: .06; } .plan.ground .block { fill: #fbfaf6; stroke: #8a97a5; stroke-width: .08; } .plan.ground .car { fill: #6b7885; stroke: none; } .plan.ground .stairs { fill: #aab4be; stroke: none; } .plan.ground .rock { fill: none; stroke: #c9a876; stroke-width: .55; } .plan.ground .rock.side { stroke-dasharray: .7 .5; } .plan.ground .tub { fill: #6f9a66; stroke: #1d2630; stroke-width: .06; } .plan.ground .sun { fill: #f2b233; stroke: #1d2630; stroke-width: .06; } .plan.ground .dim { fill: none; stroke: #566372; stroke-width: .06; } .plan.ground text { font-size: 1.05px; fill: #1d2630; text-anchor: middle; }
+.plan.ground.layers text { font-size: 2.9px; text-anchor: start; }
 </style></head><body>
-<h1>Entrance path and planters</h1>
-<p class="meta">Path, planters with screens, plants and solar lamps on the side of the entrance and laundry. Quantities are measured in the SketchUp model of December 2026. Prices are first estimates, for comparing and for asking quotes.</p>
+<h1>Entrance driveway and rock</h1>
+<p class="meta">Earth-coloured render on the bare rock, one brushed concrete surface from the gate to the small stairs at bedroom 2, and a few long planters and solar lamps. Sizes come from the drone photo and the SketchUp model, so check them with a tape. Prices are first estimates, to compare with quotes.</p>
 
 <h2>The cost in short</h2>
-${table(['', drawn.name, lean.name], [
-  ['Cover for the bare rock, planters, plants and lamps', `${hundred(cover(drawn))}: laser-cut screens`, `${hundred(cover(lean))}: climbing plants on mesh, same planters and lamps`],
-  [`Paving, ${area} m²`, `${hundred(part(drawn, 'Paving'))}: small pebbles glued with resin`, `${hundred(part(lean, 'Paving'))}: washed pebble concrete at the house, pebbles in a honeycomb at both ends`],
-  [`Reserve, ${Math.round(contingency * 100)}%`, hundred(net(drawn) * contingency), hundred(net(lean) * contingency)],
-  { total: ['Together, VAT included', `about ${hundred(total(drawn))}`, `about ${hundred(total(lean))}`] },
+${table(['Part', 'What you get', 'Cost'], [
+  ['Rock', `Render on steel mesh, with colour and small grains in the last coat, on ${rock.length} m of rock about ${rock.height.toFixed(0)} m high. Expect ${euro(rock.low)} to ${euro(rock.high)}`, hundred(render)],
+  ['Driveway', `${area} m² of brushed concrete, ${cm(slab.thick)} cm thick, with steel mesh and the layers below. The whole gate side is covered`, hundred(driveway)],
+  ['Planters and solar lamps', `${planters.at.length} long planters with rosemary, agave and a solar spot each, and ${lamps.length} solar lamps on the gate side`, hundred(extras)],
+  { total: ['Together, VAT included', '', `about ${hundred(total)}`] },
 ])}
-<p class="note"><strong>Glued pebbles are the dearest paving here, not the cheapest.</strong> The model paves ${area} m², because it also covers both ends of the house. At about €${glued} per m², that is ${hundred(part(drawn, 'Paving'))}. Pebbles washed out of the surface of a concrete slab look almost the same for about €${washed}, and pebbles in a plastic honeycomb cost about €${comb}.</p>
-<p style="max-width:none"><strong>Our advice: take the cheaper version, and keep a few laser-cut screens</strong> where you see them most, opposite the entrance. Each section costs about ${euro(Math.round((420 + 90 + 1.5 * 49.6) / 10) * 10)} fitted, without its planter. The likely range of both totals is 25% lower to 35% higher until you have local quotes.</p>
+<p class="note"><strong>There is no reserve in this total.</strong> Surprises in the rock or soft ground come on top. Social insurance for the workers is also not included.</p>
+<ul class="tight">
+<li><strong>To spend less,</strong> end the gate side just behind the cars: about ${gate.shorter} m² less, which saves about ${hundred(gate.shorter * rate)}. The strip can be added later.</li>
+<li><strong>To cover the side of the rock too,</strong> where it turns the corner at bedroom 2: about ${rock.side} m more, for about ${hundred((render / rock.length) * rock.side)}.</li>
+<li><strong>As drawn in the SketchUp model,</strong> with laser-cut screens, planters and glued pebbles on ${asDrawn.area} m², this side would cost about ${euro(asDrawn.all)}.</li>
+</ul>
 
-<h2 class="page">What the model has</h2>
+<h2 class="page">The plan</h2>
 ${plan}
-<p class="key"><b style="background:#d5dade"></b>Pebble paving<b style="background:#cfdccb"></b>Planter<b style="background:#1d2630"></b>Screen in front of the rock<b class="dot" style="background:#d9480f"></b>Solar lamp</p>
-${table(['Part', 'Quantity', 'Size in the model'], [
-  ['Screens with a leaf pattern', sections, `${screen[0]} × ${screen[1].toFixed(2)} m each, ${Math.round(wide * screen[1])} m² in all`],
-  ['Planters in front of them', sections, `${planter[0].toFixed(2)} × ${planter[1].toFixed(2)} m, ${planter[2]} m high`],
-  ['Lamps in the planters', sections, 'One in each planter, about 60 cm high. No cables'],
-  ['Pebble paving', `${area} m²`, `${paving.front} m² in front of the house, on a path ${paving.width.toFixed(1)} m wide, and ${paving.ends[0]} and ${paving.ends[1]} m² at the ends`],
-  ['Plants', 'Agave and lavender', 'In turn along the planters'],
+<p class="key"><b style="background:#c9a876"></b>Rock with render, dashed where it is optional<b style="background:#d9d6cc"></b>Brushed concrete<b style="background:#6b7885"></b>Car<b style="background:#aab4be"></b>Stairs<b class="dot" style="background:#6f9a66"></b>Planter with solar spot<b class="dot" style="background:#f2b233"></b>Solar lamp</p>
+<ul class="tight">
+<li><strong>One surface everywhere,</strong> without loose stones.</li>
+<li><strong>${paving.width.toFixed(1)} m wide in front of the house.</strong> The drone photo shows about 4.1 to 4.4 m from the wall to the foot of the rock. About ${(paving.width - wide - 0.1).toFixed(1)} m stays free beside the planters, enough for a car.</li>
+<li><strong>At bedroom 2</strong> the path lines up with the small stairs. In the photo a low wall seems to close the top of the stairs, so the path may need an opening there, or a step.</li>
+<li><strong>No new cables.</strong> The sensor lamps on the house light the driveway. The solar lamps light the rock and the gate side.</li>
+</ul>
+
+<h2 class="page">How it could look by day</h2>
+<figure class="render"><img src="images/render-front-day.jpg" alt="Computer render of the earth-coloured rock, the concrete driveway and the planters by day"><figcaption>From the kitchen window towards the gate. The render follows the rock, so the surface stays uneven. Colours are only a guide. A computer render, not a photo.</figcaption></figure>
+<h2 class="page">In the evening</h2>
+<figure class="render"><img src="images/render-front.jpg" alt="Computer render of the driveway in the evening, with the wall lamps and the solar spots on"><figcaption>The wall lamps come from the lighting specification. The solar spots in the planters light the rock. A computer render, not a photo.</figcaption></figure>
+
+<h2 class="page">The rock</h2>
+<div class="cols"><div>
+<h3>How it is built</h3>
+<ol>
+<li><strong>Clean by hand.</strong> Take off loose stones, roots and soft soil with hand tools. The large loose block at the top edge must come off, not be covered.</li>
+<li><strong>Fill the hollows</strong> with small stones from the plot and mortar.</li>
+<li><strong>Drain pipes</strong> at the foot, one every 2 m, with fine mesh inside.</li>
+<li><strong>Pins and mesh.</strong> Steel pins every 60 cm, in sound rock and not in soil. Tie galvanised mesh to them.</li>
+<li><strong>Two coats of grey cement render,</strong> pressed through the mesh. Leave a joint every 4 m or so, and seal it.</li>
+<li><strong>Last coat, rough and coloured,</strong> thrown on and not smoothed. Slope the top so that rain runs off.</li>
+<li><strong>Keep it damp</strong> for 2 to 3 days.</li>
+</ol>
+</div><div>
+<h3>Natural colour without paint</h3>
+<ul>
+<li><strong>Earth colour,</strong> like the soil and the rust-coloured stones of the house. It blends in, and hides dust and red stains.</li>
+<li><strong>The mix:</strong> cement, yellow sand, beige marble grit of 3 to 4 mm and a little iron oxide pigment (ochre), which does not fade. Do not use the red soil of the plot. It weakens the render.</li>
+<li><strong>Weigh the pigment for every batch,</strong> and finish each section in one go up to a joint.</li>
+<li><strong>Samples first:</strong> two or three of 1 m² on the rock. Decide when they are dry, in the sun and next to the house.</li>
+</ul>
+<h3>No place for insects and snakes</h3>
+<ul>
+<li>The hollows are filled, nothing grows on it, and mesh closes the drain pipes. Close any other gap wider than 6 mm.</li>
+<li>Leave no standing water, because mosquitoes breed in it.</li>
+</ul>
+</div></div>
+<p class="note"><strong>The render is a skin. It does not hold loose rock.</strong> Ask your engineer to look at the rock first, also for earthquakes, and to set the pins. If large pieces or whole pockets of soil come down during the cleaning, stop and ask again.</p>
+<p><strong>For the crew, in Greek:</strong> Επίχρισμα στο χέρι πάνω σε γαλβανιζέ πλέγμα, αγκυρωμένο στον υγιή βράχο. Πρώτα αφαιρούνται τα χαλαρά κομμάτια, γεμίζουν τα κενά με κονίαμα και μπαίνουν σωληνάκια αποστράγγισης. Η τελευταία στρώση είναι πεταχτό επίχρισμα σε γήινο χρώμα, με κίτρινη άμμο, μπεζ ψηφίδα μαρμάρου 3–4 mm και χρωστική (ώχρα) μέσα στο μείγμα, χωρίς βαφή. Πρώτα ένα δείγμα 1 m².</p>
+
+<h2 class="page">The concrete driveway</h2>
+<div class="cols"><div>
+${section}
+<ol class="tight">
+<li>Dig out soft red soil, level the ground and roll it hard.</li>
+<li>Crushed stone (3Α), about ${cm(slab.base)} cm, rolled. Less where the ground is already hard gravel or rock.</li>
+<li>Plastic sheet, so that the ground does not draw water from the fresh concrete.</li>
+<li>One layer of T131 mesh on spacers. It must not lie on the plastic.</li>
+<li>Concrete C25/30, ${cm(slab.thick)} cm thick, brushed across the driving direction.</li>
+</ol>
+</div><div>
+<ul>
+<li><strong>Why C25/30:</strong> C16/20 is weaker and wears sooner under tyres. The stronger concrete costs only about €600 more for the whole driveway.</li>
+<li><strong>No second concrete layer is needed</strong> under the slab.</li>
+<li><strong>Joints:</strong> cut every 3 to 3.5 m within a day of pouring, so that cracks stay in the joints. A soft strip along the house wall.</li>
+<li><strong>Rain:</strong> slope it away from the house, 2 cm for every metre, to a shallow channel at the foot of the rock, and along it to the lower end.</li>
+<li><strong>After pouring:</strong> keep it damp for a week. No cars for about two weeks.</li>
+<li><strong>Pipes and cables</strong> under the driveway go in first, with a spare empty pipe to the gate.</li>
+<li><strong>Colour:</strong> plain light grey is the cheapest, and goes with the earth-coloured rock.</li>
+</ul></div></div>
+${table(['Paving', 'Per m², fitted', `All ${area} m²`, 'Why or why not'], [
+  ['<strong>Brushed concrete, chosen</strong>', `€${Math.round(rate)}`, hundred(area * rate), 'The cheapest here without loose stones. Not slippery. Hose it down now and then'],
+  ['Pebbles washed out of the concrete', `€${rates.washed}`, hundred(area * rates.washed), 'Prettier, but much dearer'],
+  ['Pebbles glued with resin', `€${rates.glued}`, hundred(area * rates.glued), 'Still needs a slab underneath to carry cars'],
+  ['Rolled crushed stone', `€${rates.crushed}`, hundred(area * rates.crushed), 'Cheapest, but stones come loose and dust gets into the house'],
 ], 'tight')}
 
-<h2 class="page">How it could look in the evening</h2>
-<figure class="render"><img src="images/render-front.jpg" alt="Computer render of the entrance path in the evening"><figcaption>Path, screens and planters as in the SketchUp model, with the wall lamps from the lighting specification. The solar lamps add only a faint glow. A computer render, not a photo.</figcaption></figure>
+<h3>What is in the €${rate.toFixed(2)} per m² of driveway</h3>
+${table(['Part', 'Per m², with VAT'], perSquareMetre.map(([name, price]) => [name, `€${price.toFixed(2)}`]), 'tight')}
 
-<h2 class="page">Paving: the choices</h2>
-${table(['Paving', 'About, fitted', `All ${area} m²`, 'Good', 'Watch out'], [
-  ['Small pebbles glued with resin', `€${glued} per m²`, hundred(area * glued), 'Smooth, clean, no loose stones', 'Needs a sound concrete base and a dry week. Use a resin made for outdoors: epoxy is not suitable outside'],
-  ['<strong>Washed pebble concrete</strong>', `€${washed} per m²`, hundred(area * washed), 'Almost the same look. Hard-wearing, carries cars, easy to sweep', 'Needs joints about every 4 m, and a slope away from the house'],
-  ['<strong>Pebbles in a plastic honeycomb</strong>', `€${comb} per m²`, hundred(area * comb), 'Rain sinks in. Easy to repair. Carries cars on a good base', 'A few stones come loose, and weeds need removing'],
-  ['Loose crushed stone', '€15 per m²', hundred(area * 15), 'Cheapest', 'Moves under wheels and shoes, and is carried into the house'],
-])}
-<p style="max-width:none"><strong>Suggested:</strong> washed concrete on the ${paving.front} m² in front of the house, where you walk with shoes, shopping and laundry, and the honeycomb at both ends, where cars stand. If you do not need all of the ends paved, each 100 m² less saves about ${euro(comb * 100)}, or ${euro(glued * 100)} with glued pebbles.</p>
-<ul class="tight">
-<li><strong>Water first.</strong> Rain runs down the rock onto the path. Put a drain channel along the foot of the planters before any paving. It is not in this cost.</li>
-<li><strong>Pipes and cables first:</strong> conduits under the path for the gate, watering and any later lights.</li>
-</ul>
-
-<h2 class="page">Covering the bare rock</h2>
-${table(['Cover', 'About, fitted, with planters and lamps', 'Good', 'Watch out'], [
-  ['Laser-cut screens, as drawn', hundred(cover(drawn)), 'Finished on the first day. Looks good with light', 'Most expensive. At 2.50 m high they catch the wind, so the posts and anchors need an engineer. Near the sea, steel must be galvanised before painting'],
-  ['<strong>Climbing plants on mesh fixed to the rock</strong>', hundred(cover(lean)), 'About half the price. Cooler and greener. No narrow gap behind it', 'Takes two to three years to close. Needs drip watering in summer'],
-  ['Trailing rosemary planted along the top edge', 'about €2,500', 'Very cheap, hangs down over the rock', 'Covers about the upper metre. Needs soil and access at the top'],
-])}
-<ul>
-<li><strong>Have the rock checked first.</strong> An engineer should look for loose stones and say if it needs a net or bolts. This is not in the cost.</li>
-<li><strong>Solar lamps</strong> give a soft glow, not enough to light the path. The wall lamps in the lighting specification do that. The house shades the planters for part of the day: we calculate about 4.5 hours of direct sun in December, in clear weather, and nearly 6 in March. Choose lamps with a battery that can be replaced.</li>
-</ul>
-
-<h2 class="page">Plants, mosquitoes, snakes and spiders</h2>
+<h2 class="page">Planters and solar lamps</h2>
 <div class="cols"><div>
-<h3>Suggested plants</h3>
-${table(['Plant', 'Name for the nursery', 'Notes'], PLANTS, 'tight')}
-<p class="meta">All suit dry, sunny places, and grow in Greece. Ask a nursery on Crete to confirm them for a box 30 cm wide with some shade.</p>
-<p><strong>Leave out the agave.</strong> It comes from Mexico, and its hard, sharp points would stand beside a path. It also outgrows a 30 cm box.</p>
-</div><div>
-<h3>What really keeps animals away</h3>
+<h3>Solar lamps</h3>
 <ul>
-<li><strong>Plants alone do not.</strong> University advisers in the USA found no field study in which living plants kept mosquitoes out of a garden, and no evidence that any plant keeps snakes away. Strong-smelling herbs do no harm, but do not rely on them.</li>
-<li><strong>Mosquitoes need standing water.</strong> Use drip watering, drain holes and no saucers, and drain the foot of the rock.</li>
-<li><strong>Snakes and spiders look for gaps.</strong> The space between screens and rock is an ideal hiding place. Close every opening larger than 6 mm with fine metal mesh. Keep plants off the ground, and stones and wood away from the wall.</li>
-<li><strong>Light attracts insects, and insects attract spiders.</strong> Choose warm white lamps, 2700 K or less.</li>
-<li><strong>The snakes of Crete are considered harmless to people,</strong> including the cat snake, the only one with venom.</li>
-<li><strong>Bees like all of these herbs</strong> when they flower. If someone is allergic, cut the flowers.</li>
-</ul></div></div>
+<li><strong>Gate side:</strong> ${lamps.length} lamps on the rock, one about every 3 m and 40 cm above the ground, shining down, with a motion sensor.</li>
+<li><strong>In front of the house:</strong> one small spot in the soil of each planter, shining up along the rock, so that the rough surface shows.</li>
+<li><strong>What to buy:</strong> warm white (3000 K or less), IP65, and a battery that can be replaced. Cheap batteries often last only 2 to 3 years.</li>
+<li><strong>Winter:</strong> the house shades the low part of the rock opposite it. Choose spots with a separate small panel on a cable, and put the panel on top of the rock, where there is sun.</li>
+<li><strong>Few and faint.</strong> Light attracts insects, and insects attract spiders.</li>
+</ul>
+</div><div>
+<h3>Planters</h3>
+<ul>
+<li><strong>${planters.at.length} planters as in the SketchUp model:</strong> ${long.toFixed(2)} m long, ${Math.round(wide * 100)} cm wide and ${Math.round(high * 100)} cm high, about ${planters.at[1] - planters.at[0]} m apart. No fence or screen behind them.</li>
+<li><strong>Choose the place first.</strong> Filled with damp soil, each one weighs about half a tonne.</li>
+<li><strong>Rosemary</strong> (δεντρολίβανο), two in each. Bees like the flowers, so clip it after flowering, or plant only agave in the planter nearest the front door.</li>
+<li><strong>Agave without thorns</strong> (<i>Agave attenuata</i>), two in each. Most other agaves have sharp tips, which are not good beside a path.</li>
+<li><strong>Water by hand,</strong> about twice a week in the first summer. There is no watering system in the cost.</li>
+<li><strong>Against mosquitoes:</strong> drain holes, and no standing water.</li>
+<li><strong>Against hiding places:</strong> stand them flat on the concrete, close to the rock, and fill the gap behind with mortar. Leave the drain pipes of the rock open.</li>
+<li><strong>Snakes:</strong> no plant is proven to keep them away. What helps is no gaps, and plants kept open at the bottom.</li>
+</ul>
+</div></div>
 
-<h2 class="page">Cost as drawn</h2>
-${table(['Item', 'Quantity', 'Price each', 'Cost', 'Note'], [...costRows(drawn), { total: ['Total, VAT included', '', '', euro(total(drawn)), ''] }], 'tight')}
-<h2 class="page">Cost of the cheaper version</h2>
-${table(['Item', 'Quantity', 'Price each', 'Cost', 'Note'], [...costRows(lean), { total: ['Total of the cheaper version, VAT included', '', '', euro(total(lean)), ''] }], 'tight')}
-<p class="meta">All prices are estimates. Not included in either version: drain channel, checking and securing the rock, digging and removing soil, the gate, and the trees and paving on the upper level.</p>
+<h2 class="page">Cost in detail</h2>
+${table(['Item', 'Quantity', 'Price each', 'Cost', 'Note'], [...costRows, { total: ['Total, VAT included', '', '', euro(total), ''] }], 'tight')}
+<p class="meta">All prices are estimates. Not included: a reserve, social insurance for the workers, an engineer, securing the rock if it proves loose, digging deeper than about 20 cm, taking soil away, and the gate.</p>
 
 <h2 class="page">To confirm</h2>
 <ol>
-<li><strong>How much to pave.</strong> The model paves all ${area} m². Is that what you want at both ends?</li>
-<li><strong>The rock.</strong> Its real height and shape. The model shows a straight wall of 2.50 m. Where the rock is lower, lower screens or less mesh will do.</li>
-<li><strong>The width.</strong> The path, planters and screens need about 4.35 m from the house. The drone photo suggests 4 to 5 m to the foot of the rock, so measure it at several points.</li>
-<li><strong>Two or three local quotes</strong> for washed pebble concrete, glued pebbles and laser-cut screens. Ask for a sample of 1 m².</li>
-<li><strong>Tests of the soil under the paving</strong> where cars stand.</li>
+<li><strong>The rock:</strong> whether it is firm enough for the pins, also in an earthquake, and how deep and how close the pins must be. Ask your engineer.</li>
+<li><strong>Approval:</strong> whether the render and the paving need an approval for small works. Ask your engineer before work starts.</li>
+<li><strong>The sizes,</strong> with a tape: the length and height of the rock, and the width from the house every 5 m.</li>
+<li><strong>The small stairs at bedroom 2:</strong> whether there is an opening in the low wall.</li>
+<li><strong>The rainwater:</strong> where the lower end is, and where the water can leave the plot.</li>
+<li><strong>The mesh on the rock:</strong> that it is galvanised. Ordinary mesh can rust and stain the white.</li>
+<li><strong>Two or three local quotes,</strong> with the layers of the driveway and the coats of the render written down, and a fixed total.</li>
 </ol>
 <h2>Sources</h2>
-<p>Checked on ${checked}, mostly read as search summaries, so check them before relying on them. The paving prices are from other countries. We found no published prices for Crete.</p>
+<p>Checked on ${checked}. Some were read only as search summaries, so check them before relying on them. We found no published price on Crete for render on rock.</p>
 <ul class="tight">
-<li>Glued pebbles: ${link('https://hausjournal.net/steinteppich-kosten', '€120 to €250 per m² fitted in Germany, and no epoxy outdoors')}, ${link('https://www.hornbach.at/p/steinteppich-set-ravello-grob-8-10-mm-1-m2-grau/7921602/', 'material set for 1 m²')}</li>
-<li>Washed pebble concrete: ${link('https://blog.trustup.be/fr/prix-beton-desactive-m2/', '€50 to €120 per m² fitted in Belgium')}</li>
-<li>Honeycomb: ${link('https://www.hornbach.de/p/kieswabe-76-4x117-6x3-2-cm-grau/6236059/', 'about €17 per m² for the plastic')}, ${link('https://www.bauhaus.info/produkte/aco-self-stabilisierungsmatte-kieswabe-eco/p/28140324', 'base for cars and stone size')}</li>
-<li>Screens: ${link('https://www.hornbach.de/c/garten/gartenzaeune-sichtschutz/metallzaeune/metallsichtschutz/S25267', 'leaf-pattern panel, 90 × 180 cm, €139')}. Solar lamps: ${link('https://ledkia.com/uk/buy-led-solar-lights/74659-15w-praslin-solar-led-outdoor-bollard-60cm.html', 'example, 60 cm')}. Pebbles: ${link('https://www.skroutz.gr/s/53757836/Pebbles-1200kg-203472694.html', 'Greek price')}</li>
-<li>Mosquitoes: ${link('https://hgic.clemson.edu/can-plants-repel-problematic-insects/', 'Clemson University')}, ${link('https://extension.msstate.edu/blog/can-fragrant-plants-help-repel-insects', 'Mississippi State University')}. Snakes: ${link('https://gardenerspath.com/how-to/animals-and-wildlife/plants-repel-snakes/', 'review of plants')}, ${link('https://www.maine.gov/DACF/php/gotpests/othercritters/factsheets/snakes-ICWDM.pdf', 'closing gaps')}, ${link('https://cretanbeaches.com/en/fauna-and-animal-species/reptiles/snakes', 'snakes of Crete')}</li>
-<li>Plants tested on Crete: ${link('https://www.mdpi.com/2073-445X/11/11/2038', 'drought- and salt-tolerant plants')}</li>
+<li>Concrete and mesh: ${link('https://crete.gov.gr/wp-content/uploads/2025/01/3_-%CE%A4%CE%99%CE%9C%CE%9F%CE%9B%CE%9F%CE%93%CE%99%CE%9F_%CE%9C%CE%91%CE%9B%CE%95%CE%92%CE%99%CE%96%CE%99s.pdf', 'Region of Crete, concreting of local roads, November 2024')}: C20/25 laid for €104 per m³ and mesh for €1.15 per kg, before VAT</li>
+<li>C16/20 at €90 and C25/30 at €101 per m³, before VAT: ${link('https://e-patras.gr/sites/default/files/2026-06/timologio%20oikodomikon%2C%20odopoiias.saa_.pdf', 'Municipality of Patras, 2026')}</li>
+<li>Joints and layers below a slab: ${link('https://www.designingbuildings.co.uk/wiki/Concrete_Patio_Sub-Bases,_Falls_and_Movement_Joints', 'Designing Buildings')}</li>
+<li>Solar lamps: ${link('https://skroutz.mt/s/48905226/Set-of-2-Wall-Solar-Lights-Warm-White-3000K-with-Photocell-IP65-000-230-8926.html', 'pair of simple warm wall lamps, about €3 to €10')}, ${link('https://www.skroutz.gr/s/48704766/Powertech-Steganos-Iliakos-Provoleas-LED-2W-PSychro-Leyko-6500K-me-Aisthitira-Kinisis-IP65-HLL-0128.html', 'cold white spot with sensor, about €11')}. Our price allows for better ones</li>
+<li>Pebbles: washed, ${link('https://blog.trustup.be/fr/prix-beton-desactive-m2/', '€50 to €120 per m² fitted in Belgium')}; glued, ${link('https://hausjournal.net/steinteppich-kosten', '€120 to €250 per m² fitted in Germany')}</li>
+<li>Closing gaps against snakes: ${link('https://www.maine.gov/DACF/php/gotpests/othercritters/factsheets/snakes-ICWDM.pdf', 'fact sheet')}. ${link('https://cretanbeaches.com/en/fauna-and-animal-species/reptiles/snakes', 'Snakes of Crete')}</li>
 </ul>
 </body></html>`;
 

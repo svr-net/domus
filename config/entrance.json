@@ -1,52 +1,46 @@
 {
-  "checked": "28 December 2026",
-  "contingency": 0.1,
-  "sections": 31,
-  "screen": [1.83, 2.5],
-  "planter": [1.8, 0.3, 0.59],
-  "path": { "width": 4.0, "front": 119, "ends": [229, 228] },
-  "yards": [[-13.9, 3.9], [33.7, 52.3]],
+  "checked": "29 December 2026",
+  "rock": { "start": -13.1, "length": 54, "height": 2.0, "side": 7, "low": 5400, "high": 6900 },
+  "path": { "width": 4.0, "front": 129, "stairs": 19 },
+  "gate": { "area": 230, "shorter": 60 },
+  "slab": { "thick": 0.12, "base": 0.1 },
+  "planters": { "at": [8, 16, 24, 32], "size": [1.8, 0.3, 0.59] },
+  "lamps": [-11.5, -8.3, -5.1, -1.9, 1.3],
   "house": [3.2, 34.4, 2.77, 6.2],
-  "start": -6.0,
-  "versions": {
-    "drawn": {
-      "name": "As drawn",
-      "groups": [
-        ["Screens", [
-          ["Laser-cut screens, 1.83 × 2.50 m, galvanised and painted black", 31, 420, "From shop panels at about €85 per m²"],
-          ["Posts, base plates and anchors", 32, 90, "For a windy place. The engineer sets the size"],
-          ["Fine metal mesh to close the gaps, set", 1, 350, "Bottom, top and both ends"]
-        ]],
-        ["Planters and plants", [
-          ["Steel planters, 1.80 × 0.30 × 0.59 m, with drain holes", 31, 160, "Galvanised and painted"],
-          ["Soil and drainage layer, m³", 10, 90, ""],
-          ["White and dark pebbles on top, bag of about 1 tonne", 1, 310, "Greek shop price for white pebbles"],
-          ["Plants, 4 in each planter", 124, 6, "Native herbs, small pots"],
-          ["Drip watering with timer, set", 1, 450, ""]
-        ]],
-        ["Solar lamps", [["Solar lamps, about 60 cm, warm white", 31, 35, "Shops ask about £30 to £39"]]],
-        ["Labour", [["Fit screens, planters, plants and lamps, hours", 109, 49.6, ""]]],
-        ["Paving", [["Small pebbles glued with outdoor resin on a concrete base, m²", 576, 130, "Fitted. The whole area in the model"]]]
-      ]
-    },
-    "lean": {
-      "name": "Cheaper version",
-      "groups": [
-        ["Cover for the rock", [["Galvanised mesh fixed to the rock, for climbing plants, m²", 142, 25, "With anchors"]]],
-        ["Planters and plants", [
-          ["Steel planters, 1.80 × 0.30 × 0.59 m, with drain holes", 31, 160, "The same planters"],
-          ["Soil and drainage layer, m³", 10, 90, ""],
-          ["White and dark pebbles on top, bag of about 1 tonne", 1, 310, "Greek shop price for white pebbles"],
-          ["Evergreen climbing plants, one per metre", 57, 15, "Larger pots, about 1 m tall"],
-          ["Drip watering with timer, set", 1, 450, ""]
-        ]],
-        ["Solar lamps", [["Solar lamps, about 60 cm, warm white", 31, 35, "The same lamps"]]],
-        ["Labour", [["Fit mesh, planters, plants and lamps, hours", 75, 49.6, ""]]],
-        ["Paving", [
-          ["Washed pebble concrete on the path in front of the house, m²", 119, 70, "Fitted"],
-          ["Small pebbles in a plastic honeycomb at both ends, m²", 457, 40, "Fitted, on a compacted base that carries cars"]
-        ]]
-      ]
-    }
-  }
+  "wing": [3.9, 33.7],
+  "terrace": 36.2,
+  "asDrawn": { "all": 115500, "area": 576 },
+  "rates": { "washed": 70, "glued": 130, "crushed": 7 },
+  "groups": [
+    ["Earth-coloured render on the rock", [
+        ["Galvanised steel mesh, m²", 140, 2.6, "108 m² and the overlaps"],
+        ["Steel pins, one every 60 cm", 300, 0.9, "Fixed with mortar in sound rock"],
+        ["Short drain pipes with fine mesh", 27, 2.2, "One every 2 m, at the foot"],
+        ["Cement, sand and small stones to fill the hollows, set", 1, 1395, ""],
+        ["Yellow sand, beige marble grit and earth pigment for the last coat, set", 1, 330, "Instead of paint"],
+        ["Sealant for the joints, set", 1, 62, ""],
+        ["Delivery of the materials", 1, 160, ""],
+        ["Labour, working days", 17, 210.8, "Three people for five to six days"]
+      ]],
+    ["Concrete driveway", [
+        ["In front of the house, 4 m wide, m²", 129, 39.7, "Fitted, with the layers below"],
+        ["Gate side, fully covered, m²", 230, 39.7, "The same"],
+        ["Path to the small stairs, m²", 19, 39.7, "The same"]
+      ]],
+    ["Planters and solar lamps", [
+        ["Steel planters, 1.80 × 0.30 × 0.59 m, with drain holes", 4, 160, "Galvanised and painted dark"],
+        ["Soil and drainage layer, m³", 1.3, 90, ""],
+        ["Rosemary, 2 in each planter", 8, 6, "Small ones, they grow"],
+        ["Agave without thorns, 2 in each planter", 8, 12, "Small ones, they grow"],
+        ["Solar spots in the planters, warm white", 4, 18, "Shining on the rock"],
+        ["Solar lamps on the rock at the gate side, warm white, with sensor", 5, 20, "Shining down"]
+      ]]
+  ],
+  "perSquareMetre": [
+    ["Concrete C25/30, laid, 12 cm and a little waste", 17.4],
+    ["Steel mesh T131 with overlaps, and spacers", 3.3],
+    ["Crushed stone 10 cm thick, spread and rolled", 3.7],
+    ["Plastic sheet", 0.7],
+    ["Edges, brushing, cut joints and the contractor’s margin", 14.6]
+  ]
 }
