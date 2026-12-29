@@ -82,7 +82,7 @@ const blu = byDevice('BLU Wall Switch 4');
 const modules230 = sum(points.filter((p) => p.by !== 'BLU Wall Switch 4'), (p) => Math.ceil(p.buttons.length / 2));
 const stripOf = (c) => c.length * (c.strips ?? 1); // the laundry and toilet lines have two strips side by side
 const metresOf = (ip, high = false) => sum(linear.filter((c) => c.ip === ip && strong(c) === high), stripOf);
-const order = (m) => Math.ceil(m * 1.1);
+const order = (m) => Math.ceil(m - 1e-9);
 const totalSpots = sum(linear, (c) => c.replacesSpots ?? 0);
 const totalCeiling = sum(linear, (c) => c.replacesCeiling ?? 0);
 const capital = (s) => s[0].toUpperCase() + s.slice(1);
@@ -210,7 +210,7 @@ const outMetres = sum([...strips5, ...strips12], (c) => c.length);
 // Garden stairs: the lines as budgeted, against one sensor lamp (€22) with a box (€5) per lit step and 12 m of cable.
 const stairs = outside.find((c) => c.id === 'E11');
 const lit = (upper) => stairs.fixtures.filter(([a, b]) => (a[1] === b[1]) === upper).length;
-const stairLines = stairs.length * ((prices.estimated['strip steps'] + prices.estimated['profile outdoor']) * 1.1 + prices.estimated['outdoor groove'] + prices.work.hours['outdoor strip metre'] * prices.work['hourly rate']);
+const stairLines = stairs.length * ((prices.estimated['strip steps'] + prices.estimated['profile outdoor']) + prices.estimated['outdoor groove'] + prices.work.hours['outdoor strip metre'] * prices.work['hourly rate']);
 const stairLamps = (k) => k * (22 + 5 + prices.work.hours['wall lamp'] * prices.work['hourly rate']) + 12 * prices.estimated['outdoor cable'];
 const poolLip = 10.7; // the two wall parts; over the bench the strip sits under the bench edge
 const outdoorItems = priced([
@@ -264,7 +264,7 @@ const hundred = (v) => euro(round(v, 100));
 const rangeOf = (b) => `${hundred(b.total - b.margin)} to ${hundred(b.total + b.margin)}`;
 const indoorTotal = cost.light.total + cost.style.total + cost.fan.total;
 const indoorMargin = cost.light.margin + cost.style.margin + cost.fan.margin;
-const existingSaving = sum(existing, (c) => c.length * 1.1 * (prices.estimated[`strip ${c.ip}`] + prices.estimated['profile small']));
+const existingSaving = sum(existing, (c) => c.length * (prices.estimated[`strip ${c.ip}`] + prices.estimated['profile small']));
 
 // Light level per room: lumens needed scale with the target, because the room and fittings stay the same.
 const COLOURS = { 2700: ['Warm', '#ffb765'], 3000: ['Soft white', '#ffd59c'], 4000: ['Neutral white', '#fff1da'] };
@@ -864,7 +864,7 @@ ${table(['Summary', 'Indoor lighting', 'Pendants and lamp', 'Fans', 'Outdoor pro
 <li>This is a budget, not a quote. A shop’s name under “Price from” is a link to the price seen online between 25 and 29 December 2026, with VAT and without delivery. Lamps and bulbs are at their normal prices, not the offer. “Estimate” is an assumption to replace with real quotes. Electricians: a published Greek rate of about €40 plus VAT.</li>
 <li>If the island strip is already installed and can stay, materials cost about ${hundred(existingSaving)} less.</li>
 <li>The outdoor budget still has all 125 m of new cable. If the light cables at the seat wall and pool can be used, an estimated 60 m falls away, which saves about ${hundred(60 * prices.estimated['outdoor cable'])}.</li>
-<li>Quantities include 10% waste, except the pool strip. Not included: a reserve, the plasterboard ceilings, mirrors, furniture, trees, repainting, lifting paving, emptying the pool, design fees and hidden problems.</li>
+<li>Quantities have nothing extra for waste, so round up to whole rolls and lengths when you order. Not included: a reserve, the plasterboard ceilings, mirrors, furniture, trees, repainting, lifting paving, emptying the pool, design fees and hidden problems.</li>
 </ul>
 
 <h2 class="page">Confirm before ordering</h2>

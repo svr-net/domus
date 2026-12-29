@@ -23,9 +23,9 @@
         ["Labour, working days", 17, 210.8, "Three people for five to six days"]
       ]],
     ["Concrete driveway", [
-        ["In front of the house, 4 m wide, m²", 129, 39.7, "Fitted, with the layers below"],
-        ["Gate side, fully covered, m²", 230, 39.7, "The same"],
-        ["Path to the small stairs, m²", 19, 39.7, "The same"]
+        ["In front of the house, 4 m wide, m²", 129, 39, "Fitted, with the layers below"],
+        ["Gate side, fully covered, m²", 230, 39, "The same"],
+        ["Path to the small stairs, m²", 19, 39, "The same"]
       ]],
     ["Planters and solar lamps", [
         ["Steel planters, 1.80 × 0.30 × 0.59 m, with drain holes", 4, 160, "Galvanised and painted dark"],
@@ -37,7 +37,7 @@
       ]]
   ],
   "perSquareMetre": [
-    ["Concrete C25/30, laid, 12 cm and a little waste", 17.4],
+    ["Concrete C25/30, laid, 12 cm", 16.7],
     ["Steel mesh T131 with overlaps, and spacers", 3.3],
     ["Crushed stone 10 cm thick, spread and rolled", 3.7],
     ["Plastic sheet", 0.7],

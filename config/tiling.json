@@ -52,7 +52,6 @@
     "Fugalite Color": { "class": "RG", "what": "Epoxy grout", "pack": 3, "unit": "pack", "price": 34.3, "listed": true, "shop": "Lemonakis, Heraklion", "address": "https://lemonakishome.gr/en/brand/kerakoll-en/" },
     "Planogel Rheo": { "class": "CT-C30-F7", "what": "Self-levelling, indoors only", "pack": 25, "unit": "bag", "price": 30, "listed": false, "shop": "No price found in Crete, so an Italian shop price", "address": "https://www.comedilgrazioli.it/malte-pronte-sabbie/9054-kerakoll-planogel-rheo-25-kg-gel-autolivellante.html" }
   },
-  "product waste": 0.1,
   "systems": {
     "dry floor": { "name": "Dry floors", "adhesive": ["H40 Gel", 6.3], "grout": ["Fugabella Color", 0.3], "extras": 1.7 },
     "dry wall": { "name": "Walls outside the showers, and skirting", "adhesive": ["H40 Gel", 5], "grout": ["Fugabella Color", 0.3], "extras": 1.1 },

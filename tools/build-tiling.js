@@ -13,7 +13,7 @@ const sum = (list, f) => list.reduce((a, x) => a + f(x), 0);
 const { products, systems } = tiling;
 const perKg = (name) => products[name].price / products[name].pack;
 const systemOf = (a) => systems[a.system] ?? (() => { throw new Error(`No system for ${a.place}`); })();
-const fixing = (s) => [s.adhesive, s.grout].reduce((v, [name, kg]) => v + kg * (1 + tiling['product waste']) * perKg(name), s.extras);
+const fixing = (s) => [s.adhesive, s.grout].reduce((v, [name, kg]) => v + kg * perKg(name), s.extras);
 
 // What to buy of a tile, in whole tiles: those laid or cut, with offcuts reused, then the extra on top, in whole boxes.
 const share = (v) => `${n(v * 100, 0)}%`;
@@ -61,11 +61,11 @@ const tileMargin = sum(Object.values(tileCost), (b) => b.margin);
 const hundred = (v) => euro(Math.round(v / 100) * 100);
 const rangeOf = (b) => `${hundred(b.total - b.margin)} to ${hundred(b.total + b.margin)}`;
 
-// Quantities of each product, with waste, in whole packs.
+// Quantities of each product, in whole packs.
 const amounts = {};
 for (const a of tiling.areas) {
   const s = systemOf(a);
-  for (const [name, kg] of [s.adhesive, s.grout, ...(s.level ? [[tiling.level.product, tiling.level.kg]] : [])]) amounts[name] = (amounts[name] ?? 0) + a.area * kg * (1 + tiling['product waste']);
+  for (const [name, kg] of [s.adhesive, s.grout, ...(s.level ? [[tiling.level.product, tiling.level.kg]] : [])]) amounts[name] = (amounts[name] ?? 0) + a.area * kg;
 }
 const areaOf = (key) => sum(tiling.areas.filter((a) => a.system === key), (a) => a.area);
 
@@ -143,7 +143,9 @@ const marks = [
 const plan = (view, extra, label) => `<svg class="plan" viewBox="${view.join(' ')}" role="img" aria-label="${label}">${Object.entries(floors).map(([name, d]) => `<path d="${d.join('')}" style="fill:${COLOURS[name]};stroke:#fff;stroke-width:1"/>`).join('')}${house.rooms.map((r) => `<polygon points="${r.outline.map((p) => p.join(',')).join(' ')}" style="fill:none;stroke:#1d2630;stroke-width:2"/>`).join('')}${wallLines}${extra}</svg>`;
 const key = (names) => `<p class="key">${names.map((name) => `<b class="${/Millerighe|Provence/.test(name) ? '' : 'dot'}" style="background:${COLOURS[name]}"></b>${name}${/Millerighe|Provence/.test(name) ? ' on walls' : ''}`).join('')}</p>`;
 const housePlan = plan([85, 374, 1470, 466], marks.join(''), 'Floor plan with every floor tile, coloured by collection');
-const outsidePlan = plan([-145, -190, 1880, 790], [row([BEIGE60], 240, 180), row([BEIGE60], 1560, 0), row([BEIGE120], 584, 370), row([BEIGE120], 1240, 480), row([BEIGE120], 404, 480), row([BEIGE120], 765, 470), row([ASH, ICE80], 988, -40)].join(''), 'Plan of the terraces and pool with every floor tile, coloured by collection');
+// The open rain channel in the concrete of the pool deck, placed from the aerial photos: about 10 to 20 cm accurate.
+const CHANNEL = '<path d="M512,173 H1534 V-125" style="fill:none;stroke:#fff;stroke-width:9"/><path d="M512,173 H1534 V-125" style="fill:none;stroke:#1668c7;stroke-width:5"/>';
+const outsidePlan = plan([-145, -190, 1880, 790], [row([BEIGE60], 240, 180), row([BEIGE60], 1560, 0), row([BEIGE120], 584, 370), row([BEIGE120], 1240, 480), row([BEIGE120], 404, 480), row([BEIGE120], 765, 470), row([ASH, ICE80], 988, -40), CHANNEL].join(''), 'Plan of the terraces and pool with every floor tile, coloured by collection');
 
 // Rows of planks along a wall of 4.75 m, by the position of the first joint.
 const PLANK = 1.224;
@@ -311,7 +313,7 @@ ${key(['Skyline', 'Limestone Ice', 'Limestone Beige', 'Cortina Stone Avorio', 'C
 <h2 class="page">Where each tile goes: terraces and pool</h2>
 ${outsidePlan}
 ${key(['Limestone Beige', 'Limestone Ash', 'Limestone Ice'])}
-<p class="meta">T13 is on the pool walls and step fronts, which the plan shows only from above. The house is shown for orientation.</p>
+<p class="meta">T13 is on the pool walls and step fronts, which the plan shows only from above. The house is shown for orientation. <strong style="color:#1668c7">Blue line: the open rain channel in the pool deck,</strong> about 28 m long, placed from the aerial photos. Do not tile over it.</p>
 
 ${CATEGORIES.map(([title, text, names], i) => `<h2${[1, 4].includes(i) ? '' : ' class="page"'}>${title}</h2>
 <p style="margin:0">${text}</p>
@@ -465,7 +467,8 @@ ${table(['Area', 'Adhesive', 'Grout', 'Under the tiles', 'Net area'], Object.ent
 </ul>
 <h3>Terraces and steps</h3>
 <ul class="tight">
-<li><strong>No waterproofing below,</strong> so water must run off: a fall of 1.5 to 2% away from the house, and no hollow spots under the tiles.</li>
+<li><strong>Rain channel:</strong> the concrete of the pool deck has an open channel, about 28 m long, the blue line on the terrace plan. Stop the tiles at both edges and never tile or grout over it. Check that the deck falls towards it from both sides, by 1.5 to 2%. The long part lies about on a tile joint, so trim only the row beside it. On the short part, every second row needs a cut.</li>
+<li><strong>No waterproofing below,</strong> so leave no hollow spots under the tiles.</li>
 <li>Soft joint about every 3 × 3 m (10 m²), and at the house wall and pool edge.</li>
 <li>Do not use Planogel Rheo outside. Its maker excludes outdoor use and places where water is always present.</li>
 <li>Lay in the shade, with the base and tiles between 5 and 35 °C. Keep rain off for at least 24 hours.</li>
@@ -483,7 +486,7 @@ ${table(['Area', 'Adhesive', 'Grout', 'Under the tiles', 'Net area'], Object.ent
 
 <h2 class="page">Adhesive and grout to order</h2>
 ${table(['Product', 'Use', 'Class', 'Quantity', 'Pack price', 'Price from'], Object.entries(products).map(([name, x]) => [name, x.what, x.class, `${Math.ceil(amounts[name] / x.pack)} ${x.unit}s of ${x.pack} kg`, unitEuro(x.price), link(x.address, x.shop)]), 'tight')}
-<p class="meta">With ${tiling['product waste'] * 100}% waste. Keralevel, primer, tape, clips and sealant depend on the site, so the tiler should count them. Planogel Rheo is only for covering new floor heating in the bathrooms and toilets, 8 mm on average. The Aggelakis prices were seen on 28 December 2026. The others come from saved search pages and may have changed. Delivery is not included. Shops: Lemonakis Home, Heraklion, 2810 299217, and Ioannis Aggelakis, Chania, 28210 92108.</p>
+<p class="meta">Without extra for waste. Keralevel, primer, tape, clips and sealant depend on the site, so the tiler should count them. Planogel Rheo is only for covering new floor heating in the bathrooms and toilets, 8 mm on average. The Aggelakis prices were seen on 28 December 2026. The others come from saved search pages and may have changed. Delivery is not included. Shops: Lemonakis Home, Heraklion, 2810 299217, and Ioannis Aggelakis, Chania, 28210 92108.</p>
 ${table(['Area', 'Adhesive', 'Grout', 'Clips and sealant', 'Material per m²'], Object.values(systems).map((s) => [s.name, `${s.adhesive[1]} kg/m²`, `${s.grout[1]} kg/m²`, unitEuro(s.extras), unitEuro(fixing(s))]), 'tight')}
 <p><strong>If a floor is not flat,</strong> allow about €2 per m² of leveller for each millimetre indoors, plus labour and primer. This is not in the budget, because the floors have not been measured.</p>
 <p class="note"><strong>Before ordering for the pool:</strong> ask Kerakoll to confirm in writing that the adhesive and grout suit your existing waterproofing and a salt-water pool with about 4 g of salt per litre. The data sheets cover swimming pools but do not mention salt.</p>
@@ -516,6 +519,7 @@ ${table(['Summary', 'Indoor', 'Terraces', 'Pool', 'Basis'], [
 <li><strong>Veranda finish.</strong> Decide whether the open parts should have the R11 finish. Limestone Beige has it only in 60×120.</li>
 <li><strong>Bathroom and toilet walls.</strong> The model tiles them to 3.20 m above the finished floor. About 3.05 m is expected on site, so the bottom row is 60 cm high instead of 75, and 4 to 5 m² less is needed. Do not reduce the order until the screed is in and the height is measured. On the patterned walls, then leave out the 15 cm floor strip or cut one row.</li>
 <li><strong>Bathroom waterproofing.</strong> The heights were measured from bare concrete. If the waterproofing lies on that concrete, below the future screed, the bathroom and toilet floors need a new layer on the screed. That is ${n(sum(tiling.areas.filter((a) => systemOf(a).level), (a) => a.area), 0)} m², about ${hundred(sum(tiling.areas.filter((a) => systemOf(a).level), (a) => a.area) * tiling['new waterproofing'])}, and not in the budget.</li>
+<li><strong>Rain channel in the pool deck.</strong> Its line here comes from the aerial photos. Measure its line, width and depth, and check where it empties. Choose a cover that is safe for bare feet. The cover is not in this budget.</li>
 <li><strong>Areas and batch.</strong> The areas come from the model, so measure on site first. Order each tile from one production batch, with the spares included.</li>
 </ul>
 
