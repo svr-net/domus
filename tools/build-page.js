@@ -68,7 +68,7 @@ light.sections = light.sections.filter((s) => {
   s.html = s.html.replace(RENDER, '');
   return s.html.replace(/<[^>]+>/g, '').trim() !== '';
 });
-if (shots.length !== 13) throw new Error(`Expected 13 renders, found ${shots.length}`);
+if (shots.length !== 16) throw new Error(`Expected 16 renders, found ${shots.length}`);
 
 // The five stairs join the renders, and stay in the lighting specification too.
 const flights = light.sections.flatMap((s) => [...s.html.matchAll(/<img[^>]*src="([^"]+)" alt="(Computer render[^"]*on every second step)"><figcaption><strong>([^<]+)<\/strong>([^<]+)<\/figcaption>/g)].map(([, src, alt, title, caption]) => ({ src, alt, title, caption })));

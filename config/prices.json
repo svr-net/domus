@@ -73,6 +73,7 @@
       "wired switch position": 0.75,
       "battery switch position": 0.5,
       "motion sensor": 1,
+      "basin light": 1,
       "set-up per Wi-Fi device": 0.25,
       "recess unit": 5,
       "mirror relay": 1,
