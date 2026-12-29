@@ -1,27 +1,36 @@
 {
-  "checked": "28 December 2026",
-  "contingency": 0.1,
-  "screen": { "start": -6.0, "length": 57, "height": 2.0, "kerb": [0.25, 0.2] },
-  "path": { "width": 4.0, "front": 119 },
-  "parking": { "size": [8, 5], "area": 40 },
-  "yards": [[-13.9, 3.9], [33.7, 52.3]],
+  "checked": "29 December 2026",
+  "rock": { "start": -13.1, "length": 54, "height": 2.0, "side": 7, "low": 5400, "high": 6800 },
+  "path": { "width": 4.0, "front": 129, "stairs": 19 },
+  "gate": { "area": 230, "shorter": 60 },
+  "slab": { "thick": 0.12, "base": 0.1 },
   "house": [3.2, 34.4, 2.77, 6.2],
-  "asDrawn": { "all": 115500, "screens": 30100 },
-  "rates": { "washed": 70, "glued": 130, "brushed": 35, "crushed": 7 },
+  "wing": [3.9, 33.7],
+  "terrace": 36.2,
+  "asDrawn": { "all": 115500, "area": 576 },
+  "rates": { "washed": 70, "glued": 130, "crushed": 7 },
   "groups": [
-    ["Hiding the rock", [
-        ["Excavator with driver: take down loose stones, dig a small ditch above, days", 1, 450, ""],
-        ["Concrete footing and kerb, 25 cm wide, with drain outlets, m", 57, 20, "Carries the posts and keeps wheels away"],
-        ["Galvanised steel posts, 80 × 80 mm, one every 2 m", 30, 35, "The metalworker checks the size for the wind"],
-        ["Painted steel sheet with ribs, sand colour, m²", 115, 14, "103 m² and the overlaps. Allows for a thicker, better grade than the cheapest shop sheets"],
-        ["Cap and end strips, with fine metal mesh, m", 57, 12, "Close the gap to the rock"],
-        ["Screws and small parts, set", 1, 200, ""],
-        ["Fit posts, sheets and cap, hours", 52, 49.6, "Two people, a little over three days"]
+    ["White render on the rock", [
+        ["Galvanised steel mesh, m²", 140, 2.6, "108 m² and the overlaps"],
+        ["Steel pins, one every 60 cm", 300, 0.9, "Fixed with mortar in sound rock"],
+        ["Short drain pipes with fine mesh", 27, 2.2, "One every 2 m, at the foot"],
+        ["Cement, sand and small stones to fill the hollows, set", 1, 1395, ""],
+        ["White cement and light marble sand for the last coat, set", 1, 280, "Instead of paint"],
+        ["Sealant for the joints, set", 1, 62, ""],
+        ["Delivery of the materials", 1, 160, ""],
+        ["Labour, working days", 17, 210.8, "Three people for five to six days"]
       ]],
-    ["Path and parking", [
-        ["Washed pebble concrete in front of the house, 12 cm thick, m²", 119, 70, "Fitted, with steel mesh"],
-        ["Brushed concrete for two cars, 12 cm thick, m²", 40, 35, "Fitted, with steel mesh"],
-        ["Large pots with rosemary or sage", 3, 120, "Two at the door, one opposite"]
+    ["Concrete driveway", [
+        ["In front of the house, 4 m wide, m²", 129, 39.7, "Fitted, with the layers below"],
+        ["Gate side, fully covered, m²", 230, 39.7, "The same"],
+        ["Path to the small stairs, m²", 19, 39.7, "The same"]
       ]]
+  ],
+  "perSquareMetre": [
+    ["Concrete C25/30, laid, 12 cm and a little waste", 17.4],
+    ["Steel mesh T131 with overlaps, and spacers", 3.3],
+    ["Crushed stone 10 cm thick, spread and rolled", 3.7],
+    ["Plastic sheet", 0.7],
+    ["Edges, brushing, cut joints and the contractor’s margin", 14.6]
   ]
 }

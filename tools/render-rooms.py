@@ -17,7 +17,7 @@ import bpy
 import technical
 import textures
 from bpy_extras.object_utils import world_to_camera_view
-from mathutils import Vector
+from mathutils import Vector, noise
 from mathutils.geometry import tessellate_polygon
 
 house = json.load(open('config/house.json'))
@@ -31,7 +31,7 @@ OPENING = HEAD = 2.49  # top of the terrace windows
 SILL, PATIO = 0.50, 2.30  # windows to the patios
 draft = '--draft' in sys.argv
 views = [a for a in sys.argv[1:] if not a.startswith('--')] or ['living', 'dining', 'kitchen', 'bedroom', 'wardrobe', 'bathroom', 'learning', 'bathroom3', 'box', 'pool', 'terrace', 'deck', 'west', 'front', *technical.VIEWS, *samples]
-OUTSIDE = ('pool', 'terrace', 'deck', 'west', 'front')
+OUTSIDE = ('pool', 'terrace', 'deck', 'west', 'front', 'front-day')
 outside = False
 evening = False  # house lights dimmed for the evening
 DECK = -0.90
@@ -1483,49 +1483,53 @@ def outdoor_lights(plaster, pool):
 
 
 def garden():
-    """Pebble path, steel screen in front of the rock, and the land behind it, on the entrance side."""
-    # Pebbles washed out of the surface of the concrete
-    pebble = mat('pebble', (0.55, 0.51, 0.46), 0.9)
-    new, join = pebble.node_tree.nodes.new, pebble.node_tree.links.new
-    at, cells, split, ramp, bump = new('ShaderNodeNewGeometry'), new('ShaderNodeTexVoronoi'), new('ShaderNodeSeparateColor'), new('ShaderNodeValToRGB'), new('ShaderNodeBump')
-    cells.inputs['Scale'].default_value = 75
-    ramp.color_ramp.interpolation = 'CONSTANT'
-    for k, c in enumerate(((0.62, 0.58, 0.52), (0.45, 0.42, 0.38), (0.72, 0.69, 0.64), (0.36, 0.33, 0.30), (0.56, 0.46, 0.36))):
-        e = ramp.color_ramp.elements[k] if k < 2 else ramp.color_ramp.elements.new(k / 5)
-        e.position, e.color = k / 5, (*c, 1)
-    bump.invert = True
-    bump.inputs['Strength'].default_value, bump.inputs['Distance'].default_value = 0.6, 0.006
-    p = pebble.node_tree.nodes['Principled BSDF']
-    join(at.outputs['Position'], cells.inputs['Vector']); join(cells.outputs['Color'], split.inputs[0]); join(split.outputs[0], ramp.inputs[0])
-    join(ramp.outputs[0], p.inputs['Base Color']); join(cells.outputs['Distance'], bump.inputs['Height']); join(bump.outputs[0], p.inputs['Normal'])
+    """Brushed concrete from the gate to bedroom 2, the rock with its white render, and the land above it, on the entrance side."""
+    def surface(name, color, rough, tone, bump):
+        """Even colour with soft patches (scale, darkest share) and a fine grain (scale along, across, depth)."""
+        m = mat(name, color, rough)
+        new, join = m.node_tree.nodes.new, m.node_tree.links.new
+        at, patch, ramp, stretch, grain, relief = (new(f'ShaderNode{k}') for k in ('NewGeometry', 'TexNoise', 'ValToRGB', 'Mapping', 'TexNoise', 'Bump'))
+        patch.inputs['Scale'].default_value, patch.inputs['Detail'].default_value = tone[0], 5
+        for e, position, share in zip(ramp.color_ramp.elements, (0.3, 0.7), (tone[1], 1)):
+            e.position, e.color = position, (*(c * share for c in color), 1)
+        stretch.inputs['Scale'].default_value = (bump[0], bump[1], bump[0])
+        grain.inputs['Scale'].default_value, grain.inputs['Detail'].default_value = 1, 4
+        relief.inputs['Strength'].default_value, relief.inputs['Distance'].default_value = 0.5, bump[2]
+        p = m.node_tree.nodes['Principled BSDF']
+        join(at.outputs['Position'], patch.inputs['Vector']); join(patch.outputs[0], ramp.inputs[0]); join(ramp.outputs[0], p.inputs['Base Color'])
+        join(at.outputs['Position'], stretch.inputs[0]); join(stretch.outputs[0], grain.inputs['Vector']); join(grain.outputs[0], relief.inputs['Height']); join(relief.outputs[0], p.inputs['Normal'])
+        return m
 
-    a, b, kerb = -324, 2310, 1027
-    box(-1500, FRONT - 0.2, 3000, kerb + 12, -0.3, -0.055, mat('joint', (0.20, 0.17, 0.14), 1))
-    for k in range(8):  # slabs of 4 x 4 m along the house
-        x = 116 + 189 * k
-        box(x, FRONT + 0.1, x + 188.5, kerb, -0.2, -0.04, pebble)
-    box(116 - 378, FRONT + 0.1, 116 - 0.5, kerb, -0.2, -0.04, mat('brushed', (0.50, 0.465, 0.41), 0.9))
-    box(-1500, FRONT + 0.1, 116 - 378.5, kerb, -0.2, -0.045, mat('earth', (0.30, 0.22, 0.14), 1))
-    box(a, kerb, b, kerb + 12, -0.2, 0.2, mat('kerb', (0.50, 0.47, 0.42), 0.9), 0.01)
-    # Ribs 20 mm deep, every 15 cm
-    steel, face, line = mat('sheet', (0.50, 0.43, 0.33), 0.45), kerb + 5, []
-    for r in range(12):
-        z = 0.2 + 0.15 * r
-        line += [(face, z), (face, z + 0.075), (face + 0.02 / U, z + 0.09), (face + 0.02 / U, z + 0.135)]
-    line.append((face, 2.0))
-    n = len(line)
-    me = bpy.data.meshes.new('sheet')
-    me.from_pydata([tuple(P(x, y, z)) for x in (a, b) for y, z in line], [], [(i, i + 1, n + i + 1, n + i) for i in range(n - 1)])
-    me.materials.append(steel)
-    bpy.context.collection.objects.link(bpy.data.objects.new('sheet', me))
-    box(a, face - 1.4, b, kerb + 26, 1.99, 2.03, steel)
-    box(-1500, kerb + 24, 3000, 2600, -0.3, 1.94, mat('ground', (0.30, 0.22, 0.14), 1))
+    concrete = surface('brushed', (0.47, 0.455, 0.43), 0.9, (0.7, 0.86), (160, 22, 0.003))
+    foot, gate, end, slab = FRONT + 189, -705, 1690, 154  # rock 4 m from the house, joints every 3.25 m
+    box(-1500, FRONT - 0.2, 3000, foot + 12, -0.3, -0.055, mat('joint', (0.16, 0.15, 0.14), 1))
+    x = 116
+    while x < end:
+        box(x, FRONT + 0.1, min(x + slab, end) - 0.5, foot + 14, -0.2, -0.04, concrete)
+        x += slab
+    for i in range(5):  # the whole gate side
+        for j in range(4):
+            box(116 - (i + 1) * 164, foot + 14 - (j + 1) * 156, 116 - i * 164 - 0.5, foot + 14 - j * 156 - 0.5, -0.2, -0.04, concrete)
+    # The render follows the rock: soft waves, leaning back a little
+    def face(x, t):
+        waves = noise.noise((x * 0.009, t * 0.9, 1)) + 0.55 * noise.noise((x * 0.035, t * 2.4, 2)) + 0.28 * noise.noise((x * 0.1, t * 6, 3))
+        return foot + 6 + 8 * t + 11 * waves + 14 * max(0, t - 0.86) ** 1.5 / 0.14 ** 1.5
+    white = surface('render', (0.74, 0.70, 0.62), 0.95, (1.1, 0.86), (24, 24, 0.012))
+    xs, ts = [gate + 7 * i for i in range(377)], [i / 24 for i in range(25)]
+    v = [tuple(P(x, face(x, t), (2.0 + 0.14 * noise.noise((x * 0.008, 0, 5))) * t - 0.08)) for x in xs for t in ts]
+    me = bpy.data.meshes.new('render')
+    me.from_pydata(v, [], [(i * 25 + k, i * 25 + k + 1, i * 25 + k + 26, i * 25 + k + 25) for i in range(376) for k in range(24)])
+    me.materials.append(white)
+    for q in me.polygons:
+        q.use_smooth = True
+    bpy.context.collection.objects.link(bpy.data.objects.new('render', me))
+    for x in range(gate + 40, 1900, 95):  # drain pipes every 2 m
+        y = face(x, 0.12)
+        box(x, y - 1.6, x + 2.2, y + 3, 0.13, 0.177, mat('drain', (0.10, 0.10, 0.10), 0.6))
+    box(-1500, foot + 24, 3000, 2600, -0.3, 1.86, mat('ground', (0.30, 0.22, 0.14), 1))
     rnd = random.Random(4)
     for i in range(170):
-        bush(rnd.uniform(-600, 1300), rnd.uniform(1080, 1500), 1.9, rnd.uniform(0.22, 0.45), 300 + i)
-    for x, y in ((835, 848), (953, 848), (985, 1007)):
-        pot(x, y, 0.62, 0.27)
-        bush(x, y, 0.62, 0.32, x)
+        bush(rnd.uniform(-600, 1300), rnd.uniform(1080, 1500), 1.84, rnd.uniform(0.22, 0.45), 300 + i)
 
 
 def rubble():
@@ -1967,6 +1971,7 @@ CAMERAS = {  # position, target (plan units and metres), lens
     'west': ((-235, -120, 2.3), (75, 230, -0.6), 19),
     'deck': ((372, 215, 1.65), (1000, 205, -0.55), 20),
     'front': ((1190, 985, 1.65), (590, 842, 1.5), 18),
+    'front-day': ((1235, 872, 1.6), (820, 985, 1.2), 18),
 }
 
 
@@ -2001,7 +2006,7 @@ def setup(view):
         sky, power = ((0.55, 0.68, 0.92), 0.8) if view == 'collectors' else ((0.8, 0.9, 1), 0.10)
         sc.view_settings.exposure = 0.0 if view == 'collectors' else 0.2
     else:
-        if view == 'front':
+        if view.startswith('front'):
             entrance_side()
         elif outside:
             exterior(view)
@@ -2028,7 +2033,19 @@ def setup(view):
     w.node_tree.nodes['Background'].inputs[0].default_value = (*sky, 1)
     w.node_tree.nodes['Background'].inputs[1].default_value = power
     sc.world = w
-    if outside:
+    if view == 'front-day':  # sun from the pool side, lamps off
+        for o in bpy.data.objects:
+            if o.type == 'LIGHT':
+                o.data.energy = 0
+        for m in mats.values():
+            for n in m.node_tree.nodes:
+                if 'Emission Strength' in n.inputs or n.type == 'EMISSION':
+                    n.inputs['Strength' if n.type == 'EMISSION' else 'Emission Strength'].default_value = 0
+        w.node_tree.nodes['Background'].inputs[0].default_value, w.node_tree.nodes['Background'].inputs[1].default_value = (0.42, 0.60, 0.92, 1), 0.9
+        bpy.ops.object.light_add(type='SUN', rotation=(math.radians(38), 0, math.radians(200)))
+        bpy.context.object.data.energy, bpy.context.object.data.angle, bpy.context.object.data.color = 4.2, 0.01, (1, 0.93, 0.82)
+        sc.view_settings.exposure = -0.3
+    elif outside:
         dusk(w)
         sc.view_settings.exposure = 3.9
     if view in samples:
