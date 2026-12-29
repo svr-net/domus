@@ -1,6 +1,7 @@
 // Builds docs/air-conditioning.html and .pdf from config/hvac.json: the units, what is left to do to finish them, and its cost.
 import fs from 'node:fs';
 import path from 'node:path';
+import { priceFrom } from './costs.js';
 import { airconUse } from './heat.js';
 import { STYLE, euro, link, publish, table } from './page.js';
 
@@ -19,21 +20,20 @@ const small = units.find((u) => u.indoor.startsWith('FBA50'));
 const wall = units.find((u) => u.type === 'wall');
 const height = small.size[1];
 const input = sum(units.map((u) => u.input));
-const control = Math.round(sum(costs.aircon.map(([, n, each]) => n * each)) * (1 + (costs.contingency ?? 0)) / 100) * 100;
+const control = Math.round(sum(costs.aircon.map(([, n, each]) => n * each)) / 100) * 100;
 
 // Cost of finishing the work: what is still to pay, and what the installer's contract covers.
 const money = (rows) => sum(rows.map(([, n, each]) => n * each));
 const net = (groups) => sum(groups.map(([, rows]) => money(rows)));
-const finishCost = net(finish.toPay) * (1 + finish.contingency);
+const finishCost = net(finish.toPay);
 const hundreds = (v) => euro(Math.round(v / 100) * 100);
 const thousands = (v) => euro(Math.round(v / 1000) * 1000);
 const price = (v) => (Number.isInteger(v) ? euro(v) : `€${v.toFixed(2)}`);
-const line = ([name, n, each, basis, note]) => [name, n, price(each), euro(n * each), basis, note];
-const HEAD = ['Item', 'Quantity', 'Each', 'Cost', 'Basis', 'Note'];
+const line = ([name, n, each, basis, note, shop]) => [name, n, price(each), euro(n * each), priceFrom(basis, shop), note];
+const HEAD = ['Item', 'Quantity', 'Each', 'Cost', 'Price from', 'Note'];
 const costTable = (groups, label, cls) => table(HEAD, [
   ...groups.flatMap(([name, rows]) => [...rows.map(line), { total: [name, '', '', euro(money(rows)), '', ''] }]),
-  [`Contingency, ${finish.contingency * 100}%`, '', '', euro(net(groups) * finish.contingency), '', ''],
-  { total: [label, '', '', euro(net(groups) * (1 + finish.contingency)), '', ''] },
+  { total: [label, '', '', euro(net(groups)), '', ''] },
 ], cls);
 
 // Plan. Unit positions are read from the site photos, the rest is a proposal.
@@ -120,7 +120,7 @@ const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>
 
 <h2>Where it stands</h2>
 ${table(['Unit', 'Hangs in', 'Unit in place', 'Copper pipes at the unit', 'Cable to outdoor unit', 'Drain', 'Air ducts and outlets', 'Wall controller'], units.map((u) => [`${u.id}, ${u.name.toLowerCase().replace(/^./, (x) => x.toUpperCase())}`, u.place, ...u.status.map(state)]), 'tight state')}
-<p class="note"><strong>Still to pay: about ${hundreds(finishCost)}, VAT included,</strong> likely ${hundreds(finishCost * 0.8)} to ${hundreds(finishCost * 1.35)}, for the drains and the electrical work. Everything else is taken as covered by the installer’s contract. Get that in writing, above all for the air ducts and grilles. If the contract does not cover them, they would cost about ${thousands(money(finish.installer[0][1]) * (1 + finish.contingency))} more.</p>
+<p class="note"><strong>Still to pay: about ${hundreds(finishCost)}, VAT included,</strong> likely ${hundreds(finishCost * 0.8)} to ${hundreds(finishCost * 1.35)}, for the drains and the electrical work. Everything else is taken as covered by the installer’s contract. Get that in writing, above all for the air ducts and grilles. If the contract does not cover them, they would cost about ${thousands(money(finish.installer[0][1]))} more.</p>
 <h3>Settle these four before any ceiling is closed</h3>
 <ol class="tight">
 <li><strong>Air ducts in writing.</strong> The photos show no duct, air box or grille yet. The contract should name them, room by room.</li>
@@ -218,13 +218,13 @@ ${table(['Work', 'What the photos show', 'What to do', 'Who, and is it paid?'], 
 ${costTable(finish.toPay, 'Total, VAT included', 'tight')}
 <ul class="tight">
 <li><strong>This is a budget, not a quote.</strong> All figures here are estimates. Ask the plumber and the electrician for prices.</li>
-<li><strong>Not included:</strong> the units, the work in the installer’s contract, the plasterboard, a crane, and control by the app at about ${euro(control)}, which is in the solar specification.</li>
+<li><strong>Not included:</strong> a reserve, the units, the work in the installer’s contract, the plasterboard, a crane, and control by the app at about ${euro(control)}, which is in the solar specification.</li>
 </ul>
 
 <h2 class="page">Taken as covered by the installer’s contract</h2>
 <p style="max-width:none">Use this as a checklist, and ask the installer to confirm each line in writing. The amounts are not in the budget. They show what the work would cost if it is not covered.</p>
 ${costTable(finish.installer, 'Total, if none of it is covered', 'dense')}
-<p class="meta" style="max-width:none">Shop prices were seen online on ${checked} in France and Germany. Greek prices and delivery will differ. Air boxes are made to order for each unit, so they should be ordered early.</p>
+<p class="meta" style="max-width:none">A shop’s name links to the price seen online on ${checked}, in France or Germany. Greek prices and delivery will differ. Air boxes are made to order for each unit, so they should be ordered early.</p>
 
 <h2 class="page">Photos of the equipment</h2>
 <div class="products three">${PHOTOS.map(([file, title, text]) => `<figure><img src="images/product-${file}.jpg" alt="${title}"><figcaption><strong>${title}</strong>${text}</figcaption></figure>`).join('')}</div>

@@ -1,6 +1,7 @@
 // Builds docs/pool-plant-room.html and .pdf from config/pool.json, so the settings always match the app.
 import fs from 'node:fs';
 import path from 'node:path';
+import { priceFrom } from './costs.js';
 import { STYLE, WIRING, euro, link, publish, table } from './page.js';
 
 const config = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, '..', 'config/pool.json'), 'utf8'));
@@ -9,8 +10,7 @@ const { plan } = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, '..',
 const GROUPS = [['water', 'Water circuit'], ['treatment', 'Water treatment'], ['room', 'Room and panel'], ['control', 'App control'], ['robot', 'Pool robot'], ['labour', 'Labour']];
 const sum = (list) => list.reduce((a, [, count, price]) => a + count * price, 0);
 const hundred = (v) => euro(Math.round(v / 100) * 100);
-const net = GROUPS.reduce((a, [key]) => a + sum(costs[key]), 0);
-const total = net * (1 + costs.contingency);
+const total = GROUPS.reduce((a, [key]) => a + sum(costs[key]), 0);
 const range = `${hundred(total * 0.8)} to ${hundred(total * 1.25)}`;
 
 const span = ([from, to]) => { const [a, b] = [from, to].map((t) => Number(t.slice(0, 2)) + Number(t.slice(3)) / 60); return (b - a + 24) % 24; };
@@ -20,7 +20,7 @@ const energy = Object.entries(speeds).reduce((a, [s, x]) => a + (daily[s] * x.wa
 const backwash = (water.backwashFlow * water.backwashMinutes) / 60;
 
 const costRows = GROUPS.flatMap(([key, name]) => [
-  ...costs[key].map(([item, count, price, basis, note]) => [item, count, `€${price.toFixed(2)}`, euro(count * price), basis.replace(' ', '&nbsp;'), note]),
+  ...costs[key].map(([item, count, price, basis, note, shop]) => [item, count, `€${price.toFixed(2)}`, euro(count * price), priceFrom(basis, shop), note]),
   [`<strong>${name}</strong>`, '', '', `<strong>${euro(sum(costs[key]))}</strong>`, '', ''],
 ]);
 
@@ -295,14 +295,13 @@ ${table(['Unit', 'Terminal', 'Connect to', 'Note'], [
 </div></div>
 
 <h2 class="page">Cost of the plant room and robot</h2>
-${table(['Item', 'Number', 'Each', 'Cost', 'Basis', 'Note'], [
+${table(['Item', 'Number', 'Each', 'Cost', 'Price from', 'Note'], [
   ...costRows,
-  [`Contingency, ${costs.contingency * 100}%`, '', '', euro(net * costs.contingency), '', `Likely range of the total: ${range}`],
-  { total: ['Total, VAT included', '', '', euro(total), '', ''] },
+  { total: ['Total, VAT included', '', '', euro(total), '', 'No reserve is included'] },
 ], 'dense')}
 
 <h2 class="page">Confirm before ordering</h2>
-<p class="meta"><strong>About the cost on the page before:</strong> it is a budget, not a quote. “Shop price” was seen online on ${costs.checked}, mostly at shops in other EU countries, without delivery. The rest are assumptions to replace with quotes. “What it includes” lists what is left out.</p>
+<p class="meta"><strong>About the cost on the page before:</strong> it is a budget, not a quote. A shop’s name links to the price seen online on ${costs.checked}, mostly at shops in other EU countries, without delivery. The rest are assumptions to replace with quotes. “What it includes” lists what is left out.</p>
 <ol class="tight">
 <li><strong>What is there now or already bought.</strong> Send photos of the plant room, or the contractor’s equipment list. This is the biggest open point in the cost.</li>
 <li><strong>The overflow edge.</strong> Its length, and whether it is a slot or a falling sheet.</li>

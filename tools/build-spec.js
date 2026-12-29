@@ -82,7 +82,7 @@ const blu = byDevice('BLU Wall Switch 4');
 const modules230 = sum(points.filter((p) => p.by !== 'BLU Wall Switch 4'), (p) => Math.ceil(p.buttons.length / 2));
 const stripOf = (c) => c.length * (c.strips ?? 1); // the laundry and toilet lines have two strips side by side
 const metresOf = (ip, high = false) => sum(linear.filter((c) => c.ip === ip && strong(c) === high), stripOf);
-const order = (m) => Math.ceil(m * 1.1);
+const order = (m) => Math.ceil(m - 1e-9);
 const totalSpots = sum(linear, (c) => c.replacesSpots ?? 0);
 const totalCeiling = sum(linear, (c) => c.replacesCeiling ?? 0);
 const capital = (s) => s[0].toUpperCase() + s.slice(1);
@@ -148,12 +148,12 @@ const priced = (list) => list.map(([item, quantity, unit, key, note]) => {
   const listed = key in prices.listed;
   const price = listed ? prices.listed[key] : prices.estimated[key];
   if (price === undefined) throw new Error(`No price for ${key}`);
-  return { item, quantity, unit, note, listed, price, total: quantity * price };
+  const shop = prices.shops[key];
+  if (listed && !shop) throw new Error(`No shop for ${key}`);
+  return { item, quantity, unit, note, listed, price, shop, total: quantity * price };
 });
-// The fan and room light cables run above the plasterboard: from each light point to its box, 0.6 m to the lounge fan, 0.9 m to each bedroom fan, and 8 m from the living room driver to the television side.
-const withFan = (c) => fans.some((f) => f.room === c.room);
-const fanCable = Math.ceil(sum(linear.filter(withFan), (c) => c.hiddenCable ?? 0) + 0.6 + 2 * 0.9 + 8);
-const otherCable = Math.ceil(sum(linear.filter((c) => !withFan(c)), (c) => c.hiddenCable ?? 0) + 3 + 9); // 3 m down to the pantry shelf, 9 m to the motion sensors
+// Light cables above the plasterboard: from each light point to its box, 3 m down to the pantry shelf, 9 m to the motion sensors, and 8 m from the living room driver to the television side. The fan cables are already there.
+const lightCable = Math.ceil(sum(linear, (c) => c.hiddenCable ?? 0) + 3 + 9 + 8);
 const lightItems = priced([
   ['Shelly Plus RGBW PM', count('Plus RGBW PM'), '', 'Plus RGBW PM', 'One per light unit'],
   ['Shelly Pro RGBWW PM', count('Pro RGBWW PM'), '', 'Pro RGBWW PM', 'Island'],
@@ -174,13 +174,13 @@ const lightItems = priced([
   ['Recessed profile with opal cover', order(sum(grooved, (c) => c.length)), 'm', 'profile recessed', `Wall cabinets, sideboard, hall shelf and pantry shelf, ${n(sum(grooved, (c) => c.length))} m net`],
   ['Cutting the grooves for it', Math.ceil(sum(grooved, (c) => c.length)), 'm', 'flush fitting', 'By the joiner'],
   ['Small profile, island and under the basins', order(sum([...existing, ...basins], (c) => c.length)), 'm', 'profile small', `${n(sum(basins, (c) => c.length))} m net for the basins. At the island, reuse what is installed where possible`],
-  ['Cable in conduit, from light point to driver', otherCable, 'm', 'ceiling cable', `With ${n(sum(basins, (c) => c.hiddenCable))} m in the walls to the basins, 3 m to the pantry shelf and 9 m to the sensors`],
+  ['Cable in conduit, from light point to driver', lightCable, 'm', 'ceiling cable', `With ${n(sum(basins, (c) => c.hiddenCable))} m in the walls to the basins, 8 m to the television side, 9 m to the sensors`],
   ['Plastic boxes for the controllers, above the ceiling', above.length - damp.length, '', 'box', 'Dry rooms'],
   ['The same, IP65', damp.length, '', 'box IP65', 'Bathrooms and toilets'],
   ['Service hatches, 30 × 30 cm', hatches.length - damp.length, '', 'hatch', 'Aluminium frame, plasterboard door'],
   ['The same, moisture-resistant', damp.length, '', 'hatch damp', 'Bathrooms and toilets'],
   ['Fitting the hatches', hatches.length, '', 'hatch fitting', 'By the ceiling builder'],
-  ['Double push buttons, 250 V', modules230, '', 'button module', 'Insert and rocker, two buttons each'],
+  ['Double push buttons, 250 V', modules230, '', 'button module', `Insert €17.28 and ${link('https://www.elektro-wandelt.de/GIRA-329503-Wippe-2f-System-55-Reinweiss.html', 'rocker')} €4.98, two buttons each`],
   ['Frames', wiredCount, '', 'frame', ''],
   ['Wi-Fi access points', 3, '', 'access point', 'Two may be enough'],
   ['Small UPS for the network', 1, '', 'ups', ''],
@@ -191,9 +191,8 @@ const fanItems = priced([
   ['Lucci Air Climate IV, 132 cm, white, no light', fans.filter((f) => f.diameter === 1.32).length, '', 'fan Climate IV 132', 'Bedrooms. Remote control included'],
   ['Lucci Air Whitehaven, 142 cm, white, no light', fans.filter((f) => f.diameter === 1.42).length, '', 'fan Whitehaven 142', 'Living room. Remote control included'],
   ['Shelly 1 Mini Gen4', fans.length, '', '1 Mini Gen4', 'One per fan'],
-  ['Concrete anchors, fixings and cable', fans.length, 'set', 'fan sundries', 'Anchors approved for ceilings'],
+  ['Concrete anchors and fixings', fans.length, 'set', 'fan sundries', 'Anchors approved for ceilings. The cables are already there'],
   ['Steel support, from the concrete to the ceiling board', fans.length, '', 'fan support', 'About 48 cm high and stiff, for 30 kg'],
-  ['Cable in conduit above the ceiling', fanCable, 'm', 'ceiling cable', 'Before the boards go up'],
 ]);
 const { hours } = prices.work;
 const work = (list) => list.map(([task, quantity, each]) => ({ task, quantity, each, hours: quantity * each, total: quantity * each * prices.work['hourly rate'] }));
@@ -211,9 +210,8 @@ const outMetres = sum([...strips5, ...strips12], (c) => c.length);
 // Garden stairs: the lines as budgeted, against one sensor lamp (€22) with a box (€5) per lit step and 12 m of cable.
 const stairs = outside.find((c) => c.id === 'E11');
 const lit = (upper) => stairs.fixtures.filter(([a, b]) => (a[1] === b[1]) === upper).length;
-const margin10 = 1 + prices.contingency;
-const stairLines = stairs.length * ((prices.estimated['strip steps'] + prices.estimated['profile outdoor']) * 1.1 + prices.estimated['outdoor groove'] + prices.work.hours['outdoor strip metre'] * prices.work['hourly rate']) * margin10;
-const stairLamps = (k) => (k * (22 + 5 + prices.work.hours['wall lamp'] * prices.work['hourly rate']) + 12 * prices.estimated['outdoor cable']) * margin10;
+const stairLines = stairs.length * ((prices.estimated['strip steps'] + prices.estimated['profile outdoor']) + prices.estimated['outdoor groove'] + prices.work.hours['outdoor strip metre'] * prices.work['hourly rate']);
+const stairLamps = (k) => k * (22 + 5 + prices.work.hours['wall lamp'] * prices.work['hourly rate']) + 12 * prices.estimated['outdoor cable'];
 const poolLip = 10.7; // the two wall parts; over the bench the strip sits under the bench edge
 const outdoorItems = priced([
   ['Shelly Pro RGBWW PM', cabinets.length, '', 'Pro RGBWW PM', 'One per cabinet'],
@@ -266,7 +264,7 @@ const hundred = (v) => euro(round(v, 100));
 const rangeOf = (b) => `${hundred(b.total - b.margin)} to ${hundred(b.total + b.margin)}`;
 const indoorTotal = cost.light.total + cost.style.total + cost.fan.total;
 const indoorMargin = cost.light.margin + cost.style.margin + cost.fan.margin;
-const existingSaving = sum(existing, (c) => c.length * 1.1 * (prices.estimated[`strip ${c.ip}`] + prices.estimated['profile small']));
+const existingSaving = sum(existing, (c) => c.length * (prices.estimated[`strip ${c.ip}`] + prices.estimated['profile small']));
 
 // Light level per room: lumens needed scale with the target, because the room and fittings stay the same.
 const COLOURS = { 2700: ['Warm', '#ffb765'], 3000: ['Soft white', '#ffd59c'], 4000: ['Neutral white', '#fff1da'] };
@@ -336,7 +334,7 @@ const RENDERS = [
 const OUTDOOR_RENDERS = [
   ['terrace', 'Living veranda and main steps', 'The lamps are only where the cables are: on the front of the pillars (E1 and E2) and on each side of the sliding door (A.52.4). There is no light in the veranda ceiling. Strips under every second step edge (E3) are dimmed to a trace.'],
   ['pool', 'House from the pool', 'The pool line (E8) leads. Steps (E3 and E4) and the veranda seat (E7) stay faint. The lamps on the front of the pillars (E1 and E2) draw narrow beams up and down, and those beside the doors light the veranda behind.'],
-  ['deck', 'Pool deck from the side terrace', 'From the house the pool reads as a sheet of lit water, because the strip is hidden under the stone lip. The line under the veranda seat (E7) is at the right.'],
+  ['deck', 'Pool deck from the side terrace', 'From the house the pool reads as a sheet of lit water, because the strip is hidden under the stone lip. The line under the veranda seat (E7) is at the right. The steel strip in the floor is the cover of the rain channel.'],
   ['front', 'Entrance side', 'The lamps are only where the cables are: four on the laundry terrace, two in the entrance recess, two beside the kitchen window and one at toilet 2 and at each bathroom. Each has its own motion sensor, and here all are on. Stone walls and beams follow your site photos. The concrete driveway, the earth-coloured rock, and the planters with solar spots are the ones in the entrance document.'],
   ['west', 'West terrace and garden stairs', 'A faint line at the foot of the glass railing (E10) marks the edge of the terrace. Every second step of the garden stairs is lit (E11), on both flights down to the plant room. The lower flight is seen from above here, so only the glow of its lights shows. The concrete box beside the pool is empty.'],
 ];
@@ -524,7 +522,7 @@ ${table(['Room', 'Line', 'Length', 'Average level alone', 'All together', 'Switc
 <li>They run 50 cm from the sliding doors, 50 cm in front of the wardrobe and 50 cm from the dressing table wall, and do not touch. The mural wall has none.</li>
 <li><strong>Wardrobe:</strong> at most 65 cm deep and about 3.2 m long. It starts 30 cm from the sliding door wall, where the air slot is, and ends before the light switch beside the room door. There is no television. The sockets drawn on that wall are behind the wardrobe, so close them or use one for a light inside.</li>
 <li><strong>Bed:</strong> it moves ${BED_MOVE} cm away from the sliding doors, so it stands in the middle of the room, 1.35 m from each side wall. </li>
-<li><strong>Fan:</strong> over the end of the bed and not over the pillows, 2.16 m from the mural wall. It is about 0.9 m from the light point, so extend its cable. Keep the air duct behind it at least 30 cm from the steel support.</li>
+<li><strong>Fan:</strong> over the end of the bed and not over the pillows, 2.16 m from the mural wall. Its cable is already there. Check that it reaches, because the fan is about 0.9 m from the light point on the electrical plan. Keep the air duct behind it at least 30 cm from the steel support.</li>
 </ul></div></div>
 <div class="cols"><div>
 <h3>Kitchen: two open corners round the island</h3>
@@ -622,7 +620,7 @@ ${table(['Light', 'What it does', 'Size', 'Load', 'Evening scene'], [
 
 <h2 class="page">Ceiling fans</h2>
 <div class="cols"><div>
-<div class="products fans"><figure><img src="images/product-fan-climate-iv.jpg" alt="White three-blade fan with straight blades"><figcaption><strong>Climate IV, 132 cm: bedrooms (F1, F2)</strong>White NL (no light), 35 W DC, 6 speeds, 4.4 kg, 31.5 cm high. €259 each</figcaption></figure><figure><img src="images/product-fan-whitehaven.jpg" alt="White three-blade fan with a short neck"><figcaption><strong>Whitehaven, 142 cm: living room (F4, F5)</strong>White, no light, 35 W DC, 6 speeds, 4.8 kg, 30 cm high. €329 each</figcaption></figure></div>
+<div class="products fans"><figure><img src="images/product-fan-climate-iv.jpg" alt="White three-blade fan with straight blades"><figcaption><strong>Climate IV, 132 cm: bedrooms (F1, F2)</strong>White NL (no light), 35 W DC, 6 speeds, 4.4 kg, 31.5 cm high. €259 each</figcaption></figure><figure><img src="images/product-fan-whitehaven.jpg" alt="White three-blade fan with a short neck"><figcaption><strong>Whitehaven, 142 cm: living room (F4, F5)</strong>White, no light, 35 W DC, 6 speeds, 4.8 kg, 30 cm high. ${euro(prices.listed['fan Whitehaven 142'])} each</figcaption></figure></div>
 ${table(['Item', 'Requirement'], [
   ['Where', 'Living room, over the sofa and over the dining table. Both bedrooms, over the end of the bed'],
   ['Height', 'Lucci Air asks for blades at least 2.3 m above the floor. Here they are at about 2.7 m or more'],
@@ -638,9 +636,9 @@ ${table(['Item', 'Requirement'], [
 <li><strong>Supply.</strong> There must be a permanent live, a neutral and an earth at the light point. The light and the fan share it.</li>
 <li><strong>Isolation.</strong> The manual asks for a switch that cuts all poles, and for a separate one per fan, so that each remote can be paired on its own. The Shelly switches only the live wire, so the breaker must provide the full cut.</li>
 <li><strong>Shelly.</strong> Place it above the ceiling, in the box with the light controller, not inside the fan. In the living room, one box serves both fans.</li>
-<li><strong>Hidden cables.</strong> Every fan cable runs in conduit above the board and comes out under the fan’s own cover. Supports and cables go in before the ceiling is closed.</li>
+<li><strong>Hidden cables.</strong> The fan cables are already there. They stay above the board and come out under the fan’s own cover. Check that each one reaches, and fit the supports, before the ceiling is closed.</li>
 </ul></div></div>
-<p class="meta">The 2.3 m, 0.3 m, 30 kg and isolation rules come from Lucci Air manuals for similar DC fans. Follow the booklet in the box. Order the “NL” (no light) versions. The Climate IV with a light looks the same and has a different code. Greek shops list the Climate IV white NL as 8021610330.</p>
+<p class="meta">The 2.3 m, 0.3 m, 30 kg and isolation rules come from Lucci Air manuals for similar DC fans. Follow the booklet in the box. Order the “NL” (no light) versions. The Climate IV with a light looks the same and has a different code. Greek shops list the Climate IV white NL as 8021610330, and the Whitehaven white NL as 9333509136439.</p>
 
 <h2 class="page">Wall switches</h2>
 <div class="products five">${gallery(SWITCHES).replace(/^<div class="products">|<\/div>$/g, '')}</div>
@@ -859,15 +857,14 @@ ${table(['Summary', 'Indoor lighting', 'Pendants and lamp', 'Fans', 'Outdoor pro
   ['Materials', euro(cost.light.materials), euro(cost.style.materials), euro(cost.fan.materials), euro(cost.outdoor.materials), 'From the price tables'],
   ['Electrician', euro(cost.light.labour), euro(cost.style.labour), euro(cost.fan.labour), euro(cost.outdoor.labour), `Estimated hours at ${unitEuro(prices.work['hourly rate'])} with VAT`],
   ['Electrical certificates', euro(cost.light.extras), '', '', euro(cost.outdoor.extras), 'Estimate'],
-  ['Contingency', euro(cost.light.contingency), euro(cost.style.contingency), euro(cost.fan.contingency), euro(cost.outdoor.contingency), `${prices.contingency * 100}% of the above`],
   { total: ['Total, VAT included', euro(cost.light.total), euro(cost.style.total), euro(cost.fan.total), euro(cost.outdoor.total), ''] },
   ['Likely range', rangeOf(cost.light), rangeOf(cost.style), rangeOf(cost.fan), rangeOf(cost.outdoor), `${prices.estimateMargin * 100}% either way, except on shop prices`],
 ], 'tight')}
 <ul class="tight" style="max-width:none">
-<li>This is a budget, not a quote. “Shop price” is a price seen online on 25 or 26 December 2026, VAT included, without delivery. All but the Whitehaven fan were checked again on 28 December. Lamps and bulbs are at their normal prices, not the offer. “Estimate” is an assumption to replace with real quotes. Electricians: a published Greek rate of about €40 plus VAT.</li>
+<li>This is a budget, not a quote. A shop’s name under “Price from” is a link to the price seen online between 25 and 29 December 2026, with VAT and without delivery. Lamps and bulbs are at their normal prices, not the offer. “Estimate” is an assumption to replace with real quotes. Electricians: a published Greek rate of about €40 plus VAT.</li>
 <li>If the island strip is already installed and can stay, materials cost about ${hundred(existingSaving)} less.</li>
-<li>The outdoor budget still has all 125 m of new cable. If the light cables at the seat wall and pool can be used, an estimated 60 m falls away, which saves about ${hundred(60 * prices.estimated['outdoor cable'] * (1 + prices.contingency))}.</li>
-<li>Quantities include 10% waste, except the pool strip. Not included: the plasterboard ceilings, mirrors, furniture, trees, repainting, lifting paving, emptying the pool, design fees and hidden problems.</li>
+<li>The outdoor budget still has all 125 m of new cable. If the light cables at the seat wall and pool can be used, an estimated 60 m falls away, which saves about ${hundred(60 * prices.estimated['outdoor cable'])}.</li>
+<li>Quantities have nothing extra for waste, so round up to whole rolls and lengths when you order. Not included: a reserve, the plasterboard ceilings, mirrors, furniture, trees, repainting, lifting paving, emptying the pool, design fees and hidden problems.</li>
 </ul>
 
 <h2 class="page">Confirm before ordering</h2>
@@ -887,13 +884,13 @@ ${table(['Summary', 'Indoor lighting', 'Pendants and lamp', 'Fans', 'Outdoor pro
 </ol>
 
 <h2 class="page">Sources</h2>
-<p>Checked on 25 to 28 December 2026.</p>
+<p>Checked on 25 to 29 December 2026. The shops of all prices are linked in the price tables.</p>
 <ul class="tight dense">
 <li>Shelly: ${[['Plus RGBW PM', 'shelly-plus-rgbw-pm'], ['Pro RGBWW PM', 'shelly-pro-rgbww-pm'], ['i4 Gen4', 'shelly-i4-gen4'], ['BLU Wall Switch 4', 'shelly-blu-wall-switch-4']].map(([t, u]) => link(`https://www.shelly.com/blogs/documentation/${u}`, t)).join(', ')}, ${link('https://kb.shelly.cloud/knowledge-base/shelly-wall-switch-1-2-and-4', 'Wall Switch 1, 2 and 4 rating')}, ${link('https://www.shelly.com/de/products/shelly-dimmer-gen3', 'Dimmer Gen3')}, ${link('https://www.shelly.com/es/products/shelly-plug-s-gen3-2', 'Plug S Gen3')}, ${link('https://www.shelly.com/', 'prices')}</li>
 <li>Shelly guides: ${link('https://shelly.guide/en/application-guide/led-strip-control/', 'LED strip control')}, ${link('https://shelly-api-docs.shelly.cloud/gen2/ComponentsAndServices/HTTP', 'passwords in addresses')}</li>
 <li>Motion sensors: ${link('https://www.rayzeek.com/products/rz038-12v-24v', 'Rayzeek RZ038')}, ${link('https://shelly.pt/wp-content/uploads/2024/06/Shelly-Plus-RGBW-PM-multilingual-printed-user-and-safety-guide.pdf', 'Shelly guide with the input wiring')}, ${link('https://shelly-api-docs.shelly.cloud/gen2/ComponentsAndServices/Webhook', 'actions with hours')}</li>
 <li>Strip and profiles: ${link('https://ledtek.fi/en/product/cri90-cob-led-nauha-3000k-12w-24v-luxus-2/', 'Ledtek COB strip')}, ${link('https://ledokosmos.gr/profil-alouminiou/trimless-choneeta/profil-yepsosanithas-2m-cubalux.html', 'Cubalux flush profile')}, ${link('https://www.kanlux.com/en/product/39136/EXIN-LED-PIR-O-B-NW', 'Kanlux sensor stair lamp')} and ${link('https://www.led-lumino.sk/produkt/svietidla/interierove/nastenne-interierove/schodiskove-svietidlo-exin-led-pir-230v-2-5w-50lm-4000k-cierne', 'its price')}</li>
-<li>Push buttons: ${link('https://www.elektro-wandelt.de/GIRA-315500-Wipptaster-Wechsler-2f-Einsatz.html', 'Gira 315500 insert')}, ${link('https://www.elektro-wandelt.de/GIRA-329503-Wippe-2f-System-55-Reinweiss.html', 'Gira 329503 rocker')}. Fans: ${link('https://www.e-lucehabitat.gr/showprod.php?id=10644', 'Climate IV price')}, ${link('https://pyrostia.gr/anemistiras-orofis-climate-iv-white-lucci-air', 'Climate IV data')}, ${link('https://www.beacon.gr/en/xoris-fota/lucci-air-Whitehaven%20-dc-white-nl.html', 'Whitehaven price')}, ${link('https://beaconlighting-europe.com/collections/lucci-air-deckenventilator', 'Beacon Lighting Europe')}, ${link('https://www.meerdanlicht.nl/media/user_manuals/510523_IM.pdf', 'Lucci Air DC manual')}</li>
+<li>Push buttons: ${link('https://www.elektro-wandelt.de/GIRA-315500-Wipptaster-Wechsler-2f-Einsatz.html', 'Gira 315500 insert')}, ${link('https://www.elektro-wandelt.de/GIRA-329503-Wippe-2f-System-55-Reinweiss.html', 'Gira 329503 rocker')}. Fans: ${link(prices.shops['fan Climate IV 132'][1], 'Climate IV price')}, ${link('https://pyrostia.gr/anemistiras-orofis-climate-iv-white-lucci-air', 'Climate IV data')}, ${link(prices.shops['fan Whitehaven 142'][1], 'Whitehaven price')}, ${link('https://www.beacon.gr/en/xoris-fota/lucci-air-Whitehaven%20-dc-white-nl.html', 'the same fan at another shop, €329')}, ${link('https://beaconlighting-europe.com/collections/lucci-air-deckenventilator', 'Beacon Lighting Europe')}, ${link('https://www.meerdanlicht.nl/media/user_manuals/510523_IM.pdf', 'Lucci Air DC manual')}</li>
 <li>Drivers: ${['XLG-75', 'XLG-150', 'XLG-200', 'HLG-480H'].map((w) => link(`https://www.meanwell.com/Upload/PDF/${w}/${w}-SPEC.PDF`, w)).join(', ')}, ${link('https://www.longlife-led.de/Mean-Well-XLG-75-24-A-LED-Netzteil-74.4W-24V-3.1A-IP67-Schaltnetzteil-CV/4336', 'XLG-75-24-A price')}</li>
 <li>Outside lamps: ${link('https://toled.gr/shop/aplika-up-down-2xgu10-exoterikou-xorou-mavro-plastiko-ip65-sl8211gu10b/', 'ACA SL8211GU10B')}, ${link('https://toled.gr/shop/laba-led-gu10-dimmable-65w-120-2700k-575lm-44122573/', 'Radium GU10, 120°')}, ${link('https://toled.gr/shop/laba-led-gu10-dimmable-65w-36-2700k-575lm-43922570/', 'Radium GU10, 36°')}, ${link('https://www.shelly.com/products/shelly-dimmer-gen3', 'Dimmer Gen3 and Bypass')}</li>
 <li>Lamps with a sensor, read as search summaries: ${link('https://www.hornbach.de/p/prios-tetje-mit-bewegungsmelder-modern-in-schwarz-aus-aluminium-2-flammig-gu10/12340775/', 'Prios Tetje')}, ${link('https://into-led.com/en/blenda-with-sensor-black-2700k-5446276.html', 'Blenda')}, ${link('https://www.obi.de/p/7213598/steinel-led-aussenleuchte-l-810-sc-anthrazit', 'Steinel L 810 SC')} and ${link('https://www.galaxus.de/en/s14/product/steinel-l-810-sc-679-lm-ip44-outdoor-wall-lamp-37314786', 'its wireless groups')}</li>

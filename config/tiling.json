@@ -46,23 +46,22 @@
     "pool": { "name": "Pool floor, walls and steps", "price": 50 }
   },
   "products": {
-    "H40 Gel": { "class": "C2TE S1", "what": "Flexible adhesive", "pack": 25, "unit": "bag", "price": 19, "listed": true, "shop": "Aggelakis, Chania" },
-    "H40 Advanced": { "class": "C2F TE S1", "what": "Fast, flexible adhesive", "pack": 25, "unit": "bag", "price": 30, "listed": false, "shop": "Aggelakis, Chania: price of the older H40 Eco Rapid" },
-    "Fugabella Color": { "class": "CG2 WA", "what": "Cement grout", "pack": 3, "unit": "pack", "price": 10.5, "listed": false, "shop": "Lemonakis, Heraklion: price of Fugabella Living" },
-    "Fugalite Color": { "class": "RG", "what": "Epoxy grout", "pack": 3, "unit": "pack", "price": 34.3, "listed": true, "shop": "Lemonakis, Heraklion" },
-    "Aquastop Nanoflex": { "class": "CM O1P", "what": "Waterproofing under tiles", "pack": 20, "unit": "bag", "price": 67, "listed": true, "shop": "Lemonakis, Heraklion" },
-    "Planogel Rheo": { "class": "CT-C30-F7", "what": "Self-levelling, indoors only", "pack": 25, "unit": "bag", "price": 30, "listed": false, "shop": "No price found in Crete, so an Italian shop price" }
+    "H40 Gel": { "class": "C2TE S1", "what": "Flexible adhesive", "pack": 25, "unit": "bag", "price": 19, "listed": true, "shop": "Aggelakis, Chania", "address": "https://www.iaggelakis.gr/" },
+    "H40 Advanced": { "class": "C2F TE S1", "what": "Fast, flexible adhesive", "pack": 25, "unit": "bag", "price": 30, "listed": false, "shop": "Aggelakis, Chania: price of the older H40 Eco Rapid", "address": "https://www.iaggelakis.gr/p/524/kolla-h-40-eco-rapid-kerakoll-25kg.html" },
+    "Fugabella Color": { "class": "CG2 WA", "what": "Cement grout", "pack": 3, "unit": "pack", "price": 10.5, "listed": false, "shop": "Lemonakis, Heraklion: price of Fugabella Living", "address": "https://lemonakishome.gr/en/brand/kerakoll-en/" },
+    "Fugalite Color": { "class": "RG", "what": "Epoxy grout", "pack": 3, "unit": "pack", "price": 34.3, "listed": true, "shop": "Lemonakis, Heraklion", "address": "https://lemonakishome.gr/en/brand/kerakoll-en/" },
+    "Planogel Rheo": { "class": "CT-C30-F7", "what": "Self-levelling, indoors only", "pack": 25, "unit": "bag", "price": 30, "listed": false, "shop": "No price found in Crete, so an Italian shop price", "address": "https://www.comedilgrazioli.it/malte-pronte-sabbie/9054-kerakoll-planogel-rheo-25-kg-gel-autolivellante.html" }
   },
-  "product waste": 0.1,
   "systems": {
     "dry floor": { "name": "Dry floors", "adhesive": ["H40 Gel", 6.3], "grout": ["Fugabella Color", 0.3], "extras": 1.7 },
     "dry wall": { "name": "Walls outside the showers, and skirting", "adhesive": ["H40 Gel", 5], "grout": ["Fugabella Color", 0.3], "extras": 1.1 },
     "wet floor": { "name": "Bathroom and toilet floors, showers included", "adhesive": ["H40 Gel", 6.3], "grout": ["Fugalite Color", 0.3], "extras": 2.2, "waterproofed": true, "level": true },
     "wet wall": { "name": "Shower walls", "adhesive": ["H40 Gel", 5], "grout": ["Fugalite Color", 0.3], "extras": 1.8, "waterproofed": true },
-    "terrace": { "name": "Terraces, porch and steps", "adhesive": ["H40 Gel", 7.5], "grout": ["Fugabella Color", 0.35], "extras": 3.2, "membrane": true },
+    "terrace": { "name": "Terraces, porch and steps", "adhesive": ["H40 Gel", 7.5], "grout": ["Fugabella Color", 0.35], "extras": 3.2 },
     "pool": { "name": "Pool, coping and bench", "adhesive": ["H40 Advanced", 7.5], "grout": ["Fugalite Color", 0.3], "extras": 2.5, "waterproofed": true }
   },
-  "membrane": { "product": "Aquastop Nanoflex", "kg": 2.9, "price": 22 },
+  "new waterproofing": 22,
+  "channel": { "metres": 28, "grate": 42.84, "fitting": 10, "shop": ["Dropfix", "https://www.dropfix.gr/apoxeteusi/kanalia-aporrois-omvrion/plastika-kanalia/sxara-anokseidoti-13x100-pp1315-inst.html"] },
   "level": { "product": "Planogel Rheo", "kg": 12.8, "price": 22 },
   "areas": [
     { "group": "indoor", "place": "Bedrooms 1 and 2", "tile": "Skyline Native 20×120", "area": 47.2, "laying": "plank", "system": "dry floor", "pattern": "Lengthwise north–south, staggered 6, 15 and 20 cm" },

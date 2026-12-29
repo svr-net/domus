@@ -122,16 +122,15 @@
   },
   "costs": {
     "checked": "26 and 28 December 2026",
-    "contingency": 0.1,
     "batteryPart": 5000,
     "otherBattery": [9.5, -800],
     "backupOption": 1200,
     "solar": [
       ["Solar panels, 450 W class, glass on both sides", "panels", 110, "Estimate", "A 460 W panel was seen at €90 in a Belgian shop"],
-      ["Fronius Symo GEN24 10.0 Plus", 1, 3199, "Shop price", "Austria, local VAT. Seen lower on a marketplace"],
+      ["Fronius Symo GEN24 10.0 Plus", 1, 3199, "Shop price", "Austria, local VAT. Seen lower on a marketplace", ["Hornbach", "https://www.hornbach.at/p/solar-wechselrichter-fronius-symo-gen24-10-0-plus-10-kw-w-lan/12710508/"]],
       ["Battery, 12.6 kWh, Fronius Reserva", 1, 5000, "Estimate", "Austrian shops ask €4,989 to €5,269 with VAT"],
       ["Fronius Smart Meter, three-phase", 1, 250, "Estimate", "Tells the inverter what the house takes"],
-      ["Shelly Pro 3EM, 120 A", 1, 157.9, "Shop price", "For the app, with its own energy counters"],
+      ["Shelly Pro 3EM, 120 A", 1, 157.9, "Shop price", "For the app, with its own energy counters", ["Shelly", "https://www.shelly.com/products/shelly-pro-3em-1"]],
       ["Flat-roof frames with ballast and mats", "panels", 120, "Estimate", "No holes in the waterproofing"],
       ["DC cable, plugs, isolator, surge protection", 1, 700, "Estimate", ""],
       ["AC breaker, RCD, surge protection, meter wiring", 1, 400, "Estimate", ""],
@@ -142,8 +141,8 @@
       ["Structural and wind check of the roof", 1, 400, "Estimate", ""]
     ],
     "car": [
-      ["Fronius Wattpilot Flex Home 11 C6, 6 m cable", 1, 980, "Shop price", "Germany, VAT included. Seen from €929"],
-      ["Shelly Pro 3EM, on the charger circuit", 1, 157.9, "Shop price", "Lets the app see the car"],
+      ["Fronius Wattpilot Flex Home 11 C6, 6 m cable", 1, 980, "Shop price", "Germany, VAT included. Seen from €929", ["Geizhals", "https://geizhals.de/fronius-wattpilot-flex-home-11-c6-a3389032.html"]],
+      ["Shelly Pro 3EM, on the charger circuit", 1, 157.9, "Shop price", "Lets the app see the car", ["Shelly", "https://www.shelly.com/products/shelly-pro-3em-1"]],
       ["Own breaker and RCD", 1, 150, "Estimate", "30 mA, type A"],
       ["Supply cable in conduit, 5 × 6 mm², per m", 25, 10, "Estimate", "Length assumed until the parking place is known"],
       ["Bracket or post, network cable", 1, 120, "Estimate", ""],
@@ -151,7 +150,7 @@
       ["Certificate and declaration to HEDNO", 1, 100, "Estimate", ""]
     ],
     "aircon": [
-      ["Shelly 1 Gen4", 4, 19.9, "Shop price", "One for each concealed unit"],
+      ["Shelly 1 Gen4", 4, 19.9, "Shop price", "One for each concealed unit", ["Shelly", "https://www.shelly.com/products/shelly-1-gen4"]],
       ["Small box, cable and terminals, per unit", 4, 30, "Estimate", ""],
       ["Air conditioning technician and electrician, hours", 6, 49.6, "Estimate", "About an hour and a half a unit"]
     ],
@@ -161,7 +160,7 @@
       ["Pipes, valves and bypass", 1, 450, "Estimate", ""],
       ["Concrete base and rubber feet", 1, 200, "Estimate", ""],
       ["Supply cable, breaker and RCD", 1, 400, "Estimate", ""],
-      ["Insulating bubble cover, per m²", 80, 10.5, "Shop price", "Spain, VAT included"],
+      ["Insulating bubble cover, per m²", 80, 10.5, "Shop price", "Spain, VAT included", ["Todo en Piscinas", "https://www.todoenpiscinas.com/energy-guard-black-pool-cover"]],
       ["Cover roller, made to width", 1, 1200, "Estimate", ""],
       ["Installer, hours", 24, 49.6, "Estimate", ""]
     ]
