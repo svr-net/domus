@@ -43,12 +43,12 @@
     "checked": "27 and 28 December 2026",
     "contingency": 0.1,
     "kit": [
-      ["Solar kit, Helioakmi VS300/BL1: 300 L tank, two collectors, pump unit, controller, expansion vessel, antifreeze and roof frame", 1, 2234, "Shop price", "Shop in Athens, on order. Delivery to Crete is extra"],
+      ["Solar kit, Helioakmi VS300/BL1: 300 L tank, two collectors, pump unit, controller, expansion vessel, antifreeze and roof frame", 1, 2234, "Shop price", "Athens, on order. Delivery to Crete is extra", ["OlaStore", "https://olastore.gr/product/helioakmi-vs300-bl1-black-selective/"]],
       ["Electric element, 4 kW, with thermostat and safety cut-out", 1, 120, "Estimate", "Not in the kit. It must fit this tank"]
     ],
     "house": [
-      ["Mixing valve, ESBE VTA322, 35 to 60 °C", 1, 75.3, "Shop price", "Shop in Finland"],
-      ["Return pump with timer, Grundfos Comfort 15-14 BXDT PM", 1, 320.89, "Shop price", "Shop in the Czech Republic"],
+      ["Mixing valve, ESBE VTA322, 35 to 60 °C", 1, 75.3, "Shop price", "Finland", ["Varaosaksi", "https://lp-varaosaksi.fi/Esbe-VTA322-35-60C-15-15-G3/4/en"]],
+      ["Return pump with timer, Grundfos Comfort 15-14 BXDT PM", 1, 320.89, "Shop price", "Czech Republic", ["Pumpa", "https://www.pumpa.eu/en/grundfos-comfort-15-14-bxdt-pm-230v-140mm-g1/"]],
       ["Safety group and expansion vessel for the drinking water", 1, 120, "Estimate", "6 bar, 18 to 24 L"],
       ["Return pipe to the far bathrooms, 16 mm, insulated, metres", 25, 9, "Estimate", "Only if there is none. The ceilings are still open, so lay it now"],
       ["Valves, pipes and insulation in the laundry", 1, 250, "Estimate", ""]

@@ -1,6 +1,7 @@
 // Builds docs/pool-plant-room.html and .pdf from config/pool.json, so the settings always match the app.
 import fs from 'node:fs';
 import path from 'node:path';
+import { priceFrom } from './costs.js';
 import { STYLE, WIRING, euro, link, publish, table } from './page.js';
 
 const config = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, '..', 'config/pool.json'), 'utf8'));
@@ -20,7 +21,7 @@ const energy = Object.entries(speeds).reduce((a, [s, x]) => a + (daily[s] * x.wa
 const backwash = (water.backwashFlow * water.backwashMinutes) / 60;
 
 const costRows = GROUPS.flatMap(([key, name]) => [
-  ...costs[key].map(([item, count, price, basis, note]) => [item, count, `€${price.toFixed(2)}`, euro(count * price), basis.replace(' ', '&nbsp;'), note]),
+  ...costs[key].map(([item, count, price, basis, note, shop]) => [item, count, `€${price.toFixed(2)}`, euro(count * price), priceFrom(basis, shop), note]),
   [`<strong>${name}</strong>`, '', '', `<strong>${euro(sum(costs[key]))}</strong>`, '', ''],
 ]);
 
@@ -295,14 +296,14 @@ ${table(['Unit', 'Terminal', 'Connect to', 'Note'], [
 </div></div>
 
 <h2 class="page">Cost of the plant room and robot</h2>
-${table(['Item', 'Number', 'Each', 'Cost', 'Basis', 'Note'], [
+${table(['Item', 'Number', 'Each', 'Cost', 'Price from', 'Note'], [
   ...costRows,
   [`Contingency, ${costs.contingency * 100}%`, '', '', euro(net * costs.contingency), '', `Likely range of the total: ${range}`],
   { total: ['Total, VAT included', '', '', euro(total), '', ''] },
 ], 'dense')}
 
 <h2 class="page">Confirm before ordering</h2>
-<p class="meta"><strong>About the cost on the page before:</strong> it is a budget, not a quote. “Shop price” was seen online on ${costs.checked}, mostly at shops in other EU countries, without delivery. The rest are assumptions to replace with quotes. “What it includes” lists what is left out.</p>
+<p class="meta"><strong>About the cost on the page before:</strong> it is a budget, not a quote. A shop’s name links to the price seen online on ${costs.checked}, mostly at shops in other EU countries, without delivery. The rest are assumptions to replace with quotes. “What it includes” lists what is left out.</p>
 <ol class="tight">
 <li><strong>What is there now or already bought.</strong> Send photos of the plant room, or the contractor’s equipment list. This is the biggest open point in the cost.</li>
 <li><strong>The overflow edge.</strong> Its length, and whether it is a slot or a falling sheet.</li>

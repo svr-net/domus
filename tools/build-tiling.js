@@ -30,6 +30,9 @@ const orders = Object.fromEntries(Object.entries(tiling.tiles).map(([name, { cut
 }));
 const allTiles = (f) => sum(Object.values(orders), f);
 
+// The Italian shop with the tile prices, searched by collection.
+const grexpo = (name) => `https://www.grexpo.it/?s=${name.split(' ')[0].toLowerCase()}+tuscania`;
+
 // Tiling: tiles with waste, then laying, adhesive, levelling and waterproofing per square metre.
 const TILE_GROUPS = [['indoor', 'Indoor tiles'], ['terraces', 'Terrace tiles'], ['pool', 'Pool tiles']];
 const tileCost = Object.fromEntries(TILE_GROUPS.map(([group]) => {
@@ -39,7 +42,7 @@ const tileCost = Object.fromEntries(TILE_GROUPS.map(([group]) => {
     if (!tile) throw new Error(`No tile ${name}`);
     const net = sum(rows.filter((a) => a.tile === name), (a) => a.area);
     const { quantity, boxes } = orders[name];
-    return { item: name, quantity, unit: 'm²', price: tile.price, listed: tile.listed, total: quantity * tile.price, note: `${n(net)} m² net, ${boxes} boxes${tile.note ? `. ${tile.note}` : ''}` };
+    return { item: name, quantity, unit: 'm²', price: tile.price, listed: tile.listed, shop: ['Grexpo', grexpo(name)], total: quantity * tile.price, note: `${n(net)} m² net, ${boxes} boxes${tile.note ? `. ${tile.note}` : ''}` };
   });
   const area = sum(rows, (a) => a.area);
   const tasks = [...new Set(rows.map((a) => a.laying))].map((key) => {
@@ -480,7 +483,7 @@ ${table(['Area', 'Adhesive', 'Grout', 'Under the tiles', 'Net area'], Object.ent
 </ul></div></div>
 
 <h2 class="page">Adhesive and grout to order</h2>
-${table(['Product', 'Use', 'Class', 'Quantity', 'Pack price', 'Price from'], Object.entries(products).map(([name, x]) => [name, x.what, x.class, `${Math.ceil(amounts[name] / x.pack)} ${x.unit}s of ${x.pack} kg`, unitEuro(x.price), x.shop]), 'tight')}
+${table(['Product', 'Use', 'Class', 'Quantity', 'Pack price', 'Price from'], Object.entries(products).map(([name, x]) => [name, x.what, x.class, `${Math.ceil(amounts[name] / x.pack)} ${x.unit}s of ${x.pack} kg`, unitEuro(x.price), link(x.address, x.shop)]), 'tight')}
 <p class="meta">With ${tiling['product waste'] * 100}% waste. Keralevel, primer, tape, clips and sealant depend on the site, so the tiler should count them. Planogel Rheo is only for covering new floor heating in the bathrooms and toilets, 8 mm on average. Aquastop Nanoflex is only for the terraces. The Aggelakis prices were seen on 28 December 2026. The others come from saved search pages and may have changed. Delivery is not included. Shops: Lemonakis Home, Heraklion, 2810 299217, and Ioannis Aggelakis, Chania, 28210 92108.</p>
 ${table(['Area', 'Adhesive', 'Grout', 'Clips and sealant', 'Material per m²'], Object.values(systems).map((s) => [s.name, `${s.adhesive[1]} kg/m²`, `${s.grout[1]} kg/m²`, unitEuro(s.extras), unitEuro(fixing(s))]), 'tight')}
 <p><strong>If a floor is not flat,</strong> allow about €2 per m² of leveller for each millimetre indoors, plus labour and primer. This is not in the budget, because the floors have not been measured.</p>

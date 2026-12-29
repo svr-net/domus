@@ -1,6 +1,7 @@
 // Builds docs/air-conditioning.html and .pdf from config/hvac.json: the units, what is left to do to finish them, and its cost.
 import fs from 'node:fs';
 import path from 'node:path';
+import { priceFrom } from './costs.js';
 import { airconUse } from './heat.js';
 import { STYLE, euro, link, publish, table } from './page.js';
 
@@ -28,8 +29,8 @@ const finishCost = net(finish.toPay) * (1 + finish.contingency);
 const hundreds = (v) => euro(Math.round(v / 100) * 100);
 const thousands = (v) => euro(Math.round(v / 1000) * 1000);
 const price = (v) => (Number.isInteger(v) ? euro(v) : `€${v.toFixed(2)}`);
-const line = ([name, n, each, basis, note]) => [name, n, price(each), euro(n * each), basis, note];
-const HEAD = ['Item', 'Quantity', 'Each', 'Cost', 'Basis', 'Note'];
+const line = ([name, n, each, basis, note, shop]) => [name, n, price(each), euro(n * each), priceFrom(basis, shop), note];
+const HEAD = ['Item', 'Quantity', 'Each', 'Cost', 'Price from', 'Note'];
 const costTable = (groups, label, cls) => table(HEAD, [
   ...groups.flatMap(([name, rows]) => [...rows.map(line), { total: [name, '', '', euro(money(rows)), '', ''] }]),
   [`Contingency, ${finish.contingency * 100}%`, '', '', euro(net(groups) * finish.contingency), '', ''],
@@ -224,7 +225,7 @@ ${costTable(finish.toPay, 'Total, VAT included', 'tight')}
 <h2 class="page">Taken as covered by the installer’s contract</h2>
 <p style="max-width:none">Use this as a checklist, and ask the installer to confirm each line in writing. The amounts are not in the budget. They show what the work would cost if it is not covered.</p>
 ${costTable(finish.installer, 'Total, if none of it is covered', 'dense')}
-<p class="meta" style="max-width:none">Shop prices were seen online on ${checked} in France and Germany. Greek prices and delivery will differ. Air boxes are made to order for each unit, so they should be ordered early.</p>
+<p class="meta" style="max-width:none">A shop’s name links to the price seen online on ${checked}, in France or Germany. Greek prices and delivery will differ. Air boxes are made to order for each unit, so they should be ordered early.</p>
 
 <h2 class="page">Photos of the equipment</h2>
 <div class="products three">${PHOTOS.map(([file, title, text]) => `<figure><img src="images/product-${file}.jpg" alt="${title}"><figcaption><strong>${title}</strong>${text}</figcaption></figure>`).join('')}</div>

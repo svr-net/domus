@@ -2,6 +2,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { planSvg } from '../public/plan.js';
+import { priceFrom } from './costs.js';
 import { STYLE, WIRING, euro, link, publish, table } from './page.js';
 import { airconUse, poolHeat } from './heat.js';
 import { DAYS, monthlyYield, simulateYear, yearlySaving } from './solar.js';
@@ -17,9 +18,9 @@ const hundred = (v) => euro(Math.round(v / 100) * 100);
 const kwp = (system.panels * system.panelWatts) / 1000;
 
 // Money.
-const lines = (list, panels) => list.map(([item, quantity, price, basis, note]) => {
+const lines = (list, panels) => list.map(([item, quantity, price, basis, note, shop]) => {
   const count = quantity === 'panels' ? panels : quantity;
-  return { item, count, price, basis, note, total: count * price };
+  return { item, count, price, basis, note, shop, total: count * price };
 });
 const totalOf = (list, panels = system.panels) => sum(lines(list, panels).map((x) => x.total)) * (1 + costs.contingency);
 const priceOf = ({ panels = system.panels, battery = system.batteryKwh } = {}) => {
@@ -131,8 +132,8 @@ const cases = [
   const gain = yearlySaving(simulateYear(solar, changes), prices);
   return [name, euro(Math.round(gain / 10) * 10), `${years(total, gain)} years`];
 });
-const priced = (list) => lines(list, system.panels).map((x) => [x.item, x.count, `€${x.price.toFixed(2)}`, euro(x.total), x.basis, x.note]);
-const costTable = (list) => table(['Item', 'Quantity', 'Each', 'Cost', 'Basis', 'Note'], [
+const priced = (list) => lines(list, system.panels).map((x) => [x.item, x.count, `€${x.price.toFixed(2)}`, euro(x.total), priceFrom(x.basis, x.shop), x.note]);
+const costTable = (list) => table(['Item', 'Quantity', 'Each', 'Cost', 'Price from', 'Note'], [
   ...priced(list),
   [`Contingency, ${costs.contingency * 100}%`, '', '', euro(totalOf(list) - totalOf(list) / (1 + costs.contingency)), '', ''],
   { total: ['Total, VAT included', '', '', euro(totalOf(list)), '', ''] },
@@ -392,7 +393,7 @@ ${table(['Topic', 'Rule', 'This proposal'], [
 <h2 class="page">Cost: solar panels and battery</h2>
 ${costTable(costs.solar)}
 <ul class="tight">
-<li>This is a budget, not a quote. “Shop price” was seen online on ${costs.checked} at a shop in another EU country, or for the Shelly meter in Shelly’s own shop. Greek prices, delivery to Crete and the shop’s VAT rate will differ.</li>
+<li>This is a budget, not a quote. A shop’s name links to the price seen online on ${costs.checked}, at a shop in another EU country or in Shelly’s own shop. Greek prices, delivery to Crete and the shop’s VAT rate will differ.</li>
 <li>As a check, Greek price guides for 2026 give about €1,100 to €1,800 per kWp installed, and €450 to €900 per kWh of battery. For this size that is ${hundred(kwp * 1100 + system.batteryKwh * 450)} to ${hundred(kwp * 1800 + system.batteryKwh * 900)}.</li>
 <li>Not included: roof repairs, a stronger grid supply, a new switch panel, the power-cut option, a slatted cover, chasing cables into walls and insurance. An inverter often needs replacing once in the life of the panels.</li>
 <li>All costs here and on the next pages are separate from the lighting budget. The work can be done later, but if the ceilings or walls are open for the lighting, at the same time put in empty conduits from the main switch panel to the roof and the parking place, and control cables to the air conditioners.</li>

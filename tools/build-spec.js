@@ -148,7 +148,9 @@ const priced = (list) => list.map(([item, quantity, unit, key, note]) => {
   const listed = key in prices.listed;
   const price = listed ? prices.listed[key] : prices.estimated[key];
   if (price === undefined) throw new Error(`No price for ${key}`);
-  return { item, quantity, unit, note, listed, price, total: quantity * price };
+  const shop = prices.shops[key];
+  if (listed && !shop) throw new Error(`No shop for ${key}`);
+  return { item, quantity, unit, note, listed, price, shop, total: quantity * price };
 });
 // The fan and room light cables run above the plasterboard: from each light point to its box, 0.6 m to the lounge fan, 0.9 m to each bedroom fan, and 8 m from the living room driver to the television side.
 const withFan = (c) => fans.some((f) => f.room === c.room);
@@ -180,7 +182,7 @@ const lightItems = priced([
   ['Service hatches, 30 × 30 cm', hatches.length - damp.length, '', 'hatch', 'Aluminium frame, plasterboard door'],
   ['The same, moisture-resistant', damp.length, '', 'hatch damp', 'Bathrooms and toilets'],
   ['Fitting the hatches', hatches.length, '', 'hatch fitting', 'By the ceiling builder'],
-  ['Double push buttons, 250 V', modules230, '', 'button module', 'Insert and rocker, two buttons each'],
+  ['Double push buttons, 250 V', modules230, '', 'button module', `Insert €17.28 and ${link('https://www.elektro-wandelt.de/GIRA-329503-Wippe-2f-System-55-Reinweiss.html', 'rocker')} €4.98, two buttons each`],
   ['Frames', wiredCount, '', 'frame', ''],
   ['Wi-Fi access points', 3, '', 'access point', 'Two may be enough'],
   ['Small UPS for the network', 1, '', 'ups', ''],
@@ -622,7 +624,7 @@ ${table(['Light', 'What it does', 'Size', 'Load', 'Evening scene'], [
 
 <h2 class="page">Ceiling fans</h2>
 <div class="cols"><div>
-<div class="products fans"><figure><img src="images/product-fan-climate-iv.jpg" alt="White three-blade fan with straight blades"><figcaption><strong>Climate IV, 132 cm: bedrooms (F1, F2)</strong>White NL (no light), 35 W DC, 6 speeds, 4.4 kg, 31.5 cm high. €259 each</figcaption></figure><figure><img src="images/product-fan-whitehaven.jpg" alt="White three-blade fan with a short neck"><figcaption><strong>Whitehaven, 142 cm: living room (F4, F5)</strong>White, no light, 35 W DC, 6 speeds, 4.8 kg, 30 cm high. €329 each</figcaption></figure></div>
+<div class="products fans"><figure><img src="images/product-fan-climate-iv.jpg" alt="White three-blade fan with straight blades"><figcaption><strong>Climate IV, 132 cm: bedrooms (F1, F2)</strong>White NL (no light), 35 W DC, 6 speeds, 4.4 kg, 31.5 cm high. €259 each</figcaption></figure><figure><img src="images/product-fan-whitehaven.jpg" alt="White three-blade fan with a short neck"><figcaption><strong>Whitehaven, 142 cm: living room (F4, F5)</strong>White, no light, 35 W DC, 6 speeds, 4.8 kg, 30 cm high. ${euro(prices.listed['fan Whitehaven 142'])} each</figcaption></figure></div>
 ${table(['Item', 'Requirement'], [
   ['Where', 'Living room, over the sofa and over the dining table. Both bedrooms, over the end of the bed'],
   ['Height', 'Lucci Air asks for blades at least 2.3 m above the floor. Here they are at about 2.7 m or more'],
@@ -640,7 +642,7 @@ ${table(['Item', 'Requirement'], [
 <li><strong>Shelly.</strong> Place it above the ceiling, in the box with the light controller, not inside the fan. In the living room, one box serves both fans.</li>
 <li><strong>Hidden cables.</strong> Every fan cable runs in conduit above the board and comes out under the fan’s own cover. Supports and cables go in before the ceiling is closed.</li>
 </ul></div></div>
-<p class="meta">The 2.3 m, 0.3 m, 30 kg and isolation rules come from Lucci Air manuals for similar DC fans. Follow the booklet in the box. Order the “NL” (no light) versions. The Climate IV with a light looks the same and has a different code. Greek shops list the Climate IV white NL as 8021610330.</p>
+<p class="meta">The 2.3 m, 0.3 m, 30 kg and isolation rules come from Lucci Air manuals for similar DC fans. Follow the booklet in the box. Order the “NL” (no light) versions. The Climate IV with a light looks the same and has a different code. Greek shops list the Climate IV white NL as 8021610330, and the Whitehaven white NL as 9333509136439.</p>
 
 <h2 class="page">Wall switches</h2>
 <div class="products five">${gallery(SWITCHES).replace(/^<div class="products">|<\/div>$/g, '')}</div>
@@ -864,7 +866,7 @@ ${table(['Summary', 'Indoor lighting', 'Pendants and lamp', 'Fans', 'Outdoor pro
   ['Likely range', rangeOf(cost.light), rangeOf(cost.style), rangeOf(cost.fan), rangeOf(cost.outdoor), `${prices.estimateMargin * 100}% either way, except on shop prices`],
 ], 'tight')}
 <ul class="tight" style="max-width:none">
-<li>This is a budget, not a quote. “Shop price” is a price seen online on 25 or 26 December 2026, VAT included, without delivery. All but the Whitehaven fan were checked again on 28 December. Lamps and bulbs are at their normal prices, not the offer. “Estimate” is an assumption to replace with real quotes. Electricians: a published Greek rate of about €40 plus VAT.</li>
+<li>This is a budget, not a quote. A shop’s name under “Price from” is a link to the price seen online between 25 and 29 December 2026, with VAT and without delivery. Lamps and bulbs are at their normal prices, not the offer. “Estimate” is an assumption to replace with real quotes. Electricians: a published Greek rate of about €40 plus VAT.</li>
 <li>If the island strip is already installed and can stay, materials cost about ${hundred(existingSaving)} less.</li>
 <li>The outdoor budget still has all 125 m of new cable. If the light cables at the seat wall and pool can be used, an estimated 60 m falls away, which saves about ${hundred(60 * prices.estimated['outdoor cable'] * (1 + prices.contingency))}.</li>
 <li>Quantities include 10% waste, except the pool strip. Not included: the plasterboard ceilings, mirrors, furniture, trees, repainting, lifting paving, emptying the pool, design fees and hidden problems.</li>
@@ -887,13 +889,13 @@ ${table(['Summary', 'Indoor lighting', 'Pendants and lamp', 'Fans', 'Outdoor pro
 </ol>
 
 <h2 class="page">Sources</h2>
-<p>Checked on 25 to 28 December 2026.</p>
+<p>Checked on 25 to 29 December 2026. The shops of all prices are linked in the price tables.</p>
 <ul class="tight dense">
 <li>Shelly: ${[['Plus RGBW PM', 'shelly-plus-rgbw-pm'], ['Pro RGBWW PM', 'shelly-pro-rgbww-pm'], ['i4 Gen4', 'shelly-i4-gen4'], ['BLU Wall Switch 4', 'shelly-blu-wall-switch-4']].map(([t, u]) => link(`https://www.shelly.com/blogs/documentation/${u}`, t)).join(', ')}, ${link('https://kb.shelly.cloud/knowledge-base/shelly-wall-switch-1-2-and-4', 'Wall Switch 1, 2 and 4 rating')}, ${link('https://www.shelly.com/de/products/shelly-dimmer-gen3', 'Dimmer Gen3')}, ${link('https://www.shelly.com/es/products/shelly-plug-s-gen3-2', 'Plug S Gen3')}, ${link('https://www.shelly.com/', 'prices')}</li>
 <li>Shelly guides: ${link('https://shelly.guide/en/application-guide/led-strip-control/', 'LED strip control')}, ${link('https://shelly-api-docs.shelly.cloud/gen2/ComponentsAndServices/HTTP', 'passwords in addresses')}</li>
 <li>Motion sensors: ${link('https://www.rayzeek.com/products/rz038-12v-24v', 'Rayzeek RZ038')}, ${link('https://shelly.pt/wp-content/uploads/2024/06/Shelly-Plus-RGBW-PM-multilingual-printed-user-and-safety-guide.pdf', 'Shelly guide with the input wiring')}, ${link('https://shelly-api-docs.shelly.cloud/gen2/ComponentsAndServices/Webhook', 'actions with hours')}</li>
 <li>Strip and profiles: ${link('https://ledtek.fi/en/product/cri90-cob-led-nauha-3000k-12w-24v-luxus-2/', 'Ledtek COB strip')}, ${link('https://ledokosmos.gr/profil-alouminiou/trimless-choneeta/profil-yepsosanithas-2m-cubalux.html', 'Cubalux flush profile')}, ${link('https://www.kanlux.com/en/product/39136/EXIN-LED-PIR-O-B-NW', 'Kanlux sensor stair lamp')} and ${link('https://www.led-lumino.sk/produkt/svietidla/interierove/nastenne-interierove/schodiskove-svietidlo-exin-led-pir-230v-2-5w-50lm-4000k-cierne', 'its price')}</li>
-<li>Push buttons: ${link('https://www.elektro-wandelt.de/GIRA-315500-Wipptaster-Wechsler-2f-Einsatz.html', 'Gira 315500 insert')}, ${link('https://www.elektro-wandelt.de/GIRA-329503-Wippe-2f-System-55-Reinweiss.html', 'Gira 329503 rocker')}. Fans: ${link('https://www.e-lucehabitat.gr/showprod.php?id=10644', 'Climate IV price')}, ${link('https://pyrostia.gr/anemistiras-orofis-climate-iv-white-lucci-air', 'Climate IV data')}, ${link('https://www.beacon.gr/en/xoris-fota/lucci-air-Whitehaven%20-dc-white-nl.html', 'Whitehaven price')}, ${link('https://beaconlighting-europe.com/collections/lucci-air-deckenventilator', 'Beacon Lighting Europe')}, ${link('https://www.meerdanlicht.nl/media/user_manuals/510523_IM.pdf', 'Lucci Air DC manual')}</li>
+<li>Push buttons: ${link('https://www.elektro-wandelt.de/GIRA-315500-Wipptaster-Wechsler-2f-Einsatz.html', 'Gira 315500 insert')}, ${link('https://www.elektro-wandelt.de/GIRA-329503-Wippe-2f-System-55-Reinweiss.html', 'Gira 329503 rocker')}. Fans: ${link(prices.shops['fan Climate IV 132'][1], 'Climate IV price')}, ${link('https://pyrostia.gr/anemistiras-orofis-climate-iv-white-lucci-air', 'Climate IV data')}, ${link(prices.shops['fan Whitehaven 142'][1], 'Whitehaven price')}, ${link('https://www.beacon.gr/en/xoris-fota/lucci-air-Whitehaven%20-dc-white-nl.html', 'the same fan at another shop, €329')}, ${link('https://beaconlighting-europe.com/collections/lucci-air-deckenventilator', 'Beacon Lighting Europe')}, ${link('https://www.meerdanlicht.nl/media/user_manuals/510523_IM.pdf', 'Lucci Air DC manual')}</li>
 <li>Drivers: ${['XLG-75', 'XLG-150', 'XLG-200', 'HLG-480H'].map((w) => link(`https://www.meanwell.com/Upload/PDF/${w}/${w}-SPEC.PDF`, w)).join(', ')}, ${link('https://www.longlife-led.de/Mean-Well-XLG-75-24-A-LED-Netzteil-74.4W-24V-3.1A-IP67-Schaltnetzteil-CV/4336', 'XLG-75-24-A price')}</li>
 <li>Outside lamps: ${link('https://toled.gr/shop/aplika-up-down-2xgu10-exoterikou-xorou-mavro-plastiko-ip65-sl8211gu10b/', 'ACA SL8211GU10B')}, ${link('https://toled.gr/shop/laba-led-gu10-dimmable-65w-120-2700k-575lm-44122573/', 'Radium GU10, 120°')}, ${link('https://toled.gr/shop/laba-led-gu10-dimmable-65w-36-2700k-575lm-43922570/', 'Radium GU10, 36°')}, ${link('https://www.shelly.com/products/shelly-dimmer-gen3', 'Dimmer Gen3 and Bypass')}</li>
 <li>Lamps with a sensor, read as search summaries: ${link('https://www.hornbach.de/p/prios-tetje-mit-bewegungsmelder-modern-in-schwarz-aus-aluminium-2-flammig-gu10/12340775/', 'Prios Tetje')}, ${link('https://into-led.com/en/blenda-with-sensor-black-2700k-5446276.html', 'Blenda')}, ${link('https://www.obi.de/p/7213598/steinel-led-aussenleuchte-l-810-sc-anthrazit', 'Steinel L 810 SC')} and ${link('https://www.galaxus.de/en/s14/product/steinel-l-810-sc-679-lm-ip44-outdoor-wall-lamp-37314786', 'its wireless groups')}</li>

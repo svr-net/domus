@@ -28,9 +28,9 @@
     ],
     "installer": [
       ["Air ducts and outlets", [
-        ["Air box set for FBA50A, supply and return, galvanised and insulated", 3, 429, "Shop price", "France. Made for this unit, with 3 supply and 2 return outlets"],
-        ["Air box set for FBA140A", 1, 599, "Shop price", "France. 9 supply and 4 return outlets"],
-        ["Insulated flexible duct, 150 mm, metres", 200, 6.49, "Shop price", "Germany, in 10 m boxes. 9 ducts from AC1, 3 out and 3 back for each other unit"],
+        ["Air box set for FBA50A, supply and return, galvanised and insulated", 3, 429, "Shop price", "France. Made for this unit, with 3 supply and 2 return outlets", ["Clim Planete", "https://www.clim-planete.com/1956-plenum-soufflage-et-reprise-fba35-50-daikin.html"]],
+        ["Air box set for FBA140A", 1, 599, "Shop price", "France. 9 supply and 4 return outlets", ["Clim Planete", "https://www.clim-planete.com/1959-plenum-soufflage-et-reprise-fba140-daikin.html"]],
+        ["Insulated flexible duct, 150 mm, metres", 200, 6.49, "Shop price", "Germany, in 10 m boxes. 9 ducts from AC1, 3 out and 3 back for each other unit", ["Growmart", "https://www.growmart.eu/Sonodec-insulated-flexible-ducting-10-metres-diameter-150mm"]],
         ["Slot outlet, 1 m, with insulated box", 26, 130, "Estimate", "Lengths as on the installer’s drawing. Three slots of these take air back"],
         ["Flush return grille with filter, 140 × 35 cm", 1, 250, "Estimate", "Corridor, for AC1"],
         ["Large service hatch under the unit", 3, 120, "Estimate", "Laundry, bedroom 2 hall and learning space. Often the ceiling builder’s work, so ask"],

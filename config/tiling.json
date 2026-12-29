@@ -46,12 +46,12 @@
     "pool": { "name": "Pool floor, walls and steps", "price": 50 }
   },
   "products": {
-    "H40 Gel": { "class": "C2TE S1", "what": "Flexible adhesive", "pack": 25, "unit": "bag", "price": 19, "listed": true, "shop": "Aggelakis, Chania" },
-    "H40 Advanced": { "class": "C2F TE S1", "what": "Fast, flexible adhesive", "pack": 25, "unit": "bag", "price": 30, "listed": false, "shop": "Aggelakis, Chania: price of the older H40 Eco Rapid" },
-    "Fugabella Color": { "class": "CG2 WA", "what": "Cement grout", "pack": 3, "unit": "pack", "price": 10.5, "listed": false, "shop": "Lemonakis, Heraklion: price of Fugabella Living" },
-    "Fugalite Color": { "class": "RG", "what": "Epoxy grout", "pack": 3, "unit": "pack", "price": 34.3, "listed": true, "shop": "Lemonakis, Heraklion" },
-    "Aquastop Nanoflex": { "class": "CM O1P", "what": "Waterproofing under tiles", "pack": 20, "unit": "bag", "price": 67, "listed": true, "shop": "Lemonakis, Heraklion" },
-    "Planogel Rheo": { "class": "CT-C30-F7", "what": "Self-levelling, indoors only", "pack": 25, "unit": "bag", "price": 30, "listed": false, "shop": "No price found in Crete, so an Italian shop price" }
+    "H40 Gel": { "class": "C2TE S1", "what": "Flexible adhesive", "pack": 25, "unit": "bag", "price": 19, "listed": true, "shop": "Aggelakis, Chania", "address": "https://www.iaggelakis.gr/" },
+    "H40 Advanced": { "class": "C2F TE S1", "what": "Fast, flexible adhesive", "pack": 25, "unit": "bag", "price": 30, "listed": false, "shop": "Aggelakis, Chania: price of the older H40 Eco Rapid", "address": "https://www.iaggelakis.gr/p/524/kolla-h-40-eco-rapid-kerakoll-25kg.html" },
+    "Fugabella Color": { "class": "CG2 WA", "what": "Cement grout", "pack": 3, "unit": "pack", "price": 10.5, "listed": false, "shop": "Lemonakis, Heraklion: price of Fugabella Living", "address": "https://lemonakishome.gr/en/brand/kerakoll-en/" },
+    "Fugalite Color": { "class": "RG", "what": "Epoxy grout", "pack": 3, "unit": "pack", "price": 34.3, "listed": true, "shop": "Lemonakis, Heraklion", "address": "https://lemonakishome.gr/en/brand/kerakoll-en/" },
+    "Aquastop Nanoflex": { "class": "CM O1P", "what": "Waterproofing under tiles", "pack": 20, "unit": "bag", "price": 67, "listed": true, "shop": "Lemonakis, Heraklion", "address": "https://www.lemonakishome.gr/p/monotiko-aquastop-nanoflex-20kg-kerakoll/" },
+    "Planogel Rheo": { "class": "CT-C30-F7", "what": "Self-levelling, indoors only", "pack": 25, "unit": "bag", "price": 30, "listed": false, "shop": "No price found in Crete, so an Italian shop price", "address": "https://www.comedilgrazioli.it/malte-pronte-sabbie/9054-kerakoll-planogel-rheo-25-kg-gel-autolivellante.html" }
   },
   "product waste": 0.1,
   "systems": {

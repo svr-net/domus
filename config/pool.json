@@ -36,17 +36,17 @@
     "checked": "26 and 28 December 2026",
     "contingency": 0.1,
     "water": [
-      ["Circulation pump, Speck BADU Delta Eco VS, 230 V", 1, 1389, "Shop price", "For pools up to 125 m³ and filters up to 900 mm"],
-      ["Filter, W’eau SPO-900, 90 cm, side valve", 1, 849, "Shop price", "32 m³ an hour, 6-way valve included. Out of stock when checked"],
-      ["Filter glass, 20 kg", 20, 22.95, "Shop price", "The filter holds 400 kg"],
+      ["Circulation pump, Speck BADU Delta Eco VS, 230 V", 1, 1389, "Shop price", "For pools up to 125 m³ and filters up to 900 mm", ["Pooldigital", "https://www.pooldigital.de/filterpumpen/filterpumpen-speck-badu/67/speck-badu-delta-eco-vs-1349"]],
+      ["Filter, W’eau SPO-900, 90 cm, side valve", 1, 849, "Shop price", "32 m³ an hour, 6-way valve included. Out of stock when checked", ["Pool.shop", "https://www.pool.shop/p/weau-spo-900-polyester-side-mount-sand-filter/"]],
+      ["Filter glass, 20 kg", 20, 22.95, "Shop price", "The filter holds 400 kg", ["Pool.shop", "https://www.pool.shop/product/filter-glass-fine-20kg/"]],
       ["Pipes, valves, unions and non-return valves, 63 mm PVC", 1, 900, "Estimate", "Inside the plant room only"],
       ["Balance tank level controller with probes", 1, 300, "Estimate", "Fills the tank, and stops the pump when the tank is low"],
       ["Filling valve, strainer, bypass and air gap", 1, 150, "Estimate", ""]
     ],
     "treatment": [
-      ["Salt unit, Innowater SMC 30, 30 g an hour", 1, 1890, "Shop price", "Rated for 150 m³. Has its own flow protection, to be confirmed"],
-      ["pH and redox controller with dosing pump, Microdos MP2-HT", 1, 530, "Shop price", "Also stops the salt unit in time. Regular price, before discount"],
-      ["Pool salt, 25 kg", 17, 26, "Shop price", "First fill, 4 g per litre"],
+      ["Salt unit, Innowater SMC 30, 30 g an hour", 1, 1890, "Shop price", "Rated for 150 m³. Has its own flow protection, to be confirmed", ["Poolbros", "https://poolbros.gr/shop/eksoplismos-pisinas/automatismoi-pisinas/innowater-smc-30-30gr-h-150m3/"]],
+      ["pH and redox controller with dosing pump, Microdos MP2-HT", 1, 530, "Shop price", "Also stops the salt unit in time. Regular price, before discount", ["Poolbros", "https://poolbros.gr/shop/eksoplismos-pisinas/automatismoi-pisinas/microdos-mp2-ht-ph-redox/"]],
+      ["Pool salt, 25 kg", 17, 26, "Shop price", "First fill, 4 g per litre", ["Piscinarium", "https://www.piscinarium.com/en/swimming-pool-water-treatment/1412-salt-for-swimming-pools-25-kg-bag-gre-90365-8427370903656.html"]],
       ["Spill trays, chemical store, eyewash and gloves", 1, 150, "Estimate", ""]
     ],
     "room": [
@@ -57,17 +57,17 @@
       ["Motion sensor for the ceiling, 230 V, IP65", 1, 60, "Estimate", "Works day and night. Up to 30 minutes"]
     ],
     "control": [
-      ["Shelly Pro 2 (PP1)", 1, 70.9, "Shop price", "Out of stock when checked"],
-      ["Shelly Pro 2PM (PP2)", 1, 99.9, "Shop price", ""],
-      ["Shelly Plus i4 DC (PP3)", 1, 18.9, "Shop price", "Discounted, last one in that shop"],
-      ["Shelly Plus Add-on", 1, 17.9, "Shop price", "Out of stock in that shop when checked"],
+      ["Shelly Pro 2 (PP1)", 1, 70.9, "Shop price", "Out of stock when checked", ["Shelly", "https://www.shelly.com/products/shelly-pro-2"]],
+      ["Shelly Pro 2PM (PP2)", 1, 99.9, "Shop price", "", ["Shelly", "https://www.shelly.com/products/shelly-pro-2pm"]],
+      ["Shelly Plus i4 DC (PP3)", 1, 18.9, "Shop price", "Discounted, last one in that shop", ["Galaxus", "https://www.galaxus.de/en/s4/product/shelly-plus-i4-dc-actuator-24119748"]],
+      ["Shelly Plus Add-on", 1, 17.9, "Shop price", "Out of stock in that shop when checked", ["Arvutitark", "https://arvutitark.ee/en/smart-devices/smart-home/home-shelly-accessories-plus-add-on-zubehor-plus-relais-1255992"]],
       ["Temperature sensor DS18B20, waterproof", 2, 8, "Estimate", "Water pipe and room"],
-      ["Flow switch", 1, 34, "Shop price", "Discounted. For the app, apart from the salt unit’s own"],
+      ["Flow switch", 1, 34, "Shop price", "Discounted. For the app, apart from the salt unit’s own", ["Poolcomet", "https://poolcomet.com/en/swimming-pool-salt-chlorinators/"]],
       ["Float switches for the floor and the top of the tank", 2, 25, "Estimate", ""],
       ["24 V DC supply for the sensors", 1, 25, "Estimate", ""]
     ],
     "robot": [
-      ["Pool robot, Zodiac RA 6900 iQ", 1, 2479, "Shop price", "Shop in Heraklion, 27 December 2026. For pools up to 20 × 10 m"],
+      ["Pool robot, Zodiac RA 6900 iQ", 1, 2479, "Shop price", "Shop in Heraklion, 27 December 2026. For pools up to 20 × 10 m", ["Dolphinpool", "https://www.dolphinpool.gr/el/product-page/robotic-pool-cleaner-6900-iq"]],
       ["Outdoor socket on the veranda wall, fitted", 1, 300, "Estimate", "Its own circuit: 30 mA RCD, cable and about 3 hours of work"]
     ],
     "labour": [
