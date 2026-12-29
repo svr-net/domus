@@ -2,7 +2,7 @@
 
 Needs Blender's Python module and Pillow (pip install bpy pillow). Run from the repository root:
     python tools/render-rooms.py [view ...] [--draft]
-Views: living dining kitchen bedroom bathroom learning bathroom3 box pool terrace deck west plant tank collectors
+Views: living dining entry hall kitchen bedroom wardrobe bathroom night learning bathroom3 box pool terrace deck west plant tank collectors
 
 Room, window and door positions are read off plan A2.1 and agree with the owner's SketchUp model
 within 10 cm. Heights, windows, roof, terraces, stairs and pool levels follow that model. Every tile is laid as in the model, from config/tiles.json.
@@ -30,11 +30,12 @@ BEAM, SOFFIT, TOP = 3.42, 3.42, 3.72  # front beam, veranda ceiling, top of the 
 OPENING = HEAD = 2.49  # top of the terrace windows
 SILL, PATIO = 0.50, 2.30  # windows to the patios
 draft = '--draft' in sys.argv
-views = [a for a in sys.argv[1:] if not a.startswith('--')] or ['living', 'dining', 'kitchen', 'bedroom', 'wardrobe', 'bathroom', 'learning', 'bathroom3', 'box', 'pool', 'terrace', 'deck', 'west', 'front', *technical.VIEWS, *samples]
+views = [a for a in sys.argv[1:] if not a.startswith('--')] or ['living', 'dining', 'entry', 'hall', 'kitchen', 'bedroom', 'wardrobe', 'bathroom', 'night', 'learning', 'bathroom3', 'box', 'pool', 'terrace', 'deck', 'west', 'front', *technical.VIEWS, *samples]
 STAIRS = ('stairs-main', 'stairs-west', 'stairs-small', 'stairs-upper', 'stairs-lower')
 OUTSIDE = ('pool', 'terrace', 'deck', 'west', 'front', 'front-day', *STAIRS)
 outside = False
 evening = False  # house lights dimmed for the evening
+night = False  # only the light under the basins
 DECK = -0.90
 FRONT, PORCH = 837.7, 767.7  # outer faces of the front wall and of the back wall of the laundry terrace
 WATER, BENCH, POOL = DECK - 0.15, DECK - 0.40, DECK - 1.55
@@ -220,6 +221,8 @@ def line(circuit, dim):
     c = next(c for c in house['circuits'] if c['id'] == circuit)
     if evening:
         dim = min(dim, 0.15)
+    if night:
+        dim = 1e-6
     m = lit('line' + circuit, c['wattsPerMetre'] * 70, 0.015, dim, LIGHT[c['kelvin']])
     for path in c['fixtures']:
         for (x0, y0), (x1, y1) in zip(path, path[1:]):
@@ -665,8 +668,10 @@ def tap(axis, along, at, out, z=1.02):
 
 
 def vanity(axis, a, b, at, out):
-    """Floating white vanity with walnut lines, a basin in the top, and a round mirror with LED built in."""
+    """Floating white vanity with walnut lines, a basin in the top, a strip of light below, and a round mirror with LED built in."""
     d = 23 * out
+    upright(axis, a + 1, b - 1, at + 6.8 * out, at + 7.2 * out, 0.444, 0.449, lit('basin', 350, 0.008, 0.5 if night else 0.2, LIGHT[3000]))
+    on = 1e-6 if night else 0.8
     body = upright(axis, a, b, at, at + d, 0.45, 0.835, white, 0.003)
     top = upright(axis, a - 0.5, b + 0.5, at, at + d * 1.02, 0.84, 0.862, white, 0.004)
     for z in (0.64, 0.825):
@@ -685,9 +690,9 @@ def vanity(axis, a, b, at, out):
     glassy = mat('mirror', (0.9, 0.9, 0.9), 0.01, 1.0)
     turn = 'Y' if axis == 'x' else 'X'
     # Light all round behind the mirror, and a frosted ring near its edge
-    cyl(spot(axis, m, at + 0.7 * out, 1.58), r - 0.05, 0.026, lit('mirror halo', 500, 0.026, 0.8), turn, 96)
+    cyl(spot(axis, m, at + 0.7 * out, 1.58), r - 0.05, 0.026, lit('mirror halo', 500, 0.026, on), turn, 96)
     cyl(spot(axis, m, at + 2.0 * out, 1.58), r, 0.03, glassy, turn, 96)
-    ring(spot(axis, m, at + 2.8 * out, 1.58), r - 0.055, r - 0.030, lit('mirror ring', 500, 0.025, 0.8), turn)
+    ring(spot(axis, m, at + 2.8 * out, 1.58), r - 0.055, r - 0.030, lit('mirror ring', 500, 0.025, on), turn)
     for k, h in ((0.86, 0.14), (0.91, 0.10)):
         turned(spot(axis, a + (b - a) * k, at + 9 * out, 0.862), [(0, 0), (0.03, 0), (0.032, h * 0.6), (0.012, h * 0.8), (0.012, h), (0, h)], ceramic if h > 0.12 else brown, n=20)
     for k, h in ((0, 0.018), (1, 0.052)):  # folded hand towels
@@ -756,6 +761,7 @@ def living_kitchen():
     doorset('y', 554, 597, 700, 1)
     box(337, 605, 339, 655, 0, H, wall)
     doorset('y', 609, 651, 339, 1)
+    doorset('x', 701, 744, 655, -1)  # bathroom 3
     for z0, z1, m in ((-0.05, 0, floor), (H, H + 0.1, ceil)):
         box(698, 540, 821, 603, z0, z1, m)
         box(337, 603, 821, 657, z0, z1, m)
@@ -1281,10 +1287,10 @@ def bulb(name, lumens, radius):
 
 
 def living_lights():
-    """Light on three sides of the ceiling, pendants on the island and light in the hall."""
+    """Lines of light with open corners, pendants on the island, and pairs of lines at both entrances."""
     fan('F4', 0.5)
     fan('F5', 0.9)
-    for c, d in (('52.2', 0.25), ('52.3', 0.25), ('52.6', 0.35), *((k, 0.12 if evening else 0.5) for k in ('51.1', '51.6', '51.7')), ('53.1', 0.15)):
+    for c, d in (('52.2', 0.25), ('52.3', 0.25), ('52.6', 0.35), *((k, 0.12 if evening else 0.5) for k in ('51.1', '51.6', '51.7')), *((k, 0.15 if evening else 0.3) for k in ('52.1', '53.9')), ('53.1', 0.15)):
         line(c, d)
     air_slots('living')
     # Three bottle-shaped pendants over the island
@@ -2044,11 +2050,14 @@ def sample(name):
 
 CAMERAS = {  # position, target (plan units and metres), lens
     'living': ((896, 652, 1.6), (1062, 470, 1.4), 17),
-    'dining': ((1135, 560, 1.6), (872, 618, 1.38), 18),
+    'dining': ((1122, 448, 1.62), (905, 640, 1.9), 15),
+    'entry': ((893, 560, 1.55), (884, 780, 1.95), 15),
+    'hall': ((912, 604, 1.6), (690, 608, 1.86), 17),
     'kitchen': ((972, 592, 1.62), (1088, 765, 1.4), 15),
     'bedroom': ((1341, 548, 1.5), (1500, 541, 1.75), 13),
     'wardrobe': ((1522, 462, 1.55), (1352, 566, 1.6), 13),
     'bathroom': ((1320, 757, 1.55), (1464, 715, 1.42), 13),
+    'night': ((1320, 757, 1.55), (1464, 715, 1.22), 13),
     'learning': ((674, 586, 1.55), (545, 466, 1.52), 14),
     'bathroom3': ((808, 733, 1.5), (700, 693, 1.6), 12),
     'pool': ((1010, -335, 1.45), (838, 330, 0.75), 15.5),
@@ -2066,9 +2075,10 @@ CAMERAS = {  # position, target (plan units and metres), lens
 
 
 def setup(view):
-    global outside, evening
+    global outside, evening, night
     outside = view in OUTSIDE
     evening = outside or view in ('living', 'dining')
+    night = view == 'night'
     bpy.ops.wm.read_factory_settings(use_empty=True)
     mats.clear()
     materials()
@@ -2100,7 +2110,7 @@ def setup(view):
             entrance_side()
         elif outside:
             exterior(view)
-        elif view in ('living', 'dining', 'kitchen'):
+        elif view in ('living', 'dining', 'entry', 'hall', 'kitchen'):
             living_kitchen()
         elif view == 'learning':
             learning()
@@ -2111,7 +2121,7 @@ def setup(view):
         a, b, cam.lens = CAMERAS[view]
         pos, aim = P(*a), P(*b)
         sky, power = (0.10, 0.20, 0.45), 0.018
-        sc.view_settings.exposure = 2.5 if view in ('bathroom', 'bathroom3') else 4.4 if evening else 3.2
+        sc.view_settings.exposure = 2.5 if view in ('bathroom', 'bathroom3') else 4.3 if night else 4.4 if evening else 3.2
         if not outside:  # as a camera would, take part of the yellow out of the warm light
             sc.view_settings.use_white_balance = True
             sc.view_settings.white_balance_temperature = 5600 if evening else 5200
