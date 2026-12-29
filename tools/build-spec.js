@@ -330,10 +330,10 @@ const RENDERS = [
 ];
 const OUTDOOR_RENDERS = [
   ['terrace', 'Living veranda and main steps', 'The lamps are only where the cables are: on the front of the pillars (E1 and E2) and on each side of the sliding door (A.52.4). There is no light in the veranda ceiling. Strips under every second step edge (E3) are dimmed to a trace.'],
-  ['pool', 'House from the pool', 'The pool line (E8) leads. The concrete box beside the pool has no trees and no light, until you decide what goes there. Steps (E3 and E4) and the veranda seat (E7) stay faint. The lamps on the front of the pillars (E1 and E2) draw narrow beams up and down, and those beside the doors light the veranda behind.'],
+  ['pool', 'House from the pool', 'The pool line (E8) leads. Steps (E3 and E4) and the veranda seat (E7) stay faint. The lamps on the front of the pillars (E1 and E2) draw narrow beams up and down, and those beside the doors light the veranda behind.'],
   ['deck', 'Pool deck from the side terrace', 'From the house the pool reads as a sheet of lit water, because the strip is hidden under the stone lip. The line under the veranda seat (E7) is at the right.'],
   ['front', 'Entrance side', 'The lamps are only where the cables are: four on the laundry terrace, two in the entrance recess, two beside the kitchen window and one at toilet 2 and at each bathroom. Each has its own motion sensor, and here all are on. Stone walls and beams follow your site photos. The concrete driveway, the earth-coloured rock, and the planters with solar spots are the ones in the entrance document.'],
-  ['west', 'West terrace and garden stairs', 'A faint line at the foot of the glass railing (E10) marks the edge of the terrace. Every second step of the garden stairs is lit (E11), on both flights down to the plant room, so that they are safe to use at night.'],
+  ['west', 'West terrace and garden stairs', 'A faint line at the foot of the glass railing (E10) marks the edge of the terrace. Every second step of the garden stairs is lit (E11), on both flights down to the plant room. The lower flight is seen from above here, so only the glow of its lights shows. The concrete box beside the pool is empty.'],
 ];
 // The entrance side, with the openings of the model.
 const entrancePlan = (() => {
@@ -713,7 +713,7 @@ ${outdoorDrawing}
 <p style="max-width:none">All five flights follow one rule: <strong>the top step has a light under its edge, and then every second step going down.</strong> The steps in between stay dark.</p>
 <div class="products three stairs">${STAIRS.map((s) => `<figure><img src="images/render-stairs-${s.file}.jpg" alt="Computer render in the evening: ${s.name.toLowerCase()}, with a light on every second step"><figcaption><strong>${s.name} (${s.id})</strong>${s.lit} of ${s.all} steps lit, ${s.where}</figcaption></figure>`).join('')}
 <div>${table(['Flight', 'Steps', 'Lit'], [...STAIRS.map((s) => [`${s.name} (${s.id})`, String(s.all), String(s.lit)]), { total: ['All stairs', String(sum(STAIRS, (s) => s.all)), String(sum(STAIRS, (s) => s.lit))] }], 'tight')}</div></div>
-<p class="meta" style="max-width:none">The steps were counted in your drone photos, so count them on site before you order the strips. If a flight has one step more or less, keep the rule and start again from the top step.</p>
+<p class="meta" style="max-width:none;margin-top:4mm">The steps were counted in the SketchUp model and your drone photos, so count them on site before you order the strips. If a flight has one step more or less, keep the rule and start again from the top step.</p>
 
 ${figures(OUTDOOR_RENDERS, 'Outdoor render: ', 'Shown dimmed for the evening. Shape, levels, steps and heights follow your SketchUp model. The small stairs at bedroom 2 (6 steps) and the lower garden stairs (15 steps) follow your drone photos instead.')}
 
