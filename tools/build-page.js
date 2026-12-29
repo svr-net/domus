@@ -70,6 +70,11 @@ light.sections = light.sections.filter((s) => {
 });
 if (shots.length !== 13) throw new Error(`Expected 13 renders, found ${shots.length}`);
 
+// The five stairs join the renders, and stay in the lighting specification too.
+const flights = light.sections.flatMap((s) => [...s.html.matchAll(/<img[^>]*src="([^"]+)" alt="(Computer render[^"]*on every second step)"><figcaption><strong>([^<]+)<\/strong>([^<]+)<\/figcaption>/g)].map(([, src, alt, title, caption]) => ({ src, alt, title, caption })));
+if (flights.length !== 5) throw new Error(`Expected 5 stairs, found ${flights.length}`);
+shots.push(...flights);
+
 // The budget chart takes its totals from the cost tables.
 const amounts = (text) => [...text.matchAll(/€([\d,]+)/g)].map((m) => Number(m[1].replaceAll(',', '')));
 const totals = (s) => s.sections.flatMap((x) => [...x.html.matchAll(/<tr class="total">([\s\S]*?)<\/tr>/g)].map((m) => m[1]).filter((row) => row.includes('Total, VAT included')).map(amounts));

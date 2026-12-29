@@ -31,7 +31,8 @@ OPENING = HEAD = 2.49  # top of the terrace windows
 SILL, PATIO = 0.50, 2.30  # windows to the patios
 draft = '--draft' in sys.argv
 views = [a for a in sys.argv[1:] if not a.startswith('--')] or ['living', 'dining', 'kitchen', 'bedroom', 'wardrobe', 'bathroom', 'learning', 'bathroom3', 'box', 'pool', 'terrace', 'deck', 'west', 'front', *technical.VIEWS, *samples]
-OUTSIDE = ('pool', 'terrace', 'deck', 'west', 'front', 'front-day')
+STAIRS = ('stairs-main', 'stairs-west', 'stairs-small', 'stairs-upper', 'stairs-lower')
+OUTSIDE = ('pool', 'terrace', 'deck', 'west', 'front', 'front-day', *STAIRS)
 outside = False
 evening = False  # house lights dimmed for the evening
 DECK = -0.90
@@ -1482,17 +1483,17 @@ def wall_lights(dim, entrance=False):
 
 
 def outdoor_lights(plaster, pool):
-    """The pool leads, the steps are faint, the lamps on the pillars light the veranda and the olive trees are lit."""
+    """The pool leads, the steps are faint, and the lamps on the pillars light the veranda."""
     # Steps: the same strips, front edges only, just bright enough to walk by
     steps = lit('steps', 350, 0.006, 0.04, WARMER)
     for i in range(3):
-        a, b, y = 759 + (2 * i + 1) * 14.6, 1245 - (2 * i + 1) * 14.6, 216 + (2 * i + 1) * 20
+        a, b, y = 760.4 + (2 * i + 1) * 18.9, 1246.7 - (2 * i + 1) * 18.9, 216.6 + (2 * i + 1) * 18.88
         z = DECK + 0.15 * (2 * i + 2) - 0.03
         box(a, y - 0.3, b, y, z - 0.003, z, steps)
-        x = 420 + 15.5 * 2 * i
+        x = 419.6 + 18.92 * 2 * i
         box(x, 80, x + 0.3, 288, -0.15 * (2 * i) - 0.033, -0.15 * (2 * i) - 0.03, steps)
-        z = DECK + 0.15 * (2 * i + 1) - 0.03
-        box(1604, 321.7 + 16 * i, 1660, 322 + 16 * i, z - 0.003, z, steps)
+        z = DECK + 0.15 * (2 * i + 2) - 0.03
+        box(1611, 310.7 + 24 * i, 1660, 311 + 24 * i, z - 0.003, z, steps)
     # Veranda seat: a trace of light in the groove under its front edge
     for x0, x1 in ((516, 755), (1250, 1592)):
         box(x0, 288.8, x1, 289.2, -0.355, -0.35, steps)
@@ -1504,14 +1505,6 @@ def outdoor_lights(plaster, pool):
         me.from_pydata([tuple(P(*p)) for p in ((x0, 62.4, z - 0.043), (x1, 62.4, z - 0.043), (x1, 61.8, z - 0.031), (x0, 61.8, z - 0.031))], [], [(0, 1, 2, 3)])
         me.materials.append(line_mat)
         bpy.context.collection.objects.link(bpy.data.objects.new('poolline', me))
-    # Two olive trees in the planter, each with two small spotlights (500 lm each, one position here) in the ground
-    for x, y, z, s in ((186, 5, -1.4, 1.35), (456, 5, -1.4, 1.35)):
-        at = P(x, y, z + 0.1) + Vector((0.5, 0.5, 0))
-        bpy.ops.object.light_add(type='SPOT', location=at)
-        o = bpy.context.object
-        o.rotation_euler = (P(x, y, z + 2.1 * s) - at).to_track_quat('-Z', 'Y').to_euler()
-        o.data.energy, o.data.color = 26, WARMER
-        o.data.spot_size, o.data.spot_blend, o.data.shadow_soft_size = math.radians(55), 0.8, 0.03
     box(1660, 80, 1660.6, 239, 1.14, 1.18, plaster)
     box(1662, 86, 1663, 228, 1.176, 1.18, lit('bbq', 840, 0.02, 0.2, WARMER))
     # West terrace edge, garden stairs and shower
@@ -1831,7 +1824,8 @@ def exterior(view):
             box(min(x1, d), 406, max(x0, d), 414, max(z0, 0), z1, m)
     # Veranda floor, front beam and columns
     box(85, 316, 1602, 600, -0.2, -0.005, pave)
-    box(1602, 362, 1662, 600, -0.2, -0.005, pave)
+    box(1602, 360, 1662, 600, -0.2, -0.005, pave)
+    box(1602, 288, 1609, 360, DECK, -0.005, plaster)
     box(-57, 77, 418, 316, -0.2, -0.005, pave)
     box(-57, 316, 85, 411, -0.2, -0.005, pave)
     box(-57, 77, 418, 290, -2.6, -0.2, plaster)
@@ -1852,18 +1846,18 @@ def exterior(view):
         box(a, 311, b, 316, DECK, -0.005, plaster)
     for a, b in ((690, 720), (1287, 1320), (1500, 1531)):
         box(a, 287, b, 311.2, DECK, 0, plaster, 0.012)
-    tiers = [(759 + i * 14.6, 1245 - i * 14.6, 216 + i * 20) for i in range(6)]
+    tiers = [(760.4 + i * 18.9, 1246.7 - i * 18.9, 216.6 + i * 18.88) for i in range(6)]
     for i, (a, b, y) in enumerate(tiers):
         z = DECK + 0.15 * (i + 1)
         box(a, y, b, 318, DECK, z - 0.03, plaster)
         box(a - 0.9, y - 0.9, b + 0.9, 318, z - 0.03, z, stone)
     box(513, 317, 1602, 330, DECK, -0.2, plaster)
     for k in range(6):
-        x = 420 + 15.5 * k
+        x = 419.6 + 18.92 * k
         box(418, 77, x, 291, DECK, -0.15 * k - 0.03, plaster)
         box(418, 77, x + 0.9, 291, -0.15 * k - 0.03, -0.15 * k, stone)
-        box(1602, 322 + k * 8, 1662, 400, DECK, DECK + 0.15 * (k + 1) - 0.03, plaster)
-        box(1602, 321.1 + k * 8, 1662, 400, DECK + 0.15 * (k + 1) - 0.03, DECK + 0.15 * (k + 1), stone)
+        box(1609, 299 + k * 12, 1662, 400, DECK, DECK + 0.15 * (k + 1) - 0.03, plaster)
+        box(1609, 298.1 + k * 12, 1662, 400, DECK + 0.15 * (k + 1) - 0.03, DECK + 0.15 * (k + 1), stone)
     # Pool deck, with a stone coping around the water
     for a in ((513, 123, 1426, 316), (513, 75, 824, 123), (1192, 75, 1426, 123), (1426, -128, 1662, 330)):
         box(*a, DECK - 0.12, DECK, pave)
@@ -1888,6 +1882,16 @@ def exterior(view):
     box(514, -175, 525, 63, -3.5, DECK - 0.49, stone)
     box(525, -164, 1426, -136, -2.4, -2.3, pool)
     box(525, -164, 550.5, 63, -2.4, -2.3, pool)
+    # The small stairs are built with six steps (drone photo). The model has five, so its tiles there are laid again
+    five = [t for t in tiling['tiles'] if t[1] == 2 and -0.8 < t[3] < -0.1 and min(p[0] for p in t[4]) > 1600 and 310 < min(p[1] for p in t[4]) < 350]
+    tiling['tiles'] = [t for t in tiling['tiles'] if t not in five]
+    for t in tiling['tiles']:  # floor tiles stop at the foot of the stairs
+        if t[1] == 2 and t[3] < -0.85 and max(p[0] for p in t[4]) > 1609 and max(p[1] for p in t[4]) > 298:
+            t[4] = [[p, min(q, 298), u, v] for p, q, u, v in t[4]]
+    kind, _, _, _, ps = five[0]
+    low = min(p[1] for p in ps)
+    for k in range(1, 6):
+        tiling['tiles'].append([kind, 2, 1, -0.15 * k, [[p, q - low + 359.1 - 12 * k, u, v] for p, q, u, v in ps]])
     lay(-70, -185, 1720, 420, loose=True)
     lay(341, 400, 822, 600, (2,), ('sand120',))
     lay(1182, 400, 1295, 600, (2,), ('sand120',))
@@ -1914,23 +1918,26 @@ def exterior(view):
     box(1660, 80, 1690, 239, 1.18, 1.31, plaster)
     for y in (76, 239):
         box(1660, y, 1690, y + 4, DECK, 1.31, plaster)
+    # Low wall beside the small stairs, as in the drone photos
+    me = bpy.data.meshes.new('sidewall')
+    v = [tuple(P(x, y, z)) for x in (1662, 1672) for y, z in ((243, DECK), (411, DECK), (411, 0.45), (340, 0.45), (243, 0.12))]
+    me.from_pydata(v, [], [(0, 1, 2, 3, 4), (9, 8, 7, 6, 5), (4, 3, 8, 9), (3, 2, 7, 8)])
+    me.materials.append(plaster)
+    bpy.context.collection.objects.link(bpy.data.objects.new('sidewall', me))
+    box(1540, 401, 1662, 411, -0.2, 0.45, plaster)
     # Outdoor shower, with walls on three sides
     for a in ((1712, -76, 1720, 0), (1665, -76, 1712, -70), (1665, -6, 1712, 0)):
         box(*a, DECK, 1.31, plaster)
-    # Planters and trees
-    box(-57, -49, 505, 64, -3.4, -1.4, soil)
+    # Concrete box and tray beside the pool, and the olive trees on the land around the plot
+    box(-57, -49, 505, 64, -3.4, -2.0, pave)  # an empty concrete box today, and its use is not decided yet
     box(-66, 61, 514, 77, -3.4, 0.06, plaster)
     box(-66, -59, -57, 61, -3.4, -1.39, plaster)
     box(-66, 77, -57, 411, -3.4, 0.06, plaster)
     box(505, -140, 514, 77, -3.4, DECK, plaster)
     box(-57, -59, 505, -49, -3.4, -1.39, plaster)
-    box(198, -128, 505, -59, -3.4, -2.06, soil)
+    box(198, -128, 505, -59, -3.4, -2.06, pave)
     box(190, -138, 514, -128, -3.4, -1.82, plaster)
     box(190, -128, 198, -59, -3.4, -1.82, plaster)
-    for i, x in enumerate((186, 456)):
-        olive(x, 5, -1.4, 1.35, i)
-    for i, (x, y, z) in enumerate(((52, 5, -1.4), (120, 18, -1.4), (250, 8, -1.4), (319, 5, -1.4), (385, 14, -1.4), (240, -93, -2.06), (308, -93, -2.06), (380, -93, -2.06), (450, -93, -2.06))):
-        bush(x, y, z, 0.45, 40 + i)
     for a in ((-6000, -9000, 9000, -118), (-6000, -49, 9000, 9000), (-6000, -118, -128.5, -49), (194, -118, 9000, -49)):  # open at the lower stairs
         box(*a, -3.0, -2.6, soil)
     box(-138, -3000, 2400, -181, -2.6, -1.94, mat('lawn', (0.07, 0.13, 0.04), 1))
@@ -1939,8 +1946,8 @@ def exterior(view):
     for a in ((-900, 411, 84, 1300), (1556, 440, 2400, 1300)):
         box(*a, -2.6, -0.04, mat('concrete', (0.42, 0.42, 0.41), 0.9))
     for i in range(6):
-        olive(-150 - i * 170, 480 + (i % 3) * 90, -2.4, 1.8, 10 + i)
-        olive(1800 + i * 150, 380 + (i % 3) * 110, -2.0, 1.8, 20 + i)
+        olive(-560 - i * 170, 480 + (i % 3) * 90, -2.4, 1.8, 10 + i)
+        olive(2150 + i * 150, 380 + (i % 3) * 110, -2.0, 1.8, 20 + i)
     outdoor_lights(plaster, pool)
 
 
@@ -2048,6 +2055,11 @@ CAMERAS = {  # position, target (plan units and metres), lens
     'terrace': ((1290, 100, 0.65), (930, 400, 0.75), 22),
     'west': ((-262, -215, 3.4), (70, 110, -1.6), 19),
     'deck': ((372, 215, 1.65), (1000, 205, -0.55), 20),
+    'stairs-main': ((800, 126, 0.55), (930, 280, -0.52), 20),
+    'stairs-west': ((640, 250, 0.60), (470, 178, -0.50), 21),
+    'stairs-small': ((1604, 208, 0.42), (1630, 345, -0.42), 24),
+    'stairs-upper': ((-93, -62, 0.0), (-98, 140, -1.05), 24),
+    'stairs-lower': ((187, -84, -2.1), (92.5, -84, -3.12), 17),
     'front': ((1215, 950, 1.65), (590, 868, 1.4), 18),
     'front-day': ((1235, 872, 1.6), (820, 985, 1.2), 18),
 }
@@ -2125,7 +2137,7 @@ def setup(view):
         sc.view_settings.exposure = -0.05
     elif outside:
         dusk(w)
-        sc.view_settings.exposure = 3.9
+        sc.view_settings.exposure = 4.5 if view == 'stairs-lower' else 3.9  # that flight lies between two walls
     if view in samples:
         sc.view_settings.exposure = 0
     r = sc.render
@@ -2138,7 +2150,7 @@ def setup(view):
     sc.view_settings.view_transform = 'Standard' if view in samples else 'AgX'
     if view not in samples:
         sc.view_settings.look = 'AgX - Medium High Contrast'
-    r.resolution_x, r.resolution_y = (640, 400) if draft or view in samples else (1440, 900)
+    r.resolution_x, r.resolution_y = (640, 400) if draft or view in samples else (1080, 675) if view in STAIRS else (1440, 900)
     r.image_settings.file_format = 'JPEG'
     r.image_settings.quality = 88
     r.filepath = f'/tmp/draft-{view}.jpg' if draft else os.path.abspath(f'docs/images/{view}.jpg' if view in samples else f'docs/images/render-{view}.jpg')

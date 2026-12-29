@@ -31,10 +31,11 @@ nav button[aria-current] { color: var(--text); border-bottom-color: var(--lamp);
 
 .plan { display: block; width: 100%; }
 .plan .patio { fill: #1d3029; }
+.plan .patio.open { fill: none; stroke: var(--line); stroke-width: 2; }
 
 .plan .patio, .plan .water, .plan .step, .plan .column { pointer-events: none; }
 .plan .water { fill: #1b4a5c; }
-.plan .step { fill: none; stroke: #5b6d83; stroke-width: 1.5; }
+.plan .step { fill: none; stroke: #7c8fa6; stroke-width: 1.5; }
 .plan .column { fill: #62758a; }
 .plan .room { cursor: pointer; }
 .plan .room polygon { fill: var(--panel); stroke: var(--line); stroke-width: 2; }
@@ -50,6 +51,8 @@ nav button[aria-current] { color: var(--text); border-bottom-color: var(--lamp);
 .plan .light.on:not(.linear) { fill: var(--lamp); }
 .plan .glow { filter: blur(11px); stroke: var(--lamp); stroke-width: 26; stroke-linecap: round; fill: var(--lamp); transition: opacity .3s; }
 .plan .glow.linear { fill: none; }
+.plan .light.stairs { stroke-width: 4; }
+.plan .glow.stairs { filter: blur(3px); stroke-width: 9; } /* narrow, so that the steps without a light stay dark */
 
 .rooms { display: flex; gap: 8px; overflow-x: auto; padding: 16px 2px; }
 .rooms button { white-space: nowrap; flex: none; }

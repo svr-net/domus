@@ -97,6 +97,18 @@ test('house config is consistent with the drawing and the device ratings', () =>
   assert.deepEqual(pillars.flatMap((c) => c.fixtures).map((p) => p.map((v) => v.toFixed(0)).join()).sort(), middle.sort());
 });
 
+test('every flight of stairs has a light on the top step and then on every second one', () => {
+  // The step edges on the plan are listed flight by flight, each from the top step down.
+  const edges = house.plan.steps.map((p) => (p.length === 4 ? p.slice(1, 3) : p).flat());
+  for (const c of house.circuits.filter((x) => x.flights)) {
+    const lit = (edge) => c.fixtures.some((f) => f.flat().every((v, i) => Math.abs(v - edge[i]) < 3.5));
+    for (const n of c.flights) {
+      assert.deepEqual(edges.splice(0, n).map(lit), Array.from({ length: n }, (_, i) => i % 2 === 0), c.id);
+    }
+    assert.equal(c.fixtures.length, c.flights.reduce((a, n) => a + Math.ceil(n / 2), 0), c.id);
+  }
+});
+
 test('every room is bright enough, and fans are only where they belong', () => {
   const general = illuminance(house);
   const all = illuminance(house, () => true);

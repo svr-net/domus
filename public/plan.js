@@ -12,7 +12,7 @@ export function fixtureSvg(circuit) {
     if (circuit.kind === 'fan') return `<path d="M${x},${y} m-3,0 a3,3 0 1 0 6,0 a3,3 0 1 0 -6,0 M${x},${y - 3} V${y - 24} M${x + 2.6},${y + 1.5} l18.2,10.5 M${x - 2.6},${y + 1.5} l-18.2,10.5"/>`;
     return circuit.kind === 'wall' ? `<path d="M${x - 8},${y} a8,8 0 0 1 16,0 z"/>` : `<circle cx="${x}" cy="${y}" r="8"/>`;
   };
-  return `<g class="light ${circuit.kind}${circuit.kind !== 'wall' && circuit.kind !== 'fan' && !circuit.existing ? ' new' : ''}" data-circuit="${circuit.id}">${circuit.fixtures.map(shape).join('')}</g>`;
+  return `<g class="light ${circuit.kind}${circuit.kind !== 'wall' && circuit.kind !== 'fan' && !circuit.existing ? ' new' : ''}${circuit.flights ? ' stairs' : ''}" data-circuit="${circuit.id}">${circuit.fixtures.map(shape).join('')}</g>`;
 }
 
 export function planSvg(house, { interactive = false, labels = 'name', extra = '', view = house.plan.viewBox } = {}) {
@@ -31,5 +31,5 @@ export function planSvg(house, { interactive = false, labels = 'name', extra = '
   const shapes = (list, name) => list.map((p) => `<polygon class="${name}" points="${pts(p)}"/>`).join('');
   const { patios, planters, water, columns, steps } = house.plan;
   const edges = steps.map((p) => `<polyline class="step" points="${pts(p)}"/>`).join('');
-  return `<svg class="plan" viewBox="${view.join(' ')}" xmlns="http://www.w3.org/2000/svg" ${interactive ? 'role="group"' : 'role="img"'} aria-label="Ground floor plan">${shapes(planters, 'patio')}${rooms}${shapes(patios, 'patio')}${shapes(water, 'water')}${edges}${shapes(columns, 'column')}<g class="lights">${house.circuits.map(fixtureSvg).join('')}</g>${extra}</svg>`;
+  return `<svg class="plan" viewBox="${view.join(' ')}" xmlns="http://www.w3.org/2000/svg" ${interactive ? 'role="group"' : 'role="img"'} aria-label="Ground floor plan">${shapes(planters, 'patio open')}${rooms}${shapes(patios, 'patio')}${shapes(water, 'water')}${edges}${shapes(columns, 'column')}<g class="lights">${house.circuits.map(fixtureSvg).join('')}</g>${extra}</svg>`;
 }
