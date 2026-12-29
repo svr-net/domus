@@ -2,7 +2,7 @@
 
 Needs Blender's Python module and Pillow (pip install bpy pillow). Run from the repository root:
     python tools/render-rooms.py [view ...] [--draft]
-Views: living dining entry hall kitchen bedroom wardrobe bathroom night learning bathroom3 box pool terrace deck west plant tank collectors
+Views: living dining entry hall kitchen bedroom wardrobe bathroom night learning bathroom3 box pool terrace deck channel west plant tank collectors
 
 Room, window and door positions are read off plan A2.1 and agree with the owner's SketchUp model
 within 10 cm. Heights, windows, roof, terraces, stairs and pool levels follow that model. Every tile is laid as in the model, from config/tiles.json.
@@ -32,7 +32,7 @@ SILL, PATIO = 0.50, 2.30  # windows to the patios
 draft = '--draft' in sys.argv
 views = [a for a in sys.argv[1:] if not a.startswith('--')] or ['living', 'dining', 'entry', 'hall', 'kitchen', 'bedroom', 'wardrobe', 'bathroom', 'night', 'learning', 'bathroom3', 'box', 'pool', 'terrace', 'deck', 'west', 'front', *technical.VIEWS, *samples]
 STAIRS = ('stairs-main', 'stairs-west', 'stairs-small', 'stairs-upper', 'stairs-lower')
-OUTSIDE = ('pool', 'terrace', 'deck', 'west', 'front', 'front-day', *STAIRS)
+OUTSIDE = ('pool', 'terrace', 'deck', 'west', 'front', 'front-day', 'channel', *STAIRS)
 outside = False
 evening = False  # house lights dimmed for the evening
 night = False  # only the light under the basins
@@ -1444,16 +1444,39 @@ def rosemary(x, y, z, seed):
     blades(rows, mat('rosemary', (0.17, 0.25, 0.13), 0.7), 'rosemary')
 
 
+def rain_channel():
+    """The open channel in the concrete of the pool deck, seen in the drone photos, under pressed steel grates of 13 x 100 cm with cross slots, level with the tiles."""
+    inox, slot = mat('inox', (0.74, 0.72, 0.69), 0.45, 0.85), mat('slot', (0.012, 0.012, 0.013), 0.9)
+    y, x, end, far, z = 173, 1534, 513, -127, DECK + 0.004  # centre lines and both ends
+    verts, faces = [], []
+    for (a, b), length, turn in (((end, y), (x - end) * U + 0.064, False), ((x, far), (y - far) * U - 0.064, True)):
+        for k in range(math.ceil(length)):
+            lo, hi = k + 0.0008, min(k + 1, length) - 0.0008
+            put = lambda s, c: P(a + c / U, b + s / U, 0) if turn else P(a + s / U, b + c / U, 0)
+            mesh_box((*put(lo, -0.064)[:2], DECK), (*put(hi, 0.064)[:2], z), inox, 0.0015)
+            for m in range(37):
+                s = k + 0.014 + m * 0.027
+                if s + 0.01 > hi:
+                    break
+                ring = [(s + 0.005 + 0.005 * math.cos(q), side * 0.036 + 0.005 * math.sin(q)) for side, start in ((1, 0), (-1, math.pi)) for q in [start + math.pi * h / 5 for h in range(6)]]
+                faces.append(tuple(range(len(verts), len(verts) + len(ring))))
+                verts += [(*put(*c)[:2], z + 0.0004) for c in ring]
+    me = bpy.data.meshes.new('slots')
+    me.from_pydata(verts, [], faces)
+    me.materials.append(slot)
+    bpy.context.collection.objects.link(bpy.data.objects.new('slots', me))
+
+
 def lounger(x):
-    """Sunbed: a frame on four legs carries the seat, and struts carry the raised back."""
-    rail, seat, hinge, long, tilt = DECK + 0.26, DECK + 0.30, 160, 0.62, math.radians(32)
+    """Sunbed: a frame on four legs carries the seat, and struts carry the raised back. It stands clear of the rain channel."""
+    rail, seat, hinge, long, tilt = DECK + 0.26, DECK + 0.30, 142, 0.62, math.radians(32)
     for a in (x, x + 28.5):
-        box(a, 108, a + 1.5, 186, rail, rail + 0.04, dark)
-        for y in (112, 180):
+        box(a, 90, a + 1.5, 168, rail, rail + 0.04, dark)
+        for y in (94, 162):
             box(a, y, a + 1.5, y + 2, DECK, rail, dark)
-    for y in (108, 146, 184.5):
+    for y in (90, 128, 166.5):
         box(x, y, x + 30, y + 1.5, rail, rail + 0.04, dark)
-    box(x + 0.6, 109, x + 29.4, hinge, seat, seat + 0.08, linen, 0.02)
+    box(x + 0.6, 91, x + 29.4, hinge, seat, seat + 0.08, linen, 0.02)
     away = (P(x, hinge + 10) - P(x, hinge)).normalized()
     at = lambda px, s, up: P(px, hinge, seat) + away * (s * math.cos(tilt) - up * math.sin(tilt)) + Vector((0, 0, s * math.sin(tilt) + up * math.cos(tilt)))
     v = [tuple(at(px, s, up)) for px in (x + 0.6, x + 29.4) for s, up in ((0, 0), (long, 0), (long, 0.08), (0, 0.08))]
@@ -1461,7 +1484,7 @@ def lounger(x):
     me.from_pydata(v, [], [(0, 1, 2, 3), (7, 6, 5, 4), (0, 4, 5, 1), (1, 5, 6, 2), (2, 6, 7, 3), (3, 7, 4, 0)])
     me.materials.append(linen)
     bpy.context.collection.objects.link(bpy.data.objects.new('back', me))
-    rods([(at(a, 0, -0.012), at(a, long, -0.012)) for a in (x + 1, x + 29)] + [(at(a, long * 0.72, -0.012), P(a, 182, rail + 0.02)) for a in (x + 1, x + 29)] + [(at(x + 1, long * 0.72, -0.012), at(x + 29, long * 0.72, -0.012))], 0.011, dark)
+    rods([(at(a, 0, -0.012), at(a, long, -0.012)) for a in (x + 1, x + 29)] + [(at(a, long * 0.72, -0.012), P(a, 164, rail + 0.02)) for a in (x + 1, x + 29)] + [(at(x + 1, long * 0.72, -0.012), at(x + 29, long * 0.72, -0.012))], 0.011, dark)
 
 
 def wall_lights(dim, entrance=False):
@@ -1914,6 +1937,7 @@ def exterior(view):
     for a in (72, 190):
         box(-59, a, -58.4, a + 116, 0.06, 0.92, glass())
     box(1428, -133, 1660, -132.4, DECK, DECK + 0.95, glass())
+    rain_channel()
     # Furniture on the deck
     for x in (582, 661, 739, 1254, 1357):
         lounger(x)
@@ -2062,6 +2086,7 @@ CAMERAS = {  # position, target (plan units and metres), lens
     'bathroom3': ((808, 733, 1.5), (700, 693, 1.6), 12),
     'pool': ((1010, -335, 1.45), (838, 330, 0.75), 15.5),
     'terrace': ((1290, 100, 0.65), (930, 400, 0.75), 22),
+    'channel': ((1601, 108, 0.62), (1440, 190, -0.86), 24),
     'west': ((-262, -215, 3.4), (70, 110, -1.6), 19),
     'deck': ((372, 215, 1.65), (1000, 205, -0.55), 20),
     'stairs-main': ((800, 126, 0.55), (930, 280, -0.52), 20),
@@ -2133,7 +2158,7 @@ def setup(view):
     w.node_tree.nodes['Background'].inputs[0].default_value = (*sky, 1)
     w.node_tree.nodes['Background'].inputs[1].default_value = power
     sc.world = w
-    if view == 'front-day':  # sun from the pool side, lamps off
+    if view in ('front-day', 'channel'):  # by day: sun from the pool side, lamps off
         for o in bpy.data.objects:
             if o.type == 'LIGHT':
                 o.data.energy = 0
@@ -2144,7 +2169,7 @@ def setup(view):
         w.node_tree.nodes['Background'].inputs[0].default_value, w.node_tree.nodes['Background'].inputs[1].default_value = (0.42, 0.60, 0.92, 1), 0.9
         bpy.ops.object.light_add(type='SUN', rotation=(math.radians(38), 0, math.radians(200)))
         bpy.context.object.data.energy, bpy.context.object.data.angle, bpy.context.object.data.color = 4.2, 0.01, (1, 0.93, 0.82)
-        sc.view_settings.exposure = -0.05
+        sc.view_settings.exposure = -0.35 if view == 'channel' else -0.05  # pale tiles in full sun
     elif outside:
         dusk(w)
         sc.view_settings.exposure = 4.5 if view == 'stairs-lower' else 3.9  # that flight lies between two walls

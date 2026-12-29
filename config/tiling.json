@@ -61,6 +61,7 @@
     "pool": { "name": "Pool, coping and bench", "adhesive": ["H40 Advanced", 7.5], "grout": ["Fugalite Color", 0.3], "extras": 2.5, "waterproofed": true }
   },
   "new waterproofing": 22,
+  "channel": { "metres": 28, "grate": 42.84, "fitting": 10, "shop": ["Dropfix", "https://www.dropfix.gr/apoxeteusi/kanalia-aporrois-omvrion/plastika-kanalia/sxara-anokseidoti-13x100-pp1315-inst.html"] },
   "level": { "product": "Planogel Rheo", "kg": 12.8, "price": 22 },
   "areas": [
     { "group": "indoor", "place": "Bedrooms 1 and 2", "tile": "Skyline Native 20×120", "area": 47.2, "laying": "plank", "system": "dry floor", "pattern": "Lengthwise north–south, staggered 6, 15 and 20 cm" },

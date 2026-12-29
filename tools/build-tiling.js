@@ -44,6 +44,8 @@ const tileCost = Object.fromEntries(TILE_GROUPS.map(([group]) => {
     const { quantity, boxes } = orders[name];
     return { item: name, quantity, unit: 'm²', price: tile.price, listed: tile.listed, shop: ['Grexpo', grexpo(name)], total: quantity * tile.price, note: `${n(net)} m² net, ${boxes} boxes${tile.note ? `. ${tile.note}` : ''}` };
   });
+  const { channel } = tiling;
+  if (group === 'terraces') items.push({ item: 'Stainless steel grate, 13 × 100 cm', other: true, quantity: channel.metres, unit: 'pcs', price: channel.grate, listed: true, shop: channel.shop, total: channel.metres * channel.grate, note: 'Cover of the rain channel, for people on foot (A15)' });
   const area = sum(rows, (a) => a.area);
   const tasks = [...new Set(rows.map((a) => a.laying))].map((key) => {
     const { name, price } = tiling.laying[key];
@@ -52,6 +54,7 @@ const tileCost = Object.fromEntries(TILE_GROUPS.map(([group]) => {
   });
   const glue = sum(rows, (a) => a.area * fixing(systemOf(a)));
   tasks.push({ task: 'Adhesive, grout, clips and sealant', quantity: area, each: glue / area, total: glue });
+  if (group === 'terraces') tasks.push({ task: 'Fitting the channel cover', quantity: channel.metres, unit: 'm', each: channel.fitting, total: channel.metres * channel.fitting });
   const levelled = sum(rows.filter((a) => systemOf(a).level), (a) => a.area);
   if (levelled) tasks.push({ task: 'Levelling the bathroom and toilet floors', quantity: levelled, each: tiling.level.price, total: levelled * tiling.level.price });
   return [group, { area, items, tasks, ...budget(items, tasks, 0) }];
@@ -313,7 +316,10 @@ ${key(['Skyline', 'Limestone Ice', 'Limestone Beige', 'Cortina Stone Avorio', 'C
 <h2 class="page">Where each tile goes: terraces and pool</h2>
 ${outsidePlan}
 ${key(['Limestone Beige', 'Limestone Ash', 'Limestone Ice'])}
-<p class="meta">T13 is on the pool walls and step fronts, which the plan shows only from above. The house is shown for orientation. <strong style="color:#1668c7">Blue line: the open rain channel in the pool deck,</strong> about 28 m long, placed from the aerial photos. Do not tile over it.</p>
+<p class="meta">T13 is on the pool walls and step fronts, which the plan shows only from above. The house is shown for orientation. <strong style="color:#1668c7">Blue line: the open rain channel in the pool deck,</strong> about 28 m long, placed from the aerial photos. It gets a stainless steel cover, level with the tiles. Do not tile over it.</p>
+
+<h2 class="page">Rain channel with its steel cover</h2>
+<figure class="render"><img src="images/render-channel.jpg" alt="Computer render by day of the pool deck, with a stainless steel grate over the rain channel, level with the tiles"><figcaption>The cover is ${tiling.channel.metres} stainless steel grates of 13 × 100 cm, level with the tiles. It runs along the deck, behind the sunbeds, and turns towards the pool edge at the barbecue. This is the only channel. Its line comes from the aerial photos, so measure it on site.</figcaption></figure>
 
 ${CATEGORIES.map(([title, text, names], i) => `<h2${[1, 4].includes(i) ? '' : ' class="page"'}>${title}</h2>
 <p style="margin:0">${text}</p>
@@ -458,6 +464,10 @@ ${table(['Area', 'Adhesive', 'Grout', 'Under the tiles', 'Net area'], Object.ent
 <li>Electric heating: if it is not yet under the waterproofing, ask the maker of the waterproofing how to lay it on top. Cover it with at least 5 mm of leveller, and keep both out of the showers. Test the heating before and after covering it, and keep it off until the heating maker’s waiting time is over.</li>
 <li><strong>Bathroom walls:</strong> the electrician lays the cables for the night lights under the basins before you tile. See the lighting specification.</li>
 <li>Try epoxy grout on one ribbed and one patterned tile first. It must be washed off while fresh.</li>
+</ul>
+<h3>Do not mix</h3>
+<ul class="tight">
+<li>H40 Extreme is stronger, but its maker does not allow it on cement-based waterproofing.</li>
 </ul></div><div>
 <h3>Existing waterproofing: pool, bathroom floors and showers</h3>
 <ul class="tight">
@@ -467,7 +477,8 @@ ${table(['Area', 'Adhesive', 'Grout', 'Under the tiles', 'Net area'], Object.ent
 </ul>
 <h3>Terraces and steps</h3>
 <ul class="tight">
-<li><strong>Rain channel:</strong> the concrete of the pool deck has an open channel, about 28 m long, the blue line on the terrace plan. Stop the tiles at both edges and never tile or grout over it. Check that the deck falls towards it from both sides, by 1.5 to 2%. The long part lies about on a tile joint, so trim only the row beside it. On the short part, every second row needs a cut.</li>
+<li><strong>Rain channel:</strong> the blue line on the terrace plan. Stop the tiles at both edges. The deck must fall towards it from both sides, by 1.5 to 2%. Trim the row beside the long part, and every second row at the short part.</li>
+<li><strong>Channel cover:</strong> ${tiling.channel.metres} stainless steel grates, 13 × 100 cm and 21 mm high, level with the tiles and never higher. Lay them loose on straight mortar edges, to lift out for cleaning.</li>
 <li><strong>No waterproofing below,</strong> so leave no hollow spots under the tiles.</li>
 <li>Soft joint about every 3 × 3 m (10 m²), and at the house wall and pool edge.</li>
 <li>Do not use Planogel Rheo outside. Its maker excludes outdoor use and places where water is always present.</li>
@@ -479,10 +490,7 @@ ${table(['Area', 'Adhesive', 'Grout', 'Under the tiles', 'Net area'], Object.ent
 <li>Use Silicone Color for soft joints. It is made for permanent contact with water. Let it cure fully first, at about 2 mm a day.</li>
 <li>Wait at least 7 days after the last tile before filling, at about 23 °C. Wait longer when it is colder.</li>
 </ul>
-<h3>Do not mix</h3>
-<ul class="tight">
-<li>H40 Extreme is stronger, but its maker does not allow it on cement-based waterproofing.</li>
-</ul></div></div>
+</div></div>
 
 <h2 class="page">Adhesive and grout to order</h2>
 ${table(['Product', 'Use', 'Class', 'Quantity', 'Pack price', 'Price from'], Object.entries(products).map(([name, x]) => [name, x.what, x.class, `${Math.ceil(amounts[name] / x.pack)} ${x.unit}s of ${x.pack} kg`, unitEuro(x.price), link(x.address, x.shop)]), 'tight')}
@@ -492,12 +500,12 @@ ${table(['Area', 'Adhesive', 'Grout', 'Clips and sealant', 'Material per m²'], 
 <p class="note"><strong>Before ordering for the pool:</strong> ask Kerakoll to confirm in writing that the adhesive and grout suit your existing waterproofing and a salt-water pool with about 4 g of salt per litre. The data sheets cover swimming pools but do not mention salt.</p>
 
 <h2 class="page">Tiling prices</h2>
-${TILE_GROUPS.map(([group, name]) => `<h3>${name}</h3>\n${priceTable(tileCost[group].items.map((x) => ({ ...x, item: `${badge(x.item)} ${x.item}` })), tileCost[group])}`).join('\n')}
+${TILE_GROUPS.map(([group, name]) => `<h3>${name}</h3>\n${priceTable(tileCost[group].items.map((x) => ({ ...x, item: x.other ? x.item : `${badge(x.item)} ${x.item}` })), tileCost[group])}`).join('\n')}
 
 <h2 class="page">Tiling cost</h2>
-${table(['Work', 'Area', 'Per m²', 'Cost'], TILE_GROUPS.flatMap(([group]) => tileCost[group].tasks.map((x) => [`${{ indoor: 'Indoor', terraces: 'Terraces', pool: 'Pool' }[group]}: ${x.task[0].toLowerCase()}${x.task.slice(1)}`, `${n(x.quantity)} m²`, unitEuro(x.each), euro(x.total)])), 'tight')}
+${table(['Work', 'Quantity', 'Each', 'Cost'], TILE_GROUPS.flatMap(([group]) => tileCost[group].tasks.map((x) => [`${{ indoor: 'Indoor', terraces: 'Terraces', pool: 'Pool' }[group]}: ${x.task[0].toLowerCase()}${x.task.slice(1)}`, `${n(x.quantity)} ${x.unit ?? 'm²'}`, unitEuro(x.each), euro(x.total)])), 'tight')}
 ${table(['Summary', 'Indoor', 'Terraces', 'Pool', 'Basis'], [
-  ['Tiles', ...TILE_GROUPS.map(([g]) => euro(tileCost[g].materials)), 'With cuts and 10% extra whole tiles'],
+  ['Tiles', ...TILE_GROUPS.map(([g]) => euro(tileCost[g].materials)), 'With cuts and 10% extra whole tiles. Terraces: with the channel cover'],
   ['Laying, adhesive and levelling', ...TILE_GROUPS.map(([g]) => euro(tileCost[g].labour)), 'Estimate per m², with 24% VAT'],
   { total: ['Total, VAT included', ...TILE_GROUPS.map(([g]) => euro(tileCost[g].total)), ''] },
   ['Likely range', ...TILE_GROUPS.map(([g]) => rangeOf(tileCost[g])), `${prices.estimateMargin * 100}% either way, except on shop prices`],
@@ -519,7 +527,8 @@ ${table(['Summary', 'Indoor', 'Terraces', 'Pool', 'Basis'], [
 <li><strong>Veranda finish.</strong> Decide whether the open parts should have the R11 finish. Limestone Beige has it only in 60×120.</li>
 <li><strong>Bathroom and toilet walls.</strong> The model tiles them to 3.20 m above the finished floor. About 3.05 m is expected on site, so the bottom row is 60 cm high instead of 75, and 4 to 5 m² less is needed. Do not reduce the order until the screed is in and the height is measured. On the patterned walls, then leave out the 15 cm floor strip or cut one row.</li>
 <li><strong>Bathroom waterproofing.</strong> The heights were measured from bare concrete. If the waterproofing lies on that concrete, below the future screed, the bathroom and toilet floors need a new layer on the screed. That is ${n(sum(tiling.areas.filter((a) => systemOf(a).level), (a) => a.area), 0)} m², about ${hundred(sum(tiling.areas.filter((a) => systemOf(a).level), (a) => a.area) * tiling['new waterproofing'])}, and not in the budget.</li>
-<li><strong>Rain channel in the pool deck.</strong> Its line here comes from the aerial photos. Measure its line, width and depth, and check where it empties. Choose a cover that is safe for bare feet. The cover is not in this budget.</li>
+<li><strong>Rain channel in the pool deck.</strong> Its line here comes from the aerial photos. Measure its line, width and depth, and check where it empties. The grates are 12.8 cm wide and need an edge to rest on, so they suit a channel up to about 11 cm wide.</li>
+<li><strong>Steel of the channel cover.</strong> The shop does not state the grade. Ask for AISI 316, because pool salt can leave rust spots on the usual AISI 304. Also ask whether the slots suit bare feet, and buy one grate first to check.</li>
 <li><strong>Areas and batch.</strong> The areas come from the model, so measure on site first. Order each tile from one production batch, with the spares included.</li>
 </ul>
 
