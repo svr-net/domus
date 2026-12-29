@@ -1517,12 +1517,12 @@ def outdoor_lights(plaster, pool):
     # West terrace edge, garden stairs and shower
     box(-55, 77, 414, 77.4, 0.02, 0.035, steps)
     box(-57, 79, -56.6, 290, 0.02, 0.035, steps)
-    for i in range(6):
+    for i in range(7):
         y, z = 194 - 18.92 * i, -0.28 - 0.217 * i - 0.03
         box(-127, y - 0.3, -67, y, z - 0.003, z, steps)
-    for i in (1, 3):
+    for i in range(0, 15, 2):
         z = -1.69 - 0.16 * i - 0.03
-        box(-66 + 15 * i, -108, -65.7 + 15 * i, -65, z - 0.003, z, steps)
+        box(-66 + 14.17 * i, -108, -65.7 + 14.17 * i, -65, z - 0.003, z, steps)
     box(1711, -66, 1711.6, -9, 1.27, 1.273, steps)
     wall_lights(0.35)
 
@@ -1760,18 +1760,20 @@ def entrance_side():
 
 
 def west_side(plaster, pave):
-    """Side path and stairs from the house down to the garden, as in the SketchUp model."""
+    """Side path and stairs from the house down to the plant room, as in the SketchUp model but for the lower flight."""
     box(-128.5, 194, -66, 411, -2.6, -0.28, pave)
     for k in range(13):
         box(-128.5, 194 - 9.46 * (k + 1), -66, 194 - 9.46 * k, -2.6, -0.28 - 0.1085 * (k + 1), pave)
     box(-128.5, -109, -66, 71, -2.6, -1.691, pave)
-    for k in range(5):
-        box(-66 + 15 * k, -109, -51 + 15 * k, -59, -2.6, -1.69 - 0.16 * (k + 1), pave)
-    box(9, -109, 190, -59, -2.6, -2.5, pave)
+    for k in range(15):  # down to the plant room, as in the permit drawing and the drone photo
+        box(-66 + 14.17 * k, -109, -51.83 + 14.17 * k, -59, -4.3, -1.69 - 0.16 * (k + 1), pave)
+    box(146.5, -109, 190, -59, -4.3, -4.09, pave)
+    box(-57, -59, 198, -49, -4.3, -3.4, plaster)
+    box(190, -118, 198, -59, -4.3, -3.4, plaster)
     # Outer wall, which slopes down beside the stairs
     box(-138, 194, -128.5, 411, -2.6, 0.41, plaster)
     box(-138, -118, -128.5, 71, -2.6, -1.12, plaster)
-    box(-128.5, -118, 190, -109, -2.6, -1.82, plaster)
+    box(-128.5, -118, 190, -109, -4.3, -1.82, plaster)
     me = bpy.data.meshes.new('slope')
     v = [tuple(P(x, y, z)) for x in (-138, -128.5) for y, z in ((71, -2.6), (194, -2.6), (194, 0.41), (71, -1.12))]
     me.from_pydata(v, [], [(0, 1, 2, 3), (7, 6, 5, 4), (3, 2, 6, 7)])
@@ -1929,7 +1931,8 @@ def exterior(view):
         olive(x, 5, -1.4, 1.35, i)
     for i, (x, y, z) in enumerate(((52, 5, -1.4), (120, 18, -1.4), (250, 8, -1.4), (319, 5, -1.4), (385, 14, -1.4), (240, -93, -2.06), (308, -93, -2.06), (380, -93, -2.06), (450, -93, -2.06))):
         bush(x, y, z, 0.45, 40 + i)
-    box(-6000, -9000, 9000, 9000, -3.0, -2.6, soil)
+    for a in ((-6000, -9000, 9000, -118), (-6000, -49, 9000, 9000), (-6000, -118, -128.5, -49), (194, -118, 9000, -49)):  # open at the lower stairs
+        box(*a, -3.0, -2.6, soil)
     box(-138, -3000, 2400, -181, -2.6, -1.94, mat('lawn', (0.07, 0.13, 0.04), 1))
     box(-138, -181, 514, -138, -2.6, -1.94, mat('lawn', (0.07, 0.13, 0.04), 1))
     box(-3000, -3000, -138, 411, -2.6, -2.2, mat('gravel', (0.34, 0.27, 0.22), 1))
@@ -2043,7 +2046,7 @@ CAMERAS = {  # position, target (plan units and metres), lens
     'bathroom3': ((808, 733, 1.5), (700, 693, 1.6), 12),
     'pool': ((1010, -335, 1.45), (838, 330, 0.75), 15.5),
     'terrace': ((1290, 100, 0.65), (930, 400, 0.75), 22),
-    'west': ((-235, -120, 2.3), (75, 230, -0.6), 19),
+    'west': ((-262, -215, 3.4), (70, 110, -1.6), 19),
     'deck': ((372, 215, 1.65), (1000, 205, -0.55), 20),
     'front': ((1215, 950, 1.65), (590, 868, 1.4), 18),
     'front-day': ((1235, 872, 1.6), (820, 985, 1.2), 18),

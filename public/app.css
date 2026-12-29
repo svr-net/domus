@@ -34,7 +34,7 @@ nav button[aria-current] { color: var(--text); border-bottom-color: var(--lamp);
 
 .plan .patio, .plan .water, .plan .step, .plan .column { pointer-events: none; }
 .plan .water { fill: #1b4a5c; }
-.plan .step { fill: none; stroke: var(--line); stroke-width: 1.5; }
+.plan .step { fill: none; stroke: #5b6d83; stroke-width: 1.5; }
 .plan .column { fill: #62758a; }
 .plan .room { cursor: pointer; }
 .plan .room polygon { fill: var(--panel); stroke: var(--line); stroke-width: 2; }
