@@ -345,7 +345,7 @@ const OUTDOOR_RENDERS = [
   ]],
   ['Veranda and pool deck', 'pair', [
     ['terrace', 'Living veranda and main steps', 'The lamps are only where the cables are: on the front of the pillars (E1 and E2) and on each side of the sliding door (A.52.4). There is no light in the veranda ceiling. Strips under every second step edge (E3) are dimmed to a trace.'],
-    ['deck', 'Pool deck from the west terrace', 'From the house the pool reads as a sheet of lit water, because the strip is hidden under the stone lip. The line under the veranda seat (E7) is at the right. The steel strips in the floor are the covers of the two rain channels.'],
+    ['deck', 'Pool deck from the west terrace', 'From the house the pool reads as a sheet of lit water, because the strip is hidden under the stone lip. The line under the veranda seat (E7) is at the right. The thin lines in the floor are the two rain channels, under covers of the same tile.'],
   ]],
   ['Entrance side and garden stairs', 'pair', [
     ['front', 'Entrance side', 'The lamps are only where the cables are: four on the laundry terrace, two in the entrance recess, two beside the kitchen window and one at toilet 2 and at each bathroom. Each has its own motion sensor, and here all are on. Stone walls and beams follow your site photos. The concrete driveway, the earth-coloured rock, and the planters with solar spots are the ones in the entrance document.'],
