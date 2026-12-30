@@ -31,7 +31,7 @@ const HERE = 'This document';
 
 const electrician = [
   ['Main switch board', 'Not fitted yet. Build and connect it, with RCDs and surge protection', here('Main switch board'), HERE],
-  ['Supply from the road', 'Bring the power from the pole or meter to the main board', here('Supply from the road'), HERE],
+  ['Supply from the road', 'The line from the pole to the building-site meter is there. Bring the power from the meter to the main board', here('Supply from the road'), HERE],
   ['Sockets, about 50', 'Buy and connect them. The boxes and cables are there', here('Sockets, about 50'), HERE],
   ['Light switches', 'Fit the double buttons and the battery switches', '', 'Indoor lighting'],
   ['Light lines, pendants and fans', 'Connect them to the cables that are there. Only short cables above the ceiling are new', '', 'Indoor lighting'],
@@ -62,7 +62,7 @@ const plumber = [
   ['Drains of the air conditioning', 'Still to do, before the ceilings close', airPart('Drains'), 'Air conditioning'],
   ['Baths, basins, toilets, showers, sinks, tank', 'Connect them after tiling', here('Connect the fittings'), HERE],
   ['Solar water heater', 'Fit and connect the tank and the collectors', cost(water.labour, 'Plumber'), 'Hot water'],
-  ['Water tank, pressure pump, softener', 'Buy them. This is the water of the house, not of the pool', here('Water tank') + here('Pressure pump') + here('Water softener'), HERE],
+  ['Water tank, pressure pump, softener', 'Buy them. Needed for the house, because there is no town water yet', here('Water tank') + here('Pressure pump') + here('Water softener'), HERE],
   ['BBQ basin and tap', 'Buy them and connect them to the pipes that are there', here('BBQ basin, tap and top'), HERE],
   ['Pool pipes in the engine room', 'Pipes and valves. The pool technician connects the equipment', cost(pool.water, 'Pipes, valves'), 'Pool plant'],
   ['Rain pipes, main sewer, pipe for a water meter', 'Taken as in place. Check them before the driveway is poured', '', 'Nothing to pay'],
@@ -116,7 +116,8 @@ ${groups.map((g) => `<div class="keep"><h3>${g.name}</h3>\n${groupTable(g)}</div
 <h3>Not in any amount</h3>
 <ul class="tight">
 <li>Floor insulation and screed</li>
-<li>The fee for a new grid connection, if it is not paid yet: ${link('https://selectra.gr/energeia/odigoi/poso-kostizei-nea-syndesi', 'about €1,480 with VAT')} for three-phase 25 kVA, up to 30 m from the network</li>
+<li>${link('https://timesrevmatos.gr/odigos/ergotaxiako-revma/', 'Changing the building-site meter')} to the final one. The grid company sets the fee. For comparison, a whole new three-phase connection of 25 kVA costs ${link('https://selectra.gr/energeia/odigoi/poso-kostizei-nea-syndesi', 'about €1,480 with VAT')}</li>
+<li>Water by truck, until there is town water. The first fill of the pool alone is about ${Math.round(read('pool').water.volume)} m³</li>
 <li>Engineers, permits and social insurance</li>
 <li>Delivery to Crete, where a shop price is shown</li>
 <li>A reserve for surprises</li>
@@ -132,7 +133,8 @@ ${groups.map((g) => `<div class="keep"><h3>${g.name}</h3>\n${groupTable(g)}</div
 <h2>To confirm</h2>
 <ol class="tight">
 <li><strong>Cables:</strong> that every outdoor cable, the supply of the air conditioning on the roof and the cables of its wall controllers are really in place.</li>
-<li><strong>House water:</strong> whether there is town water with good pressure. If so, the tank, pump and softener may not be needed.</li>
+<li><strong>House water:</strong> how the tank is filled until there is town water, by truck or from a well. 10,000 litres last a family of four about two weeks, at 150 litres a person a day.</li>
+<li><strong>Final meter:</strong> whether it stays in the pillar that is there. The engineer applies for the permanent connection, with a new certificate from the electrician. Ask for enough power for the car charger and the heat pumps.</li>
 <li><strong>Car gate:</strong> its place and width against the approved plan, with the engineer, before it is ordered.</li>
 <li><strong>Walls on the boundary:</strong> their height and approval, with the engineer. ${link('https://landcheck.gr/el/odigos/perifraxi-oikopedou', 'A guide to the rules')} gives 3 m in total, of which at most 1.5 m may be solid.</li>
 <li><strong>Glass railings:</strong> the length on site, and the height that the engineer asks for.</li>

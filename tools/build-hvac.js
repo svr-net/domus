@@ -126,7 +126,7 @@ ${table(['Unit', 'Hangs in', 'Unit in place', 'Copper pipes at the unit', 'Cable
 <li><strong>Air ducts in writing.</strong> The photos show no duct, air box or grille yet. The contract should name them, room by room.</li>
 <li><strong>Drains.</strong> Three drain ends hang open, and no drain pipe is visible. Without one, the units would drip onto the plasterboard.</li>
 <li><strong>Ducts for the bedrooms.</strong> Their units hang in the laundry and in the hall, not where the drawing has them. The duct sizes must be worked out again for the longer runs.</li>
-<li><strong>Power.</strong> The cables are taken as in place. The photos show empty conduits at the roof openings, so check that all five supply cables and the four controller cables are really there. If none are, add about €630.</li>
+<li><strong>Power.</strong> The supply cables should be on the roof, but the outdoor units are not connected yet. The photos show empty conduits there, so check that all five supply cables and the four controller cables are in. If none are, add about €630.</li>
 </ol>
 <p><strong>The height is fine.</strong> With ${ceiling.concrete.toFixed(2)} m between the bare concrete floor and the concrete above, every unit fits above a ceiling at ${ceiling.finished.toFixed(2)} m.</p>
 
