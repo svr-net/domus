@@ -54,26 +54,35 @@ const hotWater = spec('docs/hot-water.html', 'water');
 const airCon = spec('docs/air-conditioning.html', 'air');
 const entrance = spec('docs/entrance-path.html', 'entrance');
 
-// The renders move to the overview.
-const RENDER = /<figure class="render"><img[^>]*src="([^"]+)" alt="([^"]*)"><figcaption>([\s\S]*?)<\/figcaption><\/figure>/;
+// The renders move to the overview. The stairs and the rain channels stay in their specifications too.
+const FIGURE = /<figure[^>]*><img[^>]*src="([^"]+)" alt="(Computer render [^"]*)"><figcaption>(?:<strong>([^<]+)<\/strong>)?([\s\S]*?)<\/figcaption><\/figure>/g;
+const NOTE = /<span class="meta">([\s\S]*?)<\/span>/;
+const shots = new Map();
+const collect = (s) => {
+  for (const [, src, alt, title = s.title, caption] of s.html.matchAll(FIGURE)) shots.set(path.basename(src, '.jpg').replace('render-', ''), { src, alt, title, caption });
+};
 let renderNote = '';
-const shots = [];
 light.sections = light.sections.filter((s) => {
-  const found = s.html.match(RENDER);
-  if (!found) return true;
-  let [, src, alt, caption] = found;
-  caption = caption.replace(/<span class="meta">([\s\S]*?)<\/span>/, (_, note) => { if (!renderNote) renderNote = note; return ''; });
-  const title = s.title.replace(/^(How it could look|Outdoor render): /, '');
-  shots.push({ src, alt, title: title[0].toUpperCase() + title.slice(1), caption });
-  s.html = s.html.replace(RENDER, '');
-  return s.html.replace(/<[^>]+>/g, '').trim() !== '';
+  const views = s.html.includes('<div class="views');
+  if (views) s.html = s.html.replace(NOTE, (_, note) => { renderNote ||= note; return ''; });
+  collect(s);
+  return !views;
 });
-if (shots.length !== 16) throw new Error(`Expected 16 renders, found ${shots.length}`);
-
-// The five stairs join the renders, and stay in the lighting specification too.
-const flights = light.sections.flatMap((s) => [...s.html.matchAll(/<img[^>]*src="([^"]+)" alt="(Computer render[^"]*on every second step)"><figcaption><strong>([^<]+)<\/strong>([^<]+)<\/figcaption>/g)].map(([, src, alt, title, caption]) => ({ src, alt, title, caption })));
-if (flights.length !== 5) throw new Error(`Expected 5 stairs, found ${flights.length}`);
-shots.push(...flights);
+tiling.sections.filter((s) => s.html.includes('channel-views')).forEach(collect);
+// Each group has one large picture and small details, or only details. The view from the pool is at the top of the page.
+const GROUPS = [
+  ['Outside', 'lead', ['terrace', 'deck', 'west', 'front', 'channel-both']],
+  ['Living, dining, kitchen and entrances', 'lead', ['living', 'dining', 'kitchen', 'entry', 'hall']],
+  ['Bedrooms and learning space', 'half', ['bedroom', 'wardrobe', 'learning']],
+  ['Bathrooms', 'half', ['bathroom', 'night', 'bathroom3']],
+  ['Details: lit steps and rain channel', 'strip', ['stairs-main', 'stairs-west', 'stairs-small', 'stairs-upper', 'stairs-lower', 'channel']],
+];
+const placed = ['pool', ...GROUPS.flatMap(([, , names]) => names)];
+if (placed.length !== shots.size || placed.some((k) => !shots.has(k))) throw new Error(`The groups do not match the renders: ${[...shots.keys()].join(', ')}`);
+const shot = (key) => {
+  const { src, alt, title, caption } = shots.get(key);
+  return `<figure><button aria-label="Enlarge: ${title}"><img src="${src}" alt="${alt}" width="1440" height="900" loading="${key === 'pool' ? 'eager' : 'lazy'}"></button><figcaption><strong>${title}</strong><span>${caption}</span></figcaption></figure>`;
+};
 
 // The budget chart takes its totals from the cost tables.
 const amounts = (text) => [...text.matchAll(/€([\d,]+)/g)].map((m) => Number(m[1].replaceAll(',', '')));
@@ -110,7 +119,8 @@ const fill = {
   TOTAL: hundreds(costs.reduce((sum, c) => sum + c[1], 0)),
   SAVING: saving,
   BARS: costs.map(([name, value, cls]) => `<span>${name}</span><b>${hundreds(value)}</b><i class="${cls}" style="width:${((value / most) * 100).toFixed(1)}%"></i>`).join(''),
-  SHOTS: shots.map((s) => `<figure><button aria-label="Enlarge: ${s.title}"><img src="${s.src}" alt="${s.alt}" width="1440" height="900" loading="lazy" style="height:auto"></button><figcaption><strong>${s.title}</strong>${s.caption}</figcaption></figure>`).join(''),
+  HERO: shot('pool'),
+  SHOTS: GROUPS.map(([title, size, names]) => `<div class="group ${size}"><h3>${title}</h3><div class="set">${names.map(shot).join('')}</div></div>`).join(''),
   RENDERNOTE: need(renderNote, 'the note about the renders'),
   LIGHT: view(light),
   TILING: view(tiling),

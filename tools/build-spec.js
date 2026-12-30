@@ -319,24 +319,38 @@ const SWITCHES = [
 ];
 const gallery = (list) => `<div class="products">${list.map(([file, name, text]) => `<figure><img src="images/product-${file}.jpg" alt="${name}"><figcaption><strong>${name}</strong>${text}</figcaption></figure>`).join('')}</div>`;
 const RENDERS = [
-  ['living', 'Living and dining in the evening', 'The ceiling is flat, and the lines of warm light lie flush in it as two open corners that face each other. Here is the first one: along the sliding doors (A.52.2) and in front of the green television wall (A.52.6). The thin dark lines beside it are the air slot of the air conditioning. There is a glow under the sideboard (A.52.7). The arc lamp (L1) hangs over the dining table, and the fans are over the sofa (F4) and the dining table (F5).'],
-  ['dining', 'Dining, kitchen and both entrances', 'The second corner (A.52.3) runs beside the dining table and towards the island. The kitchen repeats the same shape around its pendants. Behind are the pairs of short lines at the main entrance (A.52.1) and the pool-side entrance (A.53.9). The walnut hall shelving has its own light under the top shelf (A.52.8).'],
-  ['entry', 'Main entrance', 'Two short lines (A.52.1), 1.2 m each and slightly offset, lead in from the front door. They have their own button beside the door.'],
-  ['hall', 'Pool-side entrance and bathroom 3', 'The same two lines (A.53.9) mark the second entrance, between the pool-side door on the right and the door of bathroom 3 on the left. They have their own button and motion sensor. The corridor line (A.53.1) ends where the corridor ends.'],
-  ['kitchen', 'Kitchen', 'Two open corners surround the three pendants (A.51.4) over the island: the window side (A.51.1) with the cabinet side (A.51.6), and the living room side (A.51.7), which turns towards the entrance and stops before the air slot. There is a strip under the wall cabinets (A.51.5) and none at the window. The island strip (A.51.3) is under the top.'],
-  ['bedroom', 'Bedroom 2', 'Three separate flush lines of warm light (2700 K) switch one by one: 50 cm from the sliding doors (A.56.1), 50 cm in front of the wardrobe (A.56.7), and 50 cm from the dressing table wall (A.56.8). The wall with the mural has none. The fan (F2) hangs over the end of the bed, on the middle line of the room. Air comes out of the slot at the sliding doors and goes back through the slot at the bathroom wall. Bedroom 1 mirrors this room.'],
-  ['wardrobe', 'Bedroom 2: wardrobe and door', 'The lines do not touch: about 70 cm of plain ceiling is left between them at each corner. The wardrobe line (A.56.7) lights the doors and the clothes behind them. The wardrobe is 65 cm deep and 3.2 m long. It starts 30 cm from the sliding door wall, so that the air slot and a curtain fit, and ends before the light switch beside the room door, and there is no television.'],
-  ['bathroom', 'Bathroom 2', 'Two open corners of light (A.56.4), flush with the closed ceiling, are used instead of spots. There is no skylight. Both round mirrors have LED built in (A.56.3). The shower line (A.56.5) is behind the half-height wall. Bathroom 1 mirrors this room.'],
-  ['night', 'Bathroom 2 at night', 'Only the strip under the two basins is on (A.56.9). It lights the floor softly, so that you do not need the ceiling light at night. It has its own button and dimmer. Bathrooms 1 and 3 have the same.'],
-  ['learning', 'Learning space', 'Two open corners of neutral white light (4000 K): along the window (A.54.1) and the palm wall (A.54.3), and opposite them along the glass wall (A.54.4). Each of the three has its own button, so you can use one, two or all three. Here all three are on. The air slots of the air conditioning lie between the lines and the walls.'],
-  ['bathroom3', 'Bathroom 3', 'A rectangular frame of light (A.53.4), flush with the ceiling, reaches over the shower screen. The round mirror has LED built in (A.53.8), and there is a night light under the basin (A.53.11).'],
+  ['Living, dining and kitchen', 'lead', [
+    ['living', 'Living and dining in the evening', 'The ceiling is flat, and the lines of warm light lie flush in it as two open corners that face each other. Here is the first one: along the sliding doors (A.52.2) and in front of the green television wall (A.52.6). The thin dark lines beside it are the air slot of the air conditioning. There is a glow under the sideboard (A.52.7). The arc lamp (L1) hangs over the dining table, and the fans are over the sofa (F4) and the dining table (F5).'],
+    ['dining', 'Dining, kitchen and both entrances', 'The second corner (A.52.3) runs beside the dining table and towards the island. The kitchen repeats the same shape around its pendants. Behind are the pairs of short lines at the main entrance (A.52.1) and the pool-side entrance (A.53.9). The walnut hall shelving has its own light under the top shelf (A.52.8).'],
+    ['kitchen', 'Kitchen', 'Two open corners surround the three pendants (A.51.4) over the island: the window side (A.51.1) with the cabinet side (A.51.6), and the living room side (A.51.7), which turns towards the entrance and stops before the air slot. There is a strip under the wall cabinets (A.51.5) and none at the window. The island strip (A.51.3) is under the top.'],
+  ]],
+  ['Entrances', 'pair', [
+    ['entry', 'Main entrance', 'Two short lines (A.52.1), 1.2 m each and slightly offset, lead in from the front door. They have their own button beside the door.'],
+    ['hall', 'Pool-side entrance and bathroom 3', 'The same two lines (A.53.9) mark the second entrance, between the pool-side door on the right and the door of bathroom 3 on the left. They have their own button and motion sensor. The corridor line (A.53.1) ends where the corridor ends.'],
+  ]],
+  ['Bedrooms and learning space', 'lead', [
+    ['bedroom', 'Bedroom 2', 'Three separate flush lines of warm light (2700 K) switch one by one: 50 cm from the sliding doors (A.56.1), 50 cm in front of the wardrobe (A.56.7), and 50 cm from the dressing table wall (A.56.8). The wall with the mural has none. The fan (F2) hangs over the end of the bed, on the middle line of the room. Air comes out of the slot at the sliding doors and goes back through the slot at the bathroom wall. Bedroom 1 mirrors this room.'],
+    ['wardrobe', 'Bedroom 2: wardrobe and door', 'The lines do not touch: about 70 cm of plain ceiling is left between them at each corner. The wardrobe line (A.56.7) lights the doors and the clothes behind them. The wardrobe is 65 cm deep and 3.2 m long. It starts 30 cm from the sliding door wall, for the air slot and a curtain, and ends before the light switch beside the room door.'],
+    ['learning', 'Learning space', 'Two open corners of neutral white light (4000 K): along the window (A.54.1) and the palm wall (A.54.3), and opposite them along the glass wall (A.54.4). Each of the three has its own button, so you can use one, two or all three. Here all three are on. The air slots of the air conditioning lie between the lines and the walls.'],
+  ]],
+  ['Bathrooms', 'lead', [
+    ['bathroom', 'Bathroom 2', 'Two open corners of light (A.56.4), flush with the closed ceiling, are used instead of spots. There is no skylight. Both round mirrors have LED built in (A.56.3). The shower line (A.56.5) is behind the half-height wall. Bathroom 1 mirrors this room.'],
+    ['night', 'Bathroom 2 at night', 'Only the strip under the two basins is on (A.56.9). It lights the floor softly, so that you do not need the ceiling light at night. It has its own button and dimmer. Bathrooms 1 and 3 have the same.'],
+    ['bathroom3', 'Bathroom 3', 'A rectangular frame of light (A.53.4), flush with the ceiling, reaches over the shower screen. The round mirror has LED built in (A.53.8), and there is a night light under the basin (A.53.11).'],
+  ]],
 ];
 const OUTDOOR_RENDERS = [
-  ['terrace', 'Living veranda and main steps', 'The lamps are only where the cables are: on the front of the pillars (E1 and E2) and on each side of the sliding door (A.52.4). There is no light in the veranda ceiling. Strips under every second step edge (E3) are dimmed to a trace.'],
-  ['pool', 'House from the pool', 'The pool line (E8) leads. Steps (E3 and E4) and the veranda seat (E7) stay faint. The lamps on the front of the pillars (E1 and E2) draw narrow beams up and down, and those beside the doors light the veranda behind.'],
-  ['deck', 'Pool deck from the west terrace', 'From the house the pool reads as a sheet of lit water, because the strip is hidden under the stone lip. The line under the veranda seat (E7) is at the right. The steel strips in the floor are the covers of the two rain channels.'],
-  ['front', 'Entrance side', 'The lamps are only where the cables are: four on the laundry terrace, two in the entrance recess, two beside the kitchen window and one at toilet 2 and at each bathroom. Each has its own motion sensor, and here all are on. Stone walls and beams follow your site photos. The concrete driveway, the earth-coloured rock, and the planters with solar spots are the ones in the entrance document.'],
-  ['west', 'West terrace and garden stairs', 'A faint line at the foot of the glass railing (E10) marks the edge of the terrace. Every second step of the garden stairs is lit (E11), on both flights down to the plant room. The lower flight is seen from above here, so only the glow of its lights shows. The concrete box beside the pool is empty.'],
+  ['House from the pool', 'one', [
+    ['pool', 'House from the pool', 'The pool line (E8) leads. Steps (E3 and E4) and the veranda seat (E7) stay faint. The lamps on the front of the pillars (E1 and E2) draw narrow beams up and down, and those beside the doors light the veranda behind.'],
+  ]],
+  ['Veranda and pool deck', 'pair', [
+    ['terrace', 'Living veranda and main steps', 'The lamps are only where the cables are: on the front of the pillars (E1 and E2) and on each side of the sliding door (A.52.4). There is no light in the veranda ceiling. Strips under every second step edge (E3) are dimmed to a trace.'],
+    ['deck', 'Pool deck from the west terrace', 'From the house the pool reads as a sheet of lit water, because the strip is hidden under the stone lip. The line under the veranda seat (E7) is at the right. The steel strips in the floor are the covers of the two rain channels.'],
+  ]],
+  ['Entrance side and garden stairs', 'pair', [
+    ['front', 'Entrance side', 'The lamps are only where the cables are: four on the laundry terrace, two in the entrance recess, two beside the kitchen window and one at toilet 2 and at each bathroom. Each has its own motion sensor, and here all are on. Stone walls and beams follow your site photos. The concrete driveway, the earth-coloured rock, and the planters with solar spots are the ones in the entrance document.'],
+    ['west', 'West terrace and garden stairs', 'A faint line at the foot of the glass railing (E10) marks the edge of the terrace. Every second step of the garden stairs is lit (E11), on both flights down to the plant room. The lower flight is seen from above here, so only the glow of its lights shows. The concrete box beside the pool is empty.'],
+  ]],
 ];
 // The entrance side, with the openings of the model.
 const entrancePlan = (() => {
@@ -357,8 +371,9 @@ const STAIRS = [
   const all = house.circuits.find((c) => c.id === id).flights[flight];
   return { file, id, name, where, all, lit: Math.ceil(all / 2) }; // the test checks this against the drawn lines
 });
-const figures = (list, first, note) => list.map(([file, name, text], i) => `<h2 class="page">${i ? '' : first}${i ? name : name.toLowerCase()}</h2>
-<figure class="render"><img src="images/render-${file}.jpg" alt="Computer render in the evening: ${name.toLowerCase()}"><figcaption>${text}${i ? '' : ` <span class="meta">${note}</span>`}</figcaption></figure>`).join('\n');
+// Renders in groups, one page each. In a 'lead' group the first is large and the details are small beside it.
+const figures = (groups, note) => groups.map(([title, layout, list], g) => `<h2 class="page">${title}</h2>
+<div class="views ${layout}">${list.map(([file, name, text], i) => `<figure class="render"><img src="images/render-${file}.jpg" alt="Computer render in the evening: ${name.toLowerCase()}"><figcaption>${name === title ? '' : `<strong>${name}</strong>`}${text}${g || i ? '' : `<span class="meta">${note}</span>`}</figcaption></figure>`).join('')}</div>`).join('\n');
 const BOX_PARTS = [
   ['Existing light point', 'The 230 V cable comes out of the concrete here'],
   ['Driver', 'MEAN WELL XLG, 230 V to 24 V, screwed to the concrete'],
@@ -456,6 +471,8 @@ const html = `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Lighting specification</title>
 <style>${STYLE}
 .plan .step { stroke: #7d8a97; } .plan .patio.open { fill: none; stroke: #8a97a5; stroke-width: 1.5; }
+.views { display: grid; gap: 4mm 9mm; align-items: start; } .views.lead { grid-template-columns: 178mm 1fr; } .lead figure:first-child { grid-row: 1 / span 2; } .views.pair { grid-template-columns: 1fr 1fr; }
+.views figcaption { font-size: 9pt; line-height: 1.35; } .views strong { display: block; font-size: 10pt; } .views.lead figure:not(:first-child) figcaption { font-size: 8.4pt; margin-top: 3pt; } .views .meta { display: block; margin-top: 4pt; }
 .products.stairs { gap: 5mm 8mm; } .products.stairs img { height: auto; } .stairs table { margin: 0; }
 .plan.entrance text { font-size: 17px; fill: #1d2630; text-anchor: middle; } .plan.entrance .shell { fill: none; stroke: #8a97a5; stroke-width: 7; } .plan.entrance .gap { stroke: #bcdde6; stroke-width: 4; } .plan.entrance .fence { stroke: #c8a56e; stroke-width: 4; } .plan.entrance .beam { fill: none; stroke: #8a97a5; stroke-width: 2; stroke-dasharray: 9 7;} .plan.entrance .fresh { fill: #d9480f; } .plan.entrance .old { fill: #1d2630; } .packed td { padding-top: .5pt; padding-bottom: .5pt; } .boxed.pantry { grid-template-columns: 62mm 1fr; } .plan .sensor { fill: #0b7285; stroke: #fff; stroke-width: 1.5; } .hatchview { margin-bottom: 3mm; } .hatchview .box { width: 82%; } .plan .hatch { fill: #fff; stroke: #1d2630; stroke-width: 2.5; } .plan .hatch.air { fill: none; stroke: #257de0; stroke-dasharray: 5 4; } .plan .hatch.unit { fill: #cfe1f5; fill-opacity: .55; stroke-dasharray: none; } .plan .airslot { fill: none; stroke: #257de0; stroke-width: 5; }</style></head><body>
 <h1>Lighting specification</h1>
@@ -487,7 +504,7 @@ ${drawing}
 <p class="key"><b style="background:#d9480f"></b>New linear LED<b style="background:#3d7fb8"></b>LED strip already drawn<b class="dot" style="background:#1d2630"></b>Existing light point<b style="background:#7a3e9d"></b>Ceiling fan<b style="background:#5b6b7c"></b>Outside wall light<b class="dot" style="background:#d9480f"></b>Pendant, lamp or lit mirror</p>
 <p class="meta">Schematic, not for setting out. Numbers are circuit numbers without the “A.” prefix. 51.4 to 51.7, 52.6 to 52.8, 53.7 to 53.9, 53.11, 54.3, 54.4, 55.5 to 55.9 and 56.5 to 56.9 are new names, for new lights or for parts of the original circuits. F1, F2, F4 and F5 are the fans. L1 is the plug-in arc lamp.</p>
 
-${figures(RENDERS, 'How it could look: ', 'These are computer renders, not photos. Tiles follow your SketchUp model, and furniture your interior design images. Brightness is approximate. The living and dining views are dimmed for the evening.')}
+${figures(RENDERS, 'These are computer renders, not photos. Tiles follow your SketchUp model, and furniture your interior design images. Brightness is approximate. The living and dining views are dimmed for the evening.')}
 
 <h2 class="page">Light for each purpose</h2>
 ${colourPlan}
@@ -728,7 +745,7 @@ ${outdoorDrawing}
 <div>${table(['Flight', 'Steps', 'Lit'], [...STAIRS.map((s) => [`${s.name} (${s.id})`, String(s.all), String(s.lit)]), { total: ['All stairs', String(sum(STAIRS, (s) => s.all)), String(sum(STAIRS, (s) => s.lit))] }], 'tight')}</div></div>
 <p class="meta" style="max-width:none;margin-top:4mm">The steps were counted in the SketchUp model and your drone photos, so count them on site before you order the strips. If a flight has one step more or less, keep the rule and start again from the top step.</p>
 
-${figures(OUTDOOR_RENDERS, 'Outdoor render: ', 'Shown dimmed for the evening. Shape, levels, steps and heights follow your SketchUp model. The small stairs at bedroom 2 (6 steps) and the lower garden stairs (15 steps) follow your drone photos instead.')}
+${figures(OUTDOOR_RENDERS, 'Shown dimmed for the evening. Shape, levels, steps and heights follow your SketchUp model. The small stairs at bedroom 2 (6 steps) and the lower garden stairs (15 steps) follow your drone photos instead.')}
 
 <h2 class="page">Outdoor proposal: equipment</h2>
 ${table(['Light', 'What it does', 'Length', 'Load'], outside.map((c) => [`<strong>${c.id}</strong> ${c.name}`, OUTDOOR_TEXT[c.id], c.kind === 'lamp' ? `${c.fixtures.length} spots` : c.kind === 'wall' ? `${c.fixtures.length} lamps` : `${n(c.length)} m`, `${n(watts(c), 0)} W`]), 'tight')}

@@ -78,10 +78,8 @@ ${plan}
 <li><strong>No new cables.</strong> The sensor lamps on the house light the driveway. The solar lamps light the rock and the gate side.</li>
 </ul>
 
-<h2 class="page">How it could look by day</h2>
-<figure class="render"><img src="images/render-front-day.jpg" alt="Computer render of the earth-coloured rock, the concrete driveway and the planters by day"><figcaption>From the kitchen window towards the gate. The render follows the rock, so the surface stays uneven. Colours are only a guide. A computer render, not a photo.</figcaption></figure>
-<h2 class="page">In the evening</h2>
-<figure class="render"><img src="images/render-front.jpg" alt="Computer render of the driveway in the evening, with the wall lamps and the solar spots on"><figcaption>The wall lamps come from the lighting specification. The solar spots in the planters light the rock. A computer render, not a photo.</figcaption></figure>
+<h2 class="page">How it could look</h2>
+<div class="cols"><figure class="render"><img src="images/render-front-day.jpg" alt="Computer render of the earth-coloured rock, the concrete driveway and the planters by day"><figcaption><strong>By day.</strong> From the kitchen window towards the gate. The render follows the rock, so the surface stays uneven. Colours are only a guide. A computer render, not a photo.</figcaption></figure><figure class="render"><img src="images/render-front.jpg" alt="Computer render of the driveway in the evening, with the wall lamps and the solar spots on"><figcaption><strong>In the evening.</strong> The wall lamps come from the lighting specification. The solar spots in the planters light the rock. A computer render, not a photo.</figcaption></figure></div>
 
 <h2 class="page">The rock</h2>
 <div class="cols"><div>

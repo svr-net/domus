@@ -312,7 +312,7 @@ const CSS = `
 .swatch { display: inline-block; width: 22pt; height: 11pt; border: .5pt solid #55616d; border-radius: 2pt; vertical-align: -1.5pt; margin-right: 5pt; }
 .corner-pieces { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4mm; margin: 8pt 0; } .corner-pieces figure { margin: 0; font-size: 9pt; } .corner-pieces strong { display: block; } .corner-piece { display: block; width: 100%; height: auto; } .corner-piece text { font-size: 12px; text-anchor: middle; fill: currentColor; } .corner-piece .cut { fill: none; stroke: currentColor; stroke-dasharray: 3 2; }
 .plank-plans { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5mm; margin: 4pt 0 6pt; break-inside: avoid; } .plank-plans p { margin: 0 0 3pt; } .plank-plan { display: block; width: 100%; height: auto; } .plank-plan rect { stroke: #fff; stroke-width: 1.5; } .plank-plan text { font-size: 13px; fill: #2b1c0e; } .plank-plan .side { font-size: 15px; font-weight: 600; text-anchor: middle; fill: currentColor; } .plank-plan .door { fill: currentColor; stroke: none; }
-.channel-views { display: grid; grid-template-columns: 1fr 1fr; gap: 6mm; margin-bottom: 6pt; } .tile-size { display: flex; gap: 7pt; align-items: center; margin-bottom: 4pt; } .tile-shape { flex: none; width: 52pt; height: 40pt; } .tile-shape rect { stroke: #55616d; stroke-width: 1; }
+.channel-views strong { display: block; } .channel-views { display: grid; grid-template-columns: 1fr 1fr; gap: 6mm; margin-bottom: 6pt; } .tile-size { display: flex; gap: 7pt; align-items: center; margin-bottom: 4pt; } .tile-shape { flex: none; width: 52pt; height: 40pt; } .tile-shape rect { stroke: #55616d; stroke-width: 1; }
 `;
 
 await publish('tiling-spec', `<!DOCTYPE html>
@@ -341,11 +341,12 @@ ${table(['Channel', 'Measure from', 'To its middle', 'Which joint', 'Length'], [
   ['Pool deck, short part', 'Line between grey and beige tiles, at the barbecue end of the pool', '2.29 m', 'An upright joint in every second row', `${n(channel.metres[1])} m, from the corner to the outer edge of the deck`],
 ], 'tight')}
 <p><strong>In SketchUp:</strong> press T, click the edge in the table, move towards the channel, type the distance (2.21m) and press Enter. That guide is the middle. Draw a rectangle 13 cm wide along it, 6.5 cm on each side, and make it a group. Then raise it 2 mm with Push/Pull and give it a metal colour. The tiles below need no cutting.</p>
+<p><strong>Two tiles to change there too:</strong> at the top of the west steps, two pieces of about 58 × 61 cm are Limestone Ice in the model, one of them beside the channel. This plan and the order list use Limestone Beige, as on the rest of the terrace.</p>
 
 <h2 class="page">Rain channels with their steel covers</h2>
 <div class="channel-views">
-<figure class="render"><img src="images/render-channel-both.jpg" alt="Computer render by day from above the west terrace, with the steel grates of both rain channels in one line"><figcaption>Both channels from above bedroom 1, on one line. The west terrace is in front, and the pool deck is below the steps.</figcaption></figure>
-<figure class="render"><img src="images/render-channel.jpg" alt="Computer render by day of the pool deck, with a stainless steel grate over the rain channel, level with the tiles"><figcaption>The corner at the barbecue end of the pool. The grates are level with the tiles.</figcaption></figure>
+<figure class="render"><img src="images/render-channel-both.jpg" alt="Computer render by day from above the west terrace, with the steel grates of both rain channels in one line"><figcaption><strong>Both rain channels, by day</strong>From above bedroom 1, on one line. The west terrace is in front, and the pool deck is below the steps.</figcaption></figure>
+<figure class="render"><img src="images/render-channel.jpg" alt="Computer render by day of the pool deck, with a stainless steel grate over the rain channel, level with the tiles"><figcaption><strong>Corner of the rain channel</strong>At the barbecue end of the pool. The grates are level with the tiles.</figcaption></figure>
 </div>
 <p>The covers are ${grates} stainless steel grates of 13 × 100 cm. The deck and the west terrace have no other channels.</p>
 
