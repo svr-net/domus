@@ -56,7 +56,8 @@ const toEdge = (p) => Math.min(...pool.map((a, i) => {
 const farthest = pool.reduce((a, b) => (metres(ROBOT.socket, b) > metres(ROBOT.socket, a) ? b : a));
 const reach = metres(ROBOT.socket, farthest);
 const edge = toEdge(ROBOT.socket);
-const edgeLength = Math.hypot(pool[1][0] - pool[0][0], pool[1][1] - pool[0][1]) * plan.metresPerUnit; // the long side the water runs over
+const [longSide, shortSide] = [[pool[0], pool[1]], [pool[0], pool.at(-1)]].map(([a, b]) => Math.hypot(b[0] - a[0], b[1] - a[1]) * plan.metresPerUnit);
+const edgeLength = longSide + shortSide; // the two sides the water runs over
 if (edge < ROBOT.clearance || reach + ROBOT.down > ROBOT.cable - 2) throw new Error(`Robot socket: ${edge.toFixed(1)} m from the water, cable ${(reach + ROBOT.down).toFixed(1)} m`);
 const poly = (points) => points.map((p) => p.join(',')).join(' ');
 const [sx, sy] = ROBOT.socket;
@@ -157,7 +158,7 @@ ${table(['Setting', 'Flow', 'Hours in Auto', 'Water a day', 'Pump power'], Objec
 <p>Together that is ${Math.round(moved)} m³ a day, about ${(moved / water.volume).toFixed(1)} times the pool, for about ${energy.toFixed(0)} kWh. At the Overflow setting the whole pool passes the filter in about ${(water.volume / speeds.overflow.flow).toFixed(1)} hours. The power figures are estimates to correct after the first week. Use shorter hours in winter.</p>
 </div><div>
 <h3>What the edge needs</h3>
-<p>Any flow runs over the edge, and it stops when the pump stops. A narrow slot edge needs about 1.5 m³ an hour for each metre, and a thin falling sheet about 3.6 m³. On the plan the long edge is ${edgeLength.toFixed(0)} m, so a slot needs about ${Math.round(edgeLength * 1.5)} m³ an hour, close to the limit of this pump, and a falling sheet about ${Math.round(edgeLength * 3.6)}. <strong>With this pump alone, expect a thin film of water, not a thick fall.</strong> A thick fall needs a second pump just for the edge.</p>
+<p>Any flow runs over the edge, and it stops when the pump stops. A narrow slot edge needs about 1.5 m³ an hour for each metre, and a thin falling sheet about 3.6 m³. Water runs over the long side and one short side, ${longSide.toFixed(0)} + ${shortSide.toFixed(0)} m on the plan, so a falling sheet needs about ${Math.round(edgeLength * 3.6)} m³ an hour. <strong>This pump alone gives a thin film of water, about 3 mm deep, not a thick fall.</strong> The top of the edge must therefore be very level, or parts of it stay dry. A thick fall needs a second pump just for the edge.</p>
 </div></div>
 
 <h2 class="page">Equipment requirements</h2>
