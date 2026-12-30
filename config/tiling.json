@@ -64,7 +64,6 @@
     "terrace": { "name": "Terraces, porch and steps", "adhesive": ["H40 Gel", 7.5], "grout": ["Fugabella Color", 0.35], "extras": 3.2 },
     "pool": { "name": "Pool, coping and bench", "adhesive": ["H40 Advanced", 7.5], "grout": ["Fugalite Color", 0.3], "extras": 2.5, "waterproofed": true }
   },
-  "new waterproofing": 22,
   "channel": { "metres": [21.7, 6.4, 10.1], "tile": "Limestone Beige 60×120 outdoor", "strips per tile": 5, "lines": [{ "from": 514.2, "to": 1539.37, "joint": 571.75, "step": 57.823 }, { "from": 170.08, "to": -133, "joint": 115.25, "step": -57.825 }, { "from": -56.6, "to": 419.3, "joint": -12.65, "step": 57.823 }], "steel": 50, "glue": { "name": "Keralastic T, 5 kg", "price": 74.4, "packs": 2, "shop": ["E-Aggelopoulos", "https://www.e-aggelopoulos.gr/%CE%B4%CE%BF%CE%BC%CE%B9%CE%BA%CE%B1-%CF%85%CE%BB%CE%B9%CE%BA%CE%B1-%CF%84%CE%B5%CF%87%CE%BD%CE%BF%CF%84%CF%81%CE%BF%CF%80%CE%B9%CE%B5%CF%83/mapei/%CE%BA%CE%BF%CE%BB%CE%BB%CE%B5%CF%83-%CF%80%CE%BB%CE%B1%CE%BA%CE%B9%CE%B4%CE%B9%CF%89%CE%BD-%CE%BA%CE%B1%CE%B9-%CF%86%CF%85%CF%83%CE%B9%CE%BA%CF%89%CE%BD-%CE%BB%CE%B9%CE%B8%CF%89%CE%BD/keralastic-t-5kg-%CF%80%CE%BF%CE%BB%CF%85%CE%BF%CF%85%CF%81%CE%B5%CE%B8%CE%B1%CE%BD%CE%B9%CE%BA%CE%B7-%CE%BA%CE%BF%CE%BB%CE%BB%CE%B1-2-%CF%83%CF%85%CF%83%CF%84%CE%B1%CF%84%CE%B9%CE%BA%CF%89%CE%BD-white-mapei"] } },
   "level": { "product": "Planogel Rheo", "kg": 12.8, "price": 22 },
   "areas": [
