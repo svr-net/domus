@@ -126,7 +126,7 @@ ${groups.map((g) => `<div class="keep"><h3>${g.name}</h3>\n${groupTable(g)}</div
 <ul class="tight">
 <li>Concrete, stairs, plaster, insulated outside walls, windows and front door</li>
 <li>Roof insulation, waterproofing of the pool, bathrooms and showers</li>
-<li>The cement layer on the indoor floors, under the tiles</li>
+<li>The cement layer under the tiles, in the whole house and outside</li>
 <li>The air conditioning units, without the work listed above</li>
 <li>The line from the pole to the meter, with a connection fee</li>
 </ul>
