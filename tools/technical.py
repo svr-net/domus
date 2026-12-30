@@ -187,26 +187,29 @@ def plant():
     # Filling pipe with its valve, ending above the water
     pipe([(hx0 + 0.55, 0.06, top), (hx0 + 0.55, 0.06, head - 0.09), (hx0 + 0.55, -0.55, head - 0.09), (hx0 + 0.55, -0.55, head - 0.25)], 0.014, m('copper', (0.55, 0.26, 0.13), 0.3, 0.9))
     K.cyl(V(hx0 + 0.55, 0.06, 2.19), 0.032, 0.09, black)
-    # Fan in its duct along the ceiling
+    # Two fans in their ducts along the ceiling
     dx0, dy0, dx1, dy1 = at['fan']
-    dy, dz = (dy0 + dy1) / 2, top - 0.14
+    dz = top - 0.14
     zinc = m('zinc', (0.62, 0.64, 0.66), 0.35, 0.9)
-    tube(V(-0.3, dy, dz), V(W - 0.45, dy, dz), 0.08, zinc)
-    for i in range(27):
-        K.cyl(V(0.0 + i * 0.15, dy, dz), 0.083, 0.008, zinc, 'X')
-    tube(V(W - 0.45, dy, dz), V(W - 0.41, dy, dz), 0.10, zinc)
-    tube(V(dx0, dy, dz), V(dx1, dy, dz), 0.115, body)
-    for x in (dx0, dx1):
-        tube(V(x - 0.04, dy, dz), V(x + 0.04, dy, dz), 0.095, body)
-    bx((dx0 + dx1) / 2 - 0.08, dy + 0.06, dz - 0.07, (dx0 + dx1) / 2 + 0.08, dy + 0.17, dz + 0.07, body, 0.01)
+    for dy, side in ((dy0 + 0.10, -1), (dy1 - 0.10, 1)):
+        tube(V(-0.3, dy, dz), V(W - 0.45, dy, dz), 0.0625, zinc)
+        for i in range(27):
+            K.cyl(V(0.0 + i * 0.15, dy, dz), 0.066, 0.008, zinc, 'X')
+        tube(V(W - 0.45, dy, dz), V(W - 0.41, dy, dz), 0.08, zinc)
+        tube(V(dx0, dy, dz), V(dx1, dy, dz), 0.09, body)
+        for x in (dx0, dx1):
+            tube(V(x - 0.04, dy, dz), V(x + 0.04, dy, dz), 0.075, body)
+        a, b = sorted((dy + side * 0.05, dy + side * 0.13))
+        bx((dx0 + dx1) / 2 - 0.07, a, dz - 0.06, (dx0 + dx1) / 2 + 0.07, b, dz + 0.06, body, 0.01)
+    dy = dy1 - 0.10
     # Drain pit with its pump
     qx0, qy0, qx1, qy1 = at['drain']
     bx(qx0 - 0.03, qy0 - 0.03, 0, qx1 + 0.03, qy1 + 0.03, 0.006, steel)
     bx(qx0, qy0, 0, qx1, qy1, 0.0075, black)
     qx, qy = (qx0 + qx1) / 2, (qy0 + qy1) / 2
-    K.cyl(V(qx, qy, 0.06), 0.08, 0.12, body)
-    K.cyl(V(qx, qy, 0.135), 0.07, 0.03, blue)
-    pipe([(qx, qy, 0.14), (qx, qy, 0.30), (W - 0.05, qy, 0.30), (W - 0.05, qy, top)], 0.018, pvc)
+    K.cyl(V(qx, qy, 0.03), 0.075, 0.06, m('pumpsteel', (0.70, 0.71, 0.72), 0.3, 0.9))
+    K.cyl(V(qx, qy, 0.07), 0.05, 0.02, black)
+    pipe([(qx + 0.14, qy, 0.01), (qx + 0.14, qy, 0.30), (W - 0.05, qy, 0.30), (W - 0.05, qy, top)], 0.03, pvc)
     # Ceiling lights
     for x, y in room['lights']:
         bx(x - 0.6, y - 0.05, top - 0.02, x + 0.6, y + 0.05, top - 0.001, body)

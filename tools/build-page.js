@@ -3,6 +3,7 @@
 // Run "npm run spec" first, because the specifications come from docs/.
 import fs from 'node:fs';
 import path from 'node:path';
+import { wholeBudget } from './budget.js';
 import { euro } from './page.js';
 
 const root = path.join(import.meta.dirname, '..');
@@ -53,6 +54,7 @@ const plantRoom = spec('docs/pool-plant-room.html', 'plant');
 const hotWater = spec('docs/hot-water.html', 'water');
 const airCon = spec('docs/air-conditioning.html', 'air');
 const entrance = spec('docs/entrance-path.html', 'entrance');
+const building = spec('docs/building-work.html', 'building');
 
 // The renders move to the overview. The stairs and the rain channels stay in their specifications too.
 const FIGURE = /<figure[^>]*><img[^>]*src="([^"]+)" alt="(Computer render [^"]*)"><figcaption>(?:<strong>([^<]+)<\/strong>)?([\s\S]*?)<\/figcaption><\/figure>/g;
@@ -84,30 +86,7 @@ const shot = (key) => {
   return `<figure><button aria-label="Enlarge: ${title}"><img src="${src}" alt="${alt}" width="1440" height="900" loading="${key === 'pool' ? 'eager' : 'lazy'}"></button><figcaption><strong>${title}</strong><span>${caption}</span></figcaption></figure>`;
 };
 
-// The budget chart takes its totals from the cost tables.
-const amounts = (text) => [...text.matchAll(/€([\d,]+)/g)].map((m) => Number(m[1].replaceAll(',', '')));
-const totals = (s) => s.sections.flatMap((x) => [...x.html.matchAll(/<tr class="total">([\s\S]*?)<\/tr>/g)].map((m) => m[1]).filter((row) => row.includes('Total, VAT included')).map(amounts));
-const lightTotals = need(totals(light).find((t) => t.length === 4), 'the lighting totals');
-const tileTotals = need(totals(tiling).find((t) => t.length === 3), 'the tiling totals');
-const solarTotals = totals(solar).flat();
-if (solarTotals.length !== 4) throw new Error('Expected 4 solar totals');
-const plantTotals = totals(plantRoom).flat();
-if (plantTotals.length !== 1) throw new Error('Expected 1 plant room total');
-const waterTotals = totals(hotWater).flat();
-if (waterTotals.length !== 1) throw new Error('Expected 1 hot water total');
-const airTotals = totals(airCon).flat();
-if (airTotals.length !== 1) throw new Error('Expected 1 air conditioning total');
-const entranceTotals = totals(entrance).flat();
-if (entranceTotals.length !== 1) throw new Error('Expected 1 entrance path total');
-const costs = [
-  ...['Indoor lighting', 'Pendants and lamp', 'Ceiling fans', 'Outdoor and pool lighting'].map((name, i) => [name, lightTotals[i], '']),
-  ...['Tiles indoors', 'Tiles on the terraces', 'Tiles in the pool'].map((name, i) => [name, tileTotals[i], 'tile']),
-  ['Air conditioning, drains and power', airTotals[0], 'air'],
-  ['Solar hot water', waterTotals[0], 'water'],
-  ['Pool plant room and robot', plantTotals[0], 'plant'],
-  ['Entrance driveway and rock', entranceTotals[0], 'path'],
-  ...['Solar panels and battery', 'Air conditioning control', 'Pool heating and cover', 'Car charging point'].map((name, i) => [name, solarTotals[i], 'sun']),
-];
+const costs = wholeBudget();
 const most = Math.max(...costs.map((c) => c[1]));
 const saving = need(read('docs/solar-extension.html').match(/save about (€[\d,]+) a year/), 'the yearly saving')[1];
 
@@ -115,7 +94,7 @@ const view = ({ intro, sections }) => `${screen(intro)}<div class="spec"><nav cl
 const hundreds = (v) => euro(Math.round(v / 100) * 100);
 const fill = {
   SVGCSS: [...new Set([...drawingCss(light.css), ...drawingCss(tiling.css), ...drawingCss(solar.css), ...drawingCss(plantRoom.css), ...drawingCss(hotWater.css), ...drawingCss(airCon.css), ...drawingCss(entrance.css)])].join('\n'),
-  INTRO: 'New linear lighting for the house, veranda and pool, the tiling, solar hot water, the pool plant room and robot, the entrance driveway, and solar power, car charging and a heated pool as options.',
+  INTRO: 'New linear lighting for the house, veranda and pool, the tiling, solar hot water, the pool plant room and robot, the entrance driveway, the rest of the building work, and solar power, car charging and a heated pool as options.',
   TOTAL: hundreds(costs.reduce((sum, c) => sum + c[1], 0)),
   SAVING: saving,
   BARS: costs.map(([name, value, cls]) => `<span>${name}</span><b>${hundreds(value)}</b><i class="${cls}" style="width:${((value / most) * 100).toFixed(1)}%"></i>`).join(''),
@@ -129,6 +108,7 @@ const fill = {
   WATER: view(hotWater),
   AIR: view(airCon),
   ENTRANCE: view(entrance),
+  BUILDING: view(building),
 };
 // The demo runs the same server and app files as the house does, joined into one script.
 const NODE = { 'node:crypto': 'node', 'node:events': 'events', 'node:fs': 'node', 'node:http': 'http', 'node:net': 'node', 'node:path': 'node' };

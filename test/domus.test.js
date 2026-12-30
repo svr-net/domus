@@ -658,3 +658,14 @@ test('the pool is left out when it is not set up', async (t) => {
   assert.deepEqual([house.poolDevices, house.state.pool], [[], undefined]);
   assert.equal((await call('POST', '/api/pool', { pump: 'auto' })).status, 404);
 });
+
+test('the budget document shows every part once, and the parts add up', async () => {
+  const { wholeBudget } = await import('../tools/budget.js');
+  const parts = wholeBudget();
+  assert.equal(new Set(parts.map(([name]) => name)).size, parts.length);
+  const html = fs.readFileSync(new URL('../docs/building-work.html', import.meta.url), 'utf8');
+  const shown = html.slice(0, html.indexOf('Electrical work: who does what'));
+  const euro = (v) => `€${Math.round(v).toLocaleString('en-GB')}`;
+  for (const [name, cost] of parts) assert.ok(shown.includes(`<td>${name}</td>`) && shown.includes(`<td>${euro(cost)}</td>`), `${name}: run "npm run spec"`);
+  assert.ok(shown.includes(`<td>${euro(parts.reduce((sum, [, cost]) => sum + cost, 0))}</td>`));
+});

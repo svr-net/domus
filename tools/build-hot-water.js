@@ -192,7 +192,7 @@ ${table(['Part', 'Proposal', 'Quantity'], [
 <ul class="tight">
 <li><strong>Place:</strong> ${((right - cx) * U).toFixed(2)} m wide and ${deep.toFixed(2)} m deep, ${((place.skylight[1] - back) * U).toFixed(1)} m in front of the place where the roof plan draws a skylight over bathroom 1, and ${((cy - 422) * U).toFixed(1)} m behind the front roof wall.</li>
 <li><strong>Height:</strong> the top edge is about ${(0.16 + long * Math.sin(tilt)).toFixed(1)} m above the gravel, and the roof wall is about 0.3 m. This far back, the roof edge should hide them from the pool deck. They can be seen from the sides and from higher ground.</li>
-<li><strong>Weight:</strong> about ${system.collectors * system.collectorWeight} kg for the collectors, plus several hundred kilograms of concrete blocks against the wind. The roof insulation lies on top of the concrete, so the blocks need wide pads that do not crush it. The structural engineer must approve this.</li>
+<li><strong>Weight:</strong> about ${system.collectors * system.collectorWeight} kg for the collectors, plus about 600 to 900 kg of concrete blocks against the wind, because at ${system.tilt}° they catch more of it than flat panels. The Greek rules give 33 m/s for the islands, or gusts of about 160 km/h at this roof. Bolting the frame to small concrete bases, made before the roof is finished, is the stronger choice. The roof insulation lies on top of the concrete, so the blocks need wide pads that do not crush it. The structural engineer must approve this.</li>
 <li><strong>No screws through the waterproofing.</strong> The only opening is the one for the pipes.</li>
 </ul>
 
@@ -277,7 +277,7 @@ ${table(['Item', 'Number', 'Each', 'Cost', 'Price from', 'Note'], [
   ...costRows,
   { total: ['Total, VAT included', '', '', euro(total), '', ''] },
 ], 'dense')}
-<p class="meta">A budget, not a quote. Likely range ${range}. Shop names link to prices seen on ${costs.checked}, without delivery. The rest are assumptions. Not included: a reserve, pipes from the tank to the taps, taps and showers, a softener, a scaffold or crane, and yearly service.</p>
+<p class="meta">A budget, not a quote. Likely range ${range}. Shop names link to prices seen on ${costs.checked}. Only the kit includes delivery. The rest are assumptions. Not included: a reserve, pipes from the tank to the taps, taps and showers, a softener, a scaffold or crane, and yearly service.</p>
 <h3>Other ways to do it</h3>
 ${table(['System', 'Equipment', 'For', 'Against'], [
   ['<strong>This proposal</strong>', hundred(groupSum('kit')), 'Clean roof line, tank indoors where the plan shows it, sun covers most of the year', 'Highest installation cost, a pump and controller to look after'],
@@ -288,7 +288,7 @@ ${table(['System', 'Equipment', 'For', 'Against'], [
 <h2 class="page">Confirm before ordering</h2>
 <ol class="tight">
 <li><strong>What is already bought or installed.</strong> A solar water heater, a tank, or pipes in the walls would change this plan and its cost.</li>
-<li><strong>Return pipe.</strong> Whether one already runs from the far bathrooms to the laundry. If not, lay it now, before the ceilings are closed.</li>
+<li><strong>Return pipe.</strong> Whether one already runs from the far bathrooms to the laundry. It is taken as in place. If there is none, lay it now, before the ceilings are closed: about 25 m, for about €230 plus the work.</li>
 <li><strong>Energy study.</strong> The share of hot water it asks from the sun, and the system it names.</li>
 <li><strong>Roof.</strong> Its strength, the waterproofing, and whether the collectors need a change to the permit, because the roof plan does not show them.</li>
 <li><strong>Laundry.</strong> The real size of the corner, the drain, and that the tank does not block the switch panel in the corridor or the inverter drawn on the wall by toilet 1.</li>
@@ -302,7 +302,8 @@ ${table(['System', 'Equipment', 'For', 'Against'], [
 <p>Checked on ${costs.checked}. Items marked * were read only as a search summary, so check them before relying on them.</p>
 <ul class="tight">
 <li>Solar kit: ${link('https://olastore.gr/product/helioakmi-vs300-bl1-black-selective/', 'price, parts and sizes')}, ${link('https://www.coolservice4u.gr/product/168/iliakoi-thermosifones-iliaka-systimata-bebiasmenis-kykloforias-helioakmi-iliako-systima-bebiasmenis-kykloforias-helioakmi-vs300bl2-2-enallaktes-5.24m%C2%B2-epilektikoi-syllektes-', 'the version with two coils')}, ${link('https://mastersol.gr/p/iliako-systima-veviasmenis-kykloforias-mastersol-bl2-300-6-300-litra-triplis-energeias-me-6tm-syllekti-a/', 'a similar kit by Mastersol')}</li>
-<li>Mixing valve: ${link('https://lp-varaosaksi.fi/Esbe-VTA322-35-60C-15-15-G3/4/en', 'ESBE VTA322*')}. Return pump: ${link('https://www.pumpa.eu/en/grundfos-comfort-15-14-bxdt-pm-230v-140mm-g1/', 'Grundfos Comfort 15-14*')}</li>
+<li>Weight against the wind: ${link('https://grant.ie/media/1293/grant-solar-thermal-06-10.pdf', 'Grant, 290 kg for each collector*')}, ${link('https://bosch-us.boschhc-documents.com/download/file/file/6720614820.pdf', 'Bosch, up to 450 kg*')}. Wind: ${link('https://archive.opengov.gr/yme/?p=1732', 'Greek annex*')}</li>
+<li>Mixing valve: ${link('https://lp-varaosaksi.fi/Esbe-VTA322-35-60C-15-15-G3/4/en', 'ESBE VTA322*')}. Return pump: ${link('https://www.skroutz.gr/c/1411/kykloforites/m/8307/Grundfos.html?keyphrase=15-14', 'Grundfos Comfort 15-14*')}</li>
 <li>Other ways: ${link('https://mastersol.gr/p/iliakos-thermosifonas-300lt-mastersol-eco-epilektikos-46t-m-diplis-energeias/', 'roof heater, 300 L*')}, ${link('https://www.bestprice.gr/cat/6257/hliakoi-thermosifones/f/1825_251000-0_1826_42633_1829_42631/300lt-kai-ano-glass-diplhs-energeias.html', 'price comparison*')}, ${link('https://www.thermocity.gr/index.php?product_id=32810&route=product%2Fproduct', 'heat pump tank, 300 L*')}</li>
 <li>Rules and use per person: ${link('https://www.kenak.gr/files/TOTEE_20701-1_2017.pdf', 'Technical guideline 20701-1/2017*')}, ${link('https://selectra.gr/energeia/odigoi/iliakos-thermosifonas', 'summary of the solar rule*')}</li>
 <li>Weather: ${climate.source}. Electricity at €${tariff.buy.toFixed(2)} a kWh, as in the solar specification</li>

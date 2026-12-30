@@ -2,6 +2,7 @@
 
 Lighting for the house: a specification for replacing the spots and ceiling lights with COB linear LED, with ceiling fans and a proposal for the veranda and pool area, and a web app that controls every light and fan through Shelly devices on the home Wi-Fi.
 
+- **Building work and whole budget:** [`docs/building-work.pdf`](docs/building-work.pdf), with everything that is counted, what is left for the electrician and the plumber, what you can do yourselves, and what is not counted.
 - **Specification:** [`docs/lighting-spec.pdf`](docs/lighting-spec.pdf)
 - **Tiling:** [`docs/tiling-spec.pdf`](docs/tiling-spec.pdf)
 - **Air conditioning:** [`docs/air-conditioning.pdf`](docs/air-conditioning.pdf), with what is done and what is missing on the five Daikin units, a plan of the ducts and outlets to add, the heights, the order of work and the cost still to pay.
@@ -65,6 +66,6 @@ npm run spec
 npm run page
 ```
 
-`npm run spec` rebuilds the four specifications. The PDF also needs Playwright. Without it, only the HTML file is updated.
+`npm run spec` rebuilds all specifications and the budget. The PDF also needs Playwright. Without it, only the HTML file is updated.
 
 `npm run page` then puts the renders, the specifications and a working demo of the app into one web page, `dist/domus.html`, which needs no other files. The demo runs the real app and server files in the browser with simulated devices. Every push to `main` publishes this page at https://svr-net.github.io/domus/ through `.github/workflows/pages.yml`.

@@ -34,7 +34,7 @@ code{overflow-wrap:anywhere}p,ul,ol{margin:0 0 14px;max-width:68ch}li{margin-bot
 .shots button{padding:0;border:0;background:none;cursor:zoom-in;width:100%;display:block}
 figcaption{margin-top:8px;font-size:15px;color:var(--soft)}figcaption strong{display:block;color:var(--ink)}
 .cost{display:grid;grid-template-columns:minmax(150px,1.1fr) 76px 3fr;gap:9px 14px;align-items:center;margin:0 0 18px}
-.cost i{display:block;height:26px;background:var(--teal)}.cost i.sun{background:#f0a878}.cost i.plant{background:#8db4dc}.cost i.water{background:#e58a8a}.cost i.air{background:#a99ad6}.cost i.path{background:#9dbf8a}.miss{color:#ff9f8f;font-weight:700}.done{color:#7fd8a6}.cost i.tile{background:#b8ac97}.cost b{text-align:right;font-variant-numeric:tabular-nums}
+.cost i{display:block;height:26px;background:var(--teal)}.cost i.sun{background:#f0a878}.cost i.plant{background:#8db4dc}.cost i.water{background:#e58a8a}.cost i.air{background:#a99ad6}.cost i.path{background:#9dbf8a}.cost i.build{background:#d9c25f}.miss{color:#ff9f8f;font-weight:700}.done{color:#7fd8a6}.cost i.tile{background:#b8ac97}.cost b{text-align:right;font-variant-numeric:tabular-nums}
 .sand{background:var(--sand)}.raise{background:var(--raise)}
 .go{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}.go h3{margin-top:0}
 .btn{display:inline-block;background:#40508a;color:#fff;text-decoration:none;padding:11px 18px;border-radius:4px}
@@ -64,16 +64,17 @@ table{font-size:13.5px}.stack thead{display:none}.stack tr{display:grid;padding-
 </style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
-<nav class="tabs" aria-label="Pages"><div class="w"><a href="#overview">Overview</a><a href="#app">App</a><a href="#lighting">Lighting</a><a href="#tiling">Tiling</a><a href="#air">Air conditioning</a><a href="#water">Hot water</a><a href="#plant">Pool plant</a><a href="#entrance">Entrance</a><a href="#solar">Solar and heating</a></div></nav>
+<nav class="tabs" aria-label="Pages"><div class="w"><a href="#overview">Overview</a><a href="#building">Budget</a><a href="#app">App</a><a href="#lighting">Lighting</a><a href="#tiling">Tiling</a><a href="#air">Air conditioning</a><a href="#water">Hot water</a><a href="#plant">Pool plant</a><a href="#entrance">Entrance</a><a href="#solar">Solar and heating</a></div></nav>
 <main>
 <div data-view="overview" id="overview">
 <div class="hero"><div class="w t"><h1>Light, sun and water, run from one app</h1><p>@@INTRO@@</p></div>@@HERO@@</div>
 <div class="band"><div class="w"><h2>What it could cost: about @@TOTAL@@ for everything</h2>
 <div class="cost">@@BARS@@</div>
-<p>VAT and installation are included. These are budgets, not quotes, and have no reserve for surprises: expect up to about 25% either way. Each part can be ordered alone. Not in any budget: the plasterboard ceilings, floor insulation and screed, painting, mirrors and bathroom fittings, and delivery. Of the air conditioning, only the drains and electrical work are counted, because the rest is taken as covered by the installer’s contract. The solar panels and battery should save about @@SAVING@@ a year.</p></div></div>
+<p>VAT and installation are included. These are budgets, not quotes, and have no reserve for surprises: expect up to about 25% either way. Each part can be ordered alone. Every line, with who does it, is under <a href="#building">Budget</a>. Not in any budget: furniture, kitchen, bathroom fittings, inside doors, pergolas, floor insulation and delivery. Of the air conditioning, only the drains and electrical work are counted, because the rest is taken as covered by the installer’s contract. The solar panels and battery should save about @@SAVING@@ a year.</p></div></div>
 <div class="band raise" id="renders"><div class="w"><h2>How it could look</h2><p>Click a picture to see it large, with what it shows.</p><div class="shots">@@SHOTS@@</div>
 <p class="meta" style="margin-top:24px">@@RENDERNOTE@@</p></div></div>
 <div class="band"><div class="w go">
+<div><h3>See what is counted</h3><p>The whole budget in one table, what is left for the electrician and the plumber, what you can do yourselves, and what is not counted.</p><a class="btn" href="#building">Open budget</a></div>
 <div><h3>Try the app</h3><p>Switch lights on the floor plan, run scenes, and watch the heat pumps follow the sun.</p><a class="btn" href="#app">Open the app</a></div>
 <div><h3>Read the lighting specification</h3><p>Every room and the outside: light for each purpose, products, wiring, switches, fans, prices and sources.</p><a class="btn" href="#lighting">Open lighting</a></div>
 <div><h3>See the tiles</h3><p>Pictures of all 13 tiles by room, coloured plans, grout colours, slip ratings, how much to buy and prices.</p><a class="btn" href="#tiling">Open tiling</a></div>
@@ -89,8 +90,9 @@ table{font-size:13.5px}.stack thead{display:none}.stack tr{display:grid;padding-
 <li>That the installer’s contract covers the air ducts and grilles, and where the drains and power go, before any ceiling is closed. <a href="#air">What is left to do</a></li>
 <li>That the rock on the entrance side is firm enough for the pins of the render. The render covers the rock, but does not hold it. <a href="#entrance">How the render is built</a></li>
 <li>Whether 24 solar panels need a change to the building permit, which shows 10.</li></ul>
-<p class="meta">Printable versions: <a href="https://github.com/svr-net/domus/blob/main/docs/lighting-spec.pdf">lighting PDF</a>, <a href="https://github.com/svr-net/domus/blob/main/docs/tiling-spec.pdf">tiling PDF</a>, <a href="https://github.com/svr-net/domus/blob/main/docs/solar-extension.pdf">solar PDF</a>, <a href="https://github.com/svr-net/domus/blob/main/docs/air-conditioning.pdf">air conditioning PDF</a>, <a href="https://github.com/svr-net/domus/blob/main/docs/hot-water.pdf">hot water PDF</a>, <a href="https://github.com/svr-net/domus/blob/main/docs/pool-plant-room.pdf">pool plant PDF</a> and <a href="https://github.com/svr-net/domus/blob/main/docs/entrance-path.pdf">entrance PDF</a>, on GitHub.</p></div></div>
+<p class="meta">Printable versions: <a href="https://github.com/svr-net/domus/blob/main/docs/building-work.pdf">budget PDF</a>, <a href="https://github.com/svr-net/domus/blob/main/docs/lighting-spec.pdf">lighting PDF</a>, <a href="https://github.com/svr-net/domus/blob/main/docs/tiling-spec.pdf">tiling PDF</a>, <a href="https://github.com/svr-net/domus/blob/main/docs/solar-extension.pdf">solar PDF</a>, <a href="https://github.com/svr-net/domus/blob/main/docs/air-conditioning.pdf">air conditioning PDF</a>, <a href="https://github.com/svr-net/domus/blob/main/docs/hot-water.pdf">hot water PDF</a>, <a href="https://github.com/svr-net/domus/blob/main/docs/pool-plant-room.pdf">pool plant PDF</a> and <a href="https://github.com/svr-net/domus/blob/main/docs/entrance-path.pdf">entrance PDF</a>, on GitHub.</p></div></div>
 </div>
+<div data-view="building" id="building" hidden><div class="band"><div class="w"><h1>Building work and whole budget</h1>@@BUILDING@@</div></div></div>
 <div data-view="app" id="app" hidden><div class="band"><div class="w"><h1>The house app</h1>
 <p style="margin-top:12px">This is the real app with simulated devices, so nothing in a house will change. Time runs fast: one second is one minute, starting on a June morning, so the Energy page moves through the day. Changes are lost when you reload.</p>
 <iframe id="demo" title="Domus app demo"></iframe></div></div></div>

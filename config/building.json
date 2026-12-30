@@ -1,0 +1,51 @@
+{
+  "checked": "30 December 2026",
+  "rate": 49.6,
+  "groups": [
+    { "name": "Electrical work", "what": "Switch board, supply from the road, about 50 sockets, connections, tests and papers", "bar": "Electrical: main board, supply, sockets", "rows": [
+      ["Main switch board", "Three-phase, about 50 circuits, with RCDs and surge protection. Build, connect and test", 1600, 24],
+      ["Supply from the road", "From the meter to the main board, about 30 m of 5 × 16 mm² cable. The line from the pole to the meter is there", 500, 8],
+      ["Sockets, about 50", "€7.90 each with frame. The boxes and cables are there", 395, 15, ["Trimel", "https://www.trimel.gr/ell/product/Valena-priza-soyko-leyki-LEGRAND"]],
+      ["Kitchen, floor heating and gate motor", "Connect them, with their isolators", 200, 8],
+      ["Find, label and test all cables", "Before the ceilings and the paving are closed", 0, 8],
+      ["Tests, drawings and papers", "For the grid connection. The certificates are counted with each part", 0, 6]
+    ] },
+    { "name": "Plumbing and house water", "what": "Connecting all baths, basins, toilets, showers and sinks. Water tank, pressure pump and softener", "bar": "Plumbing and house water", "rows": [
+      ["Connect the fittings", "Baths, basins, toilets, showers, kitchen and laundry sinks, and the tank. After tiling. The fittings themselves are not counted", 0, 26],
+      ["Water tank", "Plastic, 10,000 litres. Stores water for the house, because there is no town water yet", 1600, 0],
+      ["Pressure pump", "Quiet pump with its own control, such as DAB E.SYBOX. Gives pressure at the taps", 1138, 0, ["BestPrice", "https://www.bestprice.gr/item/2155302897/dab-e-sybox.html"]],
+      ["Water softener", "Protects the water heater, taps and shower glass from lime", 1200, 0]
+    ] },
+    { "name": "Ceilings and painting", "what": "Plasterboard ceilings in all rooms, painting inside and outside, repair of the low garden walls", "bar": "Ceilings and painting", "rows": [
+      ["Plasterboard ceilings", "All rooms, flat, moisture-resistant in the wet rooms. With curtain niches at the windows, access panels, and fitting the air slots", 7000, 0],
+      ["Painting inside", "Walls and ceilings, primer and two coats", 6500, 0],
+      ["Painting outside", "Beams and low walls. The insulated house walls are taken as finished", 2600, 0],
+      ["Low garden walls", "Fill and smooth the bare concrete before painting. No render", 1000, 0]
+    ] },
+    { "name": "Railings, gate and boundary walls", "what": "Glass railings, car gate with motor, small gate, walls on the gate side and the street side", "bar": "Railings, gate and boundary walls", "rows": [
+      ["Glass railings with marble tops", "26.4 m, as in the SketchUp model", 5900, 0],
+      ["Car gate with motor", "Sliding, 4 m, aluminium, with remote control. Without posts", 1349, 0, ["Casanoov", "https://www.casanoov.gr/hlektrikh-syromenh-pylh-4m-eiger-400c180-mhxanokinhto-ranger-c300/"]],
+      ["Posts, base and fitting for the gate", "Concrete base for the rail and two posts", 500, 0],
+      ["Small gate and meter pillar", "Rendered blocks, not stone", 900, 0],
+      ["Wall on the gate side", "15 m, 1.5 m high, €200 a metre. Blocks, foundation and earth-coloured render", 3000, 0],
+      ["Wall on the street side", "60 m, 1 m high, €130 a metre. The same", 7800, 0]
+    ] },
+    { "name": "Engine room, roof and small works", "what": "Paint, door and shutters of the engine room, gravel on the roof, bathroom floor heating, pantry fans, BBQ basin", "bar": "Engine room, roof and small works", "rows": [
+      ["Engine room: walls and ceiling", "Damp-proof paint", 900, 0],
+      ["Engine room: floor", "Two coats of epoxy paint in place of tiles", 150, 0, ["BestPrice", "https://www.bestprice.gr/item/2159826775/isomat-durofloor-r-epokseidiko-xrwma-dapedoy-10kg.html"]],
+      ["Engine room: door and tank shutters", "", 1500, 0],
+      ["Engine room: floor grate and cover", "The stairs stay bare. Only smooth their sharp edges", 400, 0],
+      ["Gravel on the roof", "5 cm, to hold the insulation down and keep the sun off it", 1500, 0],
+      ["Floor heating in three bathrooms", "Heating mats with thermostats. Lay them before the tiles", 2200, 0],
+      ["Pantry fans", "", 300, 0],
+      ["BBQ basin, tap and top", "The top is tiled with spare terrace tiles", 500, 0]
+    ] },
+    { "name": "Fitted by yourselves", "what": "Alarm, cameras, door video, internet and TV: equipment only", "bar": "Alarm, cameras, door video, network", "rows": [
+      ["Cameras with recorder", "Set for about €570, and a disk", 660, 0, ["Robicam", "https://www.robicam.gr/product/kompl-6-poe-bullet-8mp-4k-nvr/"]],
+      ["Alarm", "Wired set with panel, contacts and sensors", 700, 0],
+      ["Door video", "Set with one indoor screen", 390, 0, ["Stathisnet", "https://www.stathisnet.gr/set-thyrotileorasis-ip-1-mpoyton-7-and-quot-afis-2mp-ip65-wi-fi-me-switch-poe-ds-kis602-b-hikvision"]],
+      ["Network cabinet, router and data plugs", "The three Wi-Fi points are in the lighting budget", 250, 0],
+      ["TV aerial and plugs", "", 100, 0]
+    ] }
+  ]
+}

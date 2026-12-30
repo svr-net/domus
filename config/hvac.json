@@ -16,13 +16,11 @@
         ["Trap and joint to the waste pipe", 5, 35, "Estimate", "The trap keeps smells out"],
         ["Plumber, hours", 14, 49.6, "Estimate", ""]
       ]],
-      ["Electrical supply and control cables", [
+      ["Electrical connection, on the cables that are there", [
         ["Breaker with 30 mA RCD, 230 V", 4, 55, "Estimate", "One for each small outdoor unit"],
         ["Breaker with 30 mA RCD, 400 V, 16 A", 1, 150, "Estimate", "For the large outdoor unit"],
-        ["Supply cable to the roof, metres", 90, 3, "Estimate", "Five cables. The electrician sets the size"],
         ["Weatherproof switch beside each outdoor unit", 5, 35, "Estimate", ""],
-        ["Cable to the wall controllers, metres", 50, 1.2, "Estimate", "Two wires, 0.75 to 1.25 mm²"],
-        ["Electrician, hours", 16, 49.6, "Estimate", ""]
+        ["Electrician, hours", 10, 49.6, "Estimate", "Breakers, roof switches and wall controllers"]
       ]]
     ],
     "installer": [

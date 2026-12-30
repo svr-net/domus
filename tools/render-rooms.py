@@ -1447,18 +1447,23 @@ def rosemary(x, y, z, seed):
 
 def rain_channels():
     """The open channels in the concrete of the pool deck and the west terrace, seen in the drone photos. They lie on tile joints of the model, under
-    loose steel plates that carry a strip of the terrace tile, 11 x 120 cm. The water runs in through the gap of 9 mm on each side."""
+    loose steel plates that carry a strip of the terrace tile, 11 cm wide. The covers end where the tiles of the row on the pool side end, and the
+    water runs in through the gap of 9 mm on each side."""
     gap, stone = mat('gap', (0.012, 0.012, 0.013), 0.9), tile_mat('sand120')
-    half, edge, pitch, leg = 0.055, 0.064, 1.205, 1536.35
-    for n, ((a, b), length, turn, base) in enumerate((((514.2, 173.1), (leg - 514.2) * U + edge, False, DECK), ((leg, -133), (173.1 + 133) * U - edge, True, DECK), ((-56.6, 173.65), 475 * U, False, 0.0))):
-        put = lambda s, c, z: (*(P(a + c / U, b + s / U, 0) if turn else P(a + s / U, b + c / U, 0))[:2], base + z)
-        p, q = put(0, -edge, -0.004), put(length, edge, 0.0034)
+    half, edge = 0.055, 0.064
+    lines = json.load(open('config/tiling.json'))['channel']['lines']
+    for n, (line, across, turn, base) in enumerate(zip(lines, (173.1, 1536.35, 173.65), (False, True, False), (DECK, DECK, 0.0))):
+        put = lambda s, c, z: (*(P(across + c / U, s, 0) if turn else P(s, across + c / U, 0))[:2], base + z)
+        p, q = put(line['from'], -edge, -0.004), put(line['to'], edge, 0.0034)
         mesh_box(tuple(map(min, p, q)), tuple(map(max, p, q)), gap)
-        for k in range(math.ceil((length - 0.05) / pitch)):
-            s0, s1 = k * pitch + 0.0025, min(k * pitch + 1.2025, length)
-            u, v = (s1 - s0) / 1.222, 0.12 + 0.23 * ((k * 7 + n * 3) % 4)
+        way = math.copysign(1, line['step'])
+        ends = [line['from'], *(line['joint'] + k * line['step'] for k in range(40) if way * (line['joint'] + k * line['step']) < way * line['to'] - 1), line['to']]
+        for k, (s0, s1) in enumerate(zip(ends, ends[1:])):
+            s0, s1 = s0 + way * 0.0025 / U, s1 - way * 0.0025 / U
+            u, v = abs(s1 - s0) * U / 1.222, 0.12 + 0.23 * ((k * 7 + n * 3) % 4)
+            corners = [put(s0, -half, 0.004), put(s1, -half, 0.004), put(s1, half, 0.004), put(s0, half, 0.004)]
             me = bpy.data.meshes.new('cover')
-            me.from_pydata([put(s0, -half, 0.004), put(s1, -half, 0.004), put(s1, half, 0.004), put(s0, half, 0.004)], [], [(0, 1, 2, 3)])
+            me.from_pydata(corners, [], [(0, 1, 2, 3)])
             me.uv_layers.new().data.foreach_set('uv', [0, v, u, v, u, v + 0.09, 0, v + 0.09])
             me.materials.append(stone)
             bpy.context.collection.objects.link(bpy.data.objects.new('cover', me))

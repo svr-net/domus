@@ -17,14 +17,20 @@ const fixing = (s) => [s.adhesive, s.grout].reduce((v, [name, kg]) => v + kg * p
 
 // What to buy of a tile, in whole tiles: those laid or cut, with offcuts reused, then the extra on top, in whole boxes.
 const share = (v) => `${n(v * 100, 0)}%`;
-// The covers of the rain channels carry strips of the terrace tile, one tile long. The last two are shorter and share a strip.
+// The covers of the rain channels carry strips of the terrace tile. They end where the tiles of the row on the pool side end.
 const { channel } = tiling;
 const channelLength = sum(channel.metres, (m) => m);
-const COVER = 1.205; // with its joint
-const wholeCovers = sum(channel.metres, (m) => Math.floor(m / COVER));
-const shortCovers = channel.metres.map((m) => m % COVER).filter((m) => m > 0.05);
-const covers = wholeCovers + shortCovers.length;
-const stripTiles = Math.ceil((wholeCovers + Math.ceil(sum(shortCovers, (m) => m) / COVER)) / channel['strips per tile']);
+const coverJoints = channel.lines.map(({ to, joint, step }) => Array.from({ length: 40 }, (_, k) => joint + k * step).filter((v) => (to - v) * Math.sign(step) > 1));
+const coverLengths = channel.lines.flatMap(({ from, to }, i) => [from, ...coverJoints[i], to].map((v, k, all) => Math.abs(v - all[k - 1]) * house.plan.metresPerUnit).slice(1));
+const covers = coverLengths.length;
+const cutCovers = coverLengths.filter((m) => m < 1.21).sort((x, y) => y - x);
+const wholeCovers = covers - cutCovers.length;
+// Short covers share a strip where they fit.
+const rests = cutCovers.reduce((list, m) => {
+  const i = list.findIndex((rest) => rest >= m);
+  return i < 0 ? [...list, 1.222 - m] : list.with(i, list[i] - m);
+}, []);
+const stripTiles = Math.ceil((wholeCovers + rests.length) / channel['strips per tile']);
 const orders = Object.fromEntries(Object.entries(tiling.tiles).map(([name, { cuts, size, 'more boxes': more = 0 }]) => {
   const net = sum(tiling.areas.filter((a) => a.tile === name), (a) => a.area);
   const pack = tiling.packing[size];
@@ -38,9 +44,6 @@ const orders = Object.fromEntries(Object.entries(tiling.tiles).map(([name, { cut
 }));
 const allTiles = (f) => sum(Object.values(orders), f);
 
-// The Italian shop with the tile prices, searched by collection.
-const grexpo = (name) => `https://www.grexpo.it/?s=${name.split(' ')[0].toLowerCase()}+tuscania`;
-
 // Tiling: tiles with waste, then laying, adhesive and levelling per square metre.
 const TILE_GROUPS = [['indoor', 'Indoor tiles'], ['terraces', 'Terrace tiles'], ['pool', 'Pool tiles']];
 const tileCost = Object.fromEntries(TILE_GROUPS.map(([group]) => {
@@ -50,7 +53,7 @@ const tileCost = Object.fromEntries(TILE_GROUPS.map(([group]) => {
     if (!tile) throw new Error(`No tile ${name}`);
     const net = sum(rows.filter((a) => a.tile === name), (a) => a.area);
     const { quantity, boxes } = orders[name];
-    return { item: name, quantity, unit: 'm²', price: tile.price, listed: tile.listed, shop: ['Grexpo', grexpo(name)], total: quantity * tile.price, note: `${n(net)} m² net, ${boxes} boxes${tile.note ? `. ${tile.note}` : ''}` };
+    return { item: name, quantity, unit: 'm²', price: tile.price, listed: tile.listed, total: quantity * tile.price, note: `${n(net)} m² net, ${boxes} boxes${tile.note ? `. ${tile.note}` : ''}` };
   });
   if (group === 'terraces') {
     items.push({ item: 'Steel for the channel covers', other: true, quantity: n(channelLength), unit: 'm', price: channel.steel, listed: false, total: channelLength * channel.steel, note: `${covers} covers for a strip of tile, AISI 316. Needs a workshop quote` });
@@ -63,6 +66,7 @@ const tileCost = Object.fromEntries(TILE_GROUPS.map(([group]) => {
     const metres2 = sum(rows.filter((a) => a.laying === key), (a) => a.area);
     return { task: name, quantity: metres2, each: price, total: metres2 * price };
   });
+  for (const [task, metres, each] of tiling.edges[group]) tasks.push({ task, quantity: metres, unit: 'm', each, total: metres * each });
   const glue = sum(rows, (a) => a.area * fixing(systemOf(a)));
   tasks.push({ task: 'Adhesive, grout, clips and sealant', quantity: area, each: glue / area, total: glue });
   const levelled = sum(rows.filter((a) => systemOf(a).level), (a) => a.area);
@@ -163,8 +167,10 @@ const CHANNELS = ['M514,173.1 H1536.35 V-133', 'M-56.6,173.65 H419.3'].map((d) =
 const say = (text, x, y, anchor = 'start') => `<text x="${x}" y="${y}" style="font-size:25px;font-weight:700;fill:#1d2630;stroke:#fff;stroke-width:7;paint-order:stroke;text-anchor:${anchor}">${text}</text>`;
 const upright = (x, a, b) => line(`M${x},${a} V${b} M${x - 9},${a} h18 M${x - 9},${b} h18`, '#c92a2a', 3.5);
 const across = (y, a, b) => line(`M${a},${y} H${b} M${a},${y - 9} v18 M${b},${y - 9} v18`, '#c92a2a', 3.5);
+const tick = ([a, b], [c, d]) => line(`M${n(a)},${n(b)} L${n(c)},${n(d)}`, '#1d2630', 2.5);
+const coverMarks = coverJoints.flatMap((list, i) => list.map((v) => (i === 1 ? tick([1529, v], [1544, v]) : tick([v, 166], [v, 181])))).join('');
 const channelPlan = plan([-75, -145, 1800, 480], [
-  CHANNELS, upright(130, 71.1, 173.65), upright(1300, 68.8, 173.1), across(-60, 1428.1, 1536.35),
+  CHANNELS, coverMarks, upright(130, 71.1, 173.65), upright(1300, 68.8, 173.1), across(-60, 1428.1, 1536.35),
   say('2.17 m', 142, 132), say('2.21 m', 1288, 132, 'end'), say('2.29 m', 1482, -72, 'middle'),
   say(`West terrace: ${n(tiling.channel.metres[2])} m`, 181, 212, 'middle'), say(`Long part: ${n(tiling.channel.metres[0])} m`, 640, 212, 'middle'), say(`Short: ${n(tiling.channel.metres[1])} m`, 1550, 60),
 ].join(''), 'Plan of the two rain channels, measured from the tile edges');
@@ -194,7 +200,7 @@ const below = `<svg viewBox="0 0 320 62" role="img" aria-label="Steel of one cov
 <rect width="320" height="62" style="fill:#fff"/>
 ${box(20, 16, 280, 23.3, '#9db6cf')}${[0, 1, 2, 3, 4, 5].map((i) => box(20 + 23.3 + i * 46.7 - 1.6, 13.7, 3.2, 28, STEEL)).join('')}
 ${span('M43.3,8 h46.7 M43.3,5 v6 M90,5 v6')}${word('20 cm', 95, 11)}
-${span('M20,50 h280 M20,47 v6 M300,47 v6')}${word('1.20 m, like the tile', 160, 60, 'middle')}
+${span('M20,50 h280 M20,47 v6 M300,47 v6')}${word('1.22 m, like the tile', 160, 60, 'middle')}
 </svg>`;
 const outsidePlan = plan([-145, -190, 1880, 790], [row([BEIGE60], 240, 180), row([BEIGE60], 1560, 0), row([BEIGE120], 584, 370), row([BEIGE120], 1240, 480), row([BEIGE120], 404, 480), row([BEIGE120], 765, 470), row([ASH, ICE80], 988, -40), CHANNELS].join(''), 'Plan of the terraces and pool with every floor tile, coloured by collection');
 
@@ -368,7 +374,7 @@ ${key(['Limestone Beige', 'Limestone Ash', 'Limestone Ice'])}
 
 <h2 class="page">Rain channels: exact position</h2>
 ${channelPlan}
-<p class="meta" style="margin-top:4mm">Red: distance from the tile edge to the middle of the channel. Both long channels are on one line, on a tile joint. Placed from the aerial photos, to about 10 cm, so measure on site before tiling.</p>
+<p class="meta" style="margin-top:4mm">Red: distance from the tile edge to the middle of the channel. Both long channels are on one line, on a tile joint. Placed from the aerial photos, to about 10 cm, so measure on site before tiling. Small dark marks: joints between the covers, in line with the tiles.</p>
 ${table(['Channel', 'Measure from', 'To its middle', 'Which joint', 'Length'], [
   ['West terrace', 'Edge of the terrace on the pool side', '2.17 m', 'The fourth joint: after one narrow row and three full rows', `${n(channel.metres[2])} m, from the end wall to the top step`],
   ['Pool deck, long part', 'Line between the grey pool border and the beige tiles, on the house side', '2.21 m', 'The same joint', `${n(channel.metres[0])} m, from the foot of the west steps to the corner`],
@@ -384,12 +390,12 @@ ${table(['Channel', 'Measure from', 'To its middle', 'Which joint', 'Length'], [
 </div>
 <div class="channel-views"><div class="drawing"><strong>Cut through the channel</strong>${section}</div><div class="drawing"><strong>Steel of one cover, from below</strong>${below}
 <ul class="tight">
-<li><strong>${covers} covers:</strong> ${wholeCovers} of 1.20 m and ${shortCovers.length} short ones, about ${shortCovers.map((m) => `${n(m, 2)} m`).join(' and ')}.</li>
+<li><strong>${covers} covers:</strong> ${wholeCovers} as long as the tile, 1.22 m, and ${cutCovers.length} cut ones, about ${cutCovers.map((m) => n(m, 2)).join(', ')} m.</li>
+<li><strong>In line with the floor:</strong> the covers end at the joints of the tile row on the pool side.</li>
 <li><strong>Steel:</strong> AISI 316, with a foot every 20 cm so that the tile does not crack.</li>
 <li><strong>Tile:</strong> ${channel['strips per tile']} strips from one tile, so ${stripTiles} tiles. They are in the order.</li>
 <li><strong>Loose:</strong> each cover weighs about 8 kg and lifts out with two small hooks.</li>
-<li><strong>Fitting:</strong> by the tiler, together with the terrace tiles.</li>
-<li>The deck and the west terrace have no other channels.</li>
+<li><strong>Fitting:</strong> by the tiler, with the terrace tiles. There are no other channels.</li>
 </ul></div></div>
 ${CATEGORIES.map(([title, text, names], i) => `<h2${[1, 4].includes(i) ? '' : ' class="page"'}>${title}</h2>
 <p style="margin:0">${text}</p>
@@ -531,7 +537,7 @@ ${table(['Area', 'Adhesive', 'Grout', 'Under the tiles', 'Net area'], Object.ent
 <h3>Indoors</h3>
 <ul class="tight">
 <li>Soft joint at least every 8 m in the long hall and living floor. Place it at a doorway or tile joint.</li>
-<li>Electric heating: if it is not yet under the waterproofing, ask the maker of the waterproofing how to lay it on top. Cover it with at least 5 mm of leveller, and keep both out of the showers. Test the heating before and after covering it, and keep it off until the heating maker’s waiting time is over.</li>
+<li>Electric heating goes on top of the waterproofing. Ask Kerakoll how to lay it there. The floor then ends about 1 cm higher than in the next room, so plan the edge at the door. Cover it with at least 5 mm of leveller, and keep both out of the showers. Test the heating before and after covering it, and keep it off until the heating maker’s waiting time is over.</li>
 <li><strong>Bathroom walls:</strong> the electrician lays the cables for the night lights under the basins before you tile. See the lighting specification.</li>
 <li>Try epoxy grout on one ribbed and one patterned tile first. It must be washed off while fresh.</li>
 </ul>
@@ -548,7 +554,7 @@ ${table(['Area', 'Adhesive', 'Grout', 'Under the tiles', 'Net area'], Object.ent
 <h3>Terraces and steps</h3>
 <ul class="tight">
 <li><strong>Rain channels:</strong> the blue lines on the terrace plan. Stop the tiles at both edges. The floor must fall towards them from both sides, by 1.5 to 2%. Trim the rows beside them, and every second row at the short part.</li>
-<li><strong>Channel covers:</strong> make a straight mortar edge on both sides, 25 mm below the finished floor. Glue the strips on the clean, roughened steel with Keralastic T, over the whole face, and round off the sharp tile edges a little. The covers lie loose, level with the floor and never higher, with a gap of 9 mm on each side.</li>
+<li><strong>Channel covers:</strong> make a straight mortar edge on both sides, 25 mm below the finished floor. Glue the strips on the clean, roughened steel with Keralastic T, over the whole face, and round off the sharp tile edges a little. Set out the tile rows first: the joints between the covers continue those of the row on the pool side, and on the short part the lines between the rows. The covers lie loose, level with the floor and never higher, with a gap of 9 mm on each side.</li>
 <li><strong>No waterproofing below,</strong> so leave no hollow spots under the tiles.</li>
 <li>Soft joint about every 3 × 3 m (10 m²), and at the house wall and pool edge.</li>
 <li>Do not use Planogel Rheo outside. Its maker excludes outdoor use and places where water is always present.</li>
@@ -556,9 +562,10 @@ ${table(['Area', 'Adhesive', 'Grout', 'Under the tiles', 'Net area'], Object.ent
 </ul>
 <h3>Pool</h3>
 <ul class="tight">
-<li>Use H40 Advanced. Kerakoll suggests it for porcelain with sides over 30 cm in pools. It sets fast, so mix small amounts: about 40 minutes for grey and 30 for white.</li>
-<li>Use Silicone Color for soft joints. It is made for permanent contact with water. Let it cure fully first, at about 2 mm a day.</li>
-<li>Wait at least 7 days after the last tile before filling, at about 23 °C. Wait longer when it is colder.</li>
+<li>Use H40 Advanced. Kerakoll suggests it for porcelain with sides over 30 cm in pools. It sets in 30 to 40 minutes, so mix little.</li>
+<li><strong>Overflow edge:</strong> only 3 mm of water runs over the long side and the planter side. Lay their top tiles level within 1 mm over all 22 m, with a laser, or parts stay dry.</li>
+<li>Silicone Color in soft joints. It must cure first, 2 mm a day.</li>
+<li>Fill at least 7 days after the last tile at 23 °C, later when it is colder.</li>
 </ul>
 </div></div>
 
@@ -582,8 +589,8 @@ ${table(['Summary', 'Indoor', 'Terraces', 'Pool', 'Basis'], [
 ], 'tight')}
 <ul class="tight">
 <li>Together about <strong>${hundred(tileTotal)}</strong>, likely between ${hundred(tileTotal - tileMargin)} and ${hundred(tileTotal + tileMargin)}. This is a budget, not a quote, and it has no reserve for surprises.</li>
-<li>Tile prices are from one Italian online shop on 28 December 2026, with Italian VAT. Some sizes are to order only. Delivery to the house is not included, and the load is heavy, so ask a Greek dealer for a delivered price.</li>
-<li>Laying rates are estimates for Crete, with 24% VAT added. A Heraklion price guide gives €12 to €20 per m² for labour, and that sets the two smaller floor sizes. It has no rate for large tiles, so 60×120 cm and larger starts from the lowest national price, €25. For the pool no price was found in Crete, so the highest national price for large tiles is used, €40.</li>
+<li>Tile prices are rounded estimates for one Greek dealer supplying all 13 tiles, with 24% VAT. <strong>The dealer still has to confirm them.</strong> An ${link('https://www.grexpo.it/?s=tuscania', 'Italian online shop')} asks €26 to €50 per m². Delivery is not included, so ask for a delivered price.</li>
+<li>Laying rates are rounded estimates with 24% VAT, in the range of a Heraklion price guide. Large tiles often cost more, so agree the rate for 120×120 and 80×160 cm before work starts.</li>
 <li>The pool, bathroom floors and showers are already waterproofed, so that is not included. The terraces get none, because there are no rooms below them. Take off the bathroom levelling if the floor heating is already covered.</li>
 <li>Removing old tiles, new screed, levelling outside the bathrooms and toilets, repair of the existing waterproofing, skirting outside the bathrooms, setting skirting flush, step edges, trims and mosaics are not included.</li>
 </ul>
@@ -595,10 +602,10 @@ ${table(['Summary', 'Indoor', 'Terraces', 'Pool', 'Basis'], [
 <li><strong>Side walls of bathrooms 1 and 2.</strong> The shower head is about 2 m from both side walls, so they stay dry. Washable bathroom paint is enough.</li>
 <li><strong>Edges of the outdoor steps.</strong> The maker makes step treads of 34 × 122.2 cm with a 4 cm front edge, to order, in at least 20 working days. The treads here are about 39 cm deep, so ask what fits, or use the normal tile with a metal edge strip.</li>
 <li><strong>Veranda finish.</strong> Decide whether the open parts should have the R11 finish. Limestone Beige has it only in 60×120.</li>
-<li><strong>Bathroom and toilet walls.</strong> The model tiles them to 3.20 m above the finished floor. About 3.05 m is expected on site, so the bottom row is 60 cm high instead of 75, and 4 to 5 m² less is needed. Do not reduce the order until the screed is in and the height is measured. On the patterned walls, then leave out the 15 cm floor strip or cut one row.</li>
-<li><strong>Bathroom waterproofing.</strong> The heights were measured from bare concrete. If the waterproofing lies on that concrete, below the future screed, the bathroom and toilet floors need a new layer on the screed. That is ${n(sum(tiling.areas.filter((a) => systemOf(a).level), (a) => a.area), 0)} m², about ${hundred(sum(tiling.areas.filter((a) => systemOf(a).level), (a) => a.area) * tiling['new waterproofing'])}, and not in the budget.</li>
+<li><strong>Bathroom and toilet walls.</strong> The model tiles them to 3.20 m above the finished floor. About 3.05 m is expected on site, so the bottom row is 60 cm high instead of 75, and 4 to 5 m² less is needed. Do not reduce the order until the height is measured from the cement layer that is there. On the patterned walls, then leave out the 15 cm floor strip or cut one row.</li>
+<li><strong>Bathroom waterproofing.</strong> It lies on top of the cement layer, with a mesh, and goes a little up the walls. A photo shows the name Kerakoll on it, the maker of the adhesive and grout used here. Ask for the product name.</li>
 <li><strong>Rain channels.</strong> Measure the line, width and depth along the whole length, and check where each one empties. In the photos they look about 12 cm wide, with rough edges. The sizes of the covers are for that width.</li>
-<li><strong>Channel covers.</strong> The price is an estimate, so get a quote from a stainless steel workshop. Order one cover first, put it in place, stand on it and pour water beside it. Ask for AISI 316, because pool salt can leave rust spots on the usual AISI 304.</li>
+<li><strong>Channel covers.</strong> The price is an estimate, so get a quote from a stainless steel workshop. Order one cover first, and the rest when the tile rows are set out, so that the joints line up. Put it in place, stand on it and pour water beside it. Ask for AISI 316, because pool salt can leave rust spots on the usual AISI 304.</li>
 <li><strong>Areas and batch.</strong> The areas come from the model, so measure on site first. Order each tile from one production batch, with the spares included.</li>
 </ul>
 
