@@ -56,6 +56,7 @@ const toEdge = (p) => Math.min(...pool.map((a, i) => {
 const farthest = pool.reduce((a, b) => (metres(ROBOT.socket, b) > metres(ROBOT.socket, a) ? b : a));
 const reach = metres(ROBOT.socket, farthest);
 const edge = toEdge(ROBOT.socket);
+const edgeLength = Math.hypot(pool[1][0] - pool[0][0], pool[1][1] - pool[0][1]) * plan.metresPerUnit; // the long side the water runs over
 if (edge < ROBOT.clearance || reach + ROBOT.down > ROBOT.cable - 2) throw new Error(`Robot socket: ${edge.toFixed(1)} m from the water, cable ${(reach + ROBOT.down).toFixed(1)} m`);
 const poly = (points) => points.map((p) => p.join(',')).join(' ');
 const [sx, sy] = ROBOT.socket;
@@ -74,7 +75,7 @@ ${plan.columns.map((c) => `<polygon class="column" points="${poly(c)}"/>`).join(
 
 // The room, to scale, with the same part numbers as the render. Metres become 100 drawing units.
 const [roomW, roomD] = room.size;
-const PLANT_POINTS = [[0.4817, 0.6312], [0.2554, 0.6478], [0.595, 0.4022], [0.5076, 0.3892], [0.6475, 0.352], [0.7019, 0.474], [0.7456, 0.3845], [0.767, 0.745], [0.4688, 0.2519], [0.8689, 0.9337]]; // from the renderer
+const PLANT_POINTS = [[0.4817, 0.6312], [0.2554, 0.6478], [0.595, 0.4022], [0.5076, 0.3892], [0.6475, 0.352], [0.7019, 0.474], [0.7456, 0.3845], [0.767, 0.745], [0.4742, 0.247], [0.8689, 0.9337]]; // from the renderer
 const plantPicture = `<svg class="box" viewBox="0 0 240 150" role="img" aria-label="Computer render of the pool plant room with numbered parts"><image href="images/render-plant.jpg" width="240" height="150"/>${PLANT_POINTS.map(([x, y], i) => `<circle cx="${(x * 240).toFixed(1)}" cy="${(y * 150).toFixed(1)}" r="4.6"/><text x="${(x * 240).toFixed(1)}" y="${(y * 150 + 1.8).toFixed(1)}">${i + 1}</text>`).join('')}</svg>`;
 const c100 = (v) => Math.round(v * 100);
 const part = Object.fromEntries(room.parts.map((x) => [x.id, x.box.map(c100)]));
@@ -85,12 +86,12 @@ const roomPlan = `<svg class="plan room-plan" viewBox="-60 -165 530 560" role="i
 <rect class="walls" x="-30" y="-160" width="${c100(roomW) + 60}" height="${c100(roomD) + 190}"/>
 <rect class="water" x="0" y="-130" width="${c100(roomW)}" height="100"/><rect class="floor" x="0" y="0" width="${c100(roomW)}" height="${c100(roomD)}"/>
 <rect class="floor" x="${part.hatch[0]}" y="-30" width="90" height="31"/><rect class="floor" x="-31" y="${doorA}" width="32" height="${doorB - doorA}"/><path class="swing" d="M0 ${doorA} H${doorB - doorA} A${doorB - doorA} ${doorB - doorA} 0 0 1 0 ${doorB}"/>
-<path class="duct" d="M-30 184 H390"/>
+<path class="duct" d="M-30 172 H390 M-30 196 H390"/>
 ${LIGHTS.map(([x, y]) => `<rect class="lamp" x="${c100(x) - 60}" y="${c100(y) - 6}" width="120" height="12"/>`).join('')}<circle class="sensor" cx="${c100(SENSOR[0])}" cy="${c100(SENSOR[1])}" r="8"/>
 <path class="pvc" d="M292 -30 V50 H266 M239 50 H138 V66 M138 66 V12 H423 V275 H465 M138 90 V138 H-30"/>
 ${room.parts.map((x) => { const [a, b, c, d] = part[x.id]; return x.id === 'hatch' || x.id === 'heating' || x.id === 'flow' ? '' : x.id === 'filter' ? `<circle class="part" cx="${(a + c) / 2}" cy="${(b + d) / 2}" r="${(c - a) / 2}"/>` : `<rect class="part" x="${a}" y="${b}" width="${c - a}" height="${d - b}"/>`; }).join('')}
 ${room.parts.map((x, i) => { const [a, b, c, d] = part[x.id]; const [cx, cy] = spot[x.id] ?? [(a + c) / 2, (b + d) / 2]; return `<circle class="mark" cx="${cx}" cy="${cy}" r="10"/><text class="num" x="${cx}" y="${cy + 4.5}">${i + 1}</text>`; }).join('')}
-<text class="cap" x="190" y="-76">Balance tank</text><text class="cap" x="60" y="300">Door</text><text class="cap" x="430" y="295" style="text-anchor:end">To the pool</text>
+<text class="cap" x="190" y="-76">Balance tank</text><text class="cap" x="60" y="300">Door</text><text class="cap" x="418" y="288" style="text-anchor:end">To the pool</text>
 </svg>`;
 const PHOTOS = [
   ['pool-pump', 'Circulation pump', 'Speck BADU Delta Eco VS, variable speed'],
@@ -100,11 +101,11 @@ const PHOTOS = [
   ['pool-ph', 'pH and redox controller', 'Microdos MP2-HT, with its dosing pump'],
   ['pool-level', 'Level controller', 'For the balance tank. Example: OSF NR-12-TRS-2'],
   ['pool-flow', 'Flow switch', 'Shows that water is moving. Similar model'],
-  ['pool-fan', 'Extractor fan', 'Sits inside the duct. Example: S&amp;P TD-500/150'],
-  ['pool-drain', 'Drain pump', 'Starts with its own float. Example: Pedrollo TOP 2'],
+  ['pool-fan', 'Extractor fans', 'Two S&amp;P TD-350/125. Similar model'],
+  ['pool-drain', 'Drain pump', 'Pedrollo VXm 10/50. Starts with its own float'],
   ['pool-robot', 'Pool robot', 'Zodiac RA 6900 iQ'],
   ['pro-2', 'Shelly Pro 2 (PP1)', 'Selects the pump speed'],
-  ['pro-2pm', 'Shelly Pro 2PM (PP2)', 'Switches the salt unit and the fan'],
+  ['pro-2pm', 'Shelly Pro 2PM (PP2)', 'Switches the salt unit and the fans'],
   ['plus-i4-dc', 'Shelly Plus i4 DC (PP3)', 'Reads the flow and water levels'],
   ['plus-add-on', 'Shelly Plus Add-on', 'Reads the two temperatures'],
 ];
@@ -139,7 +140,7 @@ ${table(['Part', 'Proposal', 'Quantity'], [
   ['Filter', 'W’eau SPO-900, 90 cm wide, 32 m³ an hour, filled with 400 kg of filter glass', 1],
   ['Chlorine and pH', 'Innowater SMC 30 salt unit, rated for 150 m³, with a pH and redox controller', '1 + 1'],
   ['Balance tank', 'Level controller, filling valve, low-water stop', 1],
-  ['Room', 'Extractor fan, drain pump, control panel', '1 of each'],
+  ['Room', 'Two extractor fans, a drain pump, a control panel', '2 + 1 + 1'],
   ['Room lights', 'Two closed lights, 120 cm, about 4,000 lm each, on a motion sensor', '2 + 1'],
   ['App control', 'Shelly Pro 2, Pro 2PM, and Plus i4 DC with Plus Add-on', '1 of each'],
   ['Pool robot', 'Zodiac RA 6900 iQ, with a 25 m cable, and an outdoor socket on the veranda wall', '1 + 1'],
@@ -156,7 +157,7 @@ ${table(['Setting', 'Flow', 'Hours in Auto', 'Water a day', 'Pump power'], Objec
 <p>Together that is ${Math.round(moved)} m³ a day, about ${(moved / water.volume).toFixed(1)} times the pool, for about ${energy.toFixed(0)} kWh. At the Overflow setting the whole pool passes the filter in about ${(water.volume / speeds.overflow.flow).toFixed(1)} hours. The power figures are estimates to correct after the first week. Use shorter hours in winter.</p>
 </div><div>
 <h3>What the edge needs</h3>
-<p>Any flow runs over the edge, and it stops when the pump stops. A narrow slot edge needs about 1.5 m³ an hour for each metre, and a thin falling sheet about 3.6 m³. So ${speeds.overflow.flow} m³ an hour covers about ${Math.round(speeds.overflow.flow / 1.5)} m of slot, or ${(speeds.overflow.flow / 3.6).toFixed(1)} m of falling sheet. <strong>Measure the edge first.</strong> A longer one needs a second pump just for the edge.</p>
+<p>Any flow runs over the edge, and it stops when the pump stops. A narrow slot edge needs about 1.5 m³ an hour for each metre, and a thin falling sheet about 3.6 m³. On the plan the long edge is ${edgeLength.toFixed(0)} m, so a slot needs about ${Math.round(edgeLength * 1.5)} m³ an hour, close to the limit of this pump, and a falling sheet about ${Math.round(edgeLength * 3.6)}. <strong>With this pump alone, expect a thin film of water, not a thick fall.</strong> A thick fall needs a second pump just for the edge.</p>
 </div></div>
 
 <h2 class="page">Equipment requirements</h2>
@@ -168,16 +169,17 @@ ${table(['Part', 'Requirement'], [
   ['Salt unit', 'At least 25 g of chlorine an hour. Its own flow protection must stop it when the water stops, because it also makes hydrogen gas. Last in line after the filter and heat pump'],
   ['pH and redox controller', 'Measures before the salt unit and doses after it. Only while water is flowing, with a limit on the daily dose. The app does not change any dose'],
   ['Heat pump', 'From the solar extension, if ordered. After the filter, with a bypass. It must have its own flow switch'],
-  ['Room lights', 'Closed, at least IP65, plastic, one on each side of the fan duct: about 180 lx, enough to read valves and labels. The motion sensor works day and night. Set it to stay on for 15 minutes after the last movement, so that it does not go dark while you handle chemicals. A switch by the door keeps the lights on. All on 230 V, without batteries, and without the app'],
+  ['Room lights', 'Closed, at least IP65, plastic, one on each side of the fan ducts: about 180 lx, enough to read valves and labels. The motion sensor works day and night. Set it to stay on for 15 minutes after the last movement, so that it does not go dark while you handle chemicals. A switch by the door keeps the lights on. All on 230 V, without batteries, and without the app'],
+  ['Drain pump', 'With its own float. It lifts up to 33 m³ an hour, more than the circulation pump can lose through a broken pipe. Pit at least 50 × 50 cm and 50 cm deep, with a 2 inch pipe. Its body is cast iron, so ask whether it may stand in salt water, and rinse it if pool water gets in'],
   ['Pool light', 'The cabinet of the pool light line (E8) from the lighting specification also goes in this room. Keep it away from the salt unit and chemicals. Confirm that the strip accepts salt water'],
 ], 'tight')}
 
 <h2 class="page">Photos of the equipment</h2>
 <div class="products five">${PHOTOS.map(([file, title, text]) => `<figure><img src="images/product-${file}.jpg" alt="${title}"><figcaption><strong>${title}</strong>${text}</figcaption></figure>`).join('')}</div>
-<p class="meta" style="margin-top:4mm">Photos from the makers and their shops: Speck, W’eau, Innowater, Microdos, OSF, Ultimheat, Soler &amp; Palau, Pedrollo, Zodiac and Shelly. Not to the same scale. “Example” and “similar model” are not in the cost table by name.</p>
+<p class="meta" style="margin-top:4mm">Photos from the makers and their shops: Speck, W’eau, Innowater, Microdos, OSF, Ultimheat, Soler &amp; Palau, Pedrollo (Tomei), Zodiac and Shelly. Not to the same scale. “Example” and “similar model” are not the exact type.</p>
 
 <h2 class="page">How it could be installed</h2>
-<div class="boxed big"><figure class="plain">${plantPicture}<figcaption class="meta">Computer render, to scale, not a photo. The wall with the control panel is left out, so 11 and 12 are only on the plan.</figcaption></figure>
+<div class="boxed big"><figure class="plain">${plantPicture}<figcaption class="meta">Computer render, to scale, not a photo. The wall with the control panel is left out, so 11 and 12 are only on the plan. The second fan is behind the first.</figcaption></figure>
 <figure class="plain">${roomPlan}<figcaption class="meta">Plan. The main room is ${roomW.toFixed(2)} × ${roomD.toFixed(2)} m. Yellow: the two room lights. Green dot: the motion sensor.</figcaption></figure></div>
 <div class="cols"><div>
 <ol class="tight two">${room.parts.map((x) => `<li>${x.name}</li>`).join('')}</ol>
@@ -246,7 +248,7 @@ ${table(['Unit', 'Terminal', 'Connect to', 'Note'], [
   ['Level controller', 'Low-water contact', 'In series with the pump’s black common wire (GND)', 'Open when the tank is low. This stops the pump without the app'],
   ['Stop button', 'Second contact in series', 'The same black wire, and the supply of the salt unit', 'By the plant room door'],
   ['PP2, Pro 2PM', 'Output 1', 'Supply of the salt unit and dosing controller, 230 V', 'Check in its manual that it may be switched with the pump'],
-  ['PP2, Pro 2PM', 'Output 2', 'Extractor fan, 230 V', 'Add a wall switch at the door that also turns it on'],
+  ['PP2, Pro 2PM', 'Output 2', 'Both extractor fans, 230 V', 'Add a wall switch at the door that also turns them on'],
   ['PP3, i4 DC', 'Input 1', 'Flow switch', 'Closed when water is moving'],
   ['PP3, i4 DC', 'Input 2', 'Spare contact of the level controller', 'Closed when there is enough water'],
   ['PP3, i4 DC', 'Input 3', 'Float switch at the top of the tank', 'Closed below the top'],
@@ -264,7 +266,7 @@ ${table(['Unit', 'Terminal', 'Connect to', 'Note'], [
 <ul class="tight">
 <li><strong>Approval.</strong> The pool contractor and electrical engineer must approve the design. Electrical work to ELOT HD 60364, including part 7-702 for pools, by a licensed electrician who certifies it.</li>
 <li><strong>Electrical.</strong> A separate breaker and RCD for the pump, of the type its manual gives, and for the salt unit. Bond all metal parts. Panel and devices IP65, or in a sealed box, above any possible water level.</li>
-<li><strong>Air.</strong> The room is underground, ${room.area} m² and ${room.height} m high. Salt units make a little hydrogen, and pool chemicals give off fumes. Exhaust from the ceiling to the open air, and fresh air at floor level. About 10 air changes an hour is proposed, about 450 m³ an hour, to be confirmed by the engineer.</li>
+<li><strong>Air.</strong> The room is underground, ${room.area} m² and ${room.height} m high. Salt units make a little hydrogen, and pool chemicals give off fumes. Exhaust from the ceiling to the open air, and fresh air at floor level. About 10 air changes an hour is proposed, about 450 m³ an hour, to be confirmed by the engineer. The two fans move 500 to 660 m³ before the losses in the ducts.</li>
 <li><strong>Chemicals.</strong> Keep pH reducer in a spill tray, away from metal and electrics. <strong>Never let acid touch any chlorine product</strong>, because this makes toxic gas. Gloves, eye protection and eyewash by the door.</li>
 <li><strong>Water in the room.</strong> The pool is higher than the floor, so a broken pipe can flood it. The drain pump works by its own float. Everyone who uses the room must know the main shut-off valves.</li>
 <li><strong>Heat pump.</strong> It contains propane, so it must never stand in this room or by its sunken stairs.</li>
@@ -304,11 +306,11 @@ ${table(['Item', 'Number', 'Each', 'Cost', 'Price from', 'Note'], [
 <p class="meta"><strong>About the cost on the page before:</strong> it is a budget, not a quote. A shop’s name links to the price seen online on ${costs.checked}, mostly at shops in other EU countries, without delivery. The rest are assumptions to replace with quotes. “What it includes” lists what is left out.</p>
 <ol class="tight">
 <li><strong>What is there now or already bought.</strong> Send photos of the plant room, or the contractor’s equipment list. This is the biggest open point in the cost.</li>
-<li><strong>The overflow edge.</strong> Its length, and whether it is a slot or a falling sheet.</li>
+<li><strong>The overflow edge.</strong> Its length, and whether you want a thin film or a thick fall of water.</li>
 <li><strong>Pipes.</strong> Their sizes and routes, and whether they carry ${speeds.overflow.flow} m³ an hour. The drawings do not show them.</li>
 <li><strong>Balance tank.</strong> Its depth and useful volume, its overflow drain, and whether it is waterproofed.</li>
 <li><strong>Salt water.</strong> Whether the tiles, grout, metal parts and pool light accept it. The alternative is a chlorine dosing pump, but then chlorine is stored in the room.</li>
-<li><strong>Air and drain.</strong> A route for the air duct, and where drain and rinse water may go.</li>
+<li><strong>Air and drain.</strong> Routes for the two air ducts, the size of the drain pit, and where drain and rinse water may go.</li>
 <li><strong>Signal.</strong> Wi-Fi or a network cable in the underground room.</li>
 <li><strong>Two or three quotes</strong> from pool contractors who work in Crete.</li>
 <li><strong>Pool robot.</strong> The shop’s answers to the five questions in its section.</li>
@@ -322,7 +324,7 @@ ${table(['Item', 'Number', 'Each', 'Cost', 'Price from', 'Note'], [
 <li>Treatment: ${link('https://poolbros.gr/shop/eksoplismos-pisinas/automatismoi-pisinas/innowater-smc-30-30gr-h-150m3/', 'Innowater SMC 30*')}, ${link('https://poolbros.gr/shop/eksoplismos-pisinas/automatismoi-pisinas/microdos-mp2-ht-ph-redox/', 'Microdos MP2-HT*')}, ${link('https://www.piscinarium.com/en/swimming-pool-water-treatment/1412-salt-for-swimming-pools-25-kg-bag-gre-90365-8427370903656.html', 'salt*')}</li>
 <li>Overflow and balance tank: ${link('https://buildahottub.com/infinity-pool-design-considerations/', 'flow over the edge')}, ${link('https://www.artemispool.com/blog/en/pool/balance-tank-what-is.aspx', 'balance tank size*')}</li>
 <li>Pool robot, checked on 27 December 2026: ${link('https://www.dolphinpool.gr/el/product-page/robotic-pool-cleaner-6900-iq', 'price and size')}, ${link('https://eu.iaqualink.com/-/media/zodiac/global/downloads/euonly/h0655700_en_manual_-alpha-iq-_092019_a.pdf', 'maker’s manual, 2019')}, ${link('https://www.poolmarket.co.uk/user/products/large/User%20manual%20M550.pdf', 'another maker’s depth limit')}</li>
-<li>Examples in the photos: ${link('https://www.osf.de/en/produkte/niveau-regelungen-wasserstandsregler/auffangbehaeltersteuerungen/nr-12-trs-2-auffangbehaeltersteuerung', 'level controller')}, ${link('https://www.ultimheat.com/products/types-r1s-r1f-paddle-flow-switches-reed-switch-contact-1-2-male-thread-long-paddle', 'flow switch')}, ${link('https://www.czvzduchotechnika.cz/td-500-150-t/', 'extractor fan')}, ${link('https://www.completepumpsupplies.co.uk/pedrollo-top-2-submersible-drainage-pump-1-phase', 'drain pump')}</li>
+<li>Examples in the photos: ${link('https://www.osf.de/en/produkte/niveau-regelungen-wasserstandsregler/auffangbehaeltersteuerungen/nr-12-trs-2-auffangbehaeltersteuerung', 'level controller')}, ${link('https://www.ultimheat.com/products/types-r1s-r1f-paddle-flow-switches-reed-switch-contact-1-2-male-thread-long-paddle', 'flow switch')}, ${link('https://www.czvzduchotechnika.cz/td-500-150-t/', 'larger extractor fan')}, ${link('https://www.strefapartnera.pedrollopolska.pl/file/475/_.pdf', 'data sheet of the drain pump')}</li>
 <li>Shelly: ${link('https://www.shelly.com/products/shelly-pro-2', 'Pro 2*')}, ${link('https://www.shelly.com/products/shelly-pro-2pm', 'Pro 2PM*')}, ${link('https://www.galaxus.de/en/s4/product/shelly-plus-i4-dc-actuator-24119748', 'Plus i4 DC price*')}, ${link('https://shelly-api-docs.shelly.cloud/gen2/Addons/ShellySensorAddon', 'Plus Add-on and the devices that accept it')}, ${link('https://arvutitark.ee/en/smart-devices/smart-home/home-shelly-accessories-plus-add-on-zubehor-plus-relais-1255992', 'its price*')}, ${link('https://poolcomet.com/en/swimming-pool-salt-chlorinators/', 'flow switch*')}</li>
 </ul>
 </body></html>`;
