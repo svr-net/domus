@@ -116,7 +116,7 @@ ${groups.map((g) => `<div class="keep"><h3>${g.name}</h3>\n${groupTable(g)}</div
 <h3>Not in any amount</h3>
 <ul class="tight">
 <li>Floor insulation and screed</li>
-<li>${link('https://timesrevmatos.gr/odigos/ergotaxiako-revma/', 'Changing the building-site meter')} to the final one. The grid company sets the fee. For comparison, a whole new three-phase connection of 25 kVA costs ${link('https://selectra.gr/energeia/odigoi/poso-kostizei-nea-syndesi', 'about €1,480 with VAT')}</li>
+<li>${link('https://timesrevmatos.gr/odigos/ergotaxiako-revma/', 'Changing the building-site meter')} to the final one, if the grid company asks for more. A connection fee is paid already</li>
 <li>Water by truck, until there is town water. The first fill of the pool alone is about ${Math.round(read('pool').water.volume)} m³</li>
 <li>Engineers, permits and social insurance</li>
 <li>Delivery to Crete, where a shop price is shown</li>
@@ -127,6 +127,7 @@ ${groups.map((g) => `<div class="keep"><h3>${g.name}</h3>\n${groupTable(g)}</div
 <li>Concrete, stairs, plaster, insulated outside walls, windows and front door</li>
 <li>Roof insulation, waterproofing of the pool, bathrooms and showers</li>
 <li>The air conditioning units, without the work listed above</li>
+<li>The line from the pole to the meter, with the connection fee</li>
 </ul>
 </div></div>
 
@@ -134,7 +135,7 @@ ${groups.map((g) => `<div class="keep"><h3>${g.name}</h3>\n${groupTable(g)}</div
 <ol class="tight">
 <li><strong>Cables:</strong> that every outdoor cable, the supply of the air conditioning on the roof and the cables of its wall controllers are really in place.</li>
 <li><strong>House water:</strong> how the tank is filled until there is town water, by truck or from a well. 10,000 litres last a family of four about two weeks, at 150 litres a person a day.</li>
-<li><strong>Final meter:</strong> whether it stays in the pillar that is there. The engineer applies for the permanent connection, with a new certificate from the electrician. Ask for enough power for the car charger and the heat pumps.</li>
+<li><strong>Final meter:</strong> whether it stays in the pillar that is there. The engineer applies for the permanent connection, with a new certificate from the electrician. Check which power, in kVA, the paid connection covers, and that it is enough for the car charger and the heat pumps.</li>
 <li><strong>Car gate:</strong> its place and width against the approved plan, with the engineer, before it is ordered.</li>
 <li><strong>Walls on the boundary:</strong> their height and approval, with the engineer. ${link('https://landcheck.gr/el/odigos/perifraxi-oikopedou', 'A guide to the rules')} gives 3 m in total, of which at most 1.5 m may be solid.</li>
 <li><strong>Glass railings:</strong> the length on site, and the height that the engineer asks for.</li>
