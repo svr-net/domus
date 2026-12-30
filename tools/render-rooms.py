@@ -1445,30 +1445,23 @@ def rosemary(x, y, z, seed):
     blades(rows, mat('rosemary', (0.17, 0.25, 0.13), 0.7), 'rosemary')
 
 
-def rain_channels(view):
+def rain_channels():
     """The open channels in the concrete of the pool deck and the west terrace, seen in the drone photos. They lie on tile joints of the model, under
-    pressed steel grates of 13 x 100 cm with cross slots, level with the tiles. From far away the steel is darker, or its line would not show at dusk."""
-    tone = 0.24 if view in ('pool', 'west') else 0.45
-    inox, slot = mat('inox', (tone, tone, tone), 0.38, 0.9), mat('slot', (0.012, 0.012, 0.013), 0.9)
-    verts, faces = [], []
-    leg = 1536.35
-    for (a, b), length, turn, base in (((514.2, 173.1), (leg - 514.2) * U + 0.064, False, DECK), ((leg, -133), (173.1 + 133) * U - 0.064, True, DECK), ((-56.6, 173.65), 475 * U, False, 0.0)):
-        for k in range(math.ceil(length)):
-            lo, hi = k + 0.0008, min(k + 1, length) - 0.0008
-            put = lambda s, c: P(a + c / U, b + s / U, 0) if turn else P(a + s / U, b + c / U, 0)
-            mesh_box((*put(k, -0.074)[:2], base - 0.004), (*put(min(k + 1, length), 0.074)[:2], base + 0.0028), slot)  # the joint round the grate
-            mesh_box((*put(lo, -0.064)[:2], base - 0.004), (*put(hi, 0.064)[:2], base + 0.004), inox, 0.0015)
-            for m in range(37):
-                s = k + 0.014 + m * 0.027
-                if s + 0.01 > hi:
-                    break
-                ring = [(s + 0.005 + 0.005 * math.cos(q), side * 0.036 + 0.005 * math.sin(q)) for side, start in ((1, 0), (-1, math.pi)) for q in [start + math.pi * h / 5 for h in range(6)]]
-                faces.append(tuple(range(len(verts), len(verts) + len(ring))))
-                verts += [(*put(*c)[:2], base + 0.0044) for c in ring]
-    me = bpy.data.meshes.new('slots')
-    me.from_pydata(verts, [], faces)
-    me.materials.append(slot)
-    bpy.context.collection.objects.link(bpy.data.objects.new('slots', me))
+    loose steel plates that carry a strip of the terrace tile, 11 x 120 cm. The water runs in through the gap of 9 mm on each side."""
+    gap, stone = mat('gap', (0.012, 0.012, 0.013), 0.9), tile_mat('sand120')
+    half, edge, pitch, leg = 0.055, 0.064, 1.205, 1536.35
+    for n, ((a, b), length, turn, base) in enumerate((((514.2, 173.1), (leg - 514.2) * U + edge, False, DECK), ((leg, -133), (173.1 + 133) * U - edge, True, DECK), ((-56.6, 173.65), 475 * U, False, 0.0))):
+        put = lambda s, c, z: (*(P(a + c / U, b + s / U, 0) if turn else P(a + s / U, b + c / U, 0))[:2], base + z)
+        p, q = put(0, -edge, -0.004), put(length, edge, 0.0034)
+        mesh_box(tuple(map(min, p, q)), tuple(map(max, p, q)), gap)
+        for k in range(math.ceil((length - 0.05) / pitch)):
+            s0, s1 = k * pitch + 0.0025, min(k * pitch + 1.2025, length)
+            u, v = (s1 - s0) / 1.222, 0.12 + 0.23 * ((k * 7 + n * 3) % 4)
+            me = bpy.data.meshes.new('cover')
+            me.from_pydata([put(s0, -half, 0.004), put(s1, -half, 0.004), put(s1, half, 0.004), put(s0, half, 0.004)], [], [(0, 1, 2, 3)])
+            me.uv_layers.new().data.foreach_set('uv', [0, v, u, v, u, v + 0.09, 0, v + 0.09])
+            me.materials.append(stone)
+            bpy.context.collection.objects.link(bpy.data.objects.new('cover', me))
 
 
 def lounger(x):
@@ -1941,7 +1934,7 @@ def exterior(view):
     for a in (72, 190):
         box(-59, a, -58.4, a + 116, 0.06, 0.92, glass())
     box(1428, -133, 1660, -132.4, DECK, DECK + 0.95, glass())
-    rain_channels(view)
+    rain_channels()
     # Furniture on the deck
     for x in (582, 661, 739, 1254, 1357):
         lounger(x)
