@@ -130,7 +130,7 @@ ${WIRING}
 <h2>What it includes</h2>
 <ul class="tight">
 <li><strong>A complete new set of equipment.</strong> The drawings show the plant room but list no equipment. If some is already installed, keep what is good and take it off the cost.</li>
-<li><strong>One quiet variable-speed pump</strong> with two settings: Filter for the day, and Overflow for a full sheet of water over the pool edge in the evening.</li>
+<li><strong>One quiet variable-speed pump</strong> with two settings: Filter for the day, and Overflow for a thin, quiet film of water over the pool edge in the evening.</li>
 <li><strong>Chlorine made from salt,</strong> with automatic pH, so there is no chlorine to store or pour.</li>
 <li><strong>Control and alarms in the app:</strong> pump, hours, chlorine, fan, water temperature, tank level, and water on the floor.</li>
 <li><strong>Safety without the app.</strong> Contacts in the plant room stop the pump if the tank is low, stop the chlorine if the water stops, and start the drain pump.</li>
@@ -147,7 +147,7 @@ ${table(['Part', 'Proposal', 'Quantity'], [
   ['Pool robot', 'Zodiac RA 6900 iQ, with a 25 m cable, and an outdoor socket on the veranda wall', '1 + 1'],
 ], 'tight')}
 <p class="note"><strong>Budget: about ${hundred(total)} including VAT and installation.</strong> Likely range ${range}. It is separate from pool heating, the cover, the pool light and the tiles.</p>
-<p style="max-width:none"><strong>Not included:</strong> pipes and channels between the pool, tank and plant room, building work, waterproofing the tank, the power cable to the room, a second pump for a long edge, UV treatment, automatic filter rinsing and yearly service.</p>
+<p style="max-width:none"><strong>Not included:</strong> pipes and channels between the pool, tank and plant room, building work, waterproofing the tank, the power cable to the room, a second pump for a thicker fall of water, UV treatment, automatic filter rinsing and yearly service.</p>
 
 <h2 class="page">Water circuit and control</h2>
 ${diagram}
@@ -158,7 +158,7 @@ ${table(['Setting', 'Flow', 'Hours in Auto', 'Water a day', 'Pump power'], Objec
 <p>Together that is ${Math.round(moved)} m³ a day, about ${(moved / water.volume).toFixed(1)} times the pool, for about ${energy.toFixed(0)} kWh. At the Overflow setting the whole pool passes the filter in about ${(water.volume / speeds.overflow.flow).toFixed(1)} hours. The power figures are estimates to correct after the first week. Use shorter hours in winter.</p>
 </div><div>
 <h3>What the edge needs</h3>
-<p>Any flow runs over the edge, and it stops when the pump stops. A narrow slot edge needs about 1.5 m³ an hour for each metre, and a thin falling sheet about 3.6 m³. Water runs over the long side and one short side, ${longSide.toFixed(0)} + ${shortSide.toFixed(0)} m on the plan, so a falling sheet needs about ${Math.round(edgeLength * 3.6)} m³ an hour. <strong>This pump alone gives a thin film of water, about 3 mm deep, not a thick fall.</strong> The top of the edge must therefore be very level, or parts of it stay dry. A thick fall needs a second pump just for the edge.</p>
+<p>Any flow runs over the edge, and it stops when the pump stops. A narrow slot edge needs about 1.5 m³ an hour for each metre, and a thin falling sheet about 3.6 m³. Water runs over the long side and one short side, ${longSide.toFixed(0)} + ${shortSide.toFixed(0)} m on the plan, so a falling sheet needs about ${Math.round(edgeLength * 3.6)} m³ an hour. <strong>This pump alone gives a thin film of water, about 3 mm deep, not a thick fall.</strong> The top of the edge must therefore be very level, or parts of it stay dry. A thick fall would need a second pump, and was not chosen.</p>
 </div></div>
 
 <h2 class="page">Equipment requirements</h2>
@@ -307,7 +307,7 @@ ${table(['Item', 'Number', 'Each', 'Cost', 'Price from', 'Note'], [
 <p class="meta"><strong>About the cost on the page before:</strong> it is a budget, not a quote. A shop’s name links to the price seen online on ${costs.checked}, mostly at shops in other EU countries, without delivery. The rest are assumptions to replace with quotes. “What it includes” lists what is left out.</p>
 <ol class="tight">
 <li><strong>What is there now or already bought.</strong> Send photos of the plant room, or the contractor’s equipment list. This is the biggest open point in the cost.</li>
-<li><strong>The overflow edge.</strong> Its length, and whether you want a thin film or a thick fall of water.</li>
+<li><strong>The overflow edge.</strong> Its length, and that its top is level before the tiles go on.</li>
 <li><strong>Pipes.</strong> Their sizes and routes, and whether they carry ${speeds.overflow.flow} m³ an hour. The drawings do not show them.</li>
 <li><strong>Balance tank.</strong> Its depth and useful volume, its overflow drain, and whether it is waterproofed.</li>
 <li><strong>Salt water.</strong> Whether the tiles, grout, metal parts and pool light accept it. The alternative is a chlorine dosing pump, but then chlorine is stored in the room.</li>
