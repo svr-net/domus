@@ -166,7 +166,7 @@ const lightItems = priced([
   ['Motion sensor, 24 V, recessed, with daylight setting', sensors.length, '', 'motion sensor', 'Corridor (2), bedroom 2 hall and pantry'],
   ['Small 24 V relay with a dry contact', new Set(sensors.map((x) => x.controls.join())).size, '', 'sensor relay', 'One per light with a sensor'],
   ...['XLG-75-24', 'XLG-150-24', 'XLG-200-24'].map((d) => [`MEAN WELL ${d}`, drivers(d), '', d, '24 V driver']),
-  ...[['IP20', 'Dry rooms, 2700 K and 4000 K'], ['IP44', 'Wall cabinets 3000 K, island 2700 K'], ['IP65', 'Bathrooms 1 and 2 and toilets, 3000 K'], ['IP67', 'Showers, bathroom 3 and under the basins, 3000 K']].map(([ip, where]) => [`COB strip, ${ip}`, order(metresOf(ip)), 'm', `strip ${ip}`, `${where}, ${n(metresOf(ip))} m net`]),
+  ...[['IP20', 'Dry rooms, 2700 K and 4000 K. Similar strip, 1200 lm/m'], ['IP44', 'Wall cabinets 3000 K, island 2700 K'], ['IP65', 'Bathrooms 1 and 2 and toilets, 3000 K'], ['IP67', 'Showers, bathroom 3 and under the basins, 3000 K']].map(([ip, where]) => [`COB strip, ${ip}`, order(metresOf(ip)), 'm', `strip ${ip}`, `${where}, ${n(metresOf(ip))} m net`]),
   ...[['IP20', 'Kitchen, learning space, pantry ceiling and bedroom 2 hall'], ['IP44', 'Laundry, two strips side by side']].map(([ip, where]) => [`COB strip, 14.4 W/m, ${ip}`, order(metresOf(ip, true)), 'm', `strip ${ip} strong`, `${where}, ${n(metresOf(ip, true))} m net`]),
   ['Flush plasterboard profile with opal cover', order(sum(narrowLines, (c) => c.length)), 'm', 'flush profile', `All ceiling lines but the laundry and toilets, ${n(sum(narrowLines, (c) => c.length))} m net. €9.00 and €1.00 per 2 m`],
   ['The same, wide enough for two strips', order(sum(wideLines, (c) => c.length)), 'm', 'flush profile wide', `Laundry and toilets, ${n(sum(wideLines, (c) => c.length))} m net`],
@@ -174,7 +174,7 @@ const lightItems = priced([
   ['Recessed profile with opal cover', order(sum(grooved, (c) => c.length)), 'm', 'profile recessed', `Wall cabinets, sideboard, hall shelf and pantry shelf, ${n(sum(grooved, (c) => c.length))} m net`],
   ['Cutting the grooves for it', Math.ceil(sum(grooved, (c) => c.length)), 'm', 'flush fitting', 'By the joiner'],
   ['Small profile, island and under the basins', order(sum([...existing, ...basins], (c) => c.length)), 'm', 'profile small', `${n(sum(basins, (c) => c.length))} m net for the basins. At the island, reuse what is installed where possible`],
-  ['Cable in conduit, from light point to driver', lightCable, 'm', 'ceiling cable', `With ${n(sum(basins, (c) => c.hiddenCable))} m in the walls to the basins, 8 m to the television side, 9 m to the sensors`],
+  ['Short new cable, from light point to driver', lightCable, 'm', 'ceiling cable', `With ${n(sum(basins, (c) => c.hiddenCable))} m in the walls to the basins, 8 m to the television side, 9 m to the sensors`],
   ['Plastic boxes for the controllers, above the ceiling', above.length - damp.length, '', 'box', 'Dry rooms'],
   ['The same, IP65', damp.length, '', 'box IP65', 'Bathrooms and toilets'],
   ['Service hatches, 30 × 30 cm', hatches.length - damp.length, '', 'hatch', 'Aluminium frame, plasterboard door'],
@@ -229,7 +229,7 @@ const outdoorItems = priced([
   ['Outdoor profile for a groove, opal cover', order(outMetres), 'm', 'profile outdoor', ''],
   ['Setting the profile flush in the edges', Math.ceil(outMetres), 'm', 'outdoor groove', 'By the tiler, while the steps and edges are laid'],
   ['Outdoor cabinets, IP65', cabinets.length, '', 'outdoor cabinet', ''],
-  ['Cable and duct', 125, 'm', 'outdoor cable', 'Length assumed'],
+  ['Short cables from the cable ends to the cabinets', 20, 'm', 'outdoor cable', 'The long cables are taken as in place'],
   ['Breakers, 30 mA RCD, surge protection', 1, 'set', 'outdoor breakers', ''],
   ['Pool strip 15 W/m, IP68, warm white', Math.ceil(pool.length), 'm', 'pool strip', 'XPRO POOL L Series, price taken as per metre'],
   ['Stone lip in the pool, fitted', Math.ceil(poolLip), 'm', 'pool lip', 'By the pool contractor, before tiling'],
@@ -251,7 +251,7 @@ const lightTasks = work([
 ]);
 const fanTasks = work([['Anchor the fans to the concrete, wire and set up', fans.length, hours.fan]]);
 const outdoorTasks = work([
-  ['New supply, ducts and cables', 1, hours['outdoor supply']],
+  ['Find and test the outdoor cables, connect the supply', 1, hours['outdoor supply']],
   ['Fit and wire the cabinets', cabinets.length, hours['outdoor cabinet']],
   ['Fit strip and profile, per metre', round(outMetres, 1), hours['outdoor strip metre']],
   ['Trace the lamp cables of the entrance side and give them a permanent supply', 1, hours['permanent supply']],
@@ -752,7 +752,7 @@ ${table(['Light', 'What it does', 'Length', 'Load'], outside.map((c) => [`<stron
 ${driverTable(cabinets, outside)}
 <ul class="tight">
 <li><strong>Control:</strong> one new Shelly BLU Wall Switch 4 indoors, beside the terrace window. Its buttons switch the pillar lamps (E1, E2), steps and edges (E3, E4, E5, E7, E10, E11), BBQ and shower (E6, E12), and the pool (E8). The “Evening outside” scene sets the steps to 10%.</li>
-<li><strong>Supply:</strong> a new circuit with its own 30 mA RCD and surge protection. The cables run in ducts along the walls and under the paving. <strong>The paving is not laid yet (28 December), so lay the ducts first.</strong> Protect every cable that is already there.</li>
+<li><strong>Supply:</strong> a new circuit with its own 30 mA RCD and surge protection. The long cables are taken as in place. <strong>Test every one before the paving is laid,</strong> because a missing cable needs a duct below it. Protect the cable ends.</li>
 <li><strong>Light cables already in place:</strong> in the veranda seat wall and along the house side of the pool. Use the first for the seat line (E7) and the second for the pool line (E8). Both lines run on 24 V, so each cable must be connected only to its 24 V driver at the other end, and never share a cable with the 230 V lamps. Test the length and thickness of each first.</li>
 <li><strong>Cabinets:</strong> IP65, plastic, in the shade: one near the living veranda, one behind the BBQ wall, one at the west terrace and one in the pool plant room. Check the Wi-Fi signal inside each.</li>
 <li><strong>Cable:</strong> 2.5 mm² for the 24 V side, with runs of at most 15 m from cabinet to strip. The pool has its own rule.</li>
@@ -880,7 +880,7 @@ ${table(['Summary', 'Indoor lighting', 'Pendants and lamp', 'Fans', 'Outdoor pro
 <ul class="tight" style="max-width:none">
 <li>This is a budget, not a quote. A shop’s name under “Price from” is a link to the price seen online between 25 and 29 December 2026, with VAT and without delivery. Lamps and bulbs are at their normal prices, not the offer. “Estimate” is an assumption to replace with real quotes. Electricians: a published Greek rate of about €40 plus VAT.</li>
 <li>If the island strip is already installed and can stay, materials cost about ${hundred(existingSaving)} less.</li>
-<li>The outdoor budget still has all 125 m of new cable. If the light cables at the seat wall and pool can be used, an estimated 60 m falls away, which saves about ${hundred(60 * prices.estimated['outdoor cable'])}.</li>
+<li>The long outdoor cables are taken as in place, so only 20 m of short cable is counted. Each metre that turns out to be missing costs about ${euro(prices.estimated['outdoor cable'])} for cable and duct, plus the work.</li>
 <li>Quantities have nothing extra for waste, so round up to whole rolls and lengths when you order. Not included: a reserve, the plasterboard ceilings, mirrors, furniture, trees, repainting, lifting paving, emptying the pool, design fees and hidden problems.</li>
 </ul>
 
@@ -891,7 +891,7 @@ ${table(['Summary', 'Indoor lighting', 'Pendants and lamp', 'Fans', 'Outdoor pro
 <li><strong>Cupboards.</strong> Wardrobes at most 65 cm deep, starting 30 cm from the sliding door wall and ending before the switch. Pantry shelves 35 cm deep on three walls, with the middle one at 1.30 m. The laundry cupboard on the corridor wall at most 40 cm deep, and starting about 25 cm further from the door than drawn, clear of the air conditioner’s hatch.</li>
 <li><strong>SketchUp model.</strong> The beams over the bedroom terraces are on the architect’s plan but not in the model.</li>
 <li><strong>Cables for the outside lamps.</strong> Cables are in place on every pillar and on both sides of every sliding door. Confirm where they start, their height, and that they are 230 V.</li>
-<li><strong>Outdoor work.</strong> Where the light cables in the veranda seat wall and at the pool edge start, and their thickness. Where a new supply can start.</li>
+<li><strong>Outdoor work.</strong> Where each outdoor cable starts and ends, and its thickness, above all in the veranda seat wall and at the pool edge. There must be one to each of the four cabinets.</li>
 <li><strong>Island strip.</strong> If installed, sound and 24 V, keep it and replace only the driver.</li>
 <li><strong>Flush lines and hatches.</strong> Order the profiles now, because they go in with the boards. Agree the positions with the ceiling builder and the air conditioning installer, and approve one bedroom before the rest.</li>
 <li><strong>Bathroom 3.</strong> Its ceiling frame crosses above the shower screen, so the screen must stop below the ceiling.</li>

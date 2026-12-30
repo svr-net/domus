@@ -1,5 +1,5 @@
 {
-  "checked": "29 December 2026",
+  "checked": "30 December 2026",
   "currency": "EUR",
   "vatIncluded": true,
   "listed": {
@@ -9,7 +9,7 @@
     "BLU Wall Switch 4": 17.9,
     "1 Mini Gen4": 19.9,
     "XLG-75-24": 24.45,
-    "strip IP20": 9.98,
+    "strip IP20": 5.48,
     "button module": 22.26,
     "fan Climate IV 132": 259,
     "fan Whitehaven 142": 289,
@@ -32,7 +32,7 @@
     "Plug S Gen3": ["Shelly", "https://www.shelly.com/es/products/shelly-plug-s-gen3-2"],
     "Dimmer bypass": ["Shelly", "https://www.shelly.com/products/shelly-bypass-for-dimmer"],
     "XLG-75-24": ["LongLife LED", "https://www.longlife-led.de/Mean-Well-XLG-75-24-A-LED-Netzteil-74.4W-24V-3.1A-IP67-Schaltnetzteil-CV/4336"],
-    "strip IP20": ["Ledtek", "https://ledtek.fi/en/product/cri90-cob-led-nauha-3000k-12w-24v-luxus-2/"],
+    "strip IP20": ["toled.gr", "https://toled.gr/shop/tainia-led-cob-5m-12w-24v-3000k-360led-m-1200lm-ip20-cri90-pixel-pro-series-eurolamp-145-72501/"],
     "button module": ["Elektro Wandelt", "https://www.elektro-wandelt.de/GIRA-315500-Wipptaster-Wechsler-2f-Einsatz.html"],
     "fan Climate IV 132": ["e-Luce Habitat", "https://www.e-lucehabitat.gr/en/Luminaires-ceiling-fan/climate-IV-white-fan-NL"],
     "fan Whitehaven 142": ["Apothema", "https://www.apothema.gr/lucci-air-whitehaven-dc-nl-anemisthras-orofhs-142cm-me-thlexeiristhrio-leykos-234689p"],
@@ -100,7 +100,7 @@
       "fan": 2,
       "outdoor cabinet": 5,
       "outdoor strip metre": 0.35,
-      "outdoor supply": 24,
+      "outdoor supply": 6,
       "pool line": 12,
       "pendants": 3,
       "wall lamp": 0.75,

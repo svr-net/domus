@@ -122,13 +122,13 @@
   },
   "costs": {
     "checked": "26 and 28 December 2026",
-    "batteryPart": 5000,
-    "otherBattery": [9.5, -800],
+    "batteryPart": 6854,
+    "otherBattery": [9.5, -1390],
     "backupOption": 1200,
     "solar": [
       ["Solar panels, 450 W class, glass on both sides", "panels", 110, "Estimate", "A 460 W panel was seen at €90 in a Belgian shop"],
-      ["Fronius Symo GEN24 10.0 Plus", 1, 3199, "Shop price", "Austria, local VAT. Seen lower on a marketplace", ["Hornbach", "https://www.hornbach.at/p/solar-wechselrichter-fronius-symo-gen24-10-0-plus-10-kw-w-lan/12710508/"]],
-      ["Battery, 12.6 kWh, Fronius Reserva", 1, 5000, "Estimate", "Austrian shops ask €4,989 to €5,269 with VAT"],
+      ["Fronius Symo GEN24 10.0 Plus", 1, 3350, "Shop price", "Greek shops on Skroutz. In Austria €3,199", ["Skroutz", "https://www.skroutz.gr/s/27549302/Fronius-Symo-GEN24-10-0-Plus-Inverter-10000W-610V-Trifasiko.html"]],
+      ["Battery, 12.6 kWh, Fronius Reserva", 1, 6854, "Shop price", "Greece: four modules at €1,390 and the control unit at €1,294. Austrian shops ask €4,989 to €5,269", ["Smart Cover", "https://www.smart-cover.gr/en/product/hv-lifepo4-battery-module-fronius-reserva-battery-module-3-15kwh-102-4v/"]],
       ["Fronius Smart Meter, three-phase", 1, 250, "Estimate", "Tells the inverter what the house takes"],
       ["Shelly Pro 3EM, 120 A", 1, 157.9, "Shop price", "For the app, with its own energy counters", ["Shelly", "https://www.shelly.com/products/shelly-pro-3em-1"]],
       ["Flat-roof frames with ballast and mats", "panels", 120, "Estimate", "No holes in the waterproofing"],
@@ -144,9 +144,8 @@
       ["Fronius Wattpilot Flex Home 11 C6, 6 m cable", 1, 980, "Shop price", "Germany, VAT included. Seen from €929", ["Geizhals", "https://geizhals.de/fronius-wattpilot-flex-home-11-c6-a3389032.html"]],
       ["Shelly Pro 3EM, on the charger circuit", 1, 157.9, "Shop price", "Lets the app see the car", ["Shelly", "https://www.shelly.com/products/shelly-pro-3em-1"]],
       ["Own breaker and RCD", 1, 150, "Estimate", "30 mA, type A"],
-      ["Supply cable in conduit, 5 × 6 mm², per m", 25, 10, "Estimate", "Length assumed until the parking place is known"],
       ["Bracket or post, network cable", 1, 120, "Estimate", ""],
-      ["Electrician, hours", 10, 49.6, "Estimate", ""],
+      ["Electrician, hours", 5, 49.6, "Estimate", "The supply cable to the parking is taken as in place"],
       ["Certificate and declaration to HEDNO", 1, 100, "Estimate", ""]
     ],
     "aircon": [
@@ -155,13 +154,13 @@
       ["Air conditioning technician and electrician, hours", 6, 49.6, "Estimate", "About an hour and a half a unit"]
     ],
     "pool": [
-      ["Norsup ProX 26T heat pump, three-phase", 1, 7500, "Estimate", "With VAT. A Dutch shop asks €7,495 for the 230 V version and €7,995 for the larger 35T. The distributor lists the 26T at €5,254 to €7,696 before VAT"],
+      ["Heat pump, 25 kW, three-phase, Inverpac 25T", 1, 4895, "Shop price", "Greece. Ask first whether it has contacts for outside control. The Norsup ProX 26T has them, but costs about €7,500", ["Pools.gr", "https://pools.gr/en/shop/thermansi-pisinas-2/antlia-thermotitas/inverpac/antlia-thermotitas-inverpac-25t-inverter-25kw-trifasiki/"]],
       ["Shelly 1 Gen4, in a sealed box", 2, 40, "Estimate", "The relay alone is €20"],
       ["Pipes, valves and bypass", 1, 450, "Estimate", ""],
       ["Concrete base and rubber feet", 1, 200, "Estimate", ""],
       ["Supply cable, breaker and RCD", 1, 400, "Estimate", ""],
       ["Insulating bubble cover, per m²", 80, 10.5, "Shop price", "Spain, VAT included", ["Todo en Piscinas", "https://www.todoenpiscinas.com/energy-guard-black-pool-cover"]],
-      ["Cover roller, made to width", 1, 1200, "Estimate", ""],
+      ["Cover roller with two stands", 1, 990, "Shop price", "Greece. €595 and €394. Check the width", ["E-Ecopool", "https://e-ecopool.gr/home-decor/pisina/kalimmata/rolla-kai-baseis-kalummaton"]],
       ["Installer, hours", 24, 49.6, "Estimate", ""]
     ]
   }

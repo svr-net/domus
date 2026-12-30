@@ -241,7 +241,7 @@ ${table(['Item', 'Requirement'], [
   ['Charger', 'Fronius Wattpilot Flex Home 11 C6 or equal: 11 kW, three-phase, 16 A, with a fixed 6 m Type 2 cable. Chosen because it follows spare sun through the same inverter and Smart Meter, with no extra controller'],
   ['Charging on sun', 'It starts at about 1.4 kW on one phase and changes to three phases by itself. Most cars cannot charge more slowly than this, so on dull days they wait'],
   ['Position', 'By the parking place, in the shade. It works from −25 to +45 °C and is rated IP66, but the maker warns that direct sun makes it slow down early. Keep it away from the pool zones and the pool heat pump’s gas distances, and safe from being hit by the car'],
-  ['Circuit', 'Its own circuit from the main switch panel, with its own breaker and a 30 mA type A RCD. The charger detects DC faults of 6 mA itself. The engineer sizes the cable. 5 × 6 mm² is priced, and the terminals of this range take up to 5 × 10 mm²'],
+  ['Circuit', 'Its own circuit from the main switch panel, with its own breaker and a 30 mA type A RCD. The charger detects DC faults of 6 mA itself. The engineer sizes the cable. The cable to the parking is taken as in place, 5 × 10 mm², which is the largest size that fits the terminals of this range'],
   ['Standard', 'ELOT HD 60364, part 7-722 for vehicle charging. The engineer must confirm the edition and the earthing'],
   ['Network', 'A network cable in its own conduit, beside the supply cable. The charger needs a connection to the inverter to follow the sun'],
   ['Meter SM2', 'A second Shelly Pro 3EM on the charger’s circuit. It lets the app show the car, and count its power as spare sun for the heat pumps'],
@@ -270,7 +270,7 @@ ${table(['Electricity for the pool heat pump, kWh', ...use.poolHeat.months.map((
 <div class="note"><strong>The cover matters more than the heat pump.</strong> Without it the pool needs about ${(electricity(open) / electricity(heated)).toFixed(1)} times the electricity. In April and October this heat pump could not hold ${use.poolHeat.target} °C at all, because it can give about ${Math.round((use.poolHeat.heatCapacity * (use.poolHeat.hours[1] - use.poolHeat.hours[0])) / 10) * 10} kWh of heat in a day.</div>
 ${table(['Item', 'Requirement'], [
   ['Pool', `About ${use.poolHeat.area} m² of water and ${use.poolHeat.volume} m³ with the overflow channel and tank, from the pool drawings. The water is 1.45 m deep, and 0.35 m over the bench. Kept at ${use.poolHeat.target} °C from April to October. The first warm-up in spring takes about two weeks`],
-  ['Heat pump', 'Norsup ProX 26T or equal: inverter type, 400 V three-phase, made for 75 to 130 m³. It gives up to 25 kW of heat at 27 °C outside and 18.5 kW at 15 °C. For each kWh of electricity it moves about 5 to 8 kWh of heat in spring and autumn'],
+  ['Heat pump', 'Norsup ProX 26T or equal: inverter type, 400 V three-phase, made for 75 to 130 m³. The budget has a cheaper one from a Greek shop, the Inverpac 25T. Order it only if the seller confirms contacts for outside control. The Norsup gives up to 25 kW of heat at 27 °C outside and 18.5 kW at 15 °C. For each kWh of electricity it moves about 5 to 8 kWh of heat in spring and autumn'],
   ['Solar input', 'Two plain contacts, called SW1 and SW2 in the manual, set to “Dual Contact PV control” (EM02 = 2). They select off, 50%, 75% or full power. At full power it also heats the water 3 °C above the target, which stores spare sun. Set this to 2 °C or less if the pool gets too warm'],
   ['Position', 'Outdoors only, with free air around it, on a concrete base. It contains propane (R290), so keep it out of the underground plant room and its sunken entrance, where leaking gas would collect, and away from openings, drains, pits and anything that can spark, at the distances in its manual. Up to 51 dB at 1 m, so not beside a bedroom or the veranda'],
   ['Pipes', 'After the filter and before the chlorine or salt unit, with a bypass and three valves. Water flow about 10.7 m³ an hour, which the plant room’s circulation pump gives at its quiet speed'],
@@ -393,9 +393,9 @@ ${table(['Topic', 'Rule', 'This proposal'], [
 <h2 class="page">Cost: solar panels and battery</h2>
 ${costTable(costs.solar)}
 <ul class="tight">
-<li>This is a budget, not a quote. A shop’s name links to the price seen online on ${costs.checked}, at a shop in another EU country or in Shelly’s own shop. Greek prices, delivery to Crete and the shop’s VAT rate will differ.</li>
+<li>This is a budget, not a quote. A shop’s name links to the price seen online on ${costs.checked}, in Greece where we found one, or in another EU country. Delivery to Crete is not included.</li>
 <li>As a check, Greek price guides for 2026 give about €1,100 to €1,800 per kWp installed, and €450 to €900 per kWh of battery. For this size that is ${hundred(kwp * 1100 + system.batteryKwh * 450)} to ${hundred(kwp * 1800 + system.batteryKwh * 900)}.</li>
-<li>Not included: a reserve, roof repairs, a stronger grid supply, a new switch panel, the power-cut option, a slatted cover, chasing cables into walls and insurance. An inverter often needs replacing once in the life of the panels.</li>
+<li>Not included: a reserve, roof repairs, a stronger grid supply, a new switch panel, the power-cut option, a slatted cover, chasing cables into walls, missing cables and insurance. An inverter often needs replacing once in the life of the panels.</li>
 <li>All costs here and on the next pages are separate from the lighting budget. The work can be done later, but if the ceilings or walls are open for the lighting, at the same time put in empty conduits from the main switch panel to the roof and the parking place, and control cables to the air conditioners.</li>
 </ul>
 <h2 class="page">Cost: air conditioning control, and pool heating</h2>

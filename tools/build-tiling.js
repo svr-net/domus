@@ -44,9 +44,6 @@ const orders = Object.fromEntries(Object.entries(tiling.tiles).map(([name, { cut
 }));
 const allTiles = (f) => sum(Object.values(orders), f);
 
-// The Italian shop with the tile prices, searched by collection.
-const grexpo = (name) => `https://www.grexpo.it/?s=${name.split(' ')[0].toLowerCase()}+tuscania`;
-
 // Tiling: tiles with waste, then laying, adhesive and levelling per square metre.
 const TILE_GROUPS = [['indoor', 'Indoor tiles'], ['terraces', 'Terrace tiles'], ['pool', 'Pool tiles']];
 const tileCost = Object.fromEntries(TILE_GROUPS.map(([group]) => {
@@ -56,7 +53,7 @@ const tileCost = Object.fromEntries(TILE_GROUPS.map(([group]) => {
     if (!tile) throw new Error(`No tile ${name}`);
     const net = sum(rows.filter((a) => a.tile === name), (a) => a.area);
     const { quantity, boxes } = orders[name];
-    return { item: name, quantity, unit: 'm²', price: tile.price, listed: tile.listed, shop: ['Grexpo', grexpo(name)], total: quantity * tile.price, note: `${n(net)} m² net, ${boxes} boxes${tile.note ? `. ${tile.note}` : ''}` };
+    return { item: name, quantity, unit: 'm²', price: tile.price, listed: tile.listed, total: quantity * tile.price, note: `${n(net)} m² net, ${boxes} boxes${tile.note ? `. ${tile.note}` : ''}` };
   });
   if (group === 'terraces') {
     items.push({ item: 'Steel for the channel covers', other: true, quantity: n(channelLength), unit: 'm', price: channel.steel, listed: false, total: channelLength * channel.steel, note: `${covers} covers for a strip of tile, AISI 316. Needs a workshop quote` });
@@ -69,6 +66,7 @@ const tileCost = Object.fromEntries(TILE_GROUPS.map(([group]) => {
     const metres2 = sum(rows.filter((a) => a.laying === key), (a) => a.area);
     return { task: name, quantity: metres2, each: price, total: metres2 * price };
   });
+  for (const [task, metres, each] of tiling.edges[group]) tasks.push({ task, quantity: metres, unit: 'm', each, total: metres * each });
   const glue = sum(rows, (a) => a.area * fixing(systemOf(a)));
   tasks.push({ task: 'Adhesive, grout, clips and sealant', quantity: area, each: glue / area, total: glue });
   const levelled = sum(rows.filter((a) => systemOf(a).level), (a) => a.area);
@@ -591,8 +589,8 @@ ${table(['Summary', 'Indoor', 'Terraces', 'Pool', 'Basis'], [
 ], 'tight')}
 <ul class="tight">
 <li>Together about <strong>${hundred(tileTotal)}</strong>, likely between ${hundred(tileTotal - tileMargin)} and ${hundred(tileTotal + tileMargin)}. This is a budget, not a quote, and it has no reserve for surprises.</li>
-<li>Tile prices are from one Italian online shop on 28 December 2026, with Italian VAT. Some sizes are to order only. Delivery to the house is not included, and the load is heavy, so ask a Greek dealer for a delivered price.</li>
-<li>Laying rates are estimates for Crete, with 24% VAT added. A Heraklion price guide gives €12 to €20 per m² for labour, and that sets the two smaller floor sizes. It has no rate for large tiles, so 60×120 cm and larger starts from the lowest national price, €25. For the pool no price was found in Crete, so the highest national price for large tiles is used, €40.</li>
+<li>Tile prices are rounded estimates for one Greek dealer supplying all 13 tiles, with 24% VAT. <strong>The dealer still has to confirm them.</strong> An ${link('https://www.grexpo.it/?s=tuscania', 'Italian online shop')} asks €26 to €50 per m². Delivery is not included, so ask for a delivered price.</li>
+<li>Laying rates are rounded estimates with 24% VAT, in the range of a Heraklion price guide. Large tiles often cost more, so agree the rate for 120×120 and 80×160 cm before work starts.</li>
 <li>The pool, bathroom floors and showers are already waterproofed, so that is not included. The terraces get none, because there are no rooms below them. Take off the bathroom levelling if the floor heating is already covered.</li>
 <li>Removing old tiles, new screed, levelling outside the bathrooms and toilets, repair of the existing waterproofing, skirting outside the bathrooms, setting skirting flush, step edges, trims and mosaics are not included.</li>
 </ul>

@@ -36,16 +36,16 @@
     "checked": "26, 28 and 30 December 2026",
     "water": [
       ["Circulation pump, Speck BADU Delta Eco VS, 230 V", 1, 1389, "Shop price", "For pools up to 125 m³ and filters up to 900 mm", ["Pooldigital", "https://www.pooldigital.de/filterpumpen/filterpumpen-speck-badu/67/speck-badu-delta-eco-vs-1349"]],
-      ["Filter, W’eau SPO-900, 90 cm, side valve", 1, 849, "Shop price", "32 m³ an hour, 6-way valve included. Out of stock when checked", ["Pool.shop", "https://www.pool.shop/p/weau-spo-900-polyester-side-mount-sand-filter/"]],
-      ["Filter glass, 20 kg", 20, 22.95, "Shop price", "The filter holds 400 kg", ["Pool.shop", "https://www.pool.shop/product/filter-glass-fine-20kg/"]],
-      ["Pipes, valves, unions and non-return valves, 63 mm PVC", 1, 900, "Estimate", "Inside the plant room only"],
+      ["Filter, Astral Ivory, 90 cm", 1, 905, "Shop price", "Greece. Ask for at least 30 m³ an hour", ["Pools.gr", "https://pools.gr/en/shop/vasikos-exoplismos-pisinas/filtra-pisinas/astral-pool-filtra/filtro-astral-ivory-diametroy-f-900/"]],
+      ["Filter glass, 25 kg", 16, 18.35, "Shop price", "Greece. 400 kg fill the filter", ["E-Ecopool", "https://e-ecopool.gr/home-decor/michanostasio/ammos-filtron/GYALINH-AMMOS-PISINAS-0-5-1MM-25KG-ASTRALPOOL-1902-2"]],
+      ["Pipes, valves, unions and non-return valves, 63 mm PVC", 1, 1000, "Estimate", "Inside the plant room only. With the 6-way valve of the filter"],
       ["Balance tank level controller with probes", 1, 300, "Estimate", "Fills the tank, and stops the pump when the tank is low"],
       ["Filling valve, strainer, bypass and air gap", 1, 150, "Estimate", ""]
     ],
     "treatment": [
-      ["Salt unit, Innowater SMC 30, 30 g an hour", 1, 1890, "Shop price", "Rated for 150 m³. Has its own flow protection, to be confirmed", ["Poolbros", "https://poolbros.gr/shop/eksoplismos-pisinas/automatismoi-pisinas/innowater-smc-30-30gr-h-150m3/"]],
+      ["Salt unit, AstralPool E-Next 30, 30 g an hour", 1, 1116, "Shop price", "Greek shops. Up to 140 m³. Stops when the water stops", ["Skroutz", "https://www.skroutz.gr/c/3385/aksesouar_sintirisis_nerou_pisinas/m/47164/Astral-Pool/f/939389/chloriopoiites.html"]],
       ["pH and redox controller with dosing pump, Microdos MP2-HT", 1, 530, "Shop price", "Also stops the salt unit in time. Regular price, before discount", ["Poolbros", "https://poolbros.gr/shop/eksoplismos-pisinas/automatismoi-pisinas/microdos-mp2-ht-ph-redox/"]],
-      ["Pool salt, 25 kg", 17, 26, "Shop price", "First fill, 4 g per litre", ["Piscinarium", "https://www.piscinarium.com/en/swimming-pool-water-treatment/1412-salt-for-swimming-pools-25-kg-bag-gre-90365-8427370903656.html"]],
+      ["Pool salt, 25 kg", 17, 12.43, "Shop price", "Greece. First fill, 4 g per litre", ["Pisinaspa", "https://pisinaspa.gr/pisina/epexergasia-nerou/hlektrolysh-alatos/alati-pisinas-25kg/"]],
       ["Spill trays, chemical store, eyewash and gloves", 1, 150, "Estimate", ""]
     ],
     "room": [
@@ -69,7 +69,7 @@
     ],
     "robot": [
       ["Pool robot, Zodiac RA 6900 iQ", 1, 2479, "Shop price", "Shop in Heraklion, 27 December 2026. For pools up to 20 × 10 m", ["Dolphinpool", "https://www.dolphinpool.gr/el/product-page/robotic-pool-cleaner-6900-iq"]],
-      ["Outdoor socket on the veranda wall, fitted", 1, 300, "Estimate", "Its own circuit: 30 mA RCD, cable and about 3 hours of work"]
+      ["Outdoor socket on the veranda wall, fitted", 1, 150, "Estimate", "On an outdoor cable that is there, with a 30 mA RCD"]
     ],
     "labour": [
       ["Pool technician, hours", 40, 49.6, "Estimate", "Fit, connect, fill, test and set the water"],

@@ -48,9 +48,8 @@
     ],
     "house": [
       ["Mixing valve, ESBE VTA322, 35 to 60 °C", 1, 75.3, "Shop price", "Finland", ["Varaosaksi", "https://lp-varaosaksi.fi/Esbe-VTA322-35-60C-15-15-G3/4/en"]],
-      ["Return pump with timer, Grundfos Comfort 15-14 BXDT PM", 1, 320.89, "Shop price", "Czech Republic", ["Pumpa", "https://www.pumpa.eu/en/grundfos-comfort-15-14-bxdt-pm-230v-140mm-g1/"]],
+      ["Return pump with timer, Grundfos Comfort 15-14 BXDT PM", 1, 208, "Shop price", "Greek shops on Skroutz", ["Skroutz", "https://www.skroutz.gr/c/1411/kykloforites/m/8307/Grundfos.html?keyphrase=15-14"]],
       ["Safety group and expansion vessel for the drinking water", 1, 120, "Estimate", "6 bar, 18 to 24 L"],
-      ["Return pipe to the far bathrooms, 16 mm, insulated, metres", 25, 9, "Estimate", "Only if there is none. The ceilings are still open, so lay it now"],
       ["Valves, pipes and insulation in the laundry", 1, 250, "Estimate", ""]
     ],
     "roof": [

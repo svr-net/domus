@@ -126,7 +126,7 @@ ${table(['Unit', 'Hangs in', 'Unit in place', 'Copper pipes at the unit', 'Cable
 <li><strong>Air ducts in writing.</strong> The photos show no duct, air box or grille yet. The contract should name them, room by room.</li>
 <li><strong>Drains.</strong> Three drain ends hang open, and no drain pipe is visible. Without one, the units would drip onto the plasterboard.</li>
 <li><strong>Ducts for the bedrooms.</strong> Their units hang in the laundry and in the hall, not where the drawing has them. The duct sizes must be worked out again for the longer runs.</li>
-<li><strong>Power.</strong> Empty conduits hang from the roof openings, so the supply cables to the outdoor units seem to be missing.</li>
+<li><strong>Power.</strong> The cables are taken as in place. The photos show empty conduits at the roof openings, so check that all five supply cables and the four controller cables are really there. If none are, add about €630.</li>
 </ol>
 <p><strong>The height is fine.</strong> With ${ceiling.concrete.toFixed(2)} m between the bare concrete floor and the concrete above, every unit fits above a ceiling at ${ceiling.finished.toFixed(2)} m.</p>
 
@@ -160,8 +160,8 @@ ${table(['Work', 'What the photos show', 'What to do', 'Who, and is it paid?'], 
   ['<strong>1. Drains</strong>', 'Open, insulated ends on AC1, AC3 and AC4. An open hose for AC5', `Insulated 32 mm pipe, falling 1 cm a metre, to a waste pipe with a trap: ${ducted.map((u) => `${u.id} to ${u.drainTo}`).join(', ')}, AC5 to ${wall.drainTo}. The four concealed units have a pump that lifts the water up to 62 cm`, 'Plumber. To pay'],
   ['<strong>2. Air to the rooms</strong>', 'No air box, duct or outlet on any unit', `An insulated air box on each unit, insulated ducts, and ${slotMetres} m of slots in the ceiling`, 'Installer. Taken as included'],
   ['<strong>3. Air back to the units</strong>', 'All four suck air straight from the space above the ceiling', 'Daikin does not allow this. The air must come back by duct from the same room, through a slot or grille, with a filter you can reach', 'Installer. Taken as included'],
-  ['<strong>4. Power</strong>', 'Empty yellow conduits at the roof openings', 'A cable, breaker with RCD and roof switch for each outdoor unit. The power goes to the outdoor unit, which feeds the indoor one', 'Electrician. To pay'],
-  ['<strong>5. Wall controllers</strong>', 'None visible. The control cable entry on AC1 is empty', 'Two-wire cable from each concealed unit to its room, apart from the power cables. Add the app’s contact cable at the same time', 'Electrician. To pay'],
+  ['<strong>4. Power</strong>', 'Empty yellow conduits at the roof openings', 'A breaker with RCD and a roof switch for each outdoor unit, on the cable that is taken as in place. The power goes to the outdoor unit, which feeds the indoor one', 'Electrician. To pay'],
+  ['<strong>5. Wall controllers</strong>', 'None visible. The control cable entry on AC1 is empty', 'Connect a controller in each room to its concealed unit. Check that the two-wire cable is there, apart from the power cables, and add the app’s contact cable', 'Electrician. To pay'],
   ['<strong>6. Laundry unit (AC5)</strong>', 'Pipes, cable and hose are left in the wall. No unit', 'Mount it after painting. Keep the hot water tank, inverter and panels out from under it', 'Installer. Included'],
   ['<strong>7. Roof</strong>', 'Five outdoor units stand loose, with pipe loops around them. The roof finish is not complete', 'Raise the units on feet above the finished roof, fix the pipes, cover them against the sun and seal the openings', 'Installer, with the roofer. Taken as included'],
   ['<strong>8. Start-up</strong>', 'It is not visible whether the pipes are joined on the roof', 'Pressure test with nitrogen, vacuum, open the refrigerant, test each unit, settings and papers', 'Installer. Taken as included'],
@@ -189,7 +189,7 @@ ${table(['Work', 'What the photos show', 'What to do', 'Who, and is it paid?'], 
 <li><strong>Move units</strong> only if the drawing asks for it. Do this before the pipes are filled.</li>
 <li><strong>Drains.</strong> Fix them first, because they need a steady fall. Pour water into each unit and check that it reaches the waste pipe.</li>
 <li><strong>Air boxes and ducts.</strong> Keep them clear of the fan supports, light lines and hatches.</li>
-<li><strong>Cables:</strong> power to the roof, wall controllers and the app’s contact.</li>
+<li><strong>Cables:</strong> check the power to the roof and the wall controllers, and add the app’s contact.</li>
 <li><strong>Pressure test</strong> of all copper pipes, with a written result.</li>
 <li><strong>Run every unit</strong> in cooling for an hour, and look for drips and noise.</li>
 <li><strong>Take photos</strong> of every open ceiling with a tape measure in view. Then close it, with the hatches in place.</li>

@@ -96,9 +96,9 @@ ${room.parts.map((x, i) => { const [a, b, c, d] = part[x.id]; const [cx, cy] = s
 </svg>`;
 const PHOTOS = [
   ['pool-pump', 'Circulation pump', 'Speck BADU Delta Eco VS, variable speed'],
-  ['pool-filter', 'Filter', 'W’eau SPO-900, 90 cm, with its 6-way valve'],
+  ['pool-filter', 'Filter', '90 cm, with its 6-way valve. Similar model'],
   ['pool-glass', 'Filter glass', '400 kg fill the filter, in place of sand'],
-  ['pool-salt', 'Salt unit', 'Innowater SMC, makes chlorine from salt'],
+  ['pool-salt', 'Salt unit', 'Makes chlorine from salt. Similar model'],
   ['pool-ph', 'pH and redox controller', 'Microdos MP2-HT, with its dosing pump'],
   ['pool-level', 'Level controller', 'For the balance tank. Example: OSF NR-12-TRS-2'],
   ['pool-flow', 'Flow switch', 'Shows that water is moving. Similar model'],
@@ -138,8 +138,8 @@ ${WIRING}
 </ul>
 ${table(['Part', 'Proposal', 'Quantity'], [
   ['Circulation pump', 'Speck BADU Delta Eco VS, 230 V, up to about 28 m³ an hour, with inputs for outside control', 1],
-  ['Filter', 'W’eau SPO-900, 90 cm wide, 32 m³ an hour, filled with 400 kg of filter glass', 1],
-  ['Chlorine and pH', 'Innowater SMC 30 salt unit, rated for 150 m³, with a pH and redox controller', '1 + 1'],
+  ['Filter', 'Astral Ivory or equal, 90 cm wide, at least 30 m³ an hour, filled with 400 kg of filter glass', 1],
+  ['Chlorine and pH', 'AstralPool E-Next 30 salt unit, for pools up to 140 m³, with a pH and redox controller', '1 + 1'],
   ['Balance tank', 'Level controller, filling valve, low-water stop', 1],
   ['Room', 'Two extractor fans, a drain pump, a control panel', '2 + 1 + 1'],
   ['Room lights', 'Two closed lights, 120 cm, about 4,000 lm each, on a motion sensor', '2 + 1'],
@@ -222,7 +222,7 @@ ${table(['Part', 'Requirement'], [
 <li>Can it be tried in the pool, or returned?</li>
 </ol>
 </div></div>
-<p class="note"><strong>Lay the cable for the socket before the veranda wall is painted.</strong> The electrical engineer confirms its position under part 7-702 for pools.</p>
+<p class="note"><strong>Check before the veranda wall is painted that the outdoor cable reaches the place of the socket.</strong> The electrical engineer confirms its position under part 7-702 for pools.</p>
 
 <h2 class="page">In the app</h2>
 <div class="boxed"><figure class="plain"><img src="images/app-pool.png" alt="The Pool page of the Domus app"><figcaption class="meta">The Pool page with simulated readings.</figcaption></figure><div>
@@ -304,7 +304,7 @@ ${table(['Item', 'Number', 'Each', 'Cost', 'Price from', 'Note'], [
 ], 'dense')}
 
 <h2 class="page">Confirm before ordering</h2>
-<p class="meta"><strong>About the cost on the page before:</strong> it is a budget, not a quote. A shop’s name links to the price seen online on ${costs.checked}, mostly at shops in other EU countries, without delivery. The rest are assumptions to replace with quotes. “What it includes” lists what is left out.</p>
+<p class="meta"><strong>About the cost on the page before:</strong> it is a budget, not a quote. A shop’s name links to the price seen online on ${costs.checked}, in Greece or another EU country, without delivery. The rest are assumptions to replace with quotes. “What it includes” lists what is left out.</p>
 <ol class="tight">
 <li><strong>What is there now or already bought.</strong> Send photos of the plant room, or the contractor’s equipment list. This is the biggest open point in the cost.</li>
 <li><strong>The overflow edge.</strong> Its length, and that its top is level before the tiles go on.</li>
@@ -321,8 +321,8 @@ ${table(['Item', 'Number', 'Each', 'Cost', 'Price from', 'Note'], [
 <p>Checked on ${costs.checked}. Items marked * were read only as a search summary, so check them before relying on them.</p>
 <ul class="tight">
 <li>Pump: ${link('https://poolriese.de/shop/mediafiles/Pooltechnik/Pumpen/2025-11293_Poolriese_BADU_Delta_Eco_VS_Betriebsanleitung.pdf', 'Delta Eco VS manual')}, ${link('https://www.pooldigital.de/filterpumpen/filterpumpen-speck-badu/67/speck-badu-delta-eco-vs-1349', 'price')}, ${link('https://poolstark.de/en/products/badu-prime-eco-vs', 'flow compared with the smaller model')}</li>
-<li>Filter: ${link('https://www.pool.shop/p/weau-spo-900-polyester-side-mount-sand-filter/', 'W’eau SPO-900')}, ${link('https://www.pool.shop/product/filter-glass-fine-20kg/', 'filter glass')}</li>
-<li>Treatment: ${link('https://poolbros.gr/shop/eksoplismos-pisinas/automatismoi-pisinas/innowater-smc-30-30gr-h-150m3/', 'Innowater SMC 30*')}, ${link('https://poolbros.gr/shop/eksoplismos-pisinas/automatismoi-pisinas/microdos-mp2-ht-ph-redox/', 'Microdos MP2-HT*')}, ${link('https://www.piscinarium.com/en/swimming-pool-water-treatment/1412-salt-for-swimming-pools-25-kg-bag-gre-90365-8427370903656.html', 'salt*')}</li>
+<li>Filter: ${link('https://pools.gr/en/shop/vasikos-exoplismos-pisinas/filtra-pisinas/astral-pool-filtra/filtro-astral-ivory-diametroy-f-900/', 'Astral Ivory, 90 cm*')}, ${link('https://e-ecopool.gr/home-decor/michanostasio/ammos-filtron/GYALINH-AMMOS-PISINAS-0-5-1MM-25KG-ASTRALPOOL-1902-2', 'filter glass*')}, ${link('https://www.pool.shop/p/weau-spo-900-polyester-side-mount-sand-filter/', 'filter in the photo')}</li>
+<li>Treatment: ${link('https://poolcomet.com/en/swimming-pool-salt-chlorinators/salt-chlorinator-astralpool-e-next/', 'AstralPool E-Next*')}, ${link('https://poolbros.gr/shop/eksoplismos-pisinas/automatismoi-pisinas/innowater-smc-30-30gr-h-150m3/', 'salt unit in the photo*')}, ${link('https://poolbros.gr/shop/eksoplismos-pisinas/automatismoi-pisinas/microdos-mp2-ht-ph-redox/', 'Microdos MP2-HT*')}, ${link('https://pisinaspa.gr/pisina/epexergasia-nerou/hlektrolysh-alatos/alati-pisinas-25kg/', 'salt*')}</li>
 <li>Overflow and balance tank: ${link('https://buildahottub.com/infinity-pool-design-considerations/', 'flow over the edge')}, ${link('https://www.artemispool.com/blog/en/pool/balance-tank-what-is.aspx', 'balance tank size*')}</li>
 <li>Pool robot, checked on 27 December 2026: ${link('https://www.dolphinpool.gr/el/product-page/robotic-pool-cleaner-6900-iq', 'price and size')}, ${link('https://eu.iaqualink.com/-/media/zodiac/global/downloads/euonly/h0655700_en_manual_-alpha-iq-_092019_a.pdf', 'maker’s manual, 2019')}, ${link('https://www.poolmarket.co.uk/user/products/large/User%20manual%20M550.pdf', 'another maker’s depth limit')}</li>
 <li>Examples in the photos: ${link('https://www.osf.de/en/produkte/niveau-regelungen-wasserstandsregler/auffangbehaeltersteuerungen/nr-12-trs-2-auffangbehaeltersteuerung', 'level controller')}, ${link('https://www.ultimheat.com/products/types-r1s-r1f-paddle-flow-switches-reed-switch-contact-1-2-male-thread-long-paddle', 'flow switch')}, ${link('https://www.czvzduchotechnika.cz/td-500-150-t/', 'larger extractor fan')}, ${link('https://www.strefapartnera.pedrollopolska.pl/file/475/_.pdf', 'data sheet of the drain pump')}</li>
