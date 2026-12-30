@@ -141,7 +141,7 @@ ${groups.map((g) => `<div class="keep"><h3>${g.name}</h3>\n${groupTable(g)}</div
 <li><strong>Car gate:</strong> its place and width against the approved plan, with the engineer, before it is ordered.</li>
 <li><strong>Walls on the boundary:</strong> their height and approval, with the engineer. ${link('https://landcheck.gr/el/odigos/perifraxi-oikopedou', 'A guide to the rules')} gives 3 m in total, of which at most 1.5 m may be solid.</li>
 <li><strong>Glass railings:</strong> the length on site, and the height that the engineer asks for.</li>
-<li><strong>Roof insulation:</strong> whether the 10 cm boards lie under the waterproof coat. No photo shows them. If they are missing, add about €5,000, before the gravel and the solar panels go on.</li>
+<li><strong>Roof insulation:</strong> proof that the 10 cm boards lie under the waterproof coat. The height of the low walls fits, but no photo shows them. If they are missing, add about €5,000.</li>
 <li><strong>A fixed price for each line</strong> from the electrician, the plumber, the painter and the ceiling builder.</li>
 </ol>
 </body></html>`);
