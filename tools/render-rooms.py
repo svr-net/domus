@@ -2076,7 +2076,7 @@ def sample(name):
     return Vector((0.2, 0, 0.3)) if t.get('wall') else Vector((0.3, 0.3, 0))
 
 
-CAMERAS = {  # position, target (plan units and metres), lens
+CAMERAS = {  # position, target (plan units and metres), lens, and a downward shift that keeps upright lines straight
     'living': ((896, 652, 1.6), (1062, 470, 1.4), 17),
     'dining': ((1122, 448, 1.62), (905, 640, 1.9), 15),
     'entry': ((893, 560, 1.55), (884, 780, 1.95), 15),
@@ -2088,7 +2088,7 @@ CAMERAS = {  # position, target (plan units and metres), lens
     'night': ((1320, 757, 1.55), (1464, 715, 1.22), 13),
     'learning': ((674, 586, 1.55), (545, 466, 1.52), 14),
     'bathroom3': ((808, 733, 1.5), (700, 693, 1.6), 12),
-    'pool': ((1010, -295, 4.5), (880, 255, -0.75), 16),
+    'pool': ((1475, -250, 2.0), (895, 330, 2.0), 19.5, -0.12),
     'terrace': ((1290, 100, 0.65), (930, 400, 0.75), 22),
     'channel-both': ((-215, 150, 7.5), (420, 200, -1.0), 24),
     'channel': ((1601, 108, 0.62), (1440, 190, -0.86), 24),
@@ -2148,7 +2148,8 @@ def setup(view):
             bathroom3()
         else:
             suite(True)
-        a, b, cam.lens = CAMERAS[view]
+        a, b, cam.lens, *shift = CAMERAS[view]
+        cam.shift_y = sum(shift)
         pos, aim = P(*a), P(*b)
         sky, power = (0.10, 0.20, 0.45), 0.018
         sc.view_settings.exposure = 2.5 if view in ('bathroom', 'bathroom3') else 4.3 if night else 4.4 if evening else 3.2
@@ -2190,7 +2191,7 @@ def setup(view):
     sc.view_settings.view_transform = 'Standard' if view in samples else 'AgX'
     if view not in samples:
         sc.view_settings.look = 'AgX - Medium High Contrast'
-    r.resolution_x, r.resolution_y = (640, 400) if draft or view in samples else (1080, 675) if view in STAIRS else (1440, 900)
+    r.resolution_x, r.resolution_y = (640, 400) if draft or view in samples else (1080, 675) if view in STAIRS else (1920, 1200) if view == 'pool' else (1440, 900)
     r.image_settings.file_format = 'JPEG'
     r.image_settings.quality = 88
     r.filepath = f'/tmp/draft-{view}.jpg' if draft else os.path.abspath(f'docs/images/{view}.jpg' if view in samples else f'docs/images/render-{view}.jpg')
