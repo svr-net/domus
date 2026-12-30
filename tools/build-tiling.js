@@ -33,6 +33,11 @@ const allTiles = (f) => sum(Object.values(orders), f);
 // The Italian shop with the tile prices, searched by collection.
 const grexpo = (name) => `https://www.grexpo.it/?s=${name.split(' ')[0].toLowerCase()}+tuscania`;
 
+// The covers of the rain channels, in whole grates of 1 m.
+const { channel } = tiling;
+const channelLength = sum(channel.metres, (m) => m);
+const grates = Math.ceil(channelLength);
+
 // Tiling: tiles with waste, then laying, adhesive and levelling per square metre.
 const TILE_GROUPS = [['indoor', 'Indoor tiles'], ['terraces', 'Terrace tiles'], ['pool', 'Pool tiles']];
 const tileCost = Object.fromEntries(TILE_GROUPS.map(([group]) => {
@@ -44,8 +49,7 @@ const tileCost = Object.fromEntries(TILE_GROUPS.map(([group]) => {
     const { quantity, boxes } = orders[name];
     return { item: name, quantity, unit: 'm²', price: tile.price, listed: tile.listed, shop: ['Grexpo', grexpo(name)], total: quantity * tile.price, note: `${n(net)} m² net, ${boxes} boxes${tile.note ? `. ${tile.note}` : ''}` };
   });
-  const { channel } = tiling;
-  if (group === 'terraces') items.push({ item: 'Stainless steel grate, 13 × 100 cm', other: true, quantity: channel.metres, unit: 'pcs', price: channel.grate, listed: true, shop: channel.shop, total: channel.metres * channel.grate, note: 'Cover of the rain channel, for people on foot (A15)' });
+  if (group === 'terraces') items.push({ item: 'Stainless steel grate, 13 × 100 cm', other: true, quantity: grates, unit: 'pcs', price: channel.grate, listed: true, shop: channel.shop, total: grates * channel.grate, note: 'Cover of the rain channels, for people on foot (A15)' });
   const area = sum(rows, (a) => a.area);
   const tasks = [...new Set(rows.map((a) => a.laying))].map((key) => {
     const { name, price } = tiling.laying[key];
@@ -54,7 +58,7 @@ const tileCost = Object.fromEntries(TILE_GROUPS.map(([group]) => {
   });
   const glue = sum(rows, (a) => a.area * fixing(systemOf(a)));
   tasks.push({ task: 'Adhesive, grout, clips and sealant', quantity: area, each: glue / area, total: glue });
-  if (group === 'terraces') tasks.push({ task: 'Fitting the channel cover', quantity: channel.metres, unit: 'm', each: channel.fitting, total: channel.metres * channel.fitting });
+  if (group === 'terraces') tasks.push({ task: 'Fitting the channel covers', quantity: channelLength, unit: 'm', each: channel.fitting, total: channelLength * channel.fitting });
   const levelled = sum(rows.filter((a) => systemOf(a).level), (a) => a.area);
   if (levelled) tasks.push({ task: 'Levelling the bathroom and toilet floors', quantity: levelled, each: tiling.level.price, total: levelled * tiling.level.price });
   return [group, { area, items, tasks, ...budget(items, tasks, 0) }];
@@ -146,9 +150,19 @@ const marks = [
 const plan = (view, extra, label) => `<svg class="plan" viewBox="${view.join(' ')}" role="img" aria-label="${label}">${Object.entries(floors).map(([name, d]) => `<path d="${d.join('')}" style="fill:${COLOURS[name]};stroke:#fff;stroke-width:1"/>`).join('')}${house.rooms.map((r) => `<polygon points="${r.outline.map((p) => p.join(',')).join(' ')}" style="fill:none;stroke:#1d2630;stroke-width:2"/>`).join('')}${wallLines}${extra}</svg>`;
 const key = (names) => `<p class="key">${names.map((name) => `<b class="${/Millerighe|Provence/.test(name) ? '' : 'dot'}" style="background:${COLOURS[name]}"></b>${name}${/Millerighe|Provence/.test(name) ? ' on walls' : ''}`).join('')}</p>`;
 const housePlan = plan([85, 374, 1470, 466], marks.join(''), 'Floor plan with every floor tile, coloured by collection');
-// The open rain channel in the concrete of the pool deck, placed from the aerial photos: about 10 to 20 cm accurate.
-const CHANNEL = '<path d="M512,173 H1534 V-125" style="fill:none;stroke:#fff;stroke-width:9"/><path d="M512,173 H1534 V-125" style="fill:none;stroke:#1668c7;stroke-width:5"/>';
-const outsidePlan = plan([-145, -190, 1880, 790], [row([BEIGE60], 240, 180), row([BEIGE60], 1560, 0), row([BEIGE120], 584, 370), row([BEIGE120], 1240, 480), row([BEIGE120], 404, 480), row([BEIGE120], 765, 470), row([ASH, ICE80], 988, -40), CHANNEL].join(''), 'Plan of the terraces and pool with every floor tile, coloured by collection');
+// The open rain channels in the concrete of the pool deck and the west terrace, placed from the aerial photos: about 10 cm accurate.
+const line = (d, colour, width) => `<path d="${d}" style="fill:none;stroke:${colour};stroke-width:${width}"/>`;
+const CHANNELS = ['M514,173.1 H1536.35 V-133', 'M-56.6,173.65 H419.3'].map((d) => line(d, '#fff', 9) + line(d, '#1668c7', 5)).join('');
+// The same, measured from edges of the model, for SketchUp and the tiler.
+const say = (text, x, y, anchor = 'start') => `<text x="${x}" y="${y}" style="font-size:25px;font-weight:700;fill:#1d2630;stroke:#fff;stroke-width:7;paint-order:stroke;text-anchor:${anchor}">${text}</text>`;
+const upright = (x, a, b) => line(`M${x},${a} V${b} M${x - 9},${a} h18 M${x - 9},${b} h18`, '#c92a2a', 3.5);
+const across = (y, a, b) => line(`M${a},${y} H${b} M${a},${y - 9} v18 M${b},${y - 9} v18`, '#c92a2a', 3.5);
+const channelPlan = plan([-75, -145, 1800, 480], [
+  CHANNELS, upright(130, 71.1, 173.65), upright(1300, 68.8, 173.1), across(-60, 1428.1, 1536.35),
+  say('2.17 m', 142, 132), say('2.21 m', 1288, 132, 'end'), say('2.29 m', 1482, -72, 'middle'),
+  say(`West terrace: ${n(tiling.channel.metres[2])} m`, 181, 212, 'middle'), say(`Long part: ${n(tiling.channel.metres[0])} m`, 640, 212, 'middle'), say(`Short: ${n(tiling.channel.metres[1])} m`, 1550, 60),
+].join(''), 'Plan of the two rain channels, measured from the tile edges');
+const outsidePlan = plan([-145, -190, 1880, 790], [row([BEIGE60], 240, 180), row([BEIGE60], 1560, 0), row([BEIGE120], 584, 370), row([BEIGE120], 1240, 480), row([BEIGE120], 404, 480), row([BEIGE120], 765, 470), row([ASH, ICE80], 988, -40), CHANNELS].join(''), 'Plan of the terraces and pool with every floor tile, coloured by collection');
 
 // Rows of planks along a wall of 4.75 m, by the position of the first joint.
 const PLANK = 1.224;
@@ -298,7 +312,7 @@ const CSS = `
 .swatch { display: inline-block; width: 22pt; height: 11pt; border: .5pt solid #55616d; border-radius: 2pt; vertical-align: -1.5pt; margin-right: 5pt; }
 .corner-pieces { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4mm; margin: 8pt 0; } .corner-pieces figure { margin: 0; font-size: 9pt; } .corner-pieces strong { display: block; } .corner-piece { display: block; width: 100%; height: auto; } .corner-piece text { font-size: 12px; text-anchor: middle; fill: currentColor; } .corner-piece .cut { fill: none; stroke: currentColor; stroke-dasharray: 3 2; }
 .plank-plans { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5mm; margin: 4pt 0 6pt; break-inside: avoid; } .plank-plans p { margin: 0 0 3pt; } .plank-plan { display: block; width: 100%; height: auto; } .plank-plan rect { stroke: #fff; stroke-width: 1.5; } .plank-plan text { font-size: 13px; fill: #2b1c0e; } .plank-plan .side { font-size: 15px; font-weight: 600; text-anchor: middle; fill: currentColor; } .plank-plan .door { fill: currentColor; stroke: none; }
-.tile-size { display: flex; gap: 7pt; align-items: center; margin-bottom: 4pt; } .tile-shape { flex: none; width: 52pt; height: 40pt; } .tile-shape rect { stroke: #55616d; stroke-width: 1; }
+.channel-views { display: grid; grid-template-columns: 1fr 1fr; gap: 6mm; margin-bottom: 6pt; } .tile-size { display: flex; gap: 7pt; align-items: center; margin-bottom: 4pt; } .tile-shape { flex: none; width: 52pt; height: 40pt; } .tile-shape rect { stroke: #55616d; stroke-width: 1; }
 `;
 
 await publish('tiling-spec', `<!DOCTYPE html>
@@ -316,10 +330,24 @@ ${key(['Skyline', 'Limestone Ice', 'Limestone Beige', 'Cortina Stone Avorio', 'C
 <h2 class="page">Where each tile goes: terraces and pool</h2>
 ${outsidePlan}
 ${key(['Limestone Beige', 'Limestone Ash', 'Limestone Ice'])}
-<p class="meta">T13 is on the pool walls and step fronts, which the plan shows only from above. The house is shown for orientation. <strong style="color:#1668c7">Blue line: the open rain channel in the pool deck,</strong> about 28 m long, placed from the aerial photos. It gets a stainless steel cover, level with the tiles. Do not tile over it.</p>
+<p class="meta">T13 is on the pool walls and step fronts, which the plan shows only from above. The house is shown for orientation. <strong style="color:#1668c7">Blue lines: the open rain channels in the pool deck and the west terrace,</strong> ${n(channelLength, 0)} m together. They get stainless steel covers, level with the tiles. Do not tile over them.</p>
 
-<h2 class="page">Rain channel with its steel cover</h2>
-<figure class="render"><img src="images/render-channel.jpg" alt="Computer render by day of the pool deck, with a stainless steel grate over the rain channel, level with the tiles"><figcaption>The cover is ${tiling.channel.metres} stainless steel grates of 13 × 100 cm, level with the tiles. It runs along the deck, behind the sunbeds, and turns to the outer edge of the deck at the barbecue end. It is the only channel in the deck. Its line comes from the aerial photos, so measure it on site.</figcaption></figure>
+<h2 class="page">Rain channels: exact position</h2>
+${channelPlan}
+<p class="meta" style="margin-top:4mm">Red: distance from the tile edge to the middle of the channel. Both long channels are on one line, on a tile joint. Placed from the aerial photos, to about 10 cm, so measure on site before tiling.</p>
+${table(['Channel', 'Measure from', 'To its middle', 'Which joint', 'Length'], [
+  ['West terrace', 'Edge of the terrace on the pool side', '2.17 m', 'The fourth joint: after one narrow row and three full rows', `${n(channel.metres[2])} m, from the end wall to the top step`],
+  ['Pool deck, long part', 'Line between the grey pool border and the beige tiles, on the house side', '2.21 m', 'The same joint', `${n(channel.metres[0])} m, from the foot of the west steps to the corner`],
+  ['Pool deck, short part', 'Line between grey and beige tiles, at the barbecue end of the pool', '2.29 m', 'An upright joint in every second row', `${n(channel.metres[1])} m, from the corner to the outer edge of the deck`],
+], 'tight')}
+<p><strong>In SketchUp:</strong> press T, click the edge in the table, move towards the channel, type the distance (2.21m) and press Enter. That guide is the middle. Draw a rectangle 13 cm wide along it, 6.5 cm on each side, and make it a group. Then raise it 2 mm with Push/Pull and give it a metal colour. The tiles below need no cutting.</p>
+
+<h2 class="page">Rain channels with their steel covers</h2>
+<div class="channel-views">
+<figure class="render"><img src="images/render-channel-both.jpg" alt="Computer render by day from above the west terrace, with the steel grates of both rain channels in one line"><figcaption>Both channels from above bedroom 1, on one line. The west terrace is in front, and the pool deck is below the steps.</figcaption></figure>
+<figure class="render"><img src="images/render-channel.jpg" alt="Computer render by day of the pool deck, with a stainless steel grate over the rain channel, level with the tiles"><figcaption>The corner at the barbecue end of the pool. The grates are level with the tiles.</figcaption></figure>
+</div>
+<p>The covers are ${grates} stainless steel grates of 13 × 100 cm. The deck and the west terrace have no other channels.</p>
 
 ${CATEGORIES.map(([title, text, names], i) => `<h2${[1, 4].includes(i) ? '' : ' class="page"'}>${title}</h2>
 <p style="margin:0">${text}</p>
@@ -477,8 +505,8 @@ ${table(['Area', 'Adhesive', 'Grout', 'Under the tiles', 'Net area'], Object.ent
 </ul>
 <h3>Terraces and steps</h3>
 <ul class="tight">
-<li><strong>Rain channel:</strong> the blue line on the terrace plan. Stop the tiles at both edges. The deck must fall towards it from both sides, by 1.5 to 2%. Trim the row beside the long part, and every second row at the short part.</li>
-<li><strong>Channel cover:</strong> ${tiling.channel.metres} stainless steel grates, 13 × 100 cm and 21 mm high, level with the tiles and never higher. Lay them loose on straight mortar edges, to lift out for cleaning.</li>
+<li><strong>Rain channels:</strong> the blue lines on the terrace plan. Stop the tiles at both edges. The floor must fall towards them from both sides, by 1.5 to 2%. Trim the rows beside them, and every second row at the short part.</li>
+<li><strong>Channel covers:</strong> ${grates} stainless steel grates, 13 × 100 cm and 21 mm high, level with the tiles and never higher. Lay them loose on straight mortar edges, to lift out for cleaning.</li>
 <li><strong>No waterproofing below,</strong> so leave no hollow spots under the tiles.</li>
 <li>Soft joint about every 3 × 3 m (10 m²), and at the house wall and pool edge.</li>
 <li>Do not use Planogel Rheo outside. Its maker excludes outdoor use and places where water is always present.</li>
@@ -505,7 +533,7 @@ ${TILE_GROUPS.map(([group, name]) => `<h3>${name}</h3>\n${priceTable(tileCost[gr
 <h2 class="page">Tiling cost</h2>
 ${table(['Work', 'Quantity', 'Each', 'Cost'], TILE_GROUPS.flatMap(([group]) => tileCost[group].tasks.map((x) => [`${{ indoor: 'Indoor', terraces: 'Terraces', pool: 'Pool' }[group]}: ${x.task[0].toLowerCase()}${x.task.slice(1)}`, `${n(x.quantity)} ${x.unit ?? 'm²'}`, unitEuro(x.each), euro(x.total)])), 'tight')}
 ${table(['Summary', 'Indoor', 'Terraces', 'Pool', 'Basis'], [
-  ['Tiles', ...TILE_GROUPS.map(([g]) => euro(tileCost[g].materials)), 'With cuts and 10% extra whole tiles. Terraces: with the channel cover'],
+  ['Tiles', ...TILE_GROUPS.map(([g]) => euro(tileCost[g].materials)), 'With cuts and 10% extra whole tiles. Terraces: with the channel covers'],
   ['Laying, adhesive and levelling', ...TILE_GROUPS.map(([g]) => euro(tileCost[g].labour)), 'Estimate per m², with 24% VAT'],
   { total: ['Total, VAT included', ...TILE_GROUPS.map(([g]) => euro(tileCost[g].total)), ''] },
   ['Likely range', ...TILE_GROUPS.map(([g]) => rangeOf(tileCost[g])), `${prices.estimateMargin * 100}% either way, except on shop prices`],
@@ -527,8 +555,8 @@ ${table(['Summary', 'Indoor', 'Terraces', 'Pool', 'Basis'], [
 <li><strong>Veranda finish.</strong> Decide whether the open parts should have the R11 finish. Limestone Beige has it only in 60×120.</li>
 <li><strong>Bathroom and toilet walls.</strong> The model tiles them to 3.20 m above the finished floor. About 3.05 m is expected on site, so the bottom row is 60 cm high instead of 75, and 4 to 5 m² less is needed. Do not reduce the order until the screed is in and the height is measured. On the patterned walls, then leave out the 15 cm floor strip or cut one row.</li>
 <li><strong>Bathroom waterproofing.</strong> The heights were measured from bare concrete. If the waterproofing lies on that concrete, below the future screed, the bathroom and toilet floors need a new layer on the screed. That is ${n(sum(tiling.areas.filter((a) => systemOf(a).level), (a) => a.area), 0)} m², about ${hundred(sum(tiling.areas.filter((a) => systemOf(a).level), (a) => a.area) * tiling['new waterproofing'])}, and not in the budget.</li>
-<li><strong>Rain channel in the pool deck.</strong> Its line here comes from the aerial photos. Measure its line, width and depth, and check where it empties. The grates are 12.8 cm wide and need an edge to rest on, so they suit a channel up to about 11 cm wide.</li>
-<li><strong>Steel of the channel cover.</strong> The shop does not state the grade. Ask for AISI 316, because pool salt can leave rust spots on the usual AISI 304. Also ask whether the slots suit bare feet, and buy one grate first to check.</li>
+<li><strong>Rain channels.</strong> Measure the line, width and depth, and check where each one empties. In the photos they look about 12 cm wide, with rough edges. The grates are 12.8 cm wide and need something to rest on, so mortar edges must narrow the opening to about 11 cm.</li>
+<li><strong>Steel of the channel covers.</strong> The shop does not state the grade. Ask for AISI 316, because pool salt can leave rust spots on the usual AISI 304. Also ask whether the slots suit bare feet, and buy one grate first to check.</li>
 <li><strong>Areas and batch.</strong> The areas come from the model, so measure on site first. Order each tile from one production batch, with the spares included.</li>
 </ul>
 
