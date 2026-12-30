@@ -2,8 +2,10 @@ import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import http from 'node:http';
+import net from 'node:net';
 import test from 'node:test';
 import { createApp } from '../server/app.js';
+import { Energy } from '../server/energy.js';
 import { Hub } from '../server/hub.js';
 import { isDue, localParts, startScheduler, sunTimes } from '../server/schedule.js';
 import { isLocalAddress, rpc } from '../server/shelly.js';
@@ -408,35 +410,82 @@ test('the solar extension is hidden until it is switched on', async (t) => {
 
 const readings = (hub) => { const { loads, ...rest } = hub.snapshot().energy; return rest; };
 
+/** A Deye inverter behind its network gateway: answers Modbus TCP requests from a list of registers, in small pieces like a slow line. */
+async function deye(t, registers) {
+  const server = net.createServer((socket) => {
+    socket.on('error', () => {});
+    socket.on('data', (ask) => {
+      const [first, count] = [ask.readUInt16BE(8), ask.readUInt16BE(10)];
+      assert.deepEqual([ask.length, ask[6], ask[7]], [12, 1, 3], 'only reads, from inverter number 1');
+      const known = Array.from({ length: count }, (_, i) => registers[first + i]);
+      const reply = known.includes(undefined) ? Buffer.from([0, 0, 0, 0, 0, 3, 1, 0x83, 2]) : Buffer.concat([Buffer.from([0, 0, 0, 0, 0, 3 + count * 2, 1, 3, count * 2]), ...known.map((v) => Buffer.from([(v >> 8) & 255, v & 255]))]);
+      ask.copy(reply, 0, 0, 2);
+      socket.write(reply.subarray(0, 5));
+      setTimeout(() => socket.write(reply.subarray(5)), 5);
+    });
+  });
+  t.after(() => server.close());
+  return `127.0.0.1:${await listen(server)}`;
+}
+
 test('energy figures come from the meter and the inverter, and gaps are not guessed', async (t) => {
   const rpc = async (address) => {
     if (address !== '192.168.1.90') throw new Error('Device cannot be reached');
     return { 'em:0': { total_act_power: -1500.4 }, 'emdata:0': { total_act: 5000, total_act_ret: 7000 } };
   };
   const { hub, call } = await boot(t, { demo: false, solar, rpc });
-  let reply = { Body: { Data: { Site: { P_PV: 4000, P_Akku: -1000 }, Inverters: { 1: { SOC: 55 } } } } };
-  let port;
-  const inverter = http.createServer((req, res) => {
-    assert.equal(req.url, '/solar_api/v1/GetPowerFlowRealtimeData.fcgi');
-    res.end(JSON.stringify(reply));
-  });
-  port = await listen(inverter);
-  t.after(() => inverter.close());
+  const registers = { 588: 55, 589: 0, 590: -1000, 672: 2500, 673: 1500 };
   assert.equal((await call('PUT', '/api/devices/SM1', { address: '192.168.1.90' })).data.online, true);
   assert.equal(hub.snapshot().energy.home, null);
   assert.match(hub.snapshot().devices.INV1.error, /No address/);
-  hub.addresses()['INV1'] = `127.0.0.1:${port}`;
+  hub.addresses()['INV1'] = await deye(t, registers);
   await hub.refresh();
   assert.deepEqual(readings(hub), { grid: -1500, solar: 4000, battery: -1000, level: 55, home: 1500, car: null, bought: 5000, sold: 7000 });
-  reply = { Body: { Data: { Site: { P_PV: null, P_Akku: null }, Inverters: { 1: {} } } } };
+  Object.assign(registers, { 590: 1800, 672: 0, 673: 0 });
   await hub.refreshDevice('INV1');
-  assert.deepEqual(readings(hub), { grid: -1500, solar: 0, battery: null, level: null, home: 0, car: null, bought: 5000, sold: 7000 });
+  assert.deepEqual(readings(hub), { grid: -1500, solar: 0, battery: 1800, level: 55, home: 300, car: null, bought: 5000, sold: 7000 });
+  delete registers[672];
+  await hub.refreshDevice('INV1');
+  assert.match(hub.snapshot().devices.INV1.error, /refused the reading/);
+  assert.equal(hub.snapshot().energy.solar, null);
+});
+
+test('the car charger hears how much sun is spare, and nothing when the meter is silent', async (t) => {
+  let grid = -2000;
+  let battery = { solar: 6000, battery: -1000, level: 80 };
+  const rpc = async (address) => {
+    if (address === '192.168.1.92') return { 'em:0': { total_act_power: 1400 } };
+    if (grid === null) throw new Error('Device did not answer');
+    return { 'em:0': { total_act_power: grid } };
+  };
+  const heard = [];
+  let accepts = true;
+  const charger = http.createServer((req, res) => {
+    const url = new URL(req.url, 'http://charger');
+    assert.equal(url.pathname, '/api/set');
+    heard.push(JSON.parse(url.searchParams.get('ids')).pGrid);
+    res.end(JSON.stringify(accepts ? { ids: true } : { ids: 'off' }));
+  });
+  t.after(() => charger.close());
+  const energy = new Energy(solar, { rpc, inverter: async () => battery, addresses: () => ({ SM1: '192.168.1.90', SM2: '192.168.1.92', INV1: '192.168.1.91', CAR1: `127.0.0.1:${charger.address().port}` }) });
+  await listen(charger);
+  const told = async () => { heard.length = 0; await energy.refresh(); await energy.tell(); return [heard[0], energy.devices.get('CAR1').error]; };
+  assert.deepEqual(await told(), [-3000, null], 'above its reserve the battery gives way to the car');
+  battery = { ...battery, level: 20 };
+  assert.deepEqual(await told(), [-2000, null], 'below its reserve the battery keeps what it takes');
+  battery = { solar: 0, battery: 900, level: 80 };
+  grid = 0;
+  assert.deepEqual(await told(), [900, null], 'the car slows down when the battery feeds it');
+  accepts = false;
+  assert.match((await told())[1], /HTTP API v2/);
+  grid = null;
+  assert.deepEqual(await told(), [undefined, 'Waiting for a reading from the grid meter']);
 });
 
 test('the solar calculation is close to published yields and its energy adds up', () => {
   const south = monthlyYield(solar.climate, { tilt: 26, azimuth: 0, losses: 0.14 }).reduce((a, b) => a + b);
   assert.ok(Math.abs(south / 1615 - 1) < 0.06, `${south} kWh/kWp, Global Solar Atlas gives 1615`);
-  const none = simulateYear(solar, { batteryKwh: 0 });
+  const none = simulateYear(solar, { batterySize: 0 });
   const { year, covered, months } = simulateYear(solar);
   assert.equal(months.length, DAYS.length);
   assert.ok(Math.abs(year.use - year.house - year.aircon - year.pool - year.car) < 1);

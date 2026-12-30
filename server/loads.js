@@ -64,7 +64,7 @@ export class Loads {
 
   /**
    * Spare power in watts. The battery keeps what it needs until it reaches its reserve.
-   * What the car takes counts as spare: its charger follows the sun by itself and gives way to the heat pumps.
+   * What the car takes counts as spare: its charger takes only what is left over and gives way to the heat pumps.
    */
   spare({ grid, battery, level, car }) {
     if (grid === null) return null;

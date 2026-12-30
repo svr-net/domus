@@ -56,8 +56,9 @@ function halfHours({ lat, global, diffuse }, { tilt, azimuth }) {
  * The car charges on spare sun on the days it is at home. When it falls too far behind, it charges from the grid at night.
  * Pool heating waits for sun for up to three days. After that the grid helps.
  */
-export function simulateYear({ climate, system, use, control }, { panels = system.panels, batteryKwh = system.batteryKwh, houseKwh = use.house, pumpKwh = use.pool, aircon = true, poolHeating = true, covered = true, followSun = true, car = true } = {}) {
+export function simulateYear({ climate, system, use, control }, { panels = system.panels, batterySize = system.batterySize, houseKwh = use.house, pumpKwh = use.pool, aircon = true, poolHeating = true, covered = true, followSun = true, car = true } = {}) {
   const kwp = (panels * system.panelWatts) / 1000;
+  const batteryKwh = batterySize * system.batteryDepth; // what may be used of it
   const share = (weights) => { const total = sum(weights.map((w, m) => w * DAYS[m])); return weights.map((w) => w / total); };
   const spread = (weights) => weights.map((w) => w / sum(weights));
   const house = share(use.houseMonths);

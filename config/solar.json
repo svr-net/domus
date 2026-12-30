@@ -3,7 +3,8 @@
   "devices": [
     { "id": "SM1", "model": "Pro 3EM", "role": "meter", "location": "Main switch panel, on the supply cables" },
     { "id": "SM2", "model": "Pro 3EM", "role": "car", "location": "Main switch panel, on the car charger circuit" },
-    { "id": "INV1", "brand": "Fronius", "model": "Symo GEN24 10.0 Plus", "role": "inverter", "location": "Next to the battery" },
+    { "id": "INV1", "brand": "Deye", "model": "SUN-10K-SG05LP3-EU-SM2", "role": "inverter", "location": "Next to the battery, through its network gateway" },
+    { "id": "CAR1", "brand": "go-e", "model": "Charger Gemini 2.0", "role": "charger", "location": "By the parking place" },
     { "id": "PH1", "model": "1 Gen4", "role": "relay", "location": "Pool plant room. Heat pump contact SW1" },
     { "id": "PH2", "model": "1 Gen4", "role": "relay", "location": "Pool plant room. Heat pump contact SW2" },
     { "id": "AC1", "model": "1 Gen4", "role": "relay", "location": "Corridor, above the ceiling by the unit" },
@@ -33,8 +34,9 @@
     "azimuth": -42,
     "losses": 0.14,
     "inverterKw": 10,
-    "batteryKwh": 12.6,
-    "batteryKw": 5,
+    "batterySize": 16,
+    "batteryDepth": 0.9,
+    "batteryKw": 8,
     "batteryEfficiency": 0.9
   },
   "layout": {
@@ -44,7 +46,7 @@
       { "corner": [470, 431], "offset": [0.4, 0.5], "columns": 2, "rows": 4 },
       { "corner": [708, 547], "offset": [0.31, 0.5], "columns": 1, "rows": 1 }
     ],
-    "strings": [15, 9],
+    "strings": [12, 12],
     "outline": [[123, 315], [1516, 315], [1516, 408], [1553, 408], [1553, 679], [1520, 679], [1520, 839], [119, 839], [119, 679], [84, 679], [84, 408], [123, 408]],
     "areas": [[[135, 422], [333, 422], [333, 820], [135, 820]], [[346, 599], [458, 599], [458, 756], [346, 756]], [[510, 328], [657, 328], [657, 431], [697, 431], [697, 756], [470, 756], [470, 431], [510, 431]], [[708, 547], [821, 547], [821, 756], [708, 756]], [[886, 328], [1117, 328], [1117, 431], [1169, 431], [1169, 820], [833, 820], [833, 431], [886, 431]], [[1180, 599], [1293, 599], [1293, 820], [1180, 820]], [[1306, 422], [1503, 422], [1503, 820], [1306, 820]]],
     "open": [[[350, 328], [454, 328], [454, 586], [350, 586]], [[713, 328], [817, 328], [817, 529], [713, 529]], [[1185, 328], [1289, 328], [1289, 586], [1185, 586]], [[350, 771], [817, 771], [817, 820], [350, 820]], [[140, 328], [329, 328], [329, 407], [140, 407]], [[1310, 328], [1499, 328], [1499, 407], [1310, 407]], [[475, 332], [493, 332], [493, 414], [475, 414]], [[674, 332], [691, 332], [691, 414], [674, 414]], [[839, 332], [868, 332], [868, 414], [839, 414]], [[1133, 332], [1164, 332], [1164, 414], [1133, 414]]]
@@ -121,15 +123,15 @@
     "sell": 0.04
   },
   "costs": {
-    "checked": "26 and 28 December 2026",
-    "batteryPart": 6854,
-    "otherBattery": [9.5, -1390],
-    "backupOption": 1200,
+    "checked": "26, 28 and 30 December 2026",
+    "batteryPart": 2750,
+    "otherBattery": [11.8, -203],
+    "backupOption": 300,
     "solar": [
       ["Solar panels, 450 W class, glass on both sides", "panels", 110, "Estimate", "A 460 W panel was seen at €90 in a Belgian shop"],
-      ["Fronius Symo GEN24 10.0 Plus", 1, 3350, "Shop price", "Greek shops on Skroutz. In Austria €3,199", ["Skroutz", "https://www.skroutz.gr/s/27549302/Fronius-Symo-GEN24-10-0-Plus-Inverter-10000W-610V-Trifasiko.html"]],
-      ["Battery, 12.6 kWh, Fronius Reserva", 1, 6854, "Shop price", "Greece: four modules at €1,390 and the control unit at €1,294. Austrian shops ask €4,989 to €5,269", ["Smart Cover", "https://www.smart-cover.gr/en/product/hv-lifepo4-battery-module-fronius-reserva-battery-module-3-15kwh-102-4v/"]],
-      ["Fronius Smart Meter, three-phase", 1, 250, "Estimate", "Tells the inverter what the house takes"],
+      ["Inverter, Deye SUN-10K-SG05LP3-EU-SM2", 1, 2360, "Shop price", "Greek shops on Skroutz. Check that the current clamps are in the box", ["Skroutz", "https://www.skroutz.gr/s/62568933/deye-sun-10k-sg05lp3-eu-sm2-katharou-imitonou-inverter-ischyos-10000w-trifasiko.html"]],
+      ["Battery, 16 kWh, Deye SE-F16 Max", 1, 2750, "Shop price", "Greece. 10 years of warranty", ["Smart Cover", "https://www.smart-cover.gr/product/bataria-lithiou-lv-deye-se-f16-max-51-2v-314ah-16kwh-lifepo4-ip65/"]],
+      ["Network gateway for the inverter (RS485)", 1, 60, "Estimate", "Lets the app read the inverter"],
       ["Shelly Pro 3EM, 120 A", 1, 157.9, "Shop price", "For the app, with its own energy counters", ["Shelly", "https://www.shelly.com/products/shelly-pro-3em-1"]],
       ["Flat-roof frames with ballast and mats", "panels", 120, "Estimate", "No holes in the waterproofing"],
       ["DC cable, plugs, isolator, surge protection", 1, 700, "Estimate", ""],
@@ -141,10 +143,11 @@
       ["Structural and wind check of the roof", 1, 400, "Estimate", ""]
     ],
     "car": [
-      ["Fronius Wattpilot Flex Home 11 C6, 6 m cable", 1, 980, "Shop price", "Germany, VAT included. Seen from €929", ["Geizhals", "https://geizhals.de/fronius-wattpilot-flex-home-11-c6-a3389032.html"]],
+      ["go-e Charger Gemini 2.0, 11 kW", 1, 800, "Shop price", "Greek shops on Skroutz. It has a socket, no cable", ["Skroutz", "https://www.skroutz.gr/c/4418/stathmos-fortisis/m/73383/Go-e.html"]],
+      ["Charging cable, Type 2, 11 kW, 5 to 7 m", 1, 160, "Estimate", "Not needed if the car comes with one"],
       ["Shelly Pro 3EM, on the charger circuit", 1, 157.9, "Shop price", "Lets the app see the car", ["Shelly", "https://www.shelly.com/products/shelly-pro-3em-1"]],
       ["Own breaker and RCD", 1, 150, "Estimate", "30 mA, type A"],
-      ["Bracket or post, network cable", 1, 120, "Estimate", ""],
+      ["Bracket or post, Wi-Fi at the parking", 1, 120, "Estimate", ""],
       ["Electrician, hours", 5, 49.6, "Estimate", "The supply cable to the parking is taken as in place"],
       ["Certificate and declaration to HEDNO", 1, 100, "Estimate", ""]
     ],
