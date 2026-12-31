@@ -2,7 +2,7 @@
 
 Needs Blender's Python module and Pillow (pip install bpy pillow). Run from the repository root:
     python tools/render-rooms.py [view ...] [--draft]
-Views: living dining entry hall kitchen bedroom wardrobe bathroom night learning bathroom3 box pool terrace deck channel channel-both west fence corner gate plant tank collectors
+Views: living dining entry hall kitchen bedroom wardrobe bathroom night learning bathroom3 box pool terrace deck channel channel-both west fence corner gate parking plant tank collectors
 
 Room, window and door positions are read off plan A2.1 and agree with the owner's SketchUp model
 within 10 cm. Heights, windows, roof, terraces, stairs and pool levels follow that model. Every tile is laid as in the model, from config/tiles.json.
@@ -31,7 +31,7 @@ BEAM, SOFFIT, TOP = 3.42, 3.42, 3.72  # front beam, veranda ceiling, top of the 
 OPENING = HEAD = 2.49  # top of the terrace windows
 SILL, PATIO = 0.50, 2.30  # windows to the patios
 draft = '--draft' in sys.argv
-EDGE = ('fence', 'corner', 'gate')  # the wall and the gate at the edge of the plot
+EDGE = ('fence', 'corner', 'gate', 'parking')  # the wall, the gate and the parking at the edge of the plot
 views = [a for a in sys.argv[1:] if not a.startswith('--')] or ['living', 'dining', 'entry', 'hall', 'kitchen', 'bedroom', 'wardrobe', 'bathroom', 'night', 'learning', 'bathroom3', 'box', 'pool', 'terrace', 'deck', 'west', 'front', *EDGE, *technical.VIEWS, *samples]
 STAIRS = ('stairs-main', 'stairs-west', 'stairs-small', 'stairs-upper', 'stairs-lower')
 CHANNELS = ('channel', 'channel-both')
@@ -2154,7 +2154,8 @@ CAMERAS = {  # position, target (plan units and metres), lens, and a downward sh
     'deck': ((70, 236, 1.8), (900, 178, -0.55), 20),
     'fence': ((1560, -1134, -4.5), (899, -411, -3.9), 23),
     'corner': ((-941, -1681, -6.95), (-799, -1046, -6.95), 25, 0.03),
-    'gate': ((-1026, 590, 0.05), (-705, 665, -0.45), 24, 0.05),
+    'gate': ((-1000, 640, 1.5), (-705, 738, 1.05), 21),
+    'parking': ((-150, 440, 1.7), (-425, 850, 1.15), 26),
     'stairs-main': ((800, 126, 0.55), (930, 280, -0.52), 20),
     'stairs-west': ((655, 246, 1.55), (455, 176, -0.62), 21),
     'stairs-small': ((1490, 22, 0.95), (1612, 320, -0.6), 24),

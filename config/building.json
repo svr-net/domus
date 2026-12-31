@@ -29,6 +29,11 @@
       ["Stone walls along the road and up the lane", "96 m, taken down and built again 1.5 m high with the stones on the plot. About 22 days for a mason and a helper, and a small digger", 8980, 0],
       ["Stone wall beside the gate", "8 m, built the same way", 750, 0]
     ] },
+    { "name": "Parking roof with screens", "what": "Steel frame with a solid roof for two cars, and screens that roll down on all four sides. The charger is counted below", "bar": "Parking roof with screens", "rows": [
+      ["Steel frame and solid roof", "6.1 × 5.5 m. Galvanised and painted steel, insulated roof panels, gutter, concrete feet. Made and fitted by a local workshop", 6300, 0],
+      ["Stronger posts and feet", "So that the frame can take the wind on the screens", 700, 0],
+      ["Six screens", "Mesh fabric in side rails, with a crank. Two at the front, two at the rock, one on each side. About €690 each in the shop, and the fitting", 5200, 0]
+    ] },
     { "name": "Engine room, roof and small works", "what": "Paint, door and shutters of the engine room, gravel on the roof, bathroom floor heating, pantry fans, BBQ basin", "bar": "Engine room, roof and small works", "rows": [
       ["Engine room: walls and ceiling", "Damp-proof paint", 900, 0],
       ["Engine room: floor", "Two coats of epoxy paint in place of tiles", 150, 0, ["BestPrice", "https://www.bestprice.gr/item/2159826775/isomat-durofloor-r-epokseidiko-xrwma-dapedoy-10kg.html"]],

@@ -10,6 +10,7 @@ const read = (name) => JSON.parse(fs.readFileSync(path.join(import.meta.dirname,
 const hundred = (v) => euro(Math.round(v / 100) * 100);
 const budget = wholeBudget();
 const total = budget.reduce((sum, [, cost]) => sum + cost, 0);
+const parking = groups.find((g) => g.name === 'Parking roof with screens');
 const work = groups.reduce((sum, g) => sum + groupCost(g), 0);
 
 /** Cost of single rows in another document, found by the start of their name. */
@@ -78,6 +79,7 @@ await publish('building-work', `<!doctype html><html lang="en"><head><meta chars
 .who td:nth-child(3), .who th:nth-child(3), .sum td:nth-child(3), .sum th:nth-child(3), .work td:last-child, .work th:last-child { text-align: right; } .work { table-layout: fixed; } .work th:nth-child(1) { width: 24%; } .work th:nth-child(3) { width: 12%; } .work th:nth-child(4) { width: 10%; } .work th:nth-child(5) { width: 8%; } .who th:nth-child(1) { width: 25%; } .who th:nth-child(4), .sum th:nth-child(4) { width: 15%; padding-left: 14pt; } .who td:nth-child(4), .sum td:nth-child(4) { padding-left: 14pt; } .sum th:nth-child(1) { width: 25%; }
 .keep h3 { margin-top: 8pt; }
 .edge { grid-template-columns: repeat(3, 1fr); gap: 6mm; }
+.park { grid-template-columns: 1.2fr 1fr; gap: 8mm; margin-bottom: 4mm; } .park h3:first-child { margin-top: 0; }
 </style></head><body>
 <h1>Building work and whole budget</h1>
 <p class="meta">Every part of the house that is counted, what it includes, and in which document the details are. Furniture and fittings come later.</p>
@@ -95,8 +97,8 @@ ${table(['Work', 'What is left', 'Cost', 'Counted in'], [...split('Electrician',
 ${table(['Work', 'What is left', 'Cost', 'Counted in'], split('', plumber).slice(1), 'dense who')}
 
 <h2>Cost of the building work: about ${hundred(work)}</h2>
-<p class="meta" style="max-width:none">Only work that is in no other document. Hours are at €${rate.toFixed(2)} with VAT. A shop’s name links to the price seen online on ${checked}, without delivery to Crete. Estimates are rounded and have to be replaced with quotes.</p>
-${groups.map((g) => `<div class="keep"><h3>${g.name}</h3>\n${groupTable(g)}</div>`).join('\n')}
+<p class="meta" style="max-width:none">Only work that is in no other document. Hours are at €${rate.toFixed(2)} with VAT. A shop’s name links to the price seen online on ${checked}, without delivery to Crete. Estimates are rounded and have to be replaced with quotes. The parking roof is in this sum too, and has its own table under “The parking for two cars”.</p>
+${groups.filter((g) => g !== parking).map((g) => `<div class="keep"><h3>${g.name}</h3>\n${groupTable(g)}</div>`).join('\n')}
 
 <h2 class="page">How the gate and the stone wall are built</h2>
 <div class="cols edge"><figure class="render"><img src="images/render-fence.jpg" alt="Computer render from the road, with the stone wall and the house above"><figcaption><strong>From the road.</strong> Only the stones of the plot, 1.5 m high.</figcaption></figure><figure class="render"><img src="images/render-corner.jpg" alt="Computer render of the round corner with the tree and the stone wall on both sides"><figcaption><strong>The corner.</strong> The tree stays. The same wall goes up the lane to the gate.</figcaption></figure><figure class="render"><img src="images/render-gate.jpg" alt="Computer render of the closed grey car gate beside the stone wall and the meter box"><figcaption><strong>The gate.</strong> Closed grey aluminium, beside a wall of the same stones.</figcaption></figure></div>
@@ -106,7 +108,7 @@ ${groups.map((g) => `<div class="keep"><h3>${g.name}</h3>\n${groupTable(g)}</div
 <li><strong>Along the road:</strong> the stones of the plot, without cement, 1.5 m high.</li>
 <li><strong>At the corner:</strong> the wall goes round in a curve, inside the boundary. It is 1.5 m high there too, so a driver leaving the lane sees the road late. A mirror across the road helps.</li>
 <li><strong>Up the lane:</strong> the same wall, 1.5 m high. The top follows the slope.</li>
-<li><strong>At the gate:</strong> 8 m of the same stone wall, then the sliding gate. The gate opens behind the wall.</li>
+<li><strong>At the gate:</strong> 8 m of the same stone wall, then the sliding gate. The gate opens behind the wall. Cars come in here and park beside the house. Ask the shop about wind, delivery to Crete and full Greek VAT.</li>
 <li><strong>The other two sides:</strong> the old stone walls stay as they are.</li>
 </ul>
 </div><div>
@@ -122,18 +124,37 @@ ${groups.map((g) => `<div class="keep"><h3>${g.name}</h3>\n${groupTable(g)}</div
 <p class="meta" style="max-width:none">The pictures are computer renders, not photos. Besides the stones of the old walls, about 44 m³ of loose stones are needed, and the photos suggest about 35 m³ on the plot. If they run short, 9 m³ more cost about €600 to €800.</p>
 <p class="meta" style="max-width:none">The price of the wall is an estimate: 24 days for a mason and a helper at €280 a day for both, a small digger, and VAT. That is about €93 a metre. ${link('https://anemosananeosis.gr/el/xerolithies23/', 'A Greek article of 2023')} gives up to €10,000 for repairing 100 m of such walls. Ask two local masons for a fixed price a metre.</p>
 
+<h2 class="page">The parking for two cars</h2>
+<div class="cols park"><figure class="render"><img src="images/render-parking.jpg" alt="Computer render of the parking with a solid roof, three screens down, one front screen up, and the car charger on a post"><figcaption>Solid roof, 6.1 × 5.5 m, with screens on all four sides. One front screen is up. The charger is on the front post.</figcaption></figure><div>
+<h3>What it is</h3>
+<ul class="tight">
+<li><strong>Roof:</strong> insulated panels on a steel frame. It keeps off sun, rain and hail.</li>
+<li><strong>Screens:</strong> mesh fabric in side rails. They stop the low sun and most of the dust, and roll up into a box under the roof.</li>
+<li><strong>When to use them:</strong> in July the roof alone keeps the sun off until about 16:30. Then low sun comes in from the house side. The front gets sun until about 9:00.</li>
+<li><strong>Charger:</strong> on the front post, away from the afternoon sun. It is counted once, under “Car charging point”.</li>
+</ul>
+<h3>Wind</h3>
+<ul class="tight">
+<li><strong>Roll the screens up in strong wind.</strong> ${link('https://www.metaform.gr/proionta/katheta-systimata-skiasis/zip-screen-mf/', 'One Greek maker')} gives 50 km/h, or 6 Beaufort, as the limit of its screen. Ask for the limit in writing.</li>
+<li><strong>Strong posts:</strong> at 100 km/h the wind pushes one lowered side screen with about 650 kg. The engineer has to size the posts, their feet and the roof for this.</li>
+</ul>
+</div></div>
+${groupTable(parking)}
+<p class="meta" style="max-width:none">The roof is an estimate for a local steel workshop. For comparison, ${link('https://www.kottakis.com/shop/stegastra-fourousia/skiastra-aytokinitoubt/carportpanel/', 'a 6 × 5 m kit')} costs €3,348, with no wind limit given and a red roof.</p>
+<p class="meta" style="max-width:none">The screens are ${link('https://www.mytenta.gr/%CF%83%CF%85%CF%83%CF%84%CE%B7%CE%BC%CE%B1%CF%84%CE%B1-%CF%84%CE%B5%CE%BD%CF%84%CF%89%CE%BD/%CF%84%CE%B5%CE%BD%CF%84%CE%B5%CF%82-%CE%BA%CE%B1%CE%B8%CE%B5%CF%84%CE%B5%CF%82-%CF%80%CE%BB%CE%B1%CE%B9%CE%BD%CE%B5%CF%82/tenta-katheti-kasetina-me-odigoys-kai-kasoneto/', 'the crank model of an online shop')}. The shop does not say which size its price is for. Screens locked into the rails with a zip and moved by a motor cost about €2,500 more for all six.</p>
+
 <h2 class="page">Not counted</h2>
-<div class="cols"><div>
+<div class="cols edge"><div>
 <h3>Later, with the furniture</h3>
 <ul class="tight">
 <li>Furniture, wardrobes and kitchen</li>
 <li>Baths, basins, toilets, showers, mirrors and bathroom furniture</li>
 <li>Inside doors</li>
-<li>Pergolas</li>
+<li>The pergola at the BBQ, until it is chosen</li>
 </ul>
 <h3>Not wanted</h3>
 <ul class="tight">
-<li>Outside sun screens</li>
+<li>Outside sun screens on the windows</li>
 <li>A separate room for the low-voltage equipment</li>
 <li>Tiles in the engine room and on its stairs</li>
 <li>Render on the low garden walls</li>
@@ -148,6 +169,7 @@ ${groups.map((g) => `<div class="keep"><h3>${g.name}</h3>\n${groupTable(g)}</div
 <li>Delivery to Crete, where a shop price is shown</li>
 <li>A reserve for surprises</li>
 </ul>
+</div><div>
 <h3>Taken as done</h3>
 <ul class="tight">
 <li>Concrete, stairs, plaster, insulated outside walls, windows and front door</li>
@@ -164,7 +186,8 @@ ${groups.map((g) => `<div class="keep"><h3>${g.name}</h3>\n${groupTable(g)}</div
 <li><strong>House water:</strong> how the tank is filled until there is town water, by truck or from a well. 10,000 litres last a family of four about two weeks, at 150 litres a person a day.</li>
 <li><strong>Final meter:</strong> whether it stays in the pillar that is there. The engineer applies for it, with a new certificate from the electrician. The paid connection needs enough power (kVA) for the car charger and the heat pumps.</li>
 <li><strong>Floor height:</strong> about 2 cm from the cement layer to the door frames, for tile and glue. If more, another layer is needed.</li>
-<li><strong>Car gate:</strong> the approved plan has a 3.5 m car entrance in the road wall, and only a 1.5 m opening on the lane. The engineer has to change it before the gate is ordered. An entrance from the road needs road signs, which are not counted. Ask the shop about the wind it can take, delivery to Crete, and whether the price has the full Greek VAT.</li>
+<li><strong>Car gate:</strong> the approved plan has an opening of only 1.5 m on the lane. The engineer has to widen it to 4 m before the gate is ordered, and say whether the approved entrance from the road can be left out.</li>
+<li><strong>Parking roof:</strong> the approved plan has a pergola of this size here. By law a ${link('https://www.cityengineering.gr/texnikes_eidhseis/%CE%BF%CF%81%CE%B9%CF%83%CE%BC%CF%8C%CF%82-%CF%84%CE%B7%CF%82-%CF%80%CE%AD%CF%81%CE%B3%CE%BA%CE%BF%CE%BB%CE%B1%CF%82-%CE%AC%CF%81%CE%B8%CF%81%CE%BF-2-%CF%80%CE%B1%CF%81-60-%CF%84%CE%BF%CF%85/', 'pergola has no solid roof')}, so the engineer has to change the licence and agree to the screens first.</li>
 <li><strong>Stone wall:</strong> the approval for the car entrance allows a fence of up to 1.5 m along the road, and the approved plan shows the wall there and up the first 6 m of the lane. The engineer has to confirm 1.5 m for the rest of the lane, because a stone wall above 1 m needs a building permit here (${link('https://landcheck.gr/el/odigos/perifraxi-oikopedou', 'a guide to the rules')}). Also ask about the thickness and the view at the corner.</li>
 <li><strong>Glass railings:</strong> the length on site, and the height that the engineer asks for.</li>
 <li><strong>Roof insulation:</strong> proof that the 10 cm boards lie under the waterproof coat. The height of the low walls fits, but no photo shows them. If they are missing, add about €5,000.</li>

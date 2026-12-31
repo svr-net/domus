@@ -4,6 +4,7 @@ It is built in metres in its own frame. The origin of that frame is the outer co
 v runs from the road to the house, and height 0 is the road at the corner. `build` then moves everything to the frame of the house.
 """
 import math
+import os
 import random
 
 import bmesh
@@ -146,7 +147,7 @@ def build(r):
     for a, b in zip(path, path[1:]):
         along.append(along[-1] + (b - a).length)
     corner, end = along[5 + 7], along[-1]
-    heights = [(0, 7.0), (along[1], 6.7), (along[2], 4.5), (along[3], 2.7), (along[4], 0.8), (along[4] + 5.5, 0.06), (corner + 1.5, 0), (corner + 32, 2.2), (end, 2.7)]
+    heights = [(0, 8.4), (along[1], 6.7), (along[2], 4.5), (along[3], 2.7), (along[4], 0.8), (along[4] + 5.5, 0.06), (corner + 1.5, 0), (corner + 32, 2.2), (end, 2.7)]
 
     def level(t):
         for (a, za), (b, zb) in zip(heights, heights[1:]):
@@ -184,7 +185,7 @@ def build(r):
     # The gate with a wall of the same stones beside it, at the top of the lane
     d = (path[0] - path[1]).normalized()
     inside = Vector((-d.y, d.x))
-    ground = 7.05
+    ground = 8.55  # the yard is level with the house, as in the approved plan and the drone photos
 
     def beside(t):
         return path[0] + d * (SIDE - t), -d
@@ -201,6 +202,43 @@ def build(r):
     block(spot(SIDE + GATE + 2.05), spot(SIDE + GATE + 0.65), -0.35, 1.05, ground - 0.4, ground + 1.95, plaster)
     block(spot(SIDE + GATE + 1.70), spot(SIDE + GATE + 1.0), -0.365, -0.35, ground + 0.75, ground + 1.55, grey)
 
+    # The parking for two cars, 6.1 x 5.5 m as in the approved plan: steel posts, a solid roof, and screens that roll down on all four sides
+    def box(u0, v0, u1, v1, z0, z1, m=grey):
+        block(Vector((u1, v0)), Vector((u0, v0)), 0, v1 - v0, z0, z1, m)
+    top, under, floor = FLOOR + 2.55, FLOOR + 2.37, FLOOR - 0.06
+    white, lid, cloth = mat('roof panel', (0.72, 0.72, 0.70), 0.5), mat('roof top', (0.16, 0.17, 0.18), 0.5), mat('screen', (0.36, 0.33, 0.29), 0.9)
+    for u in (16.65, 22.50):
+        for v in (20.4, 25.0):
+            box(u, v, u + 0.15, v + 0.15, floor - 0.3, top)
+    for v in (19.75, 20.4, 25.0):
+        box(16.65, v, 22.65, v + 0.15, under, top)
+    for u in (16.65, 19.58, 22.50):
+        box(u, 19.75, u + 0.15, 25.15, under, top)
+    for v in (22.0, 23.5):
+        box(16.75, v, 22.55, v + 0.08, top - 0.08, top)
+    box(16.60, 19.78, 22.70, 25.2, top, top + 0.05, white)
+    box(16.60, 19.78, 22.70, 25.2, top + 0.05, top + 0.09, lid)
+    box(16.60, 19.70, 22.70, 19.78, top - 0.06, top + 0.09, lid)  # gutter
+    for v in (20.42, 25.02):
+        box(19.59, v, 19.71, v + 0.12, floor - 0.3, under)
+
+    def screen(u0, v0, u1, v1, low):
+        box(u0 - 0.055, v0 - 0.055, u1 + 0.055, v1 + 0.055, under - 0.13, under)
+        box(u0, v0, u1, v1, low + 0.04, under - 0.1, cloth)
+        box(u0 - 0.02, v0 - 0.02, u1 + 0.02, v1 + 0.02, low, low + 0.05)
+    for u in (16.71, 22.56):
+        screen(u, 20.55, u + 0.03, 25.0, floor + 0.02)
+    for v, low in ((20.46, 1.45), (25.06, 0.02)):  # one screen at the front is up
+        screen(16.8, v, 19.59, v + 0.03, floor + 0.02)
+        screen(19.71, v, 22.5, v + 0.03, floor + low)
+    box(16.62, 20.2, 16.82, 20.4, FLOOR + 1.02, FLOOR + 1.42, mat('charger', (0.80, 0.80, 0.78), 0.4))
+    box(16.66, 20.185, 16.78, 20.2, FLOOR + 1.20, FLOOR + 1.36, mat('charger light', (0.02, 0.35, 0.16), 0.3))
+    if os.environ.get('DOMUS_CAR'):  # a car from the model, which is not in the repository
+        with bpy.data.libraries.load(os.environ['DOMUS_CAR']) as (_, wanted):
+            wanted.objects = ['car', 'car 2']
+        for o, u in zip(wanted.objects, (18.2, 21.1)):
+            put(o.data).location = (u, 22.85, floor)
+
     # The road, the lane, and the land on both sides
     def strip(points, near, far, m, lift=0.0, steps=8):
         rows = []
@@ -211,7 +249,7 @@ def build(r):
         sheet(rows, m)
     road = [(raw[6] - back * k, 0) for k in (60, 8, 1)] + [(p, level(along[20 + k])) for k, p in enumerate(raw[7:])]
     road += [(raw[-1] + (raw[-1] - raw[-2]).normalized() * k, level(end) + 0.02 * k) for k in (15, 60)]
-    lane = [(path[0] + d * 25, 7.1), (path[0] + d * 2, 7.05)] + [(p, level(along[k])) for k, p in enumerate(raw[:5])] + [(raw[5], 0.06), (raw[5] + turn * 2.9, 0)]
+    lane = [(path[0] + d * 25, 9.0), (path[0] + d * 8, 8.55)] + [(p, level(along[k])) for k, p in enumerate(raw[:5])] + [(raw[5], 0.06), (raw[5] + turn * 2.9, 0)]
     for near, far, m, lift in ((-0.4, 1.1, earth, 0), (0.9, 7.2, asphalt, 0.02), (1.15, 1.27, paint, 0.025), (6.6, 6.72, paint, 0.025), (7.2, 40, field, -0.05)):
         strip(road, near, far, m, lift)
     sheet([[(u, v, -0.03) for v in (-32, -20)] for u in (29.6, 52)], earth)  # where the lane meets the road
@@ -237,10 +275,10 @@ def build(r):
         z = base + 0.75 + 0.12 * min(far, 30) + 0.1 * noise.noise((x * 0.6, y * 0.6, 0))
         if -25.4 < x < 13.7 and 0.2 < y < 25:
             return -1
-        return min(z, FLOOR - 2.35 if y < 12.3 else FLOOR - 0.12 + 1.9 * smooth(25, 26, y) - 1.6 * smooth(18, 26, x))
+        return min(z, FLOOR - 2.35 + 2.2 * smooth(15, 22, x) if y < 12.3 else FLOOR - 0.12 + 1.9 * smooth(25, 26, y) - 0.1 * smooth(18, 26, x))
     step = 0.6
     sheet([[(-75 + i * step, -23 + k * step, land(-75 + i * step, -23 + k * step)) for k in range(125)] for i in range(180)], earth, True)
-    sheet([[(u, v, FLOOR - 0.05 - 1.6 * smooth(18, 26, u)) for v in (12.5, 25.5)] for u in (9, 18, 20, 22, 24, 26)], r.mat('yard', (0.42, 0.42, 0.41), 0.9))
+    sheet([[(u, v, FLOOR - 0.05 - 0.1 * smooth(18, 26, u)) for v in (12.5, 25.5)] for u in (9, 18, 20, 22, 24, 26)], r.mat('yard', (0.42, 0.42, 0.41), 0.9))
     # Walls under the pool and the terrace down to the land
     for u0, v0, u1, v1, z0, z1 in ((-25.6, 0.05, 0, 10, 0, FLOOR - 3.3), (0, 0.85, 13.75, 12.3, 0, FLOOR - 4.2), (0, 0.1, 0.21, 1, 0, FLOOR - 3.35), (0, 0.8, 6.8, 1.6, 0, FLOOR - 3.35),
                                    (-24.25, 1.02, -19.3, 10, 0, FLOOR - 1.04), (-25.53, 2.12, -24.25, 10, 0, FLOOR - 1.04)):
