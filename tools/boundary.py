@@ -1,4 +1,4 @@
-"""The edge of the plot on the pool side: the car gate, the stone wall up the lane and along the road, the slats, the tree on the corner and the land.
+"""The edge of the plot on the pool side: the car gate, the stone wall up the lane and along the road, the tree on the corner and the land.
 
 It is built in metres in its own frame. The origin of that frame is the outer corner of the pool, u runs along the house towards the lane,
 v runs from the road to the house, and height 0 is the road at the corner. `build` then moves everything to the frame of the house.
@@ -11,8 +11,7 @@ import bpy
 from mathutils import Matrix, Vector, noise
 
 FLOOR = 8.7  # finished ground floor above the road at the corner
-STONES, LOW, SLATS = 1.3, 1.0, 4  # height of the stones, height at the corner where the driver has to see, rows of slats
-BAY, CLEAR = 2.0, 3.0  # distance of the posts, length without slats at the corner
+STONES, LOW, CLEAR = 1.5, 1.0, 3.0  # height of the stones, height and length at the corner where the driver has to see
 GATE, SIDE = 4.0, 7.9  # the car gate and the wall beside it
 rnd = random.Random(4)
 
@@ -74,7 +73,7 @@ def build(r):
 
     own, earth = stone(), mat('earth', (0.31, 0.215, 0.15), 1, 0.35, 0.02, 0.9)
     asphalt, paint, core = mat('asphalt', (0.105, 0.10, 0.095), 0.95, 0.10, 0.004, 3), mat('road line', (0.75, 0.75, 0.72), 0.7), mat('gaps', (0.05, 0.045, 0.04), 1)
-    grey, track = mat('slats', (0.075, 0.08, 0.088), 0.42, metal=0.2), mat('lane', (0.37, 0.29, 0.21), 1, 0.25, 0.01, 1.2)
+    grey, track = mat('gate leaf', (0.075, 0.08, 0.088), 0.42, metal=0.2), mat('lane', (0.37, 0.29, 0.21), 1, 0.25, 0.01, 1.2)
     scrub, field, plaster = mat('scrub', (0.20, 0.19, 0.10), 1, 0.5, 0.05, 0.35), mat('field', (0.24, 0.20, 0.11), 1, 0.5, 0.05, 0.5), mat('meter box', (0.42, 0.32, 0.22), 0.95, 0.12, 0.006, 1.1)
     leaf = [mat(f'leaf {k}', c, 0.7) for k, c in enumerate(((0.07, 0.10, 0.035), (0.11, 0.14, 0.06), (0.05, 0.075, 0.03)))]
     shapes = []
@@ -186,17 +185,6 @@ def build(r):
             z += h
 
     wall(end, at, level, tall, lambda t: abs(t - corner) < 2)
-    # Slats along the road. The posts stand between the two rows of stones
-    t = corner + CLEAR
-    while t < end - 0.5:
-        (p, d), z = at(t), level(t + BAY / 2)
-        q, last_bay = at(min(t + BAY, end))[0], t + BAY > end - 0.5
-        block(p - d * 0.035, p + d * 0.035, 0.265, 0.335, z + 0.2, z + 1.83, grey)
-        for k in range(SLATS):
-            block(p + d * 0.035, q - d * 0.035, 0.29, 0.31, z + STONES + 0.03 + k * 0.125, z + STONES + 0.13 + k * 0.125, grey)
-        if last_bay:
-            block(q - d * 0.035, q + d * 0.035, 0.265, 0.335, z + 0.2, z + 1.83, grey)
-        t += BAY
     # The gate with a wall of the same stones beside it, at the top of the lane
     d = (path[0] - path[1]).normalized()
     inside = Vector((-d.y, d.x))
@@ -258,7 +246,7 @@ def build(r):
     sheet([[(-75 + i * step, -23 + k * step, land(-75 + i * step, -23 + k * step)) for k in range(125)] for i in range(180)], earth, True)
     sheet([[(u, v, FLOOR - 0.05 - 1.6 * smooth(18, 26, u)) for v in (12.5, 25.5)] for u in (9, 18, 20, 22, 24, 26)], r.mat('yard', (0.42, 0.42, 0.41), 0.9))
     # Walls under the pool and the terrace down to the land
-    for u0, v0, u1, v1, z0, z1 in ((-25.6, 0.05, 0, 10, 0, FLOOR - 3.3), (0, 0.85, 13.75, 12.3, 0, FLOOR - 4.2)):
+    for u0, v0, u1, v1, z0, z1 in ((-25.6, 0.05, 0, 10, 0, FLOOR - 3.3), (0, 0.85, 13.75, 12.3, 0, FLOOR - 4.2), (0, 0.1, 0.21, 1, 0, FLOOR - 3.35), (0, 0.8, 6.8, 1.6, 0, FLOOR - 3.35)):
         block(Vector((u1, v0)), Vector((u0, v0)), 0, v1 - v0, z0, z1, r.mats['plaster'])
     bush(Vector((22.5, -14.7)), land(22.5, -14.7) - 0.3, 2.9, 72, 2.2)  # the tree on the corner stays
     for u, v, size, seed in ((-22, -8.5, 1.6, 71), (12, -10.5, 1.5, 73), (24, -3, 1.4, 74)):

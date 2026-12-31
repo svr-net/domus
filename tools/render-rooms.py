@@ -31,7 +31,7 @@ BEAM, SOFFIT, TOP = 3.42, 3.42, 3.72  # front beam, veranda ceiling, top of the 
 OPENING = HEAD = 2.49  # top of the terrace windows
 SILL, PATIO = 0.50, 2.30  # windows to the patios
 draft = '--draft' in sys.argv
-EDGE = ('fence', 'corner', 'gate')  # the wall, slats and gate at the edge of the plot
+EDGE = ('fence', 'corner', 'gate')  # the wall and the gate at the edge of the plot
 views = [a for a in sys.argv[1:] if not a.startswith('--')] or ['living', 'dining', 'entry', 'hall', 'kitchen', 'bedroom', 'wardrobe', 'bathroom', 'night', 'learning', 'bathroom3', 'box', 'pool', 'terrace', 'deck', 'west', 'front', *EDGE, *technical.VIEWS, *samples]
 STAIRS = ('stairs-main', 'stairs-west', 'stairs-small', 'stairs-upper', 'stairs-lower')
 CHANNELS = ('channel', 'channel-both')
@@ -43,6 +43,7 @@ DECK = -0.90
 FRONT, PORCH = 837.7, 767.7  # outer faces of the front wall and of the back wall of the laundry terrace
 # Bench, floor and steps of the pool as measured in the photo of the finished concrete: four equal drops of 29 cm below the bench
 WATER, BENCH, POOL = DECK - 0.15, DECK - 0.32, DECK - 1.47
+SPREAD = 4  # watts of soft light in the pool water
 TREADS = 14.4, 30, 45.5  # how far each step comes out from the bench, on three sides
 DEEP = 0.1  # thickness of the ceiling board
 WARM = (1.0, 0.80, 0.58)
@@ -1469,7 +1470,9 @@ def tile_pool_steps():
     def move(axis, v):
         a, b = moves[axis]
         i = min(max(sum(v > x for x in a) - 1, 0), len(a) - 2)
-        return b[i] + (v - a[i]) * (b[i + 1] - b[i]) / (a[i + 1] - a[i])
+        w = b[i] + (v - a[i]) * (b[i + 1] - b[i]) / (a[i + 1] - a[i])
+        near = min(b, key=lambda e: abs(e - w))
+        return near if abs(near - w) < (0.03 if axis == 2 else 0.03 / U) else w  # to the very edge of the step
 
     def cut(k, axis, points):  # each piece shows its own part of a tile of 160 x 80 cm
         w, h = [U if i < 2 else 1 for i in range(3) if i != axis]
@@ -1581,6 +1584,12 @@ def outdoor_lights(plaster, pool):
         me.from_pydata([tuple(P(*p)) for p in ((x0, 62.4, z - 0.043), (x1, 62.4, z - 0.043), (x1, 61.8, z - 0.031), (x0, 61.8, z - 0.031))], [], [(0, 1, 2, 3)])
         me.materials.append(line_mat)
         bpy.context.collection.objects.link(bpy.data.objects.new('poolline', me))
+    # Water spreads part of that light, so the steps below are not black
+    bpy.ops.object.light_add(type='AREA', location=P(988, -31, WATER - 0.03))
+    o = bpy.context.object
+    o.data.shape, o.data.size, o.data.size_y = 'RECTANGLE', 850 * U, 186 * U
+    o.data.energy, o.data.color = SPREAD, (0.72, 0.95, 0.90)
+    o.visible_camera = o.visible_glossy = False
     box(1660, 80, 1660.6, 239, 1.14, 1.18, plaster)
     box(1662, 86, 1663, 228, 1.176, 1.18, lit('bbq', 840, 0.02, 0.2, WARMER))
     # West terrace edge, garden stairs and shower
@@ -1955,9 +1964,9 @@ def exterior(view):
     tile_pool_steps()
     # Overflow edge on the far side and the planter end, with its channel
     box(550.5, -136, 1414, -126, -3.5, WATER - 0.004, pool)
-    box(550.5, -136, 562, 63, -3.5, WATER - 0.004, pool)
+    box(550.5, -126, 562, 63, -3.5, WATER - 0.004, pool)
     box(514, -175, 1426, -164, -3.5, DECK - 0.49, stone)
-    box(514, -175, 525, 63, -3.5, DECK - 0.49, stone)
+    box(514, -164, 525, 63, -3.5, DECK - 0.49, stone)
     box(525, -164, 1426, -136, -2.4, -2.3, pool)
     box(525, -164, 550.5, 63, -2.4, -2.3, pool)
     # The small stairs are built with six steps (drone photo). The model has five, so its tiles there are laid again
@@ -2013,6 +2022,7 @@ def exterior(view):
     box(-66, -59, -57, 61, -3.4, -1.39, plaster)
     box(-66, 77, -57, 411, -3.4, 0.06, plaster)
     box(505, -140, 514, 77, -3.4, DECK, plaster)
+    box(504, -170, 514, -140, -3.4, -1.39, plaster)  # closes the corner beside the pool wall
     box(-57, -59, 505, -49, -3.4, -1.39, plaster)
     box(198, -128, 505, -59, -3.4, -2.06, pave)
     box(190, -138, 514, -128, -3.4, -1.82, plaster)

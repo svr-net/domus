@@ -75,7 +75,7 @@ building.sections.forEach(collect);
 // Each group has one large picture and small details, three equal pictures, or only details. The view from the pool is at the top of the page.
 const GROUPS = [
   ['Outside', 'lead', ['terrace', 'deck', 'west', 'front', 'channel-both']],
-  ['Car gate, stone wall and slats', 'third', ['fence', 'corner', 'gate']],
+  ['Car gate and stone wall', 'third', ['fence', 'corner', 'gate']],
   ['Living, dining, kitchen and entrances', 'lead', ['living', 'dining', 'kitchen', 'entry', 'hall']],
   ['Bedrooms and learning space', 'half', ['bedroom', 'wardrobe', 'learning']],
   ['Bathrooms', 'half', ['bathroom', 'night', 'bathroom3']],

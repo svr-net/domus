@@ -98,29 +98,29 @@ ${table(['Work', 'What is left', 'Cost', 'Counted in'], split('', plumber).slice
 <p class="meta" style="max-width:none">Only work that is in no other document. Hours are at €${rate.toFixed(2)} with VAT. A shop’s name links to the price seen online on ${checked}, without delivery to Crete. Estimates are rounded and have to be replaced with quotes.</p>
 ${groups.map((g) => `<div class="keep"><h3>${g.name}</h3>\n${groupTable(g)}</div>`).join('\n')}
 
-<h2 class="page">How the gate and the fence are built</h2>
-<div class="cols edge"><figure class="render"><img src="images/render-fence.jpg" alt="Computer render from the road, with the stone wall and four rows of grey slats, and the house above"><figcaption><strong>From the road.</strong> The stones of the plot, with grey slats on top.</figcaption></figure><figure class="render"><img src="images/render-corner.jpg" alt="Computer render of the round corner with the tree, slats along the road and stones only up the lane"><figcaption><strong>The corner.</strong> The tree stays. Stones only go up the lane to the gate.</figcaption></figure><figure class="render"><img src="images/render-gate.jpg" alt="Computer render of the closed grey car gate beside the stone wall and the meter box"><figcaption><strong>The gate.</strong> Closed grey aluminium, beside a wall of the same stones.</figcaption></figure></div>
+<h2 class="page">How the gate and the stone wall are built</h2>
+<div class="cols edge"><figure class="render"><img src="images/render-fence.jpg" alt="Computer render from the road, with the stone wall and the house above"><figcaption><strong>From the road.</strong> Only the stones of the plot, 1.5 m high.</figcaption></figure><figure class="render"><img src="images/render-corner.jpg" alt="Computer render of the round corner with the tree and the stone wall on both sides"><figcaption><strong>The corner.</strong> The tree stays. The same wall goes up the lane to the gate.</figcaption></figure><figure class="render"><img src="images/render-gate.jpg" alt="Computer render of the closed grey car gate beside the stone wall and the meter box"><figcaption><strong>The gate.</strong> Closed grey aluminium, beside a wall of the same stones.</figcaption></figure></div>
 <div class="cols"><div>
 <h3>What goes where</h3>
 <ul class="tight">
-<li><strong>Along the road:</strong> the stones of the plot, without cement, 1.3 m high. Grey slats on top, 1.8 m in all.</li>
-<li><strong>At the corner:</strong> the wall goes round in a curve, inside the boundary. For the last 3 m there are no slats and the stones are 1 m high, so that a driver leaving the lane sees the road.</li>
-<li><strong>Up the lane:</strong> stones only, 1.3 m high. The top follows the slope.</li>
+<li><strong>Along the road:</strong> the stones of the plot, without cement, 1.5 m high.</li>
+<li><strong>At the corner:</strong> the wall goes round in a curve, inside the boundary. For the last 3 m the stones are only 1 m high, so that a driver leaving the lane sees the road.</li>
+<li><strong>Up the lane:</strong> the same wall, 1.5 m high. The top follows the slope.</li>
 <li><strong>At the gate:</strong> 8 m of the same stone wall, then the sliding gate. The gate opens behind the wall.</li>
 <li><strong>The other two sides:</strong> the old stone walls stay as they are.</li>
 </ul>
 </div><div>
-<h3>Posts and slats</h3>
+<h3>How the wall is built</h3>
 <ul class="tight">
-<li><strong>28 galvanised steel posts, one every 2 m,</strong> hidden between the stones. The wall has to be about 60 cm thick.</li>
-<li><strong>Foot:</strong> concrete, 65 × 100 cm and 35 cm deep, under the wall. The stones on it help to hold the post. No concrete pillar is needed above the ground.</li>
-<li><strong>Slats:</strong> four rows of 100 mm aluminium, about 2 cm thick, with gaps of 2.5 cm.</li>
-<li><strong>Wind:</strong> sized for gusts of 155 km/h in a first calculation. The engineer has to confirm it.</li>
-<li><strong>To save more:</strong> pour the feet on the same day as the driveway, so that one concrete truck serves both.</li>
+<li><strong>Taken down and built again:</strong> the old walls are low and partly fallen. A 1.5 m wall without cement has to start from the ground.</li>
+<li><strong>Thickness:</strong> about 75 cm at the bottom and 45 cm at the top, with both faces leaning in a little. The engineer has to confirm it, also for earthquakes.</li>
+<li><strong>Long stones</strong> go through from one face to the other, and the biggest ones go to the bottom and the ends.</li>
+<li><strong>Gaps:</strong> fill them with small stones on the garden side, so that fewer animals live in the wall.</li>
+<li><strong>No care needed:</strong> nothing to paint, oil or water.</li>
 </ul>
 </div></div>
-<p class="meta" style="max-width:none">The pictures are computer renders, not photos. The walls need about 32 m³ of loose stones, and the photos suggest about 35 m³ on the plot. If they run short, the wall stays lower and gets one more row of slats.</p>
-<p class="meta" style="max-width:none">The prices were compared with official Greek price lists: ${link('https://www.crete.gov.gr/wp-content/uploads/2025/06/%CE%A4%CE%99%CE%9C%CE%9F%CE%9B%CE%8C%CE%93%CE%99%CE%9F-%CE%9C%CE%95%CE%9B%CE%95%CE%A4%CE%97%CE%A3-1.pdf', 'concrete, Region of Crete, 2025')}, ${link('https://softwaypro.gr/%CF%84%CE%B9%CE%BC%CE%AD%CF%82-%CE%B1%CE%BD%CE%B1%CE%B8%CE%B5%CF%89%CF%81%CE%AE%CF%83%CE%B5%CE%B9%CF%82/%CF%84%CE%B9%CE%BC%CE%AD%CF%82-%CE%AC%CF%81%CE%B8%CF%81%CF%89%CE%BD-%CE%BD%CE%B5%CF%84/', 'steel and digging, national list')} and ${link('https://egnatia.eu/wp-content/uploads/2023/08/05_6060_promel.pdf', 'stones without cement, road works, 2023')}. 18% for the contractor and VAT were added.</p>
+<p class="meta" style="max-width:none">The pictures are computer renders, not photos. Besides the stones of the old walls, about 41 m³ of loose stones are needed, and the photos suggest about 35 m³ on the plot. If they run short, 6 to 7 m³ more cost about €400 to €600.</p>
+<p class="meta" style="max-width:none">The price of the wall is an estimate: 22 days for a mason and a helper at €280 a day for both, a small digger, and VAT. That is about €93 a metre. ${link('https://anemosananeosis.gr/el/xerolithies23/', 'A Greek article of 2023')} gives up to €10,000 for repairing 100 m of such walls. Ask two local masons for a fixed price a metre.</p>
 
 <h2 class="page">Not counted</h2>
 <div class="cols"><div>
@@ -165,7 +165,7 @@ ${groups.map((g) => `<div class="keep"><h3>${g.name}</h3>\n${groupTable(g)}</div
 <li><strong>Final meter:</strong> whether it stays in the pillar that is there. The engineer applies for it, with a new certificate from the electrician. The paid connection needs enough power (kVA) for the car charger and the heat pumps.</li>
 <li><strong>Floor height:</strong> about 2 cm from the cement layer to the door frames, for tile and glue. If more, another layer is needed.</li>
 <li><strong>Car gate:</strong> its place and width against the approved plan, with the engineer, before it is ordered. Ask the shop about the wind it can take, delivery to Crete, and whether the price has the full Greek VAT.</li>
-<li><strong>Fence:</strong> its height, approval, posts and feet, with the engineer. Measure how thick the old wall is, and ask a mason how far the stones go and for a price. ${link('https://landcheck.gr/el/odigos/perifraxi-oikopedou', 'A guide to the rules')} gives 3 m in total, of which at most 1.5 m may be solid. This fence has 1.8 m, with 1.3 m of stone.</li>
+<li><strong>Stone wall:</strong> its height, thickness and approval, with the engineer. ${link('https://landcheck.gr/el/odigos/perifraxi-oikopedou', 'A guide to the rules')} gives at most 1.5 m for a solid wall. It is measured from the higher ground beside the wall, but along a street from the street. Outside a town plan, a stone wall above 1 m needs a building permit, not only the approval for small works.</li>
 <li><strong>Glass railings:</strong> the length on site, and the height that the engineer asks for.</li>
 <li><strong>Roof insulation:</strong> proof that the 10 cm boards lie under the waterproof coat. The height of the low walls fits, but no photo shows them. If they are missing, add about €5,000.</li>
 <li><strong>A fixed price for each line</strong> from the electrician, the plumber, the painter and the ceiling builder.</li>
