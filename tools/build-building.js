@@ -119,8 +119,8 @@ ${groups.map((g) => `<div class="keep"><h3>${g.name}</h3>\n${groupTable(g)}</div
 <li><strong>No care needed:</strong> nothing to paint, oil or water.</li>
 </ul>
 </div></div>
-<p class="meta" style="max-width:none">The pictures are computer renders, not photos. Besides the stones of the old walls, about 41 m³ of loose stones are needed, and the photos suggest about 35 m³ on the plot. If they run short, 6 to 7 m³ more cost about €400 to €600.</p>
-<p class="meta" style="max-width:none">The price of the wall is an estimate: 22 days for a mason and a helper at €280 a day for both, a small digger, and VAT. That is about €93 a metre. ${link('https://anemosananeosis.gr/el/xerolithies23/', 'A Greek article of 2023')} gives up to €10,000 for repairing 100 m of such walls. Ask two local masons for a fixed price a metre.</p>
+<p class="meta" style="max-width:none">The pictures are computer renders, not photos. Besides the stones of the old walls, about 44 m³ of loose stones are needed, and the photos suggest about 35 m³ on the plot. If they run short, 9 m³ more cost about €600 to €800.</p>
+<p class="meta" style="max-width:none">The price of the wall is an estimate: 24 days for a mason and a helper at €280 a day for both, a small digger, and VAT. That is about €93 a metre. ${link('https://anemosananeosis.gr/el/xerolithies23/', 'A Greek article of 2023')} gives up to €10,000 for repairing 100 m of such walls. Ask two local masons for a fixed price a metre.</p>
 
 <h2 class="page">Not counted</h2>
 <div class="cols"><div>
@@ -164,8 +164,8 @@ ${groups.map((g) => `<div class="keep"><h3>${g.name}</h3>\n${groupTable(g)}</div
 <li><strong>House water:</strong> how the tank is filled until there is town water, by truck or from a well. 10,000 litres last a family of four about two weeks, at 150 litres a person a day.</li>
 <li><strong>Final meter:</strong> whether it stays in the pillar that is there. The engineer applies for it, with a new certificate from the electrician. The paid connection needs enough power (kVA) for the car charger and the heat pumps.</li>
 <li><strong>Floor height:</strong> about 2 cm from the cement layer to the door frames, for tile and glue. If more, another layer is needed.</li>
-<li><strong>Car gate:</strong> the approved plan has a 3.5 m car entrance in the road wall, and only a 1.5 m opening on the lane. The engineer has to change it before the gate is ordered. Ask the shop about the wind it can take, delivery to Crete, and whether the price has the full Greek VAT.</li>
-<li><strong>Stone wall:</strong> the approved plan shows one along the road and up the first 6 m of the lane, but gives no height. The engineer has to confirm 1.5 m there, the rest of the lane, the thickness and the view at the corner. ${link('https://landcheck.gr/el/odigos/perifraxi-oikopedou', 'A guide to the rules')} gives at most 1.5 m for a solid wall, measured from the street along a street. Outside a town plan, a stone wall above 1 m needs a building permit.</li>
+<li><strong>Car gate:</strong> the approved plan has a 3.5 m car entrance in the road wall, and only a 1.5 m opening on the lane. The engineer has to change it before the gate is ordered. An entrance from the road needs road signs, which are not counted. Ask the shop about the wind it can take, delivery to Crete, and whether the price has the full Greek VAT.</li>
+<li><strong>Stone wall:</strong> the approval for the car entrance allows a fence of up to 1.5 m along the road, and the approved plan shows the wall there and up the first 6 m of the lane. The engineer has to confirm 1.5 m for the rest of the lane, because a stone wall above 1 m needs a building permit here (${link('https://landcheck.gr/el/odigos/perifraxi-oikopedou', 'a guide to the rules')}). Also ask about the thickness and the view at the corner.</li>
 <li><strong>Glass railings:</strong> the length on site, and the height that the engineer asks for.</li>
 <li><strong>Roof insulation:</strong> proof that the 10 cm boards lie under the waterproof coat. The height of the low walls fits, but no photo shows them. If they are missing, add about €5,000.</li>
 <li><strong>A fixed price for each line</strong> from the electrician, the plumber, the painter and the ceiling builder.</li>

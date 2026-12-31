@@ -134,7 +134,8 @@ def build(r):
         put(me)
 
     # The line of the wall: down the lane from the gate, round the corner, and along the road
-    raw = [Vector(p) for p in ((26.94, 9.55), (27.57, 5.01), (28.50, -2.72), (29.24, -8.91), (30.46, -16.40), (30.89, -22.36), (30.13, -24.21), (25.66, -22.56), (17.22, -18.10), (9.06, -15.22), (6.31, -14.24), (-0.13, -13.04), (-25.5, -12.5))]
+    raw = [Vector(p) for p in ((26.94, 9.55), (27.57, 5.01), (28.50, -2.72), (29.24, -8.91), (30.46, -16.40), (30.89, -22.36), (30.13, -24.21), (25.66, -22.56), (17.22, -18.10), (9.06, -15.22), (6.31, -14.24), (-0.13, -13.04),
+                                  (-4.4, -12.7), (-9.7, -12.45), (-15.2, -12.4), (-23.8, -12.75), (-31.0, -13.5))]
     turn, back, bow = (raw[5] - raw[4]).normalized(), (raw[7] - raw[6]).normalized(), 1.66  # the point of the plot becomes a curve
     p0, p1 = raw[5] - turn * bow * math.tan(math.radians(13.25)), raw[6] + back * bow * math.tan(math.radians(44))
     middle = p0 + Vector((turn.y, -turn.x)) * bow
@@ -145,7 +146,7 @@ def build(r):
     for a, b in zip(path, path[1:]):
         along.append(along[-1] + (b - a).length)
     corner, end = along[5 + 7], along[-1]
-    heights = [(0, 7.0), (along[1], 6.7), (along[2], 4.5), (along[3], 2.7), (along[4], 0.8), (along[4] + 5.5, 0.06), (corner + 1.5, 0), (corner + 32, 2.2), (end, 2.6)]
+    heights = [(0, 7.0), (along[1], 6.7), (along[2], 4.5), (along[3], 2.7), (along[4], 0.8), (along[4] + 5.5, 0.06), (corner + 1.5, 0), (corner + 32, 2.2), (end, 2.7)]
 
     def level(t):
         for (a, za), (b, zb) in zip(heights, heights[1:]):
