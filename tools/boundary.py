@@ -90,10 +90,10 @@ def build(r):
         me.materials.append(own)
         shapes.append(me)
 
-    def rock(at, z, size, turn=0.0, loose=False):
+    def rock(at, z, size, turn=0.0):
         o = put(rnd.choice(shapes))
         o.location, o.scale = (at.x, at.y, z), size
-        o.rotation_euler = [rnd.uniform(-3, 3) for _ in range(3)] if loose else (rnd.uniform(-0.09, 0.09), rnd.uniform(-0.09, 0.09), rnd.uniform(-0.09, 0.09) + rnd.choice((0, math.pi)) + turn)
+        o.rotation_euler = (rnd.uniform(-0.09, 0.09), rnd.uniform(-0.09, 0.09), rnd.uniform(-0.09, 0.09) + rnd.choice((0, math.pi)) + turn)
 
     def block(a, b, off0, off1, z0, z1, m):
         """A straight piece between two points, from off0 to off1 behind its outer face."""
@@ -257,11 +257,6 @@ def build(r):
     step = 0.6
     sheet([[(-75 + i * step, -23 + k * step, land(-75 + i * step, -23 + k * step)) for k in range(125)] for i in range(180)], earth, True)
     sheet([[(u, v, FLOOR - 0.05 - 1.6 * smooth(18, 26, u)) for v in (12.5, 25.5)] for u in (9, 18, 20, 22, 24, 26)], r.mat('yard', (0.42, 0.42, 0.41), 0.9))
-    for _ in range(900):
-        t = rnd.uniform(0, end)
-        p, e = at(t)
-        q, s = p + Vector((e.y, -e.x)) * (0.75 + abs(rnd.gauss(0, 1.2))), rnd.uniform(0.12, 0.38)
-        rock(q, land(q.x, q.y) + s * 0.15, (s, s * 0.8, s * 0.6), loose=True)
     # Walls under the pool and the terrace down to the land
     for u0, v0, u1, v1, z0, z1 in ((-25.6, 0.05, 0, 10, 0, FLOOR - 3.3), (0, 0.85, 13.75, 12.3, 0, FLOOR - 4.2)):
         block(Vector((u1, v0)), Vector((u0, v0)), 0, v1 - v0, z0, z1, r.mats['plaster'])

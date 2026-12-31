@@ -1876,6 +1876,7 @@ def exterior(view):
     for col in house['plan']['columns']:
         (x0, y0), (x1, y1) = col[0], col[2]
         box(x0, y0, x1, y1, 0, BEAM, plaster)
+        box(x0, y1, x1, 414.5, BEAM, TOP - 0.001, plaster)  # the beam from the column back to the house
     box(123.6, 316, 1518, 344, BEAM, TOP, plaster)
     # Roof over the living and learning verandas. The bedroom terraces are open
     for x0, x1 in ((471, 697), (835, 1170)):
