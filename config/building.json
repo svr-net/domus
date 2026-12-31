@@ -26,11 +26,11 @@
       ["Glass railings with marble tops", "26.4 m, as in the SketchUp model", 5900, 0],
       ["Car gate with motor", "Sliding, 4 m, closed grey aluminium, two remote controls. Without posts", 1239, 0, ["Casanoov", "https://www.casanoov.gr/hlektrikh-syromenh-porta-4m-eiger-400c160-mhxanokinhto-ranger-c300/"]],
       ["Posts, base and fitting for the gate", "Concrete base for the rail, two posts, render on the meter box", 600, 0],
-      ["Closed wall beside the gate", "8 m, 1.6 m high, €200 a metre. Blocks, foundation and earth-coloured render", 1600, 0],
-      ["Stone wall up the lane", "32 m, raised to 1.3 m with the stones on the plot, €30 a metre", 960, 0],
-      ["Stone wall along the road", "57 m, 1 m high, the same stones sorted again, €22 a metre", 1250, 0],
-      ["Pillars for the slats", "28 inside the stone wall, €176 each, with foot and galvanised post", 4930, 0],
-      ["Grey aluminium slats, fitted", "54 m in six rows: 324 m at about €6.45, and €650 for fitting", 2740, 0]
+      ["Stone walls along the road and up the lane", "89 m, raised to 1.3 m with the stones on the plot, €30 a metre", 2670, 0],
+      ["Stone wall beside the gate", "8 m, 1.45 m high, built the same way, €60 a metre", 480, 0],
+      ["Steel posts for the slats", "28 galvanised posts of 2 m, 70 × 70 × 3 mm: ten 6 m bars", 980, 0, ["E-Metalshop", "https://www.e-metalshop.gr/sidera-1/koilodokoi/koilodokos-70x70x3mm-galbanize-6m"]],
+      ["Concrete feet for the posts", "28 inside the wall, €85 each, with digging and setting the post", 2380, 0],
+      ["Grey aluminium slats, fitted", "54 m in four rows: 216 m at about €6.45, and €500 for fitting", 1900, 0]
     ] },
     { "name": "Engine room, roof and small works", "what": "Paint, door and shutters of the engine room, gravel on the roof, bathroom floor heating, pantry fans, BBQ basin", "bar": "Engine room, roof and small works", "rows": [
       ["Engine room: walls and ceiling", "Damp-proof paint", 900, 0],

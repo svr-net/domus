@@ -2,7 +2,7 @@
 
 Needs Blender's Python module and Pillow (pip install bpy pillow). Run from the repository root:
     python tools/render-rooms.py [view ...] [--draft]
-Views: living dining entry hall kitchen bedroom wardrobe bathroom night learning bathroom3 box pool terrace deck channel channel-both west plant tank collectors
+Views: living dining entry hall kitchen bedroom wardrobe bathroom night learning bathroom3 box pool terrace deck channel channel-both west fence corner gate plant tank collectors
 
 Room, window and door positions are read off plan A2.1 and agree with the owner's SketchUp model
 within 10 cm. Heights, windows, roof, terraces, stairs and pool levels follow that model. Every tile is laid as in the model, from config/tiles.json.
@@ -14,6 +14,7 @@ Heights are in metres above the finished ground floor, which is 0.15 m above lev
 import json, math, os, random, sys, tempfile
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bpy
+import boundary
 import technical
 import textures
 from bpy_extras.object_utils import world_to_camera_view
@@ -30,10 +31,11 @@ BEAM, SOFFIT, TOP = 3.42, 3.42, 3.72  # front beam, veranda ceiling, top of the 
 OPENING = HEAD = 2.49  # top of the terrace windows
 SILL, PATIO = 0.50, 2.30  # windows to the patios
 draft = '--draft' in sys.argv
-views = [a for a in sys.argv[1:] if not a.startswith('--')] or ['living', 'dining', 'entry', 'hall', 'kitchen', 'bedroom', 'wardrobe', 'bathroom', 'night', 'learning', 'bathroom3', 'box', 'pool', 'terrace', 'deck', 'west', 'front', *technical.VIEWS, *samples]
+EDGE = ('fence', 'corner', 'gate')  # the wall, slats and gate at the edge of the plot
+views = [a for a in sys.argv[1:] if not a.startswith('--')] or ['living', 'dining', 'entry', 'hall', 'kitchen', 'bedroom', 'wardrobe', 'bathroom', 'night', 'learning', 'bathroom3', 'box', 'pool', 'terrace', 'deck', 'west', 'front', *EDGE, *technical.VIEWS, *samples]
 STAIRS = ('stairs-main', 'stairs-west', 'stairs-small', 'stairs-upper', 'stairs-lower')
 CHANNELS = ('channel', 'channel-both')
-OUTSIDE = ('pool', 'terrace', 'deck', 'west', 'front', 'front-day', *CHANNELS, *STAIRS)
+OUTSIDE = ('pool', 'terrace', 'deck', 'west', 'front', 'front-day', *CHANNELS, *STAIRS, *EDGE)
 outside = False
 evening = False  # house lights dimmed for the evening
 night = False  # only the light under the basins
@@ -1331,6 +1333,16 @@ def dusk(w):
     nt.nodes['Background'].inputs[1].default_value = 0.05
 
 
+def noon(w):
+    """Sky by day, pale at the horizon."""
+    nt = w.node_tree
+    co, sep, ramp = (nt.nodes.new(n) for n in ('ShaderNodeTexCoord', 'ShaderNodeSeparateXYZ', 'ShaderNodeValToRGB'))
+    nt.links.new(co.outputs['Generated'], sep.inputs[0]); nt.links.new(sep.outputs['Z'], ramp.inputs[0]); nt.links.new(ramp.outputs[0], nt.nodes['Background'].inputs[0])
+    e = ramp.color_ramp.elements
+    e[0].color, e[1].position, e[1].color = (0.62, 0.76, 0.93, 1), 0.55, (0.13, 0.30, 0.68, 1)
+    nt.nodes['Background'].inputs[1].default_value = 0.8
+
+
 def water():
     m = glass().copy()
     m.name = 'water'
@@ -1970,16 +1982,19 @@ def exterior(view):
     box(198, -128, 505, -59, -3.4, -2.06, pave)
     box(190, -138, 514, -128, -3.4, -1.82, plaster)
     box(190, -128, 198, -59, -3.4, -1.82, plaster)
-    for a in ((-6000, -9000, 9000, -118), (-6000, -49, 9000, 9000), (-6000, -118, -128.5, -49), (194, -118, 9000, -49)):  # open at the lower stairs
-        box(*a, -3.0, -2.6, soil)
-    box(-138, -3000, 2400, -181, -2.6, -1.94, mat('lawn', (0.07, 0.13, 0.04), 1))
-    box(-138, -181, 514, -138, -2.6, -1.94, mat('lawn', (0.07, 0.13, 0.04), 1))
-    box(-3000, -3000, -138, 411, -2.6, -2.2, mat('gravel', (0.34, 0.27, 0.22), 1))
-    for a in ((-900, 411, 84, 1300), (1556, 440, 2400, 1300)):
-        box(*a, -2.6, -0.04, mat('concrete', (0.42, 0.42, 0.41), 0.9))
-    for i in range(6):
-        olive(-560 - i * 170, 480 + (i % 3) * 90, -2.4, 1.8, 10 + i)
-        olive(2150 + i * 150, 380 + (i % 3) * 110, -2.0, 1.8, 20 + i)
+    if view in ('deck', 'channel-both', *EDGE):  # the views that show the edge of the plot
+        boundary.build(sys.modules[__name__])
+    else:
+        for a in ((-6000, -9000, 9000, -118), (-6000, -49, 9000, 9000), (-6000, -118, -128.5, -49), (194, -118, 9000, -49)):  # open at the lower stairs
+            box(*a, -3.0, -2.6, soil)
+        box(-138, -3000, 2400, -181, -2.6, -1.94, mat('lawn', (0.07, 0.13, 0.04), 1))
+        box(-138, -181, 514, -138, -2.6, -1.94, mat('lawn', (0.07, 0.13, 0.04), 1))
+        box(-3000, -3000, -138, 411, -2.6, -2.2, mat('gravel', (0.34, 0.27, 0.22), 1))
+        for a in ((-900, 411, 84, 1300), (1556, 440, 2400, 1300)):
+            box(*a, -2.6, -0.04, mat('concrete', (0.42, 0.42, 0.41), 0.9))
+        for i in range(6):
+            olive(-560 - i * 170, 480 + (i % 3) * 90, -2.4, 1.8, 10 + i)
+            olive(2150 + i * 150, 380 + (i % 3) * 110, -2.0, 1.8, 20 + i)
     outdoor_lights(plaster, pool)
 
 
@@ -2092,6 +2107,9 @@ CAMERAS = {  # position, target (plan units and metres), lens, and a downward sh
     'channel': ((1601, 108, 0.62), (1440, 190, -0.86), 24),
     'west': ((-250, -205, 6.6), (95, 125, -1.2), 20),
     'deck': ((70, 236, 1.8), (900, 178, -0.55), 20),
+    'fence': ((1560, -1134, -4.5), (899, -411, -3.9), 23),
+    'corner': ((-941, -1681, -6.95), (-799, -1046, -6.95), 25, 0.03),
+    'gate': ((-1026, 590, 0.05), (-705, 665, -0.45), 24, 0.05),
     'stairs-main': ((800, 126, 0.55), (930, 280, -0.52), 20),
     'stairs-west': ((655, 246, 1.55), (455, 176, -0.62), 21),
     'stairs-small': ((1490, 22, 0.95), (1612, 320, -0.6), 24),
@@ -2162,7 +2180,7 @@ def setup(view):
     w.node_tree.nodes['Background'].inputs[0].default_value = (*sky, 1)
     w.node_tree.nodes['Background'].inputs[1].default_value = power
     sc.world = w
-    if view in ('front-day', *CHANNELS):  # by day: sun from the pool side, lamps off
+    if view in ('front-day', *CHANNELS, *EDGE):  # by day: sun from the pool side, lamps off
         for o in bpy.data.objects:
             if o.type == 'LIGHT':
                 o.data.energy = 0
@@ -2174,6 +2192,8 @@ def setup(view):
         bpy.ops.object.light_add(type='SUN', rotation=(math.radians(38), 0, math.radians(200)))
         bpy.context.object.data.energy, bpy.context.object.data.angle, bpy.context.object.data.color = 4.2, 0.01, (1, 0.93, 0.82)
         sc.view_settings.exposure = -0.35 if view in CHANNELS else -0.05  # pale tiles in full sun
+        if view in EDGE:
+            noon(w)
     elif outside:
         dusk(w)
         sc.view_settings.exposure = 4.5 if view == 'stairs-lower' else 3.9  # that flight lies between two walls
