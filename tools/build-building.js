@@ -76,6 +76,8 @@ const groupTable = (g) => table(['Work', 'What is counted', 'Parts and hours', '
 
 await publish('building-work', `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Building work and whole budget</title><style>${STYLE}
 .who td:nth-child(3), .who th:nth-child(3), .sum td:nth-child(3), .sum th:nth-child(3), .work td:last-child, .work th:last-child { text-align: right; } .work { table-layout: fixed; } .work th:nth-child(1) { width: 24%; } .work th:nth-child(3) { width: 12%; } .work th:nth-child(4) { width: 10%; } .work th:nth-child(5) { width: 8%; } .who th:nth-child(1) { width: 25%; } .who th:nth-child(4), .sum th:nth-child(4) { width: 15%; padding-left: 14pt; } .who td:nth-child(4), .sum td:nth-child(4) { padding-left: 14pt; } .sum th:nth-child(1) { width: 25%; }
+.keep h3 { margin-top: 8pt; }
+.edge { grid-template-columns: repeat(3, 1fr); gap: 6mm; }
 </style></head><body>
 <h1>Building work and whole budget</h1>
 <p class="meta">Every part of the house that is counted, what it includes, and in which document the details are. Furniture and fittings come later.</p>
@@ -95,6 +97,30 @@ ${table(['Work', 'What is left', 'Cost', 'Counted in'], split('', plumber).slice
 <h2>Cost of the building work: about ${hundred(work)}</h2>
 <p class="meta" style="max-width:none">Only work that is in no other document. Hours are at €${rate.toFixed(2)} with VAT. A shop’s name links to the price seen online on ${checked}, without delivery to Crete. Estimates are rounded and have to be replaced with quotes.</p>
 ${groups.map((g) => `<div class="keep"><h3>${g.name}</h3>\n${groupTable(g)}</div>`).join('\n')}
+
+<h2 class="page">How the gate and the fence are built</h2>
+<div class="cols edge"><figure class="render"><img src="images/render-fence.jpg" alt="Computer render from the road, with the stone wall and four rows of grey slats, and the house above"><figcaption><strong>From the road.</strong> The stones of the plot, with grey slats on top.</figcaption></figure><figure class="render"><img src="images/render-corner.jpg" alt="Computer render of the round corner with the tree, slats along the road and stones only up the lane"><figcaption><strong>The corner.</strong> The tree stays. Stones only go up the lane to the gate.</figcaption></figure><figure class="render"><img src="images/render-gate.jpg" alt="Computer render of the closed grey car gate beside the stone wall and the meter box"><figcaption><strong>The gate.</strong> Closed grey aluminium, beside a wall of the same stones.</figcaption></figure></div>
+<div class="cols"><div>
+<h3>What goes where</h3>
+<ul class="tight">
+<li><strong>Along the road:</strong> the stones of the plot, without cement, 1.3 m high. Grey slats on top, 1.8 m in all.</li>
+<li><strong>At the corner:</strong> the wall goes round in a curve, inside the boundary. For the last 3 m there are no slats and the stones are 1 m high, so that a driver leaving the lane sees the road.</li>
+<li><strong>Up the lane:</strong> stones only, 1.3 m high. The top follows the slope.</li>
+<li><strong>At the gate:</strong> 8 m of the same stone wall, then the sliding gate. The gate opens behind the wall.</li>
+<li><strong>The other two sides:</strong> the old stone walls stay as they are.</li>
+</ul>
+</div><div>
+<h3>Posts and slats</h3>
+<ul class="tight">
+<li><strong>28 galvanised steel posts, one every 2 m,</strong> hidden between the stones. The wall has to be about 60 cm thick.</li>
+<li><strong>Foot:</strong> concrete, 65 × 100 cm and 35 cm deep, under the wall. The stones on it help to hold the post. No concrete pillar is needed above the ground.</li>
+<li><strong>Slats:</strong> four rows of 100 mm aluminium, about 2 cm thick, with gaps of 2.5 cm.</li>
+<li><strong>Wind:</strong> sized for gusts of 155 km/h in a first calculation. The engineer has to confirm it.</li>
+<li><strong>To save more:</strong> pour the feet on the same day as the driveway, so that one concrete truck serves both.</li>
+</ul>
+</div></div>
+<p class="meta" style="max-width:none">The pictures are computer renders, not photos. The walls need about 32 m³ of loose stones, and the photos suggest about 35 m³ on the plot. If they run short, the wall stays lower and gets one more row of slats.</p>
+<p class="meta" style="max-width:none">The prices were compared with official Greek price lists: ${link('https://www.crete.gov.gr/wp-content/uploads/2025/06/%CE%A4%CE%99%CE%9C%CE%9F%CE%9B%CE%8C%CE%93%CE%99%CE%9F-%CE%9C%CE%95%CE%9B%CE%95%CE%A4%CE%97%CE%A3-1.pdf', 'concrete, Region of Crete, 2025')}, ${link('https://softwaypro.gr/%CF%84%CE%B9%CE%BC%CE%AD%CF%82-%CE%B1%CE%BD%CE%B1%CE%B8%CE%B5%CF%89%CF%81%CE%AE%CF%83%CE%B5%CE%B9%CF%82/%CF%84%CE%B9%CE%BC%CE%AD%CF%82-%CE%AC%CF%81%CE%B8%CF%81%CF%89%CE%BD-%CE%BD%CE%B5%CF%84/', 'steel and digging, national list')} and ${link('https://egnatia.eu/wp-content/uploads/2023/08/05_6060_promel.pdf', 'stones without cement, road works, 2023')}. 18% for the contractor and VAT were added.</p>
 
 <h2 class="page">Not counted</h2>
 <div class="cols"><div>
@@ -133,13 +159,13 @@ ${groups.map((g) => `<div class="keep"><h3>${g.name}</h3>\n${groupTable(g)}</div
 </div></div>
 
 <h2>To confirm</h2>
-<ol class="tight">
+<ol class="tight" style="max-width:none">
 <li><strong>Cables:</strong> that every outdoor cable, the supply of the air conditioning on the roof and the cables of its wall controllers are really in place.</li>
 <li><strong>House water:</strong> how the tank is filled until there is town water, by truck or from a well. 10,000 litres last a family of four about two weeks, at 150 litres a person a day.</li>
 <li><strong>Final meter:</strong> whether it stays in the pillar that is there. The engineer applies for it, with a new certificate from the electrician. The paid connection needs enough power (kVA) for the car charger and the heat pumps.</li>
 <li><strong>Floor height:</strong> about 2 cm from the cement layer to the door frames, for tile and glue. If more, another layer is needed.</li>
-<li><strong>Car gate:</strong> its place and width against the approved plan, with the engineer, before it is ordered.</li>
-<li><strong>Walls on the boundary:</strong> their height and approval, with the engineer. ${link('https://landcheck.gr/el/odigos/perifraxi-oikopedou', 'A guide to the rules')} gives 3 m in total, of which at most 1.5 m may be solid.</li>
+<li><strong>Car gate:</strong> its place and width against the approved plan, with the engineer, before it is ordered. Ask the shop about the wind it can take, delivery to Crete, and whether the price has the full Greek VAT.</li>
+<li><strong>Fence:</strong> its height, approval, posts and feet, with the engineer. Measure how thick the old wall is, and ask a mason how far the stones go and for a price. ${link('https://landcheck.gr/el/odigos/perifraxi-oikopedou', 'A guide to the rules')} gives 3 m in total, of which at most 1.5 m may be solid. This fence has 1.8 m, with 1.3 m of stone.</li>
 <li><strong>Glass railings:</strong> the length on site, and the height that the engineer asks for.</li>
 <li><strong>Roof insulation:</strong> proof that the 10 cm boards lie under the waterproof coat. The height of the low walls fits, but no photo shows them. If they are missing, add about €5,000.</li>
 <li><strong>A fixed price for each line</strong> from the electrician, the plumber, the painter and the ceiling builder.</li>

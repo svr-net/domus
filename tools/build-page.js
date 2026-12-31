@@ -56,7 +56,7 @@ const airCon = spec('docs/air-conditioning.html', 'air');
 const entrance = spec('docs/entrance-path.html', 'entrance');
 const building = spec('docs/building-work.html', 'building');
 
-// The renders move to the overview. The stairs and the rain channels stay in their specifications too.
+// The renders move to the overview. The stairs, the rain channels and the fence stay in their specifications too.
 const FIGURE = /<figure[^>]*><img[^>]*src="([^"]+)" alt="(Computer render [^"]*)"><figcaption>(?:<strong>([^<]+)<\/strong>)?([\s\S]*?)<\/figcaption><\/figure>/g;
 const NOTE = /<span class="meta">([\s\S]*?)<\/span>/;
 const shots = new Map();
@@ -71,9 +71,11 @@ light.sections = light.sections.filter((s) => {
   return !views;
 });
 tiling.sections.filter((s) => s.html.includes('channel-views')).forEach(collect);
-// Each group has one large picture and small details, or only details. The view from the pool is at the top of the page.
+building.sections.forEach(collect);
+// Each group has one large picture and small details, three equal pictures, or only details. The view from the pool is at the top of the page.
 const GROUPS = [
   ['Outside', 'lead', ['terrace', 'deck', 'west', 'front', 'channel-both']],
+  ['Car gate, stone wall and slats', 'third', ['fence', 'corner', 'gate']],
   ['Living, dining, kitchen and entrances', 'lead', ['living', 'dining', 'kitchen', 'entry', 'hall']],
   ['Bedrooms and learning space', 'half', ['bedroom', 'wardrobe', 'learning']],
   ['Bathrooms', 'half', ['bathroom', 'night', 'bathroom3']],
