@@ -41,7 +41,9 @@ evening = False  # house lights dimmed for the evening
 night = False  # only the light under the basins
 DECK = -0.90
 FRONT, PORCH = 837.7, 767.7  # outer faces of the front wall and of the back wall of the laundry terrace
-WATER, BENCH, POOL = DECK - 0.15, DECK - 0.40, DECK - 1.55
+# Bench, floor and steps of the pool as measured in the photo of the finished concrete: four equal drops of 29 cm below the bench
+WATER, BENCH, POOL = DECK - 0.15, DECK - 0.32, DECK - 1.47
+TREADS = 14.4, 30, 45.5  # how far each step comes out from the bench, on three sides
 DEEP = 0.1  # thickness of the ceiling board
 WARM = (1.0, 0.80, 0.58)
 WARMER = (1.0, 0.74, 0.48)  # 2700 K
@@ -1457,6 +1459,37 @@ def rosemary(x, y, z, seed):
     blades(rows, mat('rosemary', (0.17, 0.25, 0.13), 0.7), 'rosemary')
 
 
+def tile_pool_steps():
+    """The model has the bench 14 cm below the deck and steps of 21 to 40 cm. Move its tiles there to the bench and the steps as built."""
+    drop = (BENCH - POOL) / 4
+    moves = [((794.8, 809.7, 821.9, 837.3, 1183.3, 1198.9, 1210.7, 1224.8), (*(835 - d for d in TREADS[::-1]), 835, 1181, *(1181 + d for d in TREADS))),
+             ((15.3, 30.7, 45, 57.5, 107.8), (*(63 - d for d in TREADS[::-1]), 63, 112)),
+             ((-2.404, -2.052, -1.65, -1.247, -1.037, -0.905), (POOL, POOL + drop, POOL + 2 * drop, POOL + 3 * drop, BENCH, DECK - 0.005))]
+
+    def move(axis, v):
+        a, b = moves[axis]
+        i = min(max(sum(v > x for x in a) - 1, 0), len(a) - 2)
+        return b[i] + (v - a[i]) * (b[i + 1] - b[i]) / (a[i + 1] - a[i])
+
+    def cut(k, axis, points):  # each piece shows its own part of a tile of 160 x 80 cm
+        w, h = [U if i < 2 else 1 for i in range(3) if i != axis]
+        x, y = min(q[0] for q in points), min(q[1] for q in points)
+        return [[p, q, k * 0.37 % 1 + (p - x) * w / 1.6, k * 0.61 % 1 + (q - y) * h / 0.8] for p, q in points]
+
+    for k, t in enumerate(tiling['tiles']):
+        kind, axis, _, at, points = t
+        if kind not in ('steps', 'poolgrey') or (axis == 2 and at > -1):
+            continue
+        spans = [[q[i] for q in points] for i in (0, 1)]
+        spans.insert(axis, [at])
+        if min(spans[0]) > 794 and max(spans[0]) < 1226 and min(spans[1]) > 15 and max(spans[1]) < 109:
+            p, q = [i for i in range(3) if i != axis]
+            t[3:] = move(axis, at), cut(k, axis, [(move(p, c[0]), move(q, c[1])) for c in points])
+    # The two short walls of the bench, which the model leaves bare
+    for x, face in ((835, 1), (1181, -1)):
+        tiling['tiles'].append(['steps', 0, face, x, cut(x, 0, [(63.1, BENCH), (111.9, BENCH), (111.9, DECK - 0.16), (63.1, DECK - 0.16)])])
+
+
 def rain_channels():
     """The open channels in the concrete of the pool deck and the west terrace, seen in the drone photos. They lie on tile joints of the model, under
     loose steel plates that carry a strip of the terrace tile, 11 cm wide. The covers end where the tiles of the row on the pool side end, and the
@@ -1908,7 +1941,7 @@ def exterior(view):
     for a in ((550.5, 63, 835, 75), (1181, 63, 1426, 75), (824, 75, 835, 123), (1181, 75, 1192, 123), (835, 112, 1181, 123), (1414, -136, 1426, 63)):
         box(*a, DECK - 0.15, DECK + 0.002, stone)
     box(513, 63, 550.5, 75, DECK - 0.12, DECK, pave)
-    # Pool: 1.40 m of water, with a bench and steps on the house side
+    # Pool, with a bench and steps on the house side
     box(562, -126, 1414, 112, POOL - 0.1, POOL, pool)
     box(1414, -126, 1416, 63, POOL, DECK - 0.15, pool)
     box(562, 63, 835, 65, POOL, DECK - 0.15, pool)
@@ -1917,8 +1950,9 @@ def exterior(view):
     box(835, 112, 1181, 113, BENCH, DECK - 0.15, pool)
     for x in (833, 1181):
         box(x, 63, x + 2, 112, BENCH, DECK - 0.15, pool)
-    for i, (a, b, y) in enumerate(((821, 1194.5, 47), (807.7, 1208, 34), (793, 1222.7, 20))):
-        box(a, y, b, 63, POOL, BENCH - (i + 1) * (BENCH - POOL) / 4, pool)
+    for i, d in enumerate(TREADS):
+        box(835 - d, 63 - d, 1181 + d, 63, POOL, BENCH - (i + 1) * (BENCH - POOL) / 4, pool)
+    tile_pool_steps()
     # Overflow edge on the far side and the planter end, with its channel
     box(550.5, -136, 1414, -126, -3.5, WATER - 0.004, pool)
     box(550.5, -136, 562, 63, -3.5, WATER - 0.004, pool)
