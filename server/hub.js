@@ -44,6 +44,7 @@ export class Hub extends EventEmitter {
     this.addresses = addresses;
     this.demo = demo;
     this.pollMs = pollMs;
+    this.timers = {};
     this.devices = new Map(house.devices.map((d) => [d.id, { ...d, online: false, error: null, revision: 0, queue: Promise.resolve() }]));
     this.circuits = new Map(house.circuits.map((c) => [c.id, c]));
     this.state = Object.fromEntries(house.circuits.map((c) => [c.id, { on: false, brightness: null, watts: null, online: false }]));
@@ -67,16 +68,19 @@ export class Hub extends EventEmitter {
   }
 
   start() {
-    const tick = async () => {
-      await this.refresh();
-      if (!this.stopped) this.timer = setTimeout(tick, this.pollMs);
+    const loop = async (name, work) => {
+      await work();
+      if (!this.stopped) this.timers[name] = setTimeout(loop, this.pollMs, name, work);
     };
-    return tick();
+    return loop('refresh', () => this.refresh()).then(() => this.energy && loop('tell', async () => {
+      await this.energy.tell();
+      this.changed();
+    }));
   }
 
   stop() {
     this.stopped = true;
-    clearTimeout(this.timer);
+    Object.values(this.timers).forEach(clearTimeout);
   }
 
   snapshot() {

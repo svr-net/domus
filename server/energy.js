@@ -1,17 +1,20 @@
+import { readInverter } from './deye.js';
 import { Loads } from './loads.js';
 import { localParts } from './schedule.js';
 import { rpc as realRpc } from './shelly.js';
 
-/** Reads live power from a Fronius inverter over the home network. */
-async function readInverter(address) {
+/**
+ * Tells the go-e car charger how much power is spare: negative watts when there is some. It forgets the figure within seconds,
+ * so it has to hear it after every reading, and a car on spare sun stops when the app stops.
+ */
+async function tellCharger(address, watts) {
   let res;
   try {
-    res = await fetch(`http://${address}/solar_api/v1/GetPowerFlowRealtimeData.fcgi`, { redirect: 'error', signal: AbortSignal.timeout(4000) });
+    res = await fetch(`http://${address}/api/set?ids=${encodeURIComponent(JSON.stringify({ pGrid: watts }))}`, { redirect: 'error', signal: AbortSignal.timeout(4000) });
   } catch (err) {
     throw new Error(err.name === 'TimeoutError' ? 'Device did not answer' : 'Device cannot be reached');
   }
-  if (!res.ok) throw new Error(`Device answered with HTTP ${res.status}. Check that the Solar API is switched on`);
-  return res.json();
+  if (!res.ok || (await res.json().catch(() => null))?.ids !== true) throw new Error('The charger refused. Switch on its local HTTP API v2 in the go-e app');
 }
 
 /** Stands in for the meters and inverter in demo mode, following the time of day. */
@@ -39,20 +42,25 @@ function createSimulator(config, timeZone, lightWatts, clock) {
     car: () => ({ 'em:0': { total_act_power: now().car } }),
     relay: (id) => ({ 'switch:0': { output: relays.get(id) } }),
     set: (id, on) => { relays.set(id, on); },
-    inverter: () => { const x = now(); return { Body: { Data: { Site: { P_PV: x.solar || null, P_Akku: x.battery }, Inverters: { 1: { SOC: x.level } } } } }; },
+    inverter: () => { const { solar, battery, level } = now(); return { solar, battery, level }; },
+    charger: () => {},
   };
 }
 
-/** The optional solar extension: a Shelly meter on the supply, the inverter, and relays for the heat pumps. A second Shelly meter can watch the car charger. */
+/** The optional solar extension: a Shelly meter on the supply, the inverter, and relays for the heat pumps. A second Shelly meter can watch the car charger, which the app tells how much sun is spare. */
 export class Energy {
-  constructor(config, { addresses = () => ({}), password, demo = false, rpc = realRpc, inverter = readInverter, timeZone = 'UTC', lightWatts = () => 0, modes, blocked, clock = () => new Date() } = {}) {
+  constructor(config, { addresses = () => ({}), password, demo = false, rpc = realRpc, inverter = readInverter, charger = tellCharger, timeZone = 'UTC', lightWatts = () => 0, modes, blocked, clock = () => new Date() } = {}) {
     this.devices = new Map(config.devices.map((d) => [d.id, { ...d, online: false, error: null, data: null }]));
     const simulate = demo && createSimulator(config, timeZone, lightWatts, clock);
     this.read = async (d) => {
       if (simulate) return simulate[d.role](d.id);
       const address = addresses()[d.id];
       if (!address) throw new Error('No address set for this device');
-      return d.role !== 'inverter' ? rpc(address, 'Shelly.GetStatus', undefined, { password }) : inverter(address);
+      if (d.role === 'inverter') return inverter(address);
+      if (d.role !== 'charger') return rpc(address, 'Shelly.GetStatus', undefined, { password });
+      const watts = this.forCar();
+      if (watts === null) throw new Error('Waiting for a reading from the grid meter');
+      return charger(address, watts);
     };
     const command = async (id, method, params) => {
       const address = addresses()[id];
@@ -67,7 +75,7 @@ export class Energy {
   }
 
   async refresh() {
-    await Promise.all([...this.devices.keys()].map((id) => this.refreshDevice(id)));
+    await Promise.all([...this.devices.values()].filter((d) => d.role !== 'charger').map((d) => this.refreshDevice(d.id)));
     await this.control();
   }
 
@@ -81,6 +89,18 @@ export class Energy {
     return this.controlling;
   }
 
+  /** Passes the latest readings to the car charger. The hub repeats this on its own clock, so a lamp that does not answer cannot delay it. */
+  async tell() {
+    await Promise.all([...this.devices.values()].filter((d) => d.role === 'charger').map((d) => this.refreshDevice(d.id)));
+  }
+
+  /** What the car charger should see at the meter: the battery gives way to the car only above its reserve. */
+  forCar() {
+    const now = this.snapshot();
+    const spare = this.loads.spare(now);
+    return spare === null ? null : (now.car ?? 0) - spare;
+  }
+
   async refreshDevice(id) {
     const device = this.devices.get(id);
     const turn = (device.turn = (device.turn ?? 0) + 1);
@@ -88,7 +108,7 @@ export class Energy {
     let error = null;
     try {
       const raw = await this.read(device);
-      data = { meter: fromMeter, car: fromCar, inverter: fromInverter, relay: fromRelay }[device.role](raw);
+      data = { meter: fromMeter, car: fromCar, inverter: (x) => x, relay: fromRelay, charger: () => null }[device.role](raw);
     } catch (err) {
       error = err.message;
     }
@@ -125,12 +145,4 @@ function fromRelay(status) {
   const output = status?.['switch:0']?.output;
   if (typeof output !== 'boolean') throw new Error('The relay sent no switch position');
   return { output };
-}
-
-function fromInverter(reply) {
-  const data = reply?.Body?.Data;
-  if (!data?.Site) throw new Error('The inverter sent no power reading');
-  const level = Object.values(data.Inverters ?? {}).map((x) => x.SOC).find((x) => typeof x === 'number');
-  // At night the inverter reports no solar value, which means zero.
-  return { solar: Math.round(data.Site.P_PV ?? 0), battery: typeof data.Site.P_Akku === 'number' ? Math.round(data.Site.P_Akku) : null, level: level === undefined ? null : Math.round(level) };
 }

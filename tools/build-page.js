@@ -112,7 +112,7 @@ const fill = {
 };
 // The demo runs the same server and app files as the house does, joined into one script.
 const NODE = { 'node:crypto': 'node', 'node:events': 'events', 'node:fs': 'node', 'node:http': 'http', 'node:net': 'node', 'node:path': 'node' };
-const ORDER = ['page/app/shim/node.js', 'page/app/shim/events.js', 'page/app/shim/http.js', 'server/error.js', 'server/shelly.js', 'server/schedule.js', 'server/loads.js', 'server/energy.js', 'server/pool.js', 'server/hub.js', 'server/store.js', 'server/app.js', 'public/plan.js', 'public/app.js', 'page/app/boot.js'];
+const ORDER = ['page/app/shim/node.js', 'page/app/shim/events.js', 'page/app/shim/http.js', 'server/error.js', 'server/shelly.js', 'server/schedule.js', 'server/loads.js', 'server/deye.js', 'server/energy.js', 'server/pool.js', 'server/hub.js', 'server/store.js', 'server/app.js', 'public/plan.js', 'public/app.js', 'page/app/boot.js'];
 const nameOf = (file) => (file.startsWith('public/') ? 'public_' : '') + path.basename(file, '.js');
 const seen = new Set(['config']);
 
