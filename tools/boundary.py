@@ -11,7 +11,7 @@ import bpy
 from mathutils import Matrix, Vector, noise
 
 FLOOR = 8.7  # finished ground floor above the road at the corner
-STONES, LOW, CLEAR = 1.5, 1.0, 3.0  # height of the stones, height and length at the corner where the driver has to see
+STONES = 1.5  # height of the wall, the same everywhere
 GATE, SIDE = 4.0, 7.9  # the car gate and the wall beside it
 rnd = random.Random(4)
 
@@ -158,18 +158,14 @@ def build(r):
         d = (path[k + 1] - path[k]).normalized()
         return path[k] + d * (t - along[k]), d
 
-    def tall(t):
-        """Stones are 1.3 m high, and 1 m at the corner."""
-        return LOW + (STONES - LOW) * max(1 - smooth(corner - 9, corner - 5, t), smooth(corner + CLEAR - 0.6, corner + CLEAR + 0.2, t))
-
-    def wall(length, where, base, height, close=lambda t: False):
+    def wall(length, where, base, close=lambda t: False):
         """Two rows of stones on a dark core, without cement."""
         t = 0
         while t < length - 0.1:
             p, d = where(t)
-            block(p, p + d * 0.32, 0.15, 0.5, base(t) - 0.5, base(t) + height(t) - 0.14, core)
+            block(p, p + d * 0.32, 0.15, 0.5, base(t) - 0.5, base(t) + STONES - 0.14, core)
             t += 0.3
-        z, full = 0, max(height(length * k / 9) for k in range(10))
+        z, full = 0, STONES
         while z < full - 0.01:
             h, t = rnd.uniform(0.14, 0.23), rnd.uniform(0, 0.2)
             h = h if full - z - h > 0.12 else full - z  # an even top
@@ -177,14 +173,13 @@ def build(r):
                 w = rnd.uniform(0.18, 0.46) * (0.75 if close(t) else 1)
                 p, d = where(t + w / 2)
                 inside, angle = Vector((d.y, -d.x)), math.atan2(d.y, d.x)
-                if z + h * 0.6 < height(t):
-                    rock(p + inside * 0.13, base(t) + z + h / 2, (w * 1.13, 0.34, h * 1.17), angle)
-                    if z + h > height(t) - 0.16:
-                        rock(p + inside * 0.38, base(t) + z + h / 2, (w * 1.13, 0.36, h * 1.12), angle)
+                rock(p + inside * 0.13, base(t) + z + h / 2, (w * 1.13, 0.34, h * 1.17), angle)
+                if z + h > 0.45:  # below that, the land hides the garden side
+                    rock(p + inside * 0.44, base(t) + z + h / 2, (w * 1.13, 0.34, h * 1.12), angle)
                 t += w
             z += h
 
-    wall(end, at, level, tall, lambda t: abs(t - corner) < 2)
+    wall(end, at, level, lambda t: abs(t - corner) < 2)
     # The gate with a wall of the same stones beside it, at the top of the lane
     d = (path[0] - path[1]).normalized()
     inside = Vector((-d.y, d.x))
@@ -192,7 +187,7 @@ def build(r):
 
     def beside(t):
         return path[0] + d * (SIDE - t), -d
-    wall(SIDE, beside, lambda t: ground - 0.03, lambda t: 1.45)
+    wall(SIDE, beside, lambda t: ground - 0.03)
     spot = lambda t: path[0] + d * t
     for t in (SIDE + 0.02, SIDE + GATE + 0.18):  # the two posts
         block(spot(t + 0.14), spot(t), 0.12, 0.32, ground - 0.4, ground + 1.75, grey)
@@ -246,7 +241,8 @@ def build(r):
     sheet([[(-75 + i * step, -23 + k * step, land(-75 + i * step, -23 + k * step)) for k in range(125)] for i in range(180)], earth, True)
     sheet([[(u, v, FLOOR - 0.05 - 1.6 * smooth(18, 26, u)) for v in (12.5, 25.5)] for u in (9, 18, 20, 22, 24, 26)], r.mat('yard', (0.42, 0.42, 0.41), 0.9))
     # Walls under the pool and the terrace down to the land
-    for u0, v0, u1, v1, z0, z1 in ((-25.6, 0.05, 0, 10, 0, FLOOR - 3.3), (0, 0.85, 13.75, 12.3, 0, FLOOR - 4.2), (0, 0.1, 0.21, 1, 0, FLOOR - 3.35), (0, 0.8, 6.8, 1.6, 0, FLOOR - 3.35)):
+    for u0, v0, u1, v1, z0, z1 in ((-25.6, 0.05, 0, 10, 0, FLOOR - 3.3), (0, 0.85, 13.75, 12.3, 0, FLOOR - 4.2), (0, 0.1, 0.21, 1, 0, FLOOR - 3.35), (0, 0.8, 6.8, 1.6, 0, FLOOR - 3.35),
+                                   (-24.25, 1.02, -19.3, 10, 0, FLOOR - 1.04), (-25.53, 2.12, -24.25, 10, 0, FLOOR - 1.04)):
         block(Vector((u1, v0)), Vector((u0, v0)), 0, v1 - v0, z0, z1, r.mats['plaster'])
     bush(Vector((22.5, -14.7)), land(22.5, -14.7) - 0.3, 2.9, 72, 2.2)  # the tree on the corner stays
     for u, v, size, seed in ((-22, -8.5, 1.6, 71), (12, -10.5, 1.5, 73), (24, -3, 1.4, 74)):

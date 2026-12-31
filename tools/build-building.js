@@ -104,7 +104,7 @@ ${groups.map((g) => `<div class="keep"><h3>${g.name}</h3>\n${groupTable(g)}</div
 <h3>What goes where</h3>
 <ul class="tight">
 <li><strong>Along the road:</strong> the stones of the plot, without cement, 1.5 m high.</li>
-<li><strong>At the corner:</strong> the wall goes round in a curve, inside the boundary. For the last 3 m the stones are only 1 m high, so that a driver leaving the lane sees the road.</li>
+<li><strong>At the corner:</strong> the wall goes round in a curve, inside the boundary. It is 1.5 m high there too, so a driver leaving the lane sees the road late. A mirror across the road helps.</li>
 <li><strong>Up the lane:</strong> the same wall, 1.5 m high. The top follows the slope.</li>
 <li><strong>At the gate:</strong> 8 m of the same stone wall, then the sliding gate. The gate opens behind the wall.</li>
 <li><strong>The other two sides:</strong> the old stone walls stay as they are.</li>
@@ -164,8 +164,8 @@ ${groups.map((g) => `<div class="keep"><h3>${g.name}</h3>\n${groupTable(g)}</div
 <li><strong>House water:</strong> how the tank is filled until there is town water, by truck or from a well. 10,000 litres last a family of four about two weeks, at 150 litres a person a day.</li>
 <li><strong>Final meter:</strong> whether it stays in the pillar that is there. The engineer applies for it, with a new certificate from the electrician. The paid connection needs enough power (kVA) for the car charger and the heat pumps.</li>
 <li><strong>Floor height:</strong> about 2 cm from the cement layer to the door frames, for tile and glue. If more, another layer is needed.</li>
-<li><strong>Car gate:</strong> its place and width against the approved plan, with the engineer, before it is ordered. Ask the shop about the wind it can take, delivery to Crete, and whether the price has the full Greek VAT.</li>
-<li><strong>Stone wall:</strong> its height, thickness and approval, with the engineer. ${link('https://landcheck.gr/el/odigos/perifraxi-oikopedou', 'A guide to the rules')} gives at most 1.5 m for a solid wall. It is measured from the higher ground beside the wall, but along a street from the street. Outside a town plan, a stone wall above 1 m needs a building permit, not only the approval for small works.</li>
+<li><strong>Car gate:</strong> the approved plan has a 3.5 m car entrance in the road wall, and only a 1.5 m opening on the lane. The engineer has to change it before the gate is ordered. Ask the shop about the wind it can take, delivery to Crete, and whether the price has the full Greek VAT.</li>
+<li><strong>Stone wall:</strong> the approved plan shows one along the road and up the first 6 m of the lane, but gives no height. The engineer has to confirm 1.5 m there, the rest of the lane, the thickness and the view at the corner. ${link('https://landcheck.gr/el/odigos/perifraxi-oikopedou', 'A guide to the rules')} gives at most 1.5 m for a solid wall, measured from the street along a street. Outside a town plan, a stone wall above 1 m needs a building permit.</li>
 <li><strong>Glass railings:</strong> the length on site, and the height that the engineer asks for.</li>
 <li><strong>Roof insulation:</strong> proof that the 10 cm boards lie under the waterproof coat. The height of the low walls fits, but no photo shows them. If they are missing, add about €5,000.</li>
 <li><strong>A fixed price for each line</strong> from the electrician, the plumber, the painter and the ceiling builder.</li>
