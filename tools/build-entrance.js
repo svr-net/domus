@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { STYLE, euro, link, publish, table } from './page.js';
 
-const { checked, rock, path: paving, gate, slab, planters, lamps, house, wing, terrace, asDrawn, rates, groups, perSquareMetre } = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, '..', 'config', 'entrance.json'), 'utf8'));
+const { checked, rock, path: paving, gate, slab, planters, lamps, parking, house, wing, terrace, asDrawn, rates, groups, perSquareMetre } = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, '..', 'config', 'entrance.json'), 'utf8'));
 const sum = (list) => list.reduce((a, b) => a + b, 0);
 const hundred = (v) => euro(Math.round(v / 100) * 100);
 const groupSum = ([, rows]) => sum(rows.map(([, count, price]) => count * price));
@@ -29,11 +29,12 @@ const shape = (points, cls) => `<polygon class="${cls}" points="${points.map(([x
 const plan = `<svg class="plan ground" viewBox="-17.5 -0.4 63 18" role="img" aria-label="Plan of the rendered rock, the concrete driveway, the planters and the solar lamps on the entrance side">
 ${shape([[-12.4, foot], [terrace, foot], [terrace, 11.9], [hx1, 11.9], [hx1, back], [wx1, back], [wx1, front], [wx0, front], [wx0, back], [hx0, back], [hx0, 11.9], [-15.3, 11.9], [-15.3, 4.6], [-13.9, 4.3]], 'slab')}
 ${box(hx0, hx1, back, 12.9, 'block')}${box(wx0, wx1, front, back, 'block')}${box(hx1, terrace, 11.9, 12.9, 'stairs')}
-${[0.7, -3].map((x) => box(x, x + 1.8, 5.2, 9.6, 'car', ' rx="0.5"')).join('')}
+${[-10.04, -7.14].map((x) => box(x, x + 1.8, -0.5, 3.9, 'car', ' rx="0.5"')).join('')}${box(...parking, 'canopy')}
+<path class="wall" d="M-15.3 ${Y(8.7)} V${Y(13.3)}"/><path class="leaf" d="M-15.3 ${Y(4.6)} V${Y(8.7)}"/>
 <path class="rock" d="M${rock.start} ${Y(foot - 0.25)} H${end}"/><path class="rock side" d="M${end} ${Y(foot - 0.25)} V${Y(foot + rock.side)}"/>
-${planters.at.map((x) => `<rect class="tub" x="${x - long / 2}" y="${Y(foot + 0.1 + wide)}" width="${long}" height="${wide}"/>`).join('')}${lamps.map((x) => `<circle class="sun" cx="${x}" cy="${Y(foot + 0.15)}" r="0.32"/>`).join('')}
+${planters.at.map((x) => `<rect class="tub" x="${x - long / 2}" y="${Y(foot + 0.1 + wide)}" width="${long}" height="${wide}"/>`).join('')}${lamps.map(([x, y]) => `<circle class="sun" cx="${x}" cy="${Y(y)}" r="0.32"/>`).join('')}
 <path class="dim" d="M28.6 ${Y(foot)} V${Y(front)} M28.4 ${Y(foot)} h.4 M28.4 ${Y(front)} h.4 M${rock.start} ${Y(foot - 1.4)} H${end} M${rock.start} ${Y(foot - 1.2)} v.4 M${end} ${Y(foot - 1.2)} v.4 M20.4 ${Y(front - 0.2)} v.9"/>
-<text x="18.8" y="${Y(8.4)}">House</text><text x="-9.2" y="${Y(7)}">Gate side, ${gate.area} m²</text><text x="10.6" y="${Y(0.45)}">${paving.front} m²</text><text x="20.4" y="${Y(0.7)}">Front door</text><text x="30.6" y="${Y(0.45)}">${paving.width.toFixed(1)} m</text><text x="-15.9" y="${Y(8.4)}" transform="rotate(-90 -15.9 ${Y(8.4)})">Gate</text><text x="36.7" y="${Y(9.4)}" style="text-anchor:start">Path, ${paving.stairs} m²</text><text x="36.7" y="${Y(12)}" style="text-anchor:start">Small stairs</text><text x="14" y="${Y(foot - 2.9)}">Rock with render, ${rock.length} m</text><text x="${end - 0.6}" y="${Y(4)}" style="text-anchor:end">Side</text>
+<text x="18.8" y="${Y(8.4)}">House</text><text x="-7.7" y="${Y(8.6)}">Gate side, ${gate.area} m²</text><text x="-7.7" y="${Y(4.95)}">Parking roof</text><text x="10.6" y="${Y(0.45)}">${paving.front} m²</text><text x="20.4" y="${Y(0.7)}">Front door</text><text x="30.6" y="${Y(0.45)}">${paving.width.toFixed(1)} m</text><text x="-15.9" y="${Y(6.65)}" transform="rotate(-90 -15.9 ${Y(6.65)})">Gate</text><text x="36.7" y="${Y(9.4)}" style="text-anchor:start">Path, ${paving.stairs} m²</text><text x="36.7" y="${Y(12)}" style="text-anchor:start">Small stairs</text><text x="14" y="${Y(foot - 2.9)}">Rock with render, ${rock.length} m</text><text x="${end - 0.6}" y="${Y(4)}" style="text-anchor:end">Side</text>
 </svg>`;
 
 // Section through the driveway, in centimetres
@@ -48,7 +49,7 @@ const section = `<svg class="plan ground layers" style="min-width:0" viewBox="0 
 const costRows = groups.flatMap((g) => [...g[1].map(([item, count, price, note]) => [item, count, `€${price.toFixed(2)}`, euro(count * price), note]), [`<strong>${g[0]}</strong>`, '', '', `<strong>${euro(groupSum(g))}</strong>`, '']]);
 
 const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Entrance driveway and rock</title><style>${STYLE}
-.plan.ground .slab { fill: #d9d6cc; stroke: #8a97a5; stroke-width: .06; } .plan.ground .block { fill: #fbfaf6; stroke: #8a97a5; stroke-width: .08; } .plan.ground .car { fill: #6b7885; stroke: none; } .plan.ground .stairs { fill: #aab4be; stroke: none; } .plan.ground .rock { fill: none; stroke: #c9a876; stroke-width: .55; } .plan.ground .rock.side { stroke-dasharray: .7 .5; } .plan.ground .tub { fill: #6f9a66; stroke: #1d2630; stroke-width: .06; } .plan.ground .sun { fill: #f2b233; stroke: #1d2630; stroke-width: .06; } .plan.ground .dim { fill: none; stroke: #566372; stroke-width: .06; } .plan.ground text { font-size: 1.05px; fill: #1d2630; text-anchor: middle; }
+.plan.ground .slab { fill: #d9d6cc; stroke: #8a97a5; stroke-width: .06; } .plan.ground .block { fill: #fbfaf6; stroke: #8a97a5; stroke-width: .08; } .plan.ground .car { fill: #6b7885; stroke: none; } .plan.ground .canopy { fill: #1d2630; fill-opacity: .12; stroke: #1d2630; stroke-width: .1; stroke-dasharray: .5 .3; } .plan.ground .wall { fill: none; stroke: #8d7a66; stroke-width: .55; } .plan.ground .leaf { fill: none; stroke: #1d2630; stroke-width: .3; } .plan.ground .stairs { fill: #aab4be; stroke: none; } .plan.ground .rock { fill: none; stroke: #c9a876; stroke-width: .55; } .plan.ground .rock.side { stroke-dasharray: .7 .5; } .plan.ground .tub { fill: #6f9a66; stroke: #1d2630; stroke-width: .06; } .plan.ground .sun { fill: #f2b233; stroke: #1d2630; stroke-width: .06; } .plan.ground .dim { fill: none; stroke: #566372; stroke-width: .06; } .plan.ground text { font-size: 1.05px; fill: #1d2630; text-anchor: middle; }
 .plan.ground.layers text { font-size: 2.9px; text-anchor: start; }
 </style></head><body>
 <h1>Entrance driveway and rock</h1>
@@ -63,23 +64,23 @@ ${table(['Part', 'What you get', 'Cost'], [
 ])}
 <p class="note"><strong>There is no reserve in this total.</strong> Surprises in the rock or soft ground come on top. Social insurance for the workers is also not included.</p>
 <ul class="tight">
-<li><strong>To spend less,</strong> end the gate side just behind the cars: about ${gate.shorter} m² less, which saves about ${hundred(gate.shorter * rate)}. The strip can be added later.</li>
 <li><strong>To cover the side of the rock too,</strong> where it turns the corner at bedroom 2: about ${rock.side} m more, for about ${hundred((render / rock.length) * rock.side)}.</li>
 <li><strong>As drawn in the SketchUp model,</strong> with laser-cut screens, planters and glued pebbles on ${asDrawn.area} m², this side would cost about ${euro(asDrawn.all)}.</li>
 </ul>
 
 <h2 class="page">The plan</h2>
 ${plan}
-<p class="key"><b style="background:#c9a876"></b>Rock with render, dashed where it is optional<b style="background:#d9d6cc"></b>Brushed concrete<b style="background:#6b7885"></b>Car<b style="background:#aab4be"></b>Stairs<b class="dot" style="background:#6f9a66"></b>Planter with solar spot<b class="dot" style="background:#f2b233"></b>Solar lamp</p>
+<p class="key"><b style="background:#c9a876"></b>Rock with render, dashed where it is optional<b style="background:#d9d6cc"></b>Brushed concrete<b style="background:#6b7885"></b>Car<b style="background:#1d2630"></b>Car gate<b style="background:#8d7a66"></b>Stone wall<b class="dot" style="background:#6f9a66"></b>Planter with solar spot<b class="dot" style="background:#f2b233"></b>Solar lamp</p>
 <ul class="tight">
 <li><strong>One surface everywhere,</strong> without loose stones.</li>
 <li><strong>${paving.width.toFixed(1)} m wide in front of the house.</strong> The drone photo shows about 4.1 to 4.4 m from the wall to the foot of the rock. About ${(paving.width - wide - 0.1).toFixed(1)} m stays free beside the planters, enough for a car.</li>
+<li><strong>The parking roof</strong> for two cars, ${(parking[1] - parking[0]).toFixed(1)} × ${(parking[3] - parking[2]).toFixed(1)} m, stands against the rock, and the space in front of it is for turning. The roof, the gate and the stone wall are counted in the building document. The concrete floor of the parking is counted here.</li>
 <li><strong>At bedroom 2</strong> the path lines up with the small stairs. In the photo a low wall seems to close the top of the stairs, so the path may need an opening there, or a step.</li>
-<li><strong>No new cables.</strong> The sensor lamps on the house light the driveway. The solar lamps light the rock and the gate side.</li>
+<li><strong>No new cables.</strong> The sensor lamps on the house light the driveway. The solar lamps light the rock and the parking.</li>
 </ul>
 
 <h2 class="page">How it could look</h2>
-<div class="cols"><figure class="render"><img src="images/render-front-day.jpg" alt="Computer render of the earth-coloured rock, the concrete driveway and the planters by day"><figcaption><strong>By day.</strong> From the kitchen window towards the gate. The render follows the rock, so the surface stays uneven. Colours are only a guide. A computer render, not a photo.</figcaption></figure><figure class="render"><img src="images/render-front.jpg" alt="Computer render of the driveway in the evening, with the wall lamps and the solar spots on"><figcaption><strong>In the evening.</strong> The wall lamps come from the lighting specification. The solar spots in the planters light the rock. A computer render, not a photo.</figcaption></figure></div>
+<div class="cols"><figure class="render"><img src="images/render-front-day.jpg" alt="Computer render of the earth-coloured rock, the concrete driveway and the planters by day"><figcaption><strong>By day.</strong> From the kitchen window towards the gate, with the parking at the end. The render follows the rock, so the surface stays uneven. Colours are only a guide. A computer render, not a photo.</figcaption></figure><figure class="render"><img src="images/render-front.jpg" alt="Computer render of the driveway in the evening, with the wall lamps and the solar spots on"><figcaption><strong>In the evening.</strong> The wall lamps come from the lighting specification. The solar spots in the planters light the rock. A computer render, not a photo.</figcaption></figure></div>
 
 <h2 class="page">The rock</h2>
 <div class="cols"><div>
@@ -127,7 +128,7 @@ ${section}
 <li><strong>Joints:</strong> cut every 3 to 3.5 m within a day of pouring, so that cracks stay in the joints. A soft strip along the house wall.</li>
 <li><strong>Rain:</strong> slope it away from the house, 2 cm for every metre, to a shallow channel at the foot of the rock, and along it to the lower end.</li>
 <li><strong>After pouring:</strong> keep it damp for a week. No cars for about two weeks.</li>
-<li><strong>Pipes and cables</strong> under the driveway go in first, with a spare empty pipe to the gate.</li>
+<li><strong>First:</strong> pipes and cables under the driveway, a spare empty pipe to the gate, the feet of the parking posts and the base of the gate rail.</li>
 <li><strong>Colour:</strong> plain light grey is the cheapest, and goes with the earth-coloured rock.</li>
 </ul></div></div>
 ${table(['Paving', 'Per m², fitted', `All ${area} m²`, 'Why or why not'], [
@@ -144,7 +145,7 @@ ${table(['Part', 'Per m², with VAT'], perSquareMetre.map(([name, price]) => [na
 <div class="cols"><div>
 <h3>Solar lamps</h3>
 <ul>
-<li><strong>Gate side:</strong> ${lamps.length} lamps on the rock, one about every 3 m and 40 cm above the ground, shining down, with a motion sensor.</li>
+<li><strong>Gate side:</strong> three lamps on the rock, 40 cm above the ground, and one on each front post of the parking. They shine down and have a motion sensor.</li>
 <li><strong>In front of the house:</strong> one small spot in the soil of each planter, shining up along the rock, so that the rough surface shows.</li>
 <li><strong>What to buy:</strong> warm white (3000 K or less), IP65, and a battery that can be replaced. Cheap batteries often last only 2 to 3 years.</li>
 <li><strong>Winter:</strong> the house shades the low part of the rock opposite it. Choose spots with a separate small panel on a cable, and put the panel on top of the rock, where there is sun.</li>

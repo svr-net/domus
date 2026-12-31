@@ -68,6 +68,13 @@ const plumber = [
   ['Pool pipes in the engine room', 'Pipes and valves. The pool technician connects the equipment', cost(pool.water, 'Pipes, valves'), 'Pool plant'],
   ['Rain pipes, main sewer, pipe for a water meter', 'Taken as in place. Check them before the driveway is poured', '', 'Nothing to pay'],
 ];
+// The plot with the pool side up, in metres, from the same points as the wall in tools/boundary.py. The old walls are only a sketch.
+const sitePlan = `<svg class="plan site" style="min-width:0" viewBox="-33.5 -31 67.5 62" role="img" aria-label="Plan of the plot: the new stone wall along the road, round the corner and up the lane, the car gate, the parking and the house">
+<path class="way" d="M-34 -28.5 L-30 -28 L-24 -26 L-16 -21.5 L-8 -18.5 L0 -16.8 L12 -16 L34 -17.3"/><path class="way" d="M-32.6 -24 L-31.8 -9 L-29.6 5 L-28 24"/>
+<path class="old" d="M31 -13.5 L30 28 L-24.6 28 L-24.9 24.5"/>
+<rect class="deck" x="-2" y="1" width="26.3" height="8.9"/><rect class="block" x="-8.8" y="12.8" width="30.5" height="8.6"/><rect class="canopy" x="-22.7" y="19.7" width="6.1" height="5.5"/>
+<path class="new" d="M31 -13.5 L23.8 -12.75 L15.2 -12.4 L4.4 -12.7 L0.13 -13.04 L-6.31 -14.24 L-9.06 -15.22 L-17.22 -18.1 L-25.66 -22.56 L-28.6 -23.65 Q-30.6 -24.3 -30.78 -20.8 L-30.46 -16.4 L-29.24 -8.91 L-28.5 -2.72 L-27.57 5.01 L-26.94 9.55 L-25.85 17.37"/><path class="leaf" d="M-25.85 17.37 L-25.3 21.34"/>
+<text x="14" y="-19.4">Road</text><text x="-29.4" y="2" transform="rotate(-82 -29.4 2)">Lane</text><text x="6.5" y="18.1">House</text><text x="11.2" y="6.4">Pool deck</text><text x="6" y="-9.2" class="b">New stone wall, 1.5 m high</text><text x="-15.6" y="24.2" style="text-anchor:start">Parking</text><text x="-23.9" y="17.4" style="text-anchor:start">Gate</text><text x="8" y="26.6">Old stone walls stay</text></svg>`;
 const split = (title, rows) => [[`<strong>${title}</strong>`, '', '', ''], ...rows.map(([name, what, value = '', where = '']) => [name, what, value === '' ? '' : about(value), where])];
 const basis = ([, , parts, hours, shop]) => [hours ? [parts ? euro(parts) : '', `${hours} h`].filter(Boolean).join(' + ') : '', priceFrom('Estimate', shop)];
 const groupTable = (g) => table(['Work', 'What is counted', 'Parts and hours', 'Price from', 'Cost'], [
@@ -78,7 +85,8 @@ const groupTable = (g) => table(['Work', 'What is counted', 'Parts and hours', '
 await publish('building-work', `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Building work and whole budget</title><style>${STYLE}
 .who td:nth-child(3), .who th:nth-child(3), .sum td:nth-child(3), .sum th:nth-child(3), .work td:last-child, .work th:last-child { text-align: right; } .work { table-layout: fixed; } .work th:nth-child(1) { width: 24%; } .work th:nth-child(3) { width: 12%; } .work th:nth-child(4) { width: 10%; } .work th:nth-child(5) { width: 8%; } .who th:nth-child(1) { width: 25%; } .who th:nth-child(4), .sum th:nth-child(4) { width: 15%; padding-left: 14pt; } .who td:nth-child(4), .sum td:nth-child(4) { padding-left: 14pt; } .sum th:nth-child(1) { width: 25%; }
 .keep h3 { margin-top: 8pt; }
-.edge { grid-template-columns: repeat(3, 1fr); gap: 6mm; }
+.edge { grid-template-columns: repeat(3, 1fr); gap: 6mm; } .edge.four { grid-template-columns: 1.45fr repeat(3, 1fr); align-items: start; }
+.plan.site path { fill: none; stroke-linejoin: round; } .plan.site .way { stroke: #c9d1d9; stroke-width: 5; } .plan.site .old { stroke: #a99a88; stroke-width: .5; stroke-dasharray: 1.4 .9; } .plan.site .new { stroke: #b5824a; stroke-width: 1.1; } .plan.site .leaf { stroke: #1d2630; stroke-width: .9; } .plan.site .deck { fill: #e6f1f8; stroke: #8a97a5; stroke-width: .15; } .plan.site .block { fill: #fbfaf6; stroke: #8a97a5; stroke-width: .25; } .plan.site .canopy { fill: #6b7885; } .plan.site text { font-size: 2.5px; fill: #1d2630; text-anchor: middle; } .plan.site .b { font-weight: 700; }
 .park { grid-template-columns: 1.2fr 1fr; gap: 8mm; margin-bottom: 4mm; } .park h3:first-child { margin-top: 0; }
 </style></head><body>
 <h1>Building work and whole budget</h1>
@@ -101,7 +109,7 @@ ${table(['Work', 'What is left', 'Cost', 'Counted in'], split('', plumber).slice
 ${groups.filter((g) => g !== parking).map((g) => `<div class="keep"><h3>${g.name}</h3>\n${groupTable(g)}</div>`).join('\n')}
 
 <h2 class="page">How the gate and the stone wall are built</h2>
-<div class="cols edge"><figure class="render"><img src="images/render-fence.jpg" alt="Computer render from the road, with the stone wall and the house above"><figcaption><strong>From the road.</strong> Only the stones of the plot, 1.5 m high.</figcaption></figure><figure class="render"><img src="images/render-corner.jpg" alt="Computer render of the round corner with the tree and the stone wall on both sides"><figcaption><strong>The corner.</strong> The tree stays. The same wall goes up the lane to the gate.</figcaption></figure><figure class="render"><img src="images/render-gate.jpg" alt="Computer render of the closed grey car gate beside the stone wall and the meter box"><figcaption><strong>The gate.</strong> Closed grey aluminium, beside a wall of the same stones.</figcaption></figure></div>
+<div class="cols edge four"><figure class="render">${sitePlan}<figcaption><strong>The plan.</strong> The pool side is up. The old walls are not measured.</figcaption></figure><figure class="render"><img src="images/render-fence.jpg" alt="Computer render from the road, with the stone wall and the house above"><figcaption><strong>From the road.</strong> Only the stones of the plot, 1.5 m high.</figcaption></figure><figure class="render"><img src="images/render-corner.jpg" alt="Computer render of the round corner with the tree and the stone wall on both sides"><figcaption><strong>The corner.</strong> The tree stays. The same wall goes up the lane to the gate.</figcaption></figure><figure class="render"><img src="images/render-gate.jpg" alt="Computer render of the closed grey car gate beside the stone wall and the meter box"><figcaption><strong>The gate.</strong> Closed grey aluminium, beside a wall of the same stones.</figcaption></figure></div>
 <div class="cols"><div>
 <h3>What goes where</h3>
 <ul class="tight">
@@ -150,7 +158,7 @@ ${groupTable(parking)}
 <li>Furniture, wardrobes and kitchen</li>
 <li>Baths, basins, toilets, showers, mirrors and bathroom furniture</li>
 <li>Inside doors</li>
-<li>The pergola at the BBQ, until it is chosen</li>
+<li>Shade at the BBQ, not decided yet</li>
 </ul>
 <h3>Not wanted</h3>
 <ul class="tight">

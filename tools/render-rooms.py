@@ -1664,11 +1664,14 @@ def garden():
         o.rotation_euler = (P(*aim) - P(x, y, z)).to_track_quat('-Z', 'Y').to_euler()
         o.data.energy, o.data.color, o.data.spot_size, o.data.spot_blend, o.data.shadow_soft_size = energy, WARMER, math.radians(angle), 0.9, 0.02
     black = mat('solar lamp', (0.03, 0.03, 0.032), 0.4)
-    for i in range(5):  # on the rock of the gate side, 40 cm above the ground
-        x = -612 + 151 * i
+    for x in (-612, -159, -8):  # on the rock of the gate side, 40 cm above the ground
         y = face(x + 3, 0.22)
         box(x, y - 3.2, x + 6, y + 3, 0.40, 0.46, black)
         solar(x + 3, y - 2.6, 0.39, (x + 3, y - 4.5, 0), 5, 120)
+    boundary.parking(sys.modules[__name__])
+    for u in boundary.LAMPS:
+        x, y = 514 - u / U, 20.36 / U - 175
+        solar(x, y, 1.79, (x, y - 14, 0), 5, 120)
     steel, soil = mat('planter', (0.045, 0.045, 0.048), 0.5), mat('soil', (0.10, 0.07, 0.045), 1)
     for x in (309, 687, 1065, 1443):  # planters of 1.80 × 0.30 × 0.59 m in front of the house, each with a small spot on the rock
         near, far = foot - 19, foot - 4.8

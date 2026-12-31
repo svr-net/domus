@@ -95,7 +95,7 @@ const saving = need(read('docs/solar-extension.html').match(/save about (€[\d,
 const view = ({ intro, sections }) => `${screen(intro)}<div class="spec"><nav class="toc" aria-label="Sections">${sections.map((s) => `<a href="#${s.id}">${s.title}</a>`).join('')}</nav><div>${sections.map((s) => `<section id="${s.id}"><h2>${s.title}</h2>${s.html}</section>`).join('\n')}</div></div>`;
 const hundreds = (v) => euro(Math.round(v / 100) * 100);
 const fill = {
-  SVGCSS: [...new Set([...drawingCss(light.css), ...drawingCss(tiling.css), ...drawingCss(solar.css), ...drawingCss(plantRoom.css), ...drawingCss(hotWater.css), ...drawingCss(airCon.css), ...drawingCss(entrance.css)])].join('\n'),
+  SVGCSS: [...new Set([...drawingCss(light.css), ...drawingCss(tiling.css), ...drawingCss(solar.css), ...drawingCss(plantRoom.css), ...drawingCss(hotWater.css), ...drawingCss(airCon.css), ...drawingCss(entrance.css), ...drawingCss(building.css)])].join('\n'),
   INTRO: 'New linear lighting for the house, veranda and pool, the tiling, solar hot water, the pool plant room and robot, the entrance driveway, the rest of the building work, and solar power, car charging and a heated pool as options.',
   TOTAL: hundreds(costs.reduce((sum, c) => sum + c[1], 0)),
   SAVING: saving,
