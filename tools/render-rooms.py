@@ -2,7 +2,7 @@
 
 Needs Blender's Python module and Pillow (pip install bpy pillow). Run from the repository root:
     python tools/render-rooms.py [view ...] [--draft]
-Views: living dining entry hall kitchen bedroom wardrobe bathroom night learning bathroom3 box pool terrace deck channel channel-both west fence corner gate plant tank collectors
+Views: living dining entry hall kitchen bedroom wardrobe bathroom night learning bathroom3 box pool terrace deck channel channel-both west fence corner gate parking plant tank collectors
 
 Room, window and door positions are read off plan A2.1 and agree with the owner's SketchUp model
 within 10 cm. Heights, windows, roof, terraces, stairs and pool levels follow that model. Every tile is laid as in the model, from config/tiles.json.
@@ -31,7 +31,7 @@ BEAM, SOFFIT, TOP = 3.42, 3.42, 3.72  # front beam, veranda ceiling, top of the 
 OPENING = HEAD = 2.49  # top of the terrace windows
 SILL, PATIO = 0.50, 2.30  # windows to the patios
 draft = '--draft' in sys.argv
-EDGE = ('fence', 'corner', 'gate')  # the wall, slats and gate at the edge of the plot
+EDGE = ('fence', 'corner', 'gate', 'parking')  # the wall, the gate and the parking at the edge of the plot
 views = [a for a in sys.argv[1:] if not a.startswith('--')] or ['living', 'dining', 'entry', 'hall', 'kitchen', 'bedroom', 'wardrobe', 'bathroom', 'night', 'learning', 'bathroom3', 'box', 'pool', 'terrace', 'deck', 'west', 'front', *EDGE, *technical.VIEWS, *samples]
 STAIRS = ('stairs-main', 'stairs-west', 'stairs-small', 'stairs-upper', 'stairs-lower')
 CHANNELS = ('channel', 'channel-both')
@@ -41,7 +41,10 @@ evening = False  # house lights dimmed for the evening
 night = False  # only the light under the basins
 DECK = -0.90
 FRONT, PORCH = 837.7, 767.7  # outer faces of the front wall and of the back wall of the laundry terrace
-WATER, BENCH, POOL = DECK - 0.15, DECK - 0.40, DECK - 1.55
+# Bench, floor and steps of the pool as measured in the photo of the finished concrete: four equal drops of 29 cm below the bench
+WATER, BENCH, POOL = DECK - 0.15, DECK - 0.32, DECK - 1.47
+SPREAD = 4  # watts of soft light in the pool water
+TREADS = 14.4, 30, 45.5  # how far each step comes out from the bench, on three sides
 DEEP = 0.1  # thickness of the ceiling board
 WARM = (1.0, 0.80, 0.58)
 WARMER = (1.0, 0.74, 0.48)  # 2700 K
@@ -1457,6 +1460,39 @@ def rosemary(x, y, z, seed):
     blades(rows, mat('rosemary', (0.17, 0.25, 0.13), 0.7), 'rosemary')
 
 
+def tile_pool_steps():
+    """The model has the bench 14 cm below the deck and steps of 21 to 40 cm. Move its tiles there to the bench and the steps as built."""
+    drop = (BENCH - POOL) / 4
+    moves = [((794.8, 809.7, 821.9, 837.3, 1183.3, 1198.9, 1210.7, 1224.8), (*(835 - d for d in TREADS[::-1]), 835, 1181, *(1181 + d for d in TREADS))),
+             ((15.3, 30.7, 45, 57.5, 107.8), (*(63 - d for d in TREADS[::-1]), 63, 112)),
+             ((-2.404, -2.052, -1.65, -1.247, -1.037, -0.905), (POOL, POOL + drop, POOL + 2 * drop, POOL + 3 * drop, BENCH, DECK - 0.005))]
+
+    def move(axis, v):
+        a, b = moves[axis]
+        i = min(max(sum(v > x for x in a) - 1, 0), len(a) - 2)
+        w = b[i] + (v - a[i]) * (b[i + 1] - b[i]) / (a[i + 1] - a[i])
+        near = min(b, key=lambda e: abs(e - w))
+        return near if abs(near - w) < (0.03 if axis == 2 else 0.03 / U) else w  # to the very edge of the step
+
+    def cut(k, axis, points):  # each piece shows its own part of a tile of 160 x 80 cm
+        w, h = [U if i < 2 else 1 for i in range(3) if i != axis]
+        x, y = min(q[0] for q in points), min(q[1] for q in points)
+        return [[p, q, k * 0.37 % 1 + (p - x) * w / 1.6, k * 0.61 % 1 + (q - y) * h / 0.8] for p, q in points]
+
+    for k, t in enumerate(tiling['tiles']):
+        kind, axis, _, at, points = t
+        if kind not in ('steps', 'poolgrey') or (axis == 2 and at > -1):
+            continue
+        spans = [[q[i] for q in points] for i in (0, 1)]
+        spans.insert(axis, [at])
+        if min(spans[0]) > 794 and max(spans[0]) < 1226 and min(spans[1]) > 15 and max(spans[1]) < 109:
+            p, q = [i for i in range(3) if i != axis]
+            t[3:] = move(axis, at), cut(k, axis, [(move(p, c[0]), move(q, c[1])) for c in points])
+    # The two short walls of the bench, which the model leaves bare
+    for x, face in ((835, 1), (1181, -1)):
+        tiling['tiles'].append(['steps', 0, face, x, cut(x, 0, [(63.1, BENCH), (111.9, BENCH), (111.9, DECK - 0.16), (63.1, DECK - 0.16)])])
+
+
 def rain_channels():
     """The open channels in the concrete of the pool deck and the west terrace, seen in the drone photos. They lie on tile joints of the model, under
     loose steel plates that carry a strip of the terrace tile, 11 cm wide. The covers end where the tiles of the row on the pool side end, and the
@@ -1548,6 +1584,12 @@ def outdoor_lights(plaster, pool):
         me.from_pydata([tuple(P(*p)) for p in ((x0, 62.4, z - 0.043), (x1, 62.4, z - 0.043), (x1, 61.8, z - 0.031), (x0, 61.8, z - 0.031))], [], [(0, 1, 2, 3)])
         me.materials.append(line_mat)
         bpy.context.collection.objects.link(bpy.data.objects.new('poolline', me))
+    # Water spreads part of that light, so the steps below are not black
+    bpy.ops.object.light_add(type='AREA', location=P(988, -31, WATER - 0.03))
+    o = bpy.context.object
+    o.data.shape, o.data.size, o.data.size_y = 'RECTANGLE', 850 * U, 186 * U
+    o.data.energy, o.data.color = SPREAD, (0.72, 0.95, 0.90)
+    o.visible_camera = o.visible_glossy = False
     box(1660, 80, 1660.6, 239, 1.14, 1.18, plaster)
     box(1662, 86, 1663, 228, 1.176, 1.18, lit('bbq', 840, 0.02, 0.2, WARMER))
     # West terrace edge, garden stairs and shower
@@ -1622,11 +1664,14 @@ def garden():
         o.rotation_euler = (P(*aim) - P(x, y, z)).to_track_quat('-Z', 'Y').to_euler()
         o.data.energy, o.data.color, o.data.spot_size, o.data.spot_blend, o.data.shadow_soft_size = energy, WARMER, math.radians(angle), 0.9, 0.02
     black = mat('solar lamp', (0.03, 0.03, 0.032), 0.4)
-    for i in range(5):  # on the rock of the gate side, 40 cm above the ground
-        x = -612 + 151 * i
+    for x in (-612, -159, -8):  # on the rock of the gate side, 40 cm above the ground
         y = face(x + 3, 0.22)
         box(x, y - 3.2, x + 6, y + 3, 0.40, 0.46, black)
         solar(x + 3, y - 2.6, 0.39, (x + 3, y - 4.5, 0), 5, 120)
+    boundary.parking(sys.modules[__name__])
+    for u in boundary.LAMPS:
+        x, y = 514 - u / U, 20.36 / U - 175
+        solar(x, y, 1.79, (x, y - 14, 0), 5, 120)
     steel, soil = mat('planter', (0.045, 0.045, 0.048), 0.5), mat('soil', (0.10, 0.07, 0.045), 1)
     for x in (309, 687, 1065, 1443):  # planters of 1.80 × 0.30 × 0.59 m in front of the house, each with a small spot on the rock
         near, far = foot - 19, foot - 4.8
@@ -1876,6 +1921,7 @@ def exterior(view):
     for col in house['plan']['columns']:
         (x0, y0), (x1, y1) = col[0], col[2]
         box(x0, y0, x1, y1, 0, BEAM, plaster)
+        box(x0, y1, x1, 414.5, BEAM, TOP - 0.001, plaster)  # the beam from the column back to the house
     box(123.6, 316, 1518, 344, BEAM, TOP, plaster)
     # Roof over the living and learning verandas. The bedroom terraces are open
     for x0, x1 in ((471, 697), (835, 1170)):
@@ -1907,7 +1953,7 @@ def exterior(view):
     for a in ((550.5, 63, 835, 75), (1181, 63, 1426, 75), (824, 75, 835, 123), (1181, 75, 1192, 123), (835, 112, 1181, 123), (1414, -136, 1426, 63)):
         box(*a, DECK - 0.15, DECK + 0.002, stone)
     box(513, 63, 550.5, 75, DECK - 0.12, DECK, pave)
-    # Pool: 1.40 m of water, with a bench and steps on the house side
+    # Pool, with a bench and steps on the house side
     box(562, -126, 1414, 112, POOL - 0.1, POOL, pool)
     box(1414, -126, 1416, 63, POOL, DECK - 0.15, pool)
     box(562, 63, 835, 65, POOL, DECK - 0.15, pool)
@@ -1916,13 +1962,14 @@ def exterior(view):
     box(835, 112, 1181, 113, BENCH, DECK - 0.15, pool)
     for x in (833, 1181):
         box(x, 63, x + 2, 112, BENCH, DECK - 0.15, pool)
-    for i, (a, b, y) in enumerate(((821, 1194.5, 47), (807.7, 1208, 34), (793, 1222.7, 20))):
-        box(a, y, b, 63, POOL, BENCH - (i + 1) * (BENCH - POOL) / 4, pool)
+    for i, d in enumerate(TREADS):
+        box(835 - d, 63 - d, 1181 + d, 63, POOL, BENCH - (i + 1) * (BENCH - POOL) / 4, pool)
+    tile_pool_steps()
     # Overflow edge on the far side and the planter end, with its channel
     box(550.5, -136, 1414, -126, -3.5, WATER - 0.004, pool)
-    box(550.5, -136, 562, 63, -3.5, WATER - 0.004, pool)
+    box(550.5, -126, 562, 63, -3.5, WATER - 0.004, pool)
     box(514, -175, 1426, -164, -3.5, DECK - 0.49, stone)
-    box(514, -175, 525, 63, -3.5, DECK - 0.49, stone)
+    box(514, -164, 525, 63, -3.5, DECK - 0.49, stone)
     box(525, -164, 1426, -136, -2.4, -2.3, pool)
     box(525, -164, 550.5, 63, -2.4, -2.3, pool)
     # The small stairs are built with six steps (drone photo). The model has five, so its tiles there are laid again
@@ -1978,6 +2025,7 @@ def exterior(view):
     box(-66, -59, -57, 61, -3.4, -1.39, plaster)
     box(-66, 77, -57, 411, -3.4, 0.06, plaster)
     box(505, -140, 514, 77, -3.4, DECK, plaster)
+    box(504, -170, 514, -140, -3.4, -1.39, plaster)  # closes the corner beside the pool wall
     box(-57, -59, 505, -49, -3.4, -1.39, plaster)
     box(198, -128, 505, -59, -3.4, -2.06, pave)
     box(190, -138, 514, -128, -3.4, -1.82, plaster)
@@ -2109,7 +2157,8 @@ CAMERAS = {  # position, target (plan units and metres), lens, and a downward sh
     'deck': ((70, 236, 1.8), (900, 178, -0.55), 20),
     'fence': ((1560, -1134, -4.5), (899, -411, -3.9), 23),
     'corner': ((-941, -1681, -6.95), (-799, -1046, -6.95), 25, 0.03),
-    'gate': ((-1026, 590, 0.05), (-705, 665, -0.45), 24, 0.05),
+    'gate': ((-1000, 640, 1.5), (-705, 738, 1.05), 21),
+    'parking': ((-150, 440, 1.7), (-425, 850, 1.15), 26),
     'stairs-main': ((800, 126, 0.55), (930, 280, -0.52), 20),
     'stairs-west': ((655, 246, 1.55), (455, 176, -0.62), 21),
     'stairs-small': ((1490, 22, 0.95), (1612, 320, -0.6), 24),

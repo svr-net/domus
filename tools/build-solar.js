@@ -239,11 +239,11 @@ ${table(['Relay', 'Room', 'Indoor unit', 'Cooling', 'Electricity assumed when ru
 <p>The calculation takes about ${kwh(sum(air.map((x) => x.cooling)), 50)} kWh a year for cooling and ${kwh(sum(air.map((x) => x.heating)), 50)} kWh for heating, from ten years of hourly temperatures and a well-insulated house with shaded glass. Use your electricity bills to check it.</p>
 
 <h2 class="page">Car charging point</h2>
-<p>The car and its parking place are not known yet, so they are assumptions to correct. In this calculation ${Math.round((base.year.carSun / base.year.car) * 100)}% of the car’s electricity is spare sun. The rest is bought at night, because the car is out on most days.</p>
+<p>The charger is at the parking beside the house. The car’s use is assumed. In this calculation ${Math.round((base.year.carSun / base.year.car) * 100)}% of the car’s electricity is spare sun. The rest is bought at night, because the car is out on most days.</p>
 ${table(['Item', 'Requirement'], [
   ['Charger', 'go-e Charger Gemini 2.0 or equal: 11 kW, three-phase, 16 A, with a Type 2 socket. The cable of 5 to 7 m is bought separately, unless the car comes with one. Chosen because the app can tell it over the home network how much sun is spare'],
   ['Charging on sun', 'It starts at about 1.4 kW on one phase and changes to three phases by itself. Most cars cannot charge more slowly than this, so on dull days they wait'],
-  ['Position', 'By the parking place, in the shade. It is rated IP65, but a charger in direct sun gets hot and slows down. Keep it away from the pool zones and the pool heat pump’s gas distances, and safe from being hit by the car'],
+  ['Position', 'On the front post of the parking, away from the afternoon sun. It is rated IP65, but a charger in direct sun gets hot and slows down. Keep it away from the pool heat pump’s gas distances, and safe from being hit by the car'],
   ['Circuit', 'Its own circuit from the main switch panel, with its own breaker and a 30 mA type A RCD. The charger detects DC faults of 6 mA itself. The engineer sizes the cable. The cable to the parking is taken as in place. If it is too thick for the charger’s terminals, end it in a small box beside the charger'],
   ['Standard', 'ELOT HD 60364, part 7-722 for vehicle charging. The engineer must confirm the edition and the earthing'],
   ['Network', 'Wi-Fi at the parking place, on 2.4 GHz. Put an empty conduit beside the supply cable, in case the signal is too weak there and needs its own access point'],
@@ -424,7 +424,7 @@ ${costTable(costs.car)}
 <li><strong>Shade.</strong> From trees and hills, mainly in the morning and in winter.</li>
 <li><strong>Air conditioning.</strong> That the four concealed units are the Daikin models in the air conditioning specification. Also how the house and hot water are heated.</li>
 <li><strong>Pool.</strong> The circulation pump, which has its own plant room specification, a place for the heat pump, and which cover you would accept.</li>
-<li><strong>Car.</strong> Whether you have or plan an electric car, its model, the most it can take in AC, the kilometres a year, and how many days it is at home. Also the parking place and its distance from the main switch panel.</li>
+<li><strong>Car.</strong> Whether you have or plan an electric car, its model, the most it can take in AC, the kilometres a year, and how many days it is at home. Also the distance from the parking to the main switch panel.</li>
 <li><strong>Battery place.</strong> Agreed with the engineer and the insurer.</li>
 <li><strong>Power cuts.</strong> Whether you want the power-cut output wired, and what stays on.</li>
 <li><strong>Inverter.</strong> The installer’s written answer on HEDNO, the 10-year warranty and repairs on Crete.</li>

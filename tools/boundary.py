@@ -1,9 +1,10 @@
-"""The edge of the plot on the pool side: the car gate, the stone wall up the lane and along the road, the slats, the tree on the corner and the land.
+"""The edge of the plot on the pool side: the car gate, the stone wall up the lane and along the road, the tree on the corner and the land.
 
 It is built in metres in its own frame. The origin of that frame is the outer corner of the pool, u runs along the house towards the lane,
 v runs from the road to the house, and height 0 is the road at the corner. `build` then moves everything to the frame of the house.
 """
 import math
+import os
 import random
 
 import bmesh
@@ -11,9 +12,9 @@ import bpy
 from mathutils import Matrix, Vector, noise
 
 FLOOR = 8.7  # finished ground floor above the road at the corner
-STONES, LOW, SLATS = 1.3, 1.0, 4  # height of the stones, height at the corner where the driver has to see, rows of slats
-BAY, CLEAR = 2.0, 3.0  # distance of the posts, length without slats at the corner
+STONES = 1.5  # height of the wall, the same everywhere
 GATE, SIDE = 4.0, 7.9  # the car gate and the wall beside it
+LAMPS = 16.725, 22.575  # the front posts of the parking, each with a solar lamp
 rnd = random.Random(4)
 
 
@@ -62,6 +63,65 @@ def stone():
     return m
 
 
+def to_house(r, objects):
+    """From the frame of the boundary to the frame of the house: half a turn, the corner of the pool, and the height of the floor."""
+    move = Matrix.Translation((514 * r.U, 175 * r.U, -FLOOR)) @ Matrix.Rotation(math.pi, 4, 'Z')
+    for o in objects:
+        o.matrix_basis = move @ o.matrix_basis
+
+
+def parking(r):
+    """The parking for two cars, 6.1 x 5.5 m as in the approved plan: steel posts, a solid roof, screens that roll down on all four sides, and the charger."""
+    made, grey = [], mat('parking frame', (0.075, 0.08, 0.088), 0.42, metal=0.2)
+
+    def put(mesh):
+        made.append(bpy.data.objects.new('parking', mesh))
+        bpy.context.collection.objects.link(made[-1])
+        return made[-1]
+
+    def box(u0, v0, u1, v1, z0, z1, m=grey):
+        me = bpy.data.meshes.new('parking')
+        me.from_pydata([(u, v, z) for u in (u0, u1) for v in (v0, v1) for z in (z0, z1)], [], [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)])
+        me.materials.append(m)
+        put(me)
+    top, under, floor = FLOOR + 2.55, FLOOR + 2.37, FLOOR - 0.06
+    white, lid, cloth = mat('roof panel', (0.72, 0.72, 0.70), 0.5), mat('roof top', (0.16, 0.17, 0.18), 0.5), mat('screen', (0.36, 0.33, 0.29), 0.9)
+    for u in (16.65, 22.50):
+        for v in (20.4, 25.0):
+            box(u, v, u + 0.15, v + 0.15, floor - 0.3, top)
+    for v in (19.75, 20.4, 25.0):
+        box(16.65, v, 22.65, v + 0.15, under, top)
+    for u in (16.65, 19.58, 22.50):
+        box(u, 19.75, u + 0.15, 25.15, under, top)
+    for v in (22.0, 23.5):
+        box(16.75, v, 22.55, v + 0.08, top - 0.08, top)
+    box(16.60, 19.78, 22.70, 25.2, top, top + 0.05, white)
+    box(16.60, 19.78, 22.70, 25.2, top + 0.05, top + 0.09, lid)
+    box(16.60, 19.70, 22.70, 19.78, top - 0.06, top + 0.09, lid)  # gutter
+    for v in (20.42, 25.02):
+        box(19.59, v, 19.71, v + 0.12, floor - 0.3, under)
+
+    def screen(u0, v0, u1, v1, low):
+        box(u0 - 0.055, v0 - 0.055, u1 + 0.055, v1 + 0.055, under - 0.13, under)
+        box(u0, v0, u1, v1, low + 0.04, under - 0.1, cloth)
+        box(u0 - 0.02, v0 - 0.02, u1 + 0.02, v1 + 0.02, low, low + 0.05)
+    for u in (16.71, 22.56):
+        screen(u, 20.55, u + 0.03, 25.0, floor + 0.02)
+    for v, low in ((20.46, 1.45), (25.06, 0.02)):  # one screen at the front is up
+        screen(16.8, v, 19.59, v + 0.03, floor + 0.02)
+        screen(19.71, v, 22.5, v + 0.03, floor + low)
+    box(16.62, 20.2, 16.82, 20.4, FLOOR + 1.02, FLOOR + 1.42, mat('charger', (0.80, 0.80, 0.78), 0.4))
+    box(16.66, 20.185, 16.78, 20.2, FLOOR + 1.20, FLOOR + 1.36, mat('charger light', (0.02, 0.35, 0.16), 0.3))
+    if os.environ.get('DOMUS_CAR'):  # a car from the model, which is not in the repository
+        with bpy.data.libraries.load(os.environ['DOMUS_CAR']) as (_, wanted):
+            wanted.objects = ['car', 'car 2']
+        for o, u in zip(wanted.objects, (18.2, 21.1)):
+            put(o.data).location = (u, 22.85, floor)
+    for u in LAMPS:  # two solar lamps, shining down
+        box(u - 0.06, 20.33, u + 0.06, 20.40, FLOOR + 1.80, FLOOR + 1.86, mat('solar lamp', (0.03, 0.03, 0.032), 0.4))
+    to_house(r, made)
+
+
 def build(r):
     rnd.seed(4)
     made = []
@@ -74,7 +134,7 @@ def build(r):
 
     own, earth = stone(), mat('earth', (0.31, 0.215, 0.15), 1, 0.35, 0.02, 0.9)
     asphalt, paint, core = mat('asphalt', (0.105, 0.10, 0.095), 0.95, 0.10, 0.004, 3), mat('road line', (0.75, 0.75, 0.72), 0.7), mat('gaps', (0.05, 0.045, 0.04), 1)
-    grey, track = mat('slats', (0.075, 0.08, 0.088), 0.42, metal=0.2), mat('lane', (0.37, 0.29, 0.21), 1, 0.25, 0.01, 1.2)
+    grey, track = mat('gate leaf', (0.075, 0.08, 0.088), 0.42, metal=0.2), mat('lane', (0.37, 0.29, 0.21), 1, 0.25, 0.01, 1.2)
     scrub, field, plaster = mat('scrub', (0.20, 0.19, 0.10), 1, 0.5, 0.05, 0.35), mat('field', (0.24, 0.20, 0.11), 1, 0.5, 0.05, 0.5), mat('meter box', (0.42, 0.32, 0.22), 0.95, 0.12, 0.006, 1.1)
     leaf = [mat(f'leaf {k}', c, 0.7) for k, c in enumerate(((0.07, 0.10, 0.035), (0.11, 0.14, 0.06), (0.05, 0.075, 0.03)))]
     shapes = []
@@ -90,10 +150,10 @@ def build(r):
         me.materials.append(own)
         shapes.append(me)
 
-    def rock(at, z, size, turn=0.0, loose=False):
+    def rock(at, z, size, turn=0.0):
         o = put(rnd.choice(shapes))
         o.location, o.scale = (at.x, at.y, z), size
-        o.rotation_euler = [rnd.uniform(-3, 3) for _ in range(3)] if loose else (rnd.uniform(-0.09, 0.09), rnd.uniform(-0.09, 0.09), rnd.uniform(-0.09, 0.09) + rnd.choice((0, math.pi)) + turn)
+        o.rotation_euler = (rnd.uniform(-0.09, 0.09), rnd.uniform(-0.09, 0.09), rnd.uniform(-0.09, 0.09) + rnd.choice((0, math.pi)) + turn)
 
     def block(a, b, off0, off1, z0, z1, m):
         """A straight piece between two points, from off0 to off1 behind its outer face."""
@@ -135,7 +195,8 @@ def build(r):
         put(me)
 
     # The line of the wall: down the lane from the gate, round the corner, and along the road
-    raw = [Vector(p) for p in ((26.94, 9.55), (27.57, 5.01), (28.50, -2.72), (29.24, -8.91), (30.46, -16.40), (30.89, -22.36), (30.13, -24.21), (25.66, -22.56), (17.22, -18.10), (9.06, -15.22), (6.31, -14.24), (-0.13, -13.04), (-25.5, -12.5))]
+    raw = [Vector(p) for p in ((26.94, 9.55), (27.57, 5.01), (28.50, -2.72), (29.24, -8.91), (30.46, -16.40), (30.89, -22.36), (30.13, -24.21), (25.66, -22.56), (17.22, -18.10), (9.06, -15.22), (6.31, -14.24), (-0.13, -13.04),
+                                  (-4.4, -12.7), (-9.7, -12.45), (-15.2, -12.4), (-23.8, -12.75), (-31.0, -13.5))]
     turn, back, bow = (raw[5] - raw[4]).normalized(), (raw[7] - raw[6]).normalized(), 1.66  # the point of the plot becomes a curve
     p0, p1 = raw[5] - turn * bow * math.tan(math.radians(13.25)), raw[6] + back * bow * math.tan(math.radians(44))
     middle = p0 + Vector((turn.y, -turn.x)) * bow
@@ -146,7 +207,7 @@ def build(r):
     for a, b in zip(path, path[1:]):
         along.append(along[-1] + (b - a).length)
     corner, end = along[5 + 7], along[-1]
-    heights = [(0, 7.0), (along[1], 6.7), (along[2], 4.5), (along[3], 2.7), (along[4], 0.8), (along[4] + 5.5, 0.06), (corner + 1.5, 0), (corner + 32, 2.2), (end, 2.6)]
+    heights = [(0, 8.4), (along[1], 6.7), (along[2], 4.5), (along[3], 2.7), (along[4], 0.8), (along[4] + 5.5, 0.06), (corner + 1.5, 0), (corner + 32, 2.2), (end, 2.7)]
 
     def level(t):
         for (a, za), (b, zb) in zip(heights, heights[1:]):
@@ -159,18 +220,14 @@ def build(r):
         d = (path[k + 1] - path[k]).normalized()
         return path[k] + d * (t - along[k]), d
 
-    def tall(t):
-        """Stones are 1.3 m high, and 1 m at the corner."""
-        return LOW + (STONES - LOW) * max(1 - smooth(corner - 9, corner - 5, t), smooth(corner + CLEAR - 0.6, corner + CLEAR + 0.2, t))
-
-    def wall(length, where, base, height, close=lambda t: False):
+    def wall(length, where, base, close=lambda t: False):
         """Two rows of stones on a dark core, without cement."""
         t = 0
         while t < length - 0.1:
             p, d = where(t)
-            block(p, p + d * 0.32, 0.15, 0.5, base(t) - 0.5, base(t) + height(t) - 0.14, core)
+            block(p, p + d * 0.32, 0.15, 0.5, base(t) - 0.5, base(t) + STONES - 0.14, core)
             t += 0.3
-        z, full = 0, max(height(length * k / 9) for k in range(10))
+        z, full = 0, STONES
         while z < full - 0.01:
             h, t = rnd.uniform(0.14, 0.23), rnd.uniform(0, 0.2)
             h = h if full - z - h > 0.12 else full - z  # an even top
@@ -178,33 +235,21 @@ def build(r):
                 w = rnd.uniform(0.18, 0.46) * (0.75 if close(t) else 1)
                 p, d = where(t + w / 2)
                 inside, angle = Vector((d.y, -d.x)), math.atan2(d.y, d.x)
-                if z + h * 0.6 < height(t):
-                    rock(p + inside * 0.13, base(t) + z + h / 2, (w * 1.13, 0.34, h * 1.17), angle)
-                    if z + h > height(t) - 0.16:
-                        rock(p + inside * 0.38, base(t) + z + h / 2, (w * 1.13, 0.36, h * 1.12), angle)
+                rock(p + inside * 0.13, base(t) + z + h / 2, (w * 1.13, 0.34, h * 1.17), angle)
+                if z + h > 0.45:  # below that, the land hides the garden side
+                    rock(p + inside * 0.44, base(t) + z + h / 2, (w * 1.13, 0.34, h * 1.12), angle)
                 t += w
             z += h
 
-    wall(end, at, level, tall, lambda t: abs(t - corner) < 2)
-    # Slats along the road. The posts stand between the two rows of stones
-    t = corner + CLEAR
-    while t < end - 0.5:
-        (p, d), z = at(t), level(t + BAY / 2)
-        q, last_bay = at(min(t + BAY, end))[0], t + BAY > end - 0.5
-        block(p - d * 0.035, p + d * 0.035, 0.265, 0.335, z + 0.2, z + 1.83, grey)
-        for k in range(SLATS):
-            block(p + d * 0.035, q - d * 0.035, 0.29, 0.31, z + STONES + 0.03 + k * 0.125, z + STONES + 0.13 + k * 0.125, grey)
-        if last_bay:
-            block(q - d * 0.035, q + d * 0.035, 0.265, 0.335, z + 0.2, z + 1.83, grey)
-        t += BAY
+    wall(end, at, level, lambda t: abs(t - corner) < 2)
     # The gate with a wall of the same stones beside it, at the top of the lane
     d = (path[0] - path[1]).normalized()
     inside = Vector((-d.y, d.x))
-    ground = 7.05
+    ground = 8.55  # the yard is level with the house, as in the approved plan and the drone photos
 
     def beside(t):
         return path[0] + d * (SIDE - t), -d
-    wall(SIDE, beside, lambda t: ground - 0.03, lambda t: 1.45)
+    wall(SIDE, beside, lambda t: ground - 0.03)
     spot = lambda t: path[0] + d * t
     for t in (SIDE + 0.02, SIDE + GATE + 0.18):  # the two posts
         block(spot(t + 0.14), spot(t), 0.12, 0.32, ground - 0.4, ground + 1.75, grey)
@@ -217,6 +262,8 @@ def build(r):
     block(spot(SIDE + GATE + 2.05), spot(SIDE + GATE + 0.65), -0.35, 1.05, ground - 0.4, ground + 1.95, plaster)
     block(spot(SIDE + GATE + 1.70), spot(SIDE + GATE + 1.0), -0.365, -0.35, ground + 0.75, ground + 1.55, grey)
 
+    parking(r)
+
     # The road, the lane, and the land on both sides
     def strip(points, near, far, m, lift=0.0, steps=8):
         rows = []
@@ -227,7 +274,7 @@ def build(r):
         sheet(rows, m)
     road = [(raw[6] - back * k, 0) for k in (60, 8, 1)] + [(p, level(along[20 + k])) for k, p in enumerate(raw[7:])]
     road += [(raw[-1] + (raw[-1] - raw[-2]).normalized() * k, level(end) + 0.02 * k) for k in (15, 60)]
-    lane = [(path[0] + d * 25, 7.1), (path[0] + d * 2, 7.05)] + [(p, level(along[k])) for k, p in enumerate(raw[:5])] + [(raw[5], 0.06), (raw[5] + turn * 2.9, 0)]
+    lane = [(path[0] + d * 25, 9.0), (path[0] + d * 8, 8.55)] + [(p, level(along[k])) for k, p in enumerate(raw[:5])] + [(raw[5], 0.06), (raw[5] + turn * 2.9, 0)]
     for near, far, m, lift in ((-0.4, 1.1, earth, 0), (0.9, 7.2, asphalt, 0.02), (1.15, 1.27, paint, 0.025), (6.6, 6.72, paint, 0.025), (7.2, 40, field, -0.05)):
         strip(road, near, far, m, lift)
     sheet([[(u, v, -0.03) for v in (-32, -20)] for u in (29.6, 52)], earth)  # where the lane meets the road
@@ -253,17 +300,13 @@ def build(r):
         z = base + 0.75 + 0.12 * min(far, 30) + 0.1 * noise.noise((x * 0.6, y * 0.6, 0))
         if -25.4 < x < 13.7 and 0.2 < y < 25:
             return -1
-        return min(z, FLOOR - 2.35 if y < 12.3 else FLOOR - 0.12 + 1.9 * smooth(25, 26, y) - 1.6 * smooth(18, 26, x))
+        return min(z, FLOOR - 2.35 + 2.2 * smooth(15, 22, x) if y < 12.3 else FLOOR - 0.12 + 1.9 * smooth(25, 26, y) - 0.1 * smooth(18, 26, x))
     step = 0.6
     sheet([[(-75 + i * step, -23 + k * step, land(-75 + i * step, -23 + k * step)) for k in range(125)] for i in range(180)], earth, True)
-    sheet([[(u, v, FLOOR - 0.05 - 1.6 * smooth(18, 26, u)) for v in (12.5, 25.5)] for u in (9, 18, 20, 22, 24, 26)], r.mat('yard', (0.42, 0.42, 0.41), 0.9))
-    for _ in range(900):
-        t = rnd.uniform(0, end)
-        p, e = at(t)
-        q, s = p + Vector((e.y, -e.x)) * (0.75 + abs(rnd.gauss(0, 1.2))), rnd.uniform(0.12, 0.38)
-        rock(q, land(q.x, q.y) + s * 0.15, (s, s * 0.8, s * 0.6), loose=True)
+    sheet([[(u, v, FLOOR - 0.05 - 0.1 * smooth(18, 26, u)) for v in (12.5, 25.5)] for u in (9, 18, 20, 22, 24, 26)], r.mat('yard', (0.42, 0.42, 0.41), 0.9))
     # Walls under the pool and the terrace down to the land
-    for u0, v0, u1, v1, z0, z1 in ((-25.6, 0.05, 0, 10, 0, FLOOR - 3.3), (0, 0.85, 13.75, 12.3, 0, FLOOR - 4.2)):
+    for u0, v0, u1, v1, z0, z1 in ((-25.6, 0.05, 0, 10, 0, FLOOR - 3.3), (0, 0.85, 13.75, 12.3, 0, FLOOR - 4.2), (0, 0.1, 0.21, 1, 0, FLOOR - 3.35), (0, 0.8, 6.8, 1.6, 0, FLOOR - 3.35),
+                                   (-24.25, 1.02, -19.3, 10, 0, FLOOR - 1.04), (-25.53, 2.12, -24.25, 10, 0, FLOOR - 1.04)):
         block(Vector((u1, v0)), Vector((u0, v0)), 0, v1 - v0, z0, z1, r.mats['plaster'])
     bush(Vector((22.5, -14.7)), land(22.5, -14.7) - 0.3, 2.9, 72, 2.2)  # the tree on the corner stays
     for u, v, size, seed in ((-22, -8.5, 1.6, 71), (12, -10.5, 1.5, 73), (24, -3, 1.4, 74)):
@@ -288,7 +331,4 @@ def build(r):
     for i in range(150):
         u, v = q.uniform(-90, 90), q.uniform(48, 150)
         bush(Vector((u, v)), hill(u, v) - 0.3, q.uniform(1.3, 2.7), i, 0.22)
-    # From this frame to the frame of the house: half a turn, the corner of the pool, and the height of the floor
-    move = Matrix.Translation((514 * r.U, 175 * r.U, -FLOOR)) @ Matrix.Rotation(math.pi, 4, 'Z')
-    for o in made:
-        o.matrix_basis = move @ o.matrix_basis
+    to_house(r, made)
