@@ -200,7 +200,7 @@ def cable(points, r, m):
 
 
 def materials():
-    global wall, ceil, white, dark, walnut, stone, linen, steel, alu, ceramic, floor, timberfloor, sage, cream, brown, carpet, pillow, towel, leafy
+    global wall, ceil, white, dark, walnut, stone, linen, steel, chrome, alu, ceramic, floor, timberfloor, sage, cream, brown, carpet, pillow, towel, leafy
     wall = mat('wall', (0.70, 0.66, 0.61), 0.9)
     ceil = mat('ceiling', (0.86, 0.85, 0.83), 0.95)
     white = mat('white', (0.80, 0.79, 0.77), 0.4)
@@ -209,6 +209,7 @@ def materials():
     stone = mat('stone', (0.70, 0.67, 0.62), 0.25)
     linen = mat('linen', (0.74, 0.70, 0.63), 0.95)
     steel = mat('steel', (0.62, 0.62, 0.62), 0.22, 1.0)
+    chrome = mat('chrome', (0.80, 0.81, 0.82), 0.06, 1.0)
     alu = mat('alu', (0.75, 0.75, 0.75), 0.35, 1.0)
     ceramic = mat('ceramic', (0.85, 0.85, 0.84), 0.12)
     floor, timberfloor = grout('stone120'), grout('plank')
@@ -687,27 +688,40 @@ def dining_chair(x, y, face):
     rods(legs, 0.014, walnut)
 
 
+def right_of(axis, out):
+    """Direction along a wall that is on the right of someone who faces it."""
+    return (out if axis == 'x' else -out) * (-1 if flip else 1)
+
+
 def tap(axis, along, at, out, z=1.02):
-    for d in (-1.6, 1.6):
-        upright(axis, along + d - 1.1, along + d + 1.1, at, at + 0.4 * out, z, z + 0.05, steel, 0.003)
-    upright(axis, along - 2.1, along - 1.1, at, at + 8 * out, z + 0.02, z + 0.035, steel, 0.003)
-    upright(axis, along + 1.3, along + 1.9, at, at + 3 * out, z - 0.02, z + 0.04, steel, 0.003)
+    """Two-hole basin tap in the wall: round plates of 68 mm, 110 mm apart, a flat spout that reaches 171 mm, and the lever on the right."""
+    turn, lever = 'Y' if axis == 'x' else 'X', along + right_of(axis, out) * 0.110 / U
+    for c in (along, lever):
+        cyl(spot(axis, c, at + 0.2 * out, z), 0.034, 0.010, chrome, turn, 64)
+    w = 0.015 / U
+    upright(axis, along - w, along + w, at, at + 0.181 / U * out, z - 0.009, z + 0.009, chrome, 0.006)
+    cyl(spot(axis, along, at + 0.171 / U * out, z - 0.012), 0.011, 0.008, chrome, 'Z', 32)
+    cyl(spot(axis, lever, at + 1.3 * out, z), 0.022, 0.045, chrome, turn, 48)
+    w = 0.014 / U
+    upright(axis, lever - w, lever + w, at + 0.045 / U * out, at + 0.059 / U * out, z - 0.085, z + 0.018, chrome, 0.006)
 
 
 def vanity(axis, a, b, at, out):
-    """Floating white vanity with walnut lines, a basin in the top, a strip of light below, and a round mirror with LED built in."""
-    d = 23 * out
-    upright(axis, a + 1, b - 1, at + 6.8 * out, at + 7.2 * out, 0.444, 0.449, lit('basin', 350, 0.008, 0.5 if night else 0.2, LIGHT[3000]))
+    """Floating white unit of 120 x 46 x 60 cm with two drawers and recessed grips, the basin in one piece with the top, a strip of light below, and a round mirror with LED built in."""
+    m, d = (a + b) / 2, 0.46 / U * out
+    a, b = m - 0.60 / U, m + 0.60 / U
+    upright(axis, a + 1, b - 1, at + 6.8 * out, at + 7.2 * out, 0.256, 0.261, lit('basin', 350, 0.008, 0.5 if night else 0.2, LIGHT[3000]))
     on = 1e-6 if night else 0.8
-    body = upright(axis, a, b, at, at + d, 0.45, 0.835, white, 0.003)
-    top = upright(axis, a - 0.5, b + 0.5, at, at + d * 1.02, 0.84, 0.862, white, 0.004)
-    for z in (0.64, 0.825):
-        upright(axis, a - 0.05, b + 0.05, at + d - out, at + d + 0.15 * out, z, z + 0.012, walnut)
-    for e in (a, b):
-        upright(axis, e - 0.25, e + 0.25, at, at + d, 0.45, 0.838, walnut)
-    m = (a + b) / 2
-    w = min(17, (b - a) * 0.3)
-    cut = upright(axis, m - w, m + w, at + 5 * out, at + 19 * out, 0.76, 0.95, white, 0.03)
+    front, side = d - 0.020 / U * out, 0.018 / U
+    body = upright(axis, a + side, b - side, at, d + at - 0.055 / U * out, 0.262, 0.846, white)
+    for e in (a, b - side):
+        upright(axis, e, e + side, at, at + front, 0.262, 0.846, white, 0.001)
+    upright(axis, a + side, b - side, at, at + front, 0.262, 0.280, white)
+    for z0, z1 in ((0.262, 0.520), (0.556, 0.808)):
+        upright(axis, a, b, at + front, at + d, z0, z1, white, 0.002)
+    top = upright(axis, a - 0.1, b + 0.1, at, at + d + 0.1 * out, 0.846, 0.862, ceramic, 0.004)
+    w = 0.30 / U
+    cut = upright(axis, m - w, m + w, at + 0.095 / U * out, at + 0.405 / U * out, 0.755, 0.95, ceramic, 0.04)
     cut.hide_render = True
     for o in (body, top):
         c = o.modifiers.new('c', 'BOOLEAN')
@@ -750,12 +764,35 @@ def toilet(axis, along, at, out):
 
 
 def rain_shower(x, y, out):
-    cable([P(x, y, 2.18), P(x, y + 12 * out, 2.2), P(x, y + 18 * out, 2.2), P(x, y + 18 * out, 2.12)], 0.011, steel)
-    turned(P(x, y + 18 * out, 2.08), [(0, 0), (0.12, 0), (0.125, 0.012), (0.03, 0.03), (0, 0.045)], steel)
-    box(x - 7, y, x + 7, y + 0.5 * out, 1.02, 1.12, steel, 0.003)
-    cyl(P(x + 3, y + 1.5 * out, 1.07), 0.022, 0.04, steel, 'Y')
-    cyl(P(x - 4, y + 2.2 * out, 1.18), 0.012, 0.25, steel)
-    cable([P(x - 4, y + 2.2 * out, 1.06), P(x - 4.6, y + 2.4 * out, 0.5), P(x - 2.6, y + 2.4 * out, 0.5), P(x - 3, y + 1 * out, 1.03)], 0.006, steel)
+    """Chrome shower in the wall: a 25 cm head on an arm, a round plate of 20 cm with two knobs, and a hand shower on its left."""
+    left = -right_of('x', out)
+    cyl(P(x, y + 0.25 * out, 2.13), 0.030, 0.010, chrome, 'Y')
+    cable([P(x, y, 2.13), P(x, y + 5 * out, 2.165), P(x, y + 12 * out, 2.213), P(x, y + 17 * out, 2.245), P(x, y + 18.3 * out, 2.245), P(x, y + 18.4 * out, 2.20), P(x, y + 18.4 * out, 2.13)], 0.011, chrome)
+    turned(P(x, y + 18.4 * out, 2.10), [(0, 0), (0.122, 0), (0.125, 0.004), (0.122, 0.008), (0.03, 0.016), (0.018, 0.045), (0, 0.045)], chrome, n=96)
+    cyl(P(x, y + 0.25 * out, 1.05), 0.10, 0.010, chrome, 'Y', 96)
+    for z in (1.0, 1.10):
+        cyl(P(x, y + 1.7 * out, z), 0.0235, 0.052, chrome, 'Y')
+        cyl(P(x, y + 2.2 * out, z + 0.027), 0.005, 0.012, chrome, 'Z', 16)
+    h = x + left * 0.24 / U
+    cyl(P(h, y + 0.25 * out, 1.10), 0.027, 0.010, chrome, 'Y')
+    cyl(P(h, y + 1.4 * out, 1.10), 0.013, 0.05, chrome, 'Y')
+    cable([P(h, y + 2.6 * out, 1.05), P(h, y + 2.6 * out, 1.14), P(h, y + 2.6 * out, 1.22), P(h, y + 2.7 * out, 1.27)], 0.013, chrome)
+    cyl(P(h, y + 3.0 * out, 1.30), 0.055, 0.022, chrome, 'Y', 64)
+    cable([P(h, y + 2.6 * out, 1.05), P(h, y + 2.6 * out, 0.80), P(h + left * 0.4, y + 2.4 * out, 0.36), P(h - left * 0.9, y + 2.0 * out, 0.31), P(h - left * 2.2, y + 1.6 * out, 0.36), P(h - left * 1.4, y + 1.0 * out, 0.85), P(h, y + 0.9 * out, 1.08)], 0.006, chrome)
+
+
+def bath_tap(x, y, out):
+    """Chrome tap standing on the floor, 1.16 m high. The spout reaches 20 cm, and the hand shower hangs on the side of the wall."""
+    at = lambda s, z: P(x, y + s / U * out, z)
+    turned(P(x, y, 0.004), [(0, 0), (0.10, 0), (0.10, 0.047), (0.097, 0.05), (0, 0.05)], chrome, n=96)
+    rods([(at(0, 0.04), at(0, 0.85))], 0.0225, chrome)
+    rods([(at(0, 0.84), at(0, 1.05))], 0.015, chrome)
+    cable([at(0, 1.02), at(0, 1.05)] + [at(0.0985 - 0.0985 * math.cos(k / 12 * math.pi), 1.045 + 0.100 * math.sin(k / 12 * math.pi)) for k in range(1, 12)] + [at(0.197, 1.045), at(0.197, 1.03)], 0.015, chrome)
+    cyl(at(0.0055, 0.867), 0.024, 0.141, chrome, 'Y')
+    cyl(at(0.0395, 0.79), 0.024, 0.079, chrome, 'Y')
+    rods([(at(0.066, 0.88), at(0.066, 0.925)), (at(0.070, 0.78), at(0.070, 0.69))], 0.005, chrome)
+    rods([(at(-0.041, 0.88), at(-0.041, 1.07))], 0.012, chrome)
+    cable([at(-0.041, 0.85), at(-0.043, 0.55), at(-0.05, 0.24), at(-0.035, 0.19), at(0.0, 0.22), at(0.030, 0.55), at(0.022, 0.80)], 0.006, chrome)
 
 
 def living_kitchen():
@@ -1157,8 +1194,6 @@ def bathroom3():
     rain_shower(789, 745.7, -1)
     box(770, 737, 808, 740, 0.003, 0.006, steel, 0.001)
     box(764, 694, 764.5, 746, 0.01, 2.15, glass())
-    box(763.3, 692.5, 765.2, 694.5, 0, 2.17, steel, 0.003)
-    box(761.8, 700, 762.8, 702, 0.95, 1.25, steel, 0.004)
     # Scent sticks on the sill
     box(740, 747, 743, 749, 1.50, 1.57, dark, 0.004)
     rods([(P(741.5, 748, 1.56), P(741.5 + d, 748, 1.74)) for d in (-2, -1, 0.3, 1.2, 2.2)], 0.0015, dark)
@@ -1273,13 +1308,11 @@ def suite(mirrored):
     for a, b in ((136.6, 199.4), (269.1, 331.9)):
         vanity('x', a + 2, b - 2, 662.8, 1)
     # Free-standing bath against a half-height wall, with the shower behind it
-    # 165 x 85 cm and 55 cm high, 12 cm from the wall. Its foot is 101 cm long
-    oval_bath(P(230, 734.1, 0.004), [(0.505, 0.255, 0), (0.56, 0.284, 0.055), (0.633, 0.323, 0.14), (0.729, 0.374, 0.275), (0.787, 0.405, 0.41), (0.822, 0.4235, 0.535), (0.825, 0.425, 0.545), (0.821, 0.421, 0.55),
+    # 165 x 85 cm and 55 cm high, 15 cm from the wall, which leaves room for the tap. Its foot is 101 cm long
+    oval_bath(P(230, 732.85, 0.004), [(0.505, 0.255, 0), (0.56, 0.284, 0.055), (0.633, 0.323, 0.14), (0.729, 0.374, 0.275), (0.787, 0.405, 0.41), (0.822, 0.4235, 0.535), (0.825, 0.425, 0.545), (0.821, 0.421, 0.55),
                                      (0.806, 0.406, 0.55), (0.802, 0.402, 0.545), (0.775, 0.385, 0.45), (0.715, 0.35, 0.30), (0.64, 0.30, 0.19), (0.55, 0.24, 0.14), (0.45, 0.17, 0.13), (0.10, 0.05, 0.126), (0.01, 0.01, 0.125)], ceramic)
-    turned(P(230, 734.1, 0.129), [(0, 0), (0.033, 0), (0.033, 0.006), (0, 0.009)], ceramic)
-    rods([(P(d, 756.5, 0), P(d, 756.5, 0.86)) for d in (229, 231.4)], 0.010, steel)
-    cable([P(230.2, 756.5, 0.86), P(230.2, 756.5, 0.98), P(230.2, 752, 1.0), P(230.2, 747, 0.92)], 0.011, steel)
-    box(226, 755.8, 234, 757.2, 0.82, 0.86, steel, 0.004)
+    turned(P(230, 732.85, 0.129), [(0, 0), (0.033, 0), (0.033, 0.006), (0, 0.009)], ceramic)
+    bath_tap(230, 754.9, -1)
     rain_shower(235, 821.6, -1)
     box(205, 812, 262, 815, 0.006, 0.009, steel, 0.001)
     radiator('y', 778, 134, 1)
@@ -2174,7 +2207,7 @@ CAMERAS = {  # position, target (plan units and metres), lens, and a downward sh
     'kitchen': ((972, 592, 1.62), (1088, 765, 1.4), 15),
     'bedroom': ((1341, 548, 1.5), (1500, 541, 1.75), 13),
     'wardrobe': ((1522, 462, 1.55), (1352, 566, 1.6), 13),
-    'bathroom': ((1320, 757, 1.55), (1464, 715, 1.42), 13),
+    'bathroom': ((1320, 757, 1.55), (1464, 724, 1.38), 13),
     'night': ((1320, 757, 1.55), (1464, 715, 1.22), 13),
     'learning': ((674, 586, 1.55), (545, 466, 1.52), 14),
     'bathroom3': ((808, 733, 1.5), (700, 693, 1.6), 12),
