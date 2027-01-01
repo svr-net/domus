@@ -35,11 +35,13 @@
       ["Six screens", "Mesh fabric in side rails, with a crank. Two at the front, two at the rock, one on each side. About €690 each in the shop, and the fitting", 5200, 0]
     ] },
     { "name": "Pergola at bedroom 1", "what": "Dark timber frame, 8.8 × 5 m, with cloth strips woven through the rafters, on the terrace at bedroom 1", "bar": "Pergola at bedroom 1", "rows": [
-      ["Beams, rafters and posts", "Glued timber: front beam 14 × 36 cm, back beam 14 × 24 cm in two pieces, 15 rafters 8 × 16 cm, three posts 14 × 14 cm", 3050, 0],
-      ["Cloth strips", "Six rolls of ecru fabric, 75 cm × 10 m, €163 each", 978, 0, ["Showood", "https://showood.gr/en/products/shade_sail/shade_net_stripes/72737/Shade_fabric_material_75cm"]],
-      ["Steel shoes, feet, rods and anchors", "Shoes for all rafters, strong feet, two crosses of rods. Hot-dip galvanised or stainless", 850, 0],
-      ["Dark stain and transport", "Stain on all sides before building. The front beam is almost 9 m long", 750, 0],
-      ["Building it", "About 10 days of work in all", 1300, 0]
+      ["Rafters", "15 beams of treated pine, 7 × 14.5 cm and 5.1 m long, €61.26 each", 919, 0, ["Showood", "https://showood.gr/en/products/treated_pine_wood/pressure-treated-timber--beams-posts/5480/beam-impregnated-planed-7-x-145-x-510cm-09685"]],
+      ["Posts", "Glued treated pine, 14 × 14 cm: one of 6 m makes two posts, and one of 3 m", 345, 0, ["Showood", "https://showood.gr/en/products/treated_pine_wood/pressure-treated-timber-laminated/62001/Glue-laminated_treated_post_14_x_14cm"]],
+      ["Front and back beams", "Glued timber, made to order: 14 × 36 cm in front, 14 × 24 cm at the back. At the shop’s price per m³", 1420, 0],
+      ["Cloth strips", "Six rolls of ecru fabric, 75 cm × 10 m, €163 each", 978, 0, ["Showood", "https://showood.gr/en/products/shade_sail/shade_net_stripes/4779/pergola-awning-fabric-ecru-75-cm-x-10-m"]],
+      ["Steel feet, shoes, rods and pins", "Hot-dip galvanised, with stainless pins for the cloth", 850, 0],
+      ["Dark stain and transport", "Two coats before building, and delivery to the site", 500, 0],
+      ["Building it", "Two people for four days", 1050, 0]
     ] },
     { "name": "Engine room, roof and small works", "what": "Paint, door and shutters of the engine room, gravel on the roof, bathroom floor heating, pantry fans, BBQ basin", "bar": "Engine room, roof and small works", "rows": [
       ["Engine room: walls and ceiling", "Damp-proof paint", 900, 0],

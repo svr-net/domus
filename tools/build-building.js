@@ -82,9 +82,9 @@ const pergolaPlan = (() => {
   const rafters = [-68, ...Array.from({ length: 6 }, (_, k) => outer + (194.3 / 7) * (k + 1)), ...Array.from({ length: 8 }, (_, k) => 129.8 + (210.2 / 7) * k)];
   const rect = (cls, x0, y0, x1, y1) => `<rect class="${cls}" x="${x0.toFixed(1)}" y="${y0.toFixed(1)}" width="${(x1 - x0).toFixed(1)}" height="${(y1 - y0).toFixed(1)}"/>`;
   const wide = (cls, y, a, b, text, up = -5) => `<path class="${cls}" d="M${a} ${y}H${b}M${a} ${y - 5}v10M${b} ${y - 5}v10"/><text class="${cls}" x="${(a + b) / 2}" y="${y + up}">${text}</text>`;
-  return `<svg class="plan perg" style="min-width:0" viewBox="-104 44 540 396" role="img" aria-label="Plan of the pergola: front beam on two posts, back beam in two pieces on the concrete pillars, 15 rafters and six strips of cloth">
+  return `<svg class="plan perg" style="min-width:0" viewBox="-104 36 540 404" role="img" aria-label="Plan of the pergola: front beam on two posts, back beam in two pieces on the concrete pillars, 15 rafters and six strips of cloth">
 <path class="floor" d="M-85 71H418V414H124V411H-85z"/>${rect('solid', -94, 71, -85, 411)}${rect('solid', 84, 414, 436, 440)}${rect('slide', 153, 414, 297, 421)}<path class="channel" d="M-85 173.65H418"/>
-${Array.from({ length: 6 }, (_, k) => rect('cloth', -71, 97 + k * 36.2, 344, 131.3 + k * 36.2)).join('')}${rafters.map((x, k) => rect('rafter', x - 1.9, 95.3, x + 1.9, k === 7 || k === 14 ? 316 : back - 3.3)).join('')}
+${Array.from({ length: 6 }, (_, k) => rect('cloth', -71, 97 + k * 36.2, 344, 131.3 + k * 36.2)).join('')}${rafters.map((x, k) => rect('rafter', x - 1.65, 95.3, x + 1.65, k === 7 || k === 14 ? 316 : back - 3.3)).join('')}
 ${rect('beam', -72, front - 3.3, 345, front + 3.3)}${rect('beam', -72, back - 3.3, 123.6, back + 3.3)}${rect('beam', 136, back - 3.3, 333.8, back + 3.3)}
 ${[[123.6, 136], [333.8, 346.2]].map(([a, b]) => rect('pillar', a, 316, b, 344)).join('')}${[[outer, front], [right, front], [outer, back]].map(([x, y]) => rect('post', x - 6, y - 6, x + 6, y + 6)).join('')}
 ${wide('dim', 60, -72, 345, '8.8 m')}${wide('dim', 352, 136, 333.8, 'Piece 1: 4.2 m', 15)}${wide('dim', 340, -72, 123.6, 'Piece 2: 4.1 m', 15)}<path class="dim" d="M364 88.7V325.4M359 88.7h10M359 325.4h10"/><text class="dim" x="385" y="212">5.0 m</text>
@@ -189,33 +189,32 @@ ${groupTable(parking)}
 <li><strong>Three posts only:</strong> two in front, and one at the outer end of the back beam.</li>
 <li><strong>One deep front beam:</strong> 14 × 36 cm, 8.8 m long, with no post in the middle.</li>
 <li><strong>Height:</strong> 2.50 m to walk under in front, and 3.17 m at the house. The roof slopes down to the pool side by about 7°.</li>
-<li><strong>Cloth:</strong> six strips, woven over and under the rafters. Hold them with clips at both ends, not with screws, so that they come off quickly.</li>
+<li><strong>Cloth:</strong> six strips, woven over and under the rafters. They stay on all year. Stainless pins through metal eyelets hold them: five at each end, and one at every third rafter.</li>
 </ul>
 </div><div>
 <h3>What makes it safe</h3>
 <ul class="tight">
-<li><strong>Cloth off in time:</strong> take it off for the winter, and when 8 Beaufort or more is forecast. In a big storm the cloth would tear at the whole frame.</li>
 <li><strong>Feet:</strong> steel feet with four anchors in the concrete, not in the tiles or in the cement layer. Fix them before tiling, clear of the rain channel. The posts stand 1 to 2 cm above the floor, so that the timber stays dry.</li>
 <li><strong>Shoes on the pillars:</strong> four anchors each, in the concrete behind the render, at least 10 cm from its edges. Find the steel bars with a detector before drilling, because there are many near the top of a pillar.</li>
-<li><strong>Care:</strong> new stain about every two to three years.</li>
+<li><strong>Care:</strong> check the pins every autumn and after a storm. New stain about every two to three years. The shop gives five years of guarantee on the fabric.</li>
 </ul>
 </div></div>
 ${terraceCheck('The pergola uses about 4.4 m from the corner pillar to the end wall. That comes from drone photos, to within about 20 cm. The SketchUp file has 3.82 m, and the plan about 6.1 m. Measure it before the timber is cut. Measure the height too, from the finished floor to the underside of the concrete beam: 3.42 m is used here.')}
 
 <h2 class="page">The pergola: plan, strength and cost</h2>
 <div class="cols sketch"><figure class="render">${pergolaPlan}<figcaption>The plan. Orange: the three posts.</figcaption></figure><figure class="render">${pergolaSide}<figcaption>From the outer end. The back beam touches the concrete beam.</figcaption></figure></div>
-<p style="max-width:none"><strong>Is it strong enough?</strong> By a first calculation, yes, if the cloth comes off before a storm. The engineer has to check and sign it before you order.</p>
+<p style="max-width:none"><strong>Is it strong enough?</strong> By a first calculation, yes, with the cloth on all year. The engineer has to check and sign it before you order.</p>
 <div class="cols"><ul class="tight">
-<li><strong>Cloth on, gust of 100 km/h:</strong> the timber uses at most 60% of its strength. The wind can pull up with about 1,500 kg on each front post and on the corner pillar, so the feet and anchors matter most. Safety is included in these weights.</li>
-<li><strong>Cloth off, storm of 160 km/h:</strong> the bare frame stands. It can push the corner pillar sideways with about 2,000 kg, close to the concrete beam that ties it to the house.</li>
+<li><strong>Gusts up to 120 km/h:</strong> the frame holds with the full safety margin and the cloth on.</li>
+<li><strong>Feet and anchors:</strong> these matter most. In such a gust the wind can pull up with about 2,200 kg on each front post and on the corner pillar, and push the frame sideways with about 2,100 kg. Safety is included in these weights.</li>
 </ul><ul class="tight">
-<li><strong>Cloth on in such a storm:</strong> not safe. The front beam could break.</li>
+<li><strong>Stronger storms:</strong> the pins and the cloth should give way before the timber. They are the cheapest parts to replace.</li>
 <li><strong>Against moving sideways:</strong> two crosses of thin steel rods on top of the rafters, one in each half.</li>
 <li><strong>Front beam:</strong> it sinks by 6 mm, and by about 2 cm after many years.</li>
 <li><strong>Wind figures:</strong> from ${link('https://structuraldynamics.ulb.be/DOS/en.1991.1.4.2005.pdf', 'the European standard')}, table 7.6.</li>
 </ul></div>
 ${groupTable(pergola)}
-<p class="meta" style="max-width:none">Estimates are for a local carpenter. For comparison, ${link('https://ctx.gr/xsilines-pergkoles-kioskia/ksulines-pergkoles/pergkola-me-tentopano/', 'a 4 × 6 m kit with cloth strips')} costs €1,799, without stain and fitting, but this pergola is almost twice as large.</p>
+<p class="meta" style="max-width:none">The estimates are to be replaced with a quote from a local carpenter. For comparison, ${link('https://ctx.gr/xsilines-pergkoles-kioskia/ksulines-pergkoles/pergkola-me-tentopano/', 'a 4 × 6 m kit with cloth strips')} costs €1,799, without stain and fitting, but this pergola is almost twice as large.</p>
 
 <h2 class="page">Not counted</h2>
 <div class="cols edge"><div>
@@ -263,7 +262,7 @@ ${groupTable(pergola)}
 <li><strong>Parking roof:</strong> the approved plan has a pergola of this size here. By law a ${link('https://www.cityengineering.gr/texnikes_eidhseis/%CE%BF%CF%81%CE%B9%CF%83%CE%BC%CF%8C%CF%82-%CF%84%CE%B7%CF%82-%CF%80%CE%AD%CF%81%CE%B3%CE%BA%CE%BF%CE%BB%CE%B1%CF%82-%CE%AC%CF%81%CE%B8%CF%81%CE%BF-2-%CF%80%CE%B1%CF%81-60-%CF%84%CE%BF%CF%85/', 'pergola has no solid roof')}, so the engineer has to change the licence and agree to the screens.</li>
 <li><strong>Stone wall:</strong> the approval for the car entrance allows a fence of up to 1.5 m along the road, and the approved plan shows the wall there and up the first 6 m of the lane. The engineer has to confirm 1.5 m for the rest of the lane, because a stone wall above 1 m needs a building permit here (${link('https://landcheck.gr/el/odigos/perifraxi-oikopedou', 'a guide to the rules')}). Also ask about the thickness and the view at the corner.</li>
 <li><strong>Terrace at bedroom 1:</strong> the 4.4 m from the corner pillar to the end wall. The pergola, tiles, channel covers, glass railing and a light line depend on it.</li>
-<li><strong>Pergola at bedroom 1:</strong> the approved plan shows none in this place. The engineer has to add it, 44 m², and confirm its strength.</li>
+<li><strong>Pergola at bedroom 1:</strong> the approved plan shows none in this place. The engineer has to add it, 44 m², confirm its strength, and say which wind the official calculation needs.</li>
 <li><strong>Glass railings:</strong> the length on site, and the height that the engineer asks for.</li>
 <li><strong>Roof insulation:</strong> proof that the 10 cm boards lie under the waterproof coat. No photo shows them. If they are missing, add about €5,000.</li>
 <li><strong>A fixed price for each line</strong> from the electrician, the plumber, the painter and the ceiling builder.</li>

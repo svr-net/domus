@@ -72,7 +72,7 @@ def rod(r, a, b, radius, m):
 def build(r, seats=False):
     along, across, up = (wood(r, a) for a in 'xyz')
     box, plate = r.box, r.mat('pergola steel', (0.02, 0.018, 0.016), 0.5, 0.6)
-    half = 1.9  # rafters 8 x 16 cm
+    half = 1.65  # rafters 7 x 14.5 cm
     for x, y, z in ((OUTER, FRONT, CLEAR), (RIGHT, FRONT, CLEAR), (OUTER, BACK, LOW)):
         box(x - 3.3, y - 3.3, x + 3.3, y + 3.3, 0.012, z, up, 0.008)
         box(x - 5.5, y - 5.5, x + 5.5, y + 5.5, 0, 0.012, plate)
@@ -83,10 +83,10 @@ def build(r, seats=False):
         box(min(x, x + side * 0.5), BACK - 4.2, max(x, x + side * 0.5), BACK + 8, LOW - 0.01, TOP, plate)
     for k, x in enumerate(RAFTERS):
         end = FACE if k in (7, 14) else END
-        v = [(x + s * half, y, high(y) - d) for y in (START, end) for d in (0, 0.16) for s in (-1, 1)]
+        v = [(x + s * half, y, high(y) - d) for y in (START, end) for d in (0, 0.145) for s in (-1, 1)]
         mesh(r, 'rafter', v, [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)], across, False)
         for a, b in ((START, START + 4), (end - 4, end)):
-            z = min(high(a), high(b)) - 0.166
+            z = min(high(a), high(b)) - 0.151
             box(x - half - 0.3, a, x + half + 0.3, b, z, z + 0.10, plate)
     for a, b in ((129.8, 336), (RIGHT, 134), (OUTER, 126), (129.8, OUTER)):  # two crosses of thin steel rods on top of the rafters
         rod(r, (a, FRONT + 4, high(FRONT + 4) + 0.012), (b, FACE - 1, high(FACE - 1) + 0.008), 0.006, plate)
@@ -94,7 +94,7 @@ def build(r, seats=False):
     for s in range(STRIPS):
         y, pts = FRONT + 5 + s * (WIDE + 1.9), []
         for k, x in enumerate(RAFTERS):
-            z = 0.006 if (k + s) % 2 else -0.166  # over or under the rafter, from its top
+            z = 0.006 if (k + s) % 2 else -0.151  # over or under the rafter, from its top
             if pts:
                 xp, zp = pts[-1]
                 for i in range(1, 8):
