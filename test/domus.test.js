@@ -718,3 +718,15 @@ test('the budget document shows every part once, and the parts add up', async ()
   for (const [name, cost] of parts) assert.ok(shown.includes(`<td>${name}</td>`) && shown.includes(`<td>${euro(cost)}</td>`), `${name}: run "npm run spec"`);
   assert.ok(shown.includes(`<td>${euro(parts.reduce((sum, [, cost]) => sum + cost, 0))}</td>`));
 });
+
+test('the end of the west terrace is the same in the plan, the tiles, the rain channel and the light line', () => {
+  const load = (name) => JSON.parse(fs.readFileSync(new URL(`../config/${name}.json`, import.meta.url)));
+  const end = Math.min(...house.rooms.find((r) => r.id === 'westterrace').outline.map(([x]) => x));
+  const near = (x, what, gap = 2.5) => assert.ok(Math.abs(x - end) < gap, `${what}: ${x} instead of ${end}`);
+  const { channel } = load('tiling');
+  near(channel.lines[2].from, 'rain channel');
+  near(Math.min(...load('tiles').tiles.filter(([, axis]) => axis === 2).flatMap(([, , , , points]) => points.map(([x]) => x))), 'floor tiles');
+  near(Math.min(...house.circuits.find((c) => c.id === 'E10').fixtures.flat().map(([x]) => x)), 'light line');
+  channel.lines.forEach(({ from, to }, i) => i !== 1 && assert.ok(Math.abs((to - from) * house.plan.metresPerUnit - channel.metres[i]) < 0.1, `channel ${i}`));
+  assert.ok(channel.lines.every(({ from, joint, step }) => Math.abs(joint - from) <= Math.abs(step) + 0.1), 'no cover is longer than a tile');
+});

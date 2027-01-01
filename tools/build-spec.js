@@ -5,7 +5,7 @@ import { circuitLabel, planSvg } from '../public/plan.js';
 import { ASSUMED, illuminance, stripLumens } from './illuminance.js';
 import { defaults } from '../server/store.js';
 import { budget, prices, priceTable, unitEuro } from './costs.js';
-import { STYLE, euro, link, publish, table } from './page.js';
+import { STYLE, euro, link, publish, table, terraceCheck } from './page.js';
 
 const root = path.join(import.meta.dirname, '..');
 const house = JSON.parse(fs.readFileSync(path.join(root, 'config/house.json'), 'utf8'));
@@ -349,7 +349,7 @@ const OUTDOOR_RENDERS = [
   ]],
   ['Entrance side and garden stairs', 'pair', [
     ['front', 'Entrance side', 'The lamps are only where the cables are: four on the laundry terrace, two in the entrance recess, two beside the kitchen window and one at toilet 2 and at each bathroom. Each has its own motion sensor, and here all are on. Stone walls and beams follow your site photos. The concrete driveway, the earth-coloured rock, and the planters with solar spots are the ones in the entrance document.'],
-    ['west', 'West terrace and garden stairs', 'A faint line at the foot of the glass railing (E10) marks the edge of the terrace. Every second step of the garden stairs is lit (E11), on both flights down to the plant room. The lower flight is seen from above here, so only the glow of its lights shows. The concrete box beside the pool is empty.'],
+    ['west', 'West terrace and garden stairs', 'A faint line at the foot of the glass railing (E10) marks the edge of the terrace. Every second step of the garden stairs is lit (E11), on both flights down to the plant room. The lower flight is seen from above here, so only the glow of its lights shows. The concrete box beside the pool is empty. The dark pergola at bedroom 1 is in the building document.'],
   ]],
 ];
 // The entrance side, with the openings of the model.
@@ -738,6 +738,7 @@ ${driverTable(controllers, linear)}
 ${outdoorDrawing}
 <p class="key"><b style="background:#d9480f"></b>New COB strip, IP67<b style="background:#0b7285"></b>Underwater pool strip, IP68<b style="background:#7d8a97"></b>Step without a light</p>
 <p class="meta">Schematic. The proposal is optional and priced separately. E1 and E2 are lamps on the existing pillar cables. The lamps beside the sliding doors are on the indoor plan. The pool deck is 0.90 m below the veranda.</p>
+${terraceCheck(`The line at the foot of the glass railing (E10) is ${n(house.circuits.find((c) => c.id === 'E10').length)} m long here. That uses about 4.4 m from the corner pillar to the end wall, as measured in three drone photos, to within about 20 cm. The SketchUp file has 3.82 m. The garden stairs (E11) move with the wall. Measure with a tape before you order the strip.`)}
 
 <h2 class="page">Outdoor proposal: a light on every second step</h2>
 <p style="max-width:none">All five flights follow one rule: <strong>the top step has a light under its edge, and then every second step going down.</strong> The steps in between stay dark.</p>
@@ -745,7 +746,7 @@ ${outdoorDrawing}
 <div>${table(['Flight', 'Steps', 'Lit'], [...STAIRS.map((s) => [`${s.name} (${s.id})`, String(s.all), String(s.lit)]), { total: ['All stairs', String(sum(STAIRS, (s) => s.all)), String(sum(STAIRS, (s) => s.lit))] }], 'tight')}</div></div>
 <p class="meta" style="max-width:none;margin-top:4mm">The steps were counted in the SketchUp model and your drone photos, so count them on site before you order the strips. If a flight has one step more or less, keep the rule and start again from the top step.</p>
 
-${figures(OUTDOOR_RENDERS, 'Shown dimmed for the evening. Shape, levels, steps and heights follow your SketchUp model. The small stairs at bedroom 2 (6 steps) and the lower garden stairs (15 steps) follow your drone photos instead.')}
+${figures(OUTDOOR_RENDERS, 'Shown dimmed for the evening. Shape, levels, steps and heights follow your SketchUp model. The small stairs at bedroom 2 (6 steps), the lower garden stairs (15 steps) and the end of the west terrace follow your drone photos instead.')}
 
 <h2 class="page">Outdoor proposal: equipment</h2>
 ${table(['Light', 'What it does', 'Length', 'Load'], outside.map((c) => [`<strong>${c.id}</strong> ${c.name}`, OUTDOOR_TEXT[c.id], c.kind === 'lamp' ? `${c.fixtures.length} spots` : c.kind === 'wall' ? `${c.fixtures.length} lamps` : `${n(c.length)} m`, `${n(watts(c), 0)} W`]), 'tight')}

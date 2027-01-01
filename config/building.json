@@ -23,7 +23,7 @@
       ["Low garden walls", "Fill and smooth the bare concrete before painting. No render", 1000, 0]
     ] },
     { "name": "Railings, gate and fence", "what": "Glass railings, car gate with motor, stone walls along the road and up the lane", "bar": "Railings, gate and fence", "rows": [
-      ["Glass railings with marble tops", "26.4 m, as in the SketchUp model", 5900, 0],
+      ["Glass railings with marble tops", "27 m. That is 0.6 m more than in the SketchUp model, at the end of the west terrace", 6030, 0],
       ["Car gate with motor", "Sliding, 4 m, closed grey aluminium, two remote controls. Without posts", 1239, 0, ["Casanoov", "https://www.casanoov.gr/hlektrikh-syromenh-porta-4m-eiger-400c160-mhxanokinhto-ranger-c300/"]],
       ["Posts, base and fitting for the gate", "Concrete base for the rail, two posts, render on the meter box", 600, 0],
       ["Stone walls along the road and up the lane", "96 m, taken down and built again 1.5 m high with the stones on the plot. About 22 days for a mason and a helper, and a small digger", 8980, 0],
@@ -33,6 +33,13 @@
       ["Steel frame and solid roof", "6.1 × 5.5 m. Galvanised and painted steel, insulated roof panels, gutter, concrete feet. Made and fitted by a local workshop", 6300, 0],
       ["Stronger posts and feet", "So that the frame can take the wind on the screens", 700, 0],
       ["Six screens", "Mesh fabric in side rails, with a crank. Two at the front, two at the rock, one on each side. About €690 each in the shop, and the fitting", 5200, 0]
+    ] },
+    { "name": "Pergola at bedroom 1", "what": "Dark timber frame, 8.8 × 5 m, with cloth strips woven through the rafters, on the terrace at bedroom 1", "bar": "Pergola at bedroom 1", "rows": [
+      ["Beams, rafters and posts", "Glued timber: front beam 14 × 36 cm, back beam 14 × 24 cm in two pieces, 15 rafters 8 × 16 cm, three posts 14 × 14 cm", 3000, 0],
+      ["Cloth strips", "Six rolls of ecru fabric, 75 cm × 10 m, €163 each", 978, 0, ["Showood", "https://showood.gr/en/products/shade_sail/shade_net_stripes/72737/Shade_fabric_material_75cm"]],
+      ["Steel shoes, feet, rods and anchors", "Against rust: hot-dip galvanised or stainless", 700, 0],
+      ["Dark stain and transport", "Stain on all sides before building. The front beam is almost 9 m long", 750, 0],
+      ["Building it", "About 10 days of work in all", 1300, 0]
     ] },
     { "name": "Engine room, roof and small works", "what": "Paint, door and shutters of the engine room, gravel on the roof, bathroom floor heating, pantry fans, BBQ basin", "bar": "Engine room, roof and small works", "rows": [
       ["Engine room: walls and ceiling", "Damp-proof paint", 900, 0],

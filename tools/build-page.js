@@ -76,6 +76,7 @@ building.sections.forEach(collect);
 const GROUPS = [
   ['Outside', 'lead', ['terrace', 'deck', 'west', 'front', 'channel-both']],
   ['Stone wall, car gate and parking', 'four', ['fence', 'corner', 'gate', 'parking']],
+  ['Pergola at bedroom 1', 'three', ['pergola', 'pergola-room', 'pergola-under']],
   ['Living, dining, kitchen and entrances', 'lead', ['living', 'dining', 'kitchen', 'entry', 'hall']],
   ['Bedrooms and learning space', 'half', ['bedroom', 'wardrobe', 'learning']],
   ['Bathrooms', 'half', ['bathroom', 'night', 'bathroom3']],

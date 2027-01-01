@@ -16,6 +16,7 @@ th { text-align: left; font-weight: 600; border-bottom: 1.2pt solid #1d2630; ver
 th, td { padding: 2.5pt 8pt 2.5pt 0; } td { border-bottom: .5pt solid #c9d1d9; vertical-align: top; }
 .keep, tr { break-inside: avoid; } thead { display: table-header-group; } .total td { font-weight: 600; border-bottom: 0; }
 .note { break-inside: avoid; background: #fff3dc; padding: 8pt 11pt; max-width: none; border-radius: 3pt; }
+.check { break-inside: avoid; border: 1.4pt solid #d9480f; padding: 6pt 10pt; max-width: none; border-radius: 3pt; } .check > strong:first-child { color: #b83a08; }
 .rooms td:first-child { white-space: nowrap; } .rooms th:nth-child(2) { width: 15%; }
 .tight { font-size: 9pt; } .tight th, .tight td { padding-top: 1.6pt; padding-bottom: 1.6pt; } .rooms th:last-child { width: 10%; }
 .page { break-before: page; }
@@ -48,6 +49,8 @@ const cell = (c) => String(c).replace(/(\d) (m|W|A|lm|lx|kW|kWp|kWh|V)\b/g, '$1&
 export const table = (head, rows, cls = '') =>
   `<table class="${cls}"><thead><tr>${head.map((h) => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.map((r) => `<tr${r.total ? ' class="total"' : ''}>${(r.total ?? r).map((c) => `<td>${cell(c)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
 export const link = (href, text) => `<a href="${href}">${text}</a>`;
+/** A box for the one length that is not sure yet: the end of the terrace at bedroom 1. */
+export const terraceCheck = (text) => `<p class="check"><strong>To check on site: how long the terrace at bedroom 1 is.</strong> ${text}</p>`;
 export const euro = (v) => `€${Math.round(v).toLocaleString('en-GB')}`;
 
 /** Writes docs/<name>.html, and the PDF when Playwright is installed. */
