@@ -12,6 +12,7 @@ const budget = wholeBudget();
 const total = budget.reduce((sum, [, cost]) => sum + cost, 0);
 const parking = groups.find((g) => g.name === 'Parking roof with screens');
 const pergola = groups.find((g) => g.name === 'Pergola at bedroom 1');
+const bathrooms = groups.find((g) => g.name === 'Bathrooms and toilets');
 const work = groups.reduce((sum, g) => sum + groupCost(g), 0);
 
 /** Cost of single rows in another document, found by the start of their name. */
@@ -118,7 +119,7 @@ await publish('building-work', `<!doctype html><html lang="en"><head><meta chars
 .park { grid-template-columns: 1.2fr 1fr; gap: 8mm; margin-bottom: 4mm; } .park h3:first-child { margin-top: 0; }
 </style></head><body>
 <h1>Building work and whole budget</h1>
-<p class="meta">Every part of the house that is counted, what it includes, and in which document the details are. Furniture and fittings come later.</p>
+<p class="meta">Every part of the house that is counted, what it includes, and in which document the details are. Furniture, kitchen and inside doors come later.</p>
 
 <h2>What is counted: about ${hundred(total)}</h2>
 ${table(['Part', 'What it includes', 'Cost', 'Details in'], [...budget.map(([name, value, , where, what]) => [name, what, euro(value), where]), { total: ['Together', '', euro(total), ''] }], 'dense sum')}
@@ -133,8 +134,8 @@ ${table(['Work', 'What is left', 'Cost', 'Counted in'], [...split('Electrician',
 ${table(['Work', 'What is left', 'Cost', 'Counted in'], split('', plumber).slice(1), 'dense who')}
 
 <h2>Cost of the building work: about ${hundred(work)}</h2>
-<p class="meta" style="max-width:none">Only work that is in no other document. Hours are at €${rate.toFixed(2)} with VAT. A shop’s name links to the price seen online on ${checked}, without delivery to Crete. Estimates are rounded and have to be replaced with quotes. The parking roof and the pergola are in this sum too, and have their own tables further on.</p>
-${groups.filter((g) => g !== parking && g !== pergola).map((g) => `<div class="keep"><h3>${g.name}</h3>\n${groupTable(g)}</div>`).join('\n')}
+<p class="meta" style="max-width:none">Only work that is in no other document. Hours are at €${rate.toFixed(2)} with VAT. A shop’s name links to the price seen online on ${checked}, without delivery to Crete. Estimates are rounded and have to be replaced with quotes. The parking roof, the pergola and the bathrooms are in this sum too, and have their own tables further on.</p>
+${groups.filter((g) => ![parking, pergola, bathrooms].includes(g)).map((g) => `<div class="keep"><h3>${g.name}</h3>\n${groupTable(g)}</div>`).join('\n')}
 
 <h2 class="page">How the gate and the stone wall are built</h2>
 <div class="cols edge four"><figure class="render">${sitePlan}<figcaption><strong>The plan.</strong> The pool side is up. The old walls are not measured.</figcaption></figure><figure class="render"><img src="images/render-fence.jpg" alt="Computer render from the road, with the stone wall and the house above"><figcaption><strong>From the road.</strong> Only the stones of the plot, 1.5 m high.</figcaption></figure><figure class="render"><img src="images/render-corner.jpg" alt="Computer render of the round corner with the tree and the stone wall on both sides"><figcaption><strong>The corner.</strong> The tree stays. The same wall goes up the lane to the gate.</figcaption></figure><figure class="render"><img src="images/render-gate.jpg" alt="Computer render of the closed grey car gate beside the stone wall and the meter box"><figcaption><strong>The gate.</strong> Closed grey aluminium, beside a wall of the same stones.</figcaption></figure></div>
@@ -216,12 +217,45 @@ ${terraceCheck('The pergola uses about 4.4 m from the corner pillar to the end w
 ${groupTable(pergola)}
 <p class="meta" style="max-width:none">The estimates are to be replaced with a quote from a local carpenter. For comparison, ${link('https://ctx.gr/xsilines-pergkoles-kioskia/ksulines-pergkoles/pergkola-me-tentopano/', 'a 4 × 6 m kit with cloth strips')} costs €1,799, without stain and fitting, but this pergola is almost twice as large.</p>
 
+<h2 class="page">The bathrooms and toilets</h2>
+<div class="cols edge" style="grid-template-columns: 1fr 1fr 1.45fr"><figure class="render"><img src="images/render-bathroom.jpg" alt="Computer render of bathroom 2: oval white bath with raised ends beside the small wall, and clear glass on that wall up to the ceiling"><figcaption><strong>Bathrooms 1 and 2.</strong> The bath, and clear glass from the small wall to the ceiling.</figcaption></figure><figure class="render"><img src="images/render-bathroom3.jpg" alt="Computer render of bathroom 3 with fixed glass beside the shower"><figcaption><strong>Bathroom 3.</strong> One fixed glass, 110 cm wide and about 2.15 m high, below the light in the ceiling.</figcaption></figure><div>
+<h3 style="margin-top:0">The bath</h3>
+<ul class="tight">
+<li><strong>Size:</strong> 160 × 98 cm, 62 cm high at the ends. The 180 cm version is 110 cm wide, and the door would hit it.</li>
+<li><strong>Place:</strong> 12 cm from the small wall, to leave room for the tap. The door then passes it by about 8 cm.</li>
+<li><strong>Drain and tap:</strong> ask the shop for a drawing before tiling, and compare it with the pipes in the floor.</li>
+<li><strong>Weight:</strong> 160 kg. Plan four people to carry it in, and do it before the glass is fitted.</li>
+</ul>
+</div></div>
+<div class="cols"><div>
+<h3>Basins</h3>
+<ul class="tight">
+<li><strong>Two in each of bathrooms 1 and 2, one in bathroom 3.</strong> Made to order in Greece. Choose the colour from the maker’s chart.</li>
+<li><strong>Taps:</strong> for taps that come out of the wall, order the top without a hole.</li>
+</ul>
+<h3>Fans and toilets</h3>
+<ul class="tight">
+<li><strong>Fans:</strong> one in each bathroom and toilet, with a pipe to the outside. Plan the pipe and check the cable before the ceilings are closed.</li>
+<li><strong>Toilet bowls:</strong> check that the bolts of the frames are 18 cm apart.</li>
+</ul>
+</div><div>
+<h3>Glass without metal</h3>
+<ul class="tight">
+<li><strong>On the small wall:</strong> two panes side by side, together 1.95 m wide and about 1.85 m high, in each of bathrooms 1 and 2.</li>
+<li><strong>Before the ceilings are closed:</strong> leave a slot above the wall for the glass. It stands in a groove in the top of the wall.</li>
+<li><strong>Measure</strong> only after the tiles and the ceiling are finished.</li>
+<li><strong>Cheaper:</strong> glass that ends at about 2 m needs no slot, and saves roughly €350.</li>
+</ul>
+</div></div>
+${groupTable(bathrooms)}
+<p class="meta" style="max-width:none">Prices seen on 1 January 2027, without delivery to Crete. The bath shop shows €1,545 on one page and €1,895 on another. For comparison, ${link('https://www.melidisglass.gr/showerglasspanel/', 'one glass of 95 × 210 cm')} costs €150 plus VAT.</p>
+
 <h2 class="page">Not counted</h2>
 <div class="cols edge"><div>
 <h3>Later, with the furniture</h3>
 <ul class="tight">
 <li>Furniture, wardrobes, kitchen, inside doors</li>
-<li>Baths, basins, toilets, showers, mirrors and bathroom furniture</li>
+<li>Bathroom mirrors and tall cupboards</li>
 <li>Shade at the BBQ, not decided yet</li>
 </ul>
 <h3>Not wanted</h3>
@@ -249,6 +283,7 @@ ${groupTable(pergola)}
 <li>The cement layer under the tiles, in the whole house and outside</li>
 <li>The air conditioning units, without the work listed above</li>
 <li>The line from the pole to the meter, with a connection fee</li>
+<li>Showers, taps, toilet frames, insect screens</li>
 </ul>
 </div></div>
 

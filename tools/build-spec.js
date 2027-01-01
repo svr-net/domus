@@ -334,7 +334,7 @@ const RENDERS = [
     ['learning', 'Learning space', 'Two open corners of neutral white light (4000 K): along the window (A.54.1) and the palm wall (A.54.3), and opposite them along the glass wall (A.54.4). Each of the three has its own button, so you can use one, two or all three. Here all three are on. The air slots of the air conditioning lie between the lines and the walls.'],
   ]],
   ['Bathrooms', 'lead', [
-    ['bathroom', 'Bathroom 2', 'Two open corners of light (A.56.4), flush with the closed ceiling, are used instead of spots. There is no skylight. Both round mirrors have LED built in (A.56.3). The shower line (A.56.5) is behind the half-height wall. Bathroom 1 mirrors this room.'],
+    ['bathroom', 'Bathroom 2', 'Two open corners of light (A.56.4), flush with the closed ceiling, are used instead of spots. There is no skylight. Both round mirrors have LED built in (A.56.3). The shower line (A.56.5) is behind the half-height wall, which carries clear glass up to the ceiling. Bathroom 1 mirrors this room.'],
     ['night', 'Bathroom 2 at night', 'Only the strip under the two basins is on (A.56.9). It lights the floor softly, so that you do not need the ceiling light at night. It has its own button and dimmer. Bathrooms 1 and 3 have the same.'],
     ['bathroom3', 'Bathroom 3', 'A rectangular frame of light (A.53.4), flush with the ceiling, reaches over the shower screen. The round mirror has LED built in (A.53.8), and there is a night light under the basin (A.53.11).'],
   ]],
@@ -565,6 +565,7 @@ ${table(['Room', 'Line', 'Length', 'Average level alone', 'All together', 'Switc
 <h3>Open corners on a closed ceiling</h3>
 <ul>
 <li><strong>Bathrooms 1 and 2:</strong> two open corners around the bath, and the shower line behind the half-height wall. <strong>Each has its own button and dimmer.</strong></li>
+<li><strong>Glass up to the ceiling:</strong> the corner at the half-height wall is 14 cm in front of the glass, so that the slot for the glass fits beside it.</li>
 <li><strong>Bathroom 3:</strong> a closed rectangle of 1.5 × 0.9 m. The room is only 1.8 m wide, so open corners would be too short and too dark.</li>
 <li>Flush in moisture-resistant board. The strip itself is sealed (IP65 or IP67), and the driver is above the ceiling.</li>
 <li><strong>No skylights.</strong> The ceilings are flat and closed. The architect’s roof plan shows two, so ask for them to be removed.</li>

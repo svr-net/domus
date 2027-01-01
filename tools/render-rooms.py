@@ -538,6 +538,25 @@ def turned(at, profile, m, sx=1.0, sy=1.0, n=48, thick=0.0):
     return o
 
 
+def oval_bath(at, length, width, side, end, m):
+    """Oval bath with a thin rim that is low at the sides and rises to both ends."""
+    n, rim = 96, lambda a: side + (end - side) * abs(math.cos(a)) ** 2.4
+    # (share of the half length and width, share of the rim height, metres above that)
+    outside = [(0, 0, 0), (0.50, 0, 0), (0.50, 0, 0.02), (0.60, 0, 0.022), (0.72, 0, 0.05), (0.83, 0, 0.11), (0.915, 0, 0.20), (0.965, 0.55, 0), (0.99, 0.78, 0), (1.0, 0.985, 0), (0.994, 1, 0)]
+    inside = [(0.974, 1, 0), (0.966, 0.985, 0), (0.95, 0.80, 0), (0.915, 0.58, 0), (0.84, 0, 0.21), (0.72, 0, 0.155), (0.55, 0, 0.135), (0, 0, 0.13)]
+    rings = outside + inside
+    verts = [(at.x + r * length / 2 * math.cos(a), at.y + r * width / 2 * math.sin(a), at.z + s * rim(a) + up) for r, s, up in rings for a in (j / n * math.tau for j in range(n))]
+    faces = [(i * n + j, i * n + (j + 1) % n, (i + 1) * n + (j + 1) % n, (i + 1) * n + j) for i in range(len(rings) - 1) for j in range(n)]
+    me = bpy.data.meshes.new('bath')
+    me.from_pydata(verts, [], faces)
+    me.materials.append(m)
+    for p in me.polygons:
+        p.use_smooth = True
+    o = bpy.data.objects.new('bath', me)
+    bpy.context.collection.objects.link(o)
+    return o
+
+
 def rods(pairs, r, m):
     """Many thin straight bars as one object."""
     c = bpy.data.curves.new('rods', 'CURVE')
@@ -1247,12 +1266,15 @@ def suite(mirrored):
     # Half-height wall between the bath and the shower
     box(184, 760, 276, 766, 0, 1.15, tile)
     box(183.6, 759.6, 276.4, 766.4, 1.15, 1.165, tile)
+    # Two panes of fixed glass on it, up to the ceiling, without metal
+    for a, b in ((184, 229.9), (230.1, 276)):
+        box(a, 762.8, b, 763.27, 1.165, H, glass())
     lay(*((1300, 655, 1515, 832) if flip else (125, 655, 340, 832)), kinds=('marblefloor', 'marblewall', 'marbleskirt', 'pattern'))
     doorset('x', 212, 255, 662.4, 1, -1)
     for a, b in ((136.6, 199.4), (269.1, 331.9)):
         vanity('x', a + 2, b - 2, 662.8, 1)
     # Free-standing bath against a half-height wall, with the shower behind it
-    turned(P(230, 738, 0.004), [(0, 0), (0.62, 0), (0.74, 0.06), (0.88, 0.26), (0.98, 0.52), (1.0, 0.575), (0.985, 0.59), (0.955, 0.575), (0.87, 0.34), (0.70, 0.17), (0, 0.15)], ceramic, 0.86, 0.41, 72)
+    oval_bath(P(230, 731, 0.004), 1.60, 0.98, 0.49, 0.62, ceramic)
     rods([(P(d, 756.5, 0), P(d, 756.5, 0.86)) for d in (229, 231.4)], 0.010, steel)
     cable([P(230.2, 756.5, 0.86), P(230.2, 756.5, 0.98), P(230.2, 752, 1.0), P(230.2, 747, 0.92)], 0.011, steel)
     box(226, 755.8, 234, 757.2, 0.82, 0.86, steel, 0.004)
