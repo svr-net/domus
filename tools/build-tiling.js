@@ -360,7 +360,8 @@ const CSS = `
 
 await publish('tiling-spec', `<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Tiling specification</title>
-<style>${STYLE}${CSS}</style></head><body>
+<style>${STYLE}${CSS}.rooms { grid-template-columns: 1fr 1fr; gap: 3mm 8mm; } .rooms figure { margin: 0; } .rooms img { width: 100%; height: 73mm; object-fit: cover; }
+</style></head><body>
 <h1>Tiling specification</h1>
 <p class="meta">Indoor floors and walls, terraces and pool. Positions, sizes and patterns follow your SketchUp model (December 2026), except the end of the west terrace. For pricing and for the tiler.</p>
 <p>All tiles are porcelain by ${tiling.maker}. The names come from your short list, matched to the tile pictures in the model. Tiles on the list but not in the model are left out. Each tile has a code, T1 to T${order.length}, and each collection a colour. The tile pictures are computer renders, not photos, so compare real samples before ordering. All size drawings are at one scale. Areas are net, without waste.</p>
@@ -492,9 +493,23 @@ ${table(['Skirting', 'How', 'Extra per metre', 'Extra for 85 m'], [
 </ul><ul class="tight">
 <li><strong>When:</strong> after the floor is laid, and before the walls are painted.</li>
 <li><strong>Check first:</strong> plaster at least 15 to 20 mm thick, cables and pipes near the floor, and no cutting into concrete columns.</li>
-<li><strong>Bathrooms and toilets:</strong> keep it on the wall there. The waterproofing goes up the foot of the wall, and a cut would open it.</li>
+<li><strong>Toilets and bathroom 3</strong> need none, because the wall tiles go down to the floor.</li>
+<li><strong>Bathrooms 1 and 2:</strong> only the painted side walls have a strip, on the wall. The waterproofing goes up the foot of the wall, and a cut would open it.</li>
 <li>The rate is an estimate, not a quote. It is counted under building work.</li>
 </ul></div>
+
+${[['Skirting in each room: bedrooms and living area', [
+  ['bedroom', 'Bedrooms 1 and 2', 'Wood-look planks, Skyline Native. The joints follow those of the floor.'],
+  ['learning', 'Learning space', 'The same planks, along the green walls.'],
+  ['living', 'Living and entrance', 'Limestone Ice, also round the corners of the walls.'],
+  ['kitchen', 'Kitchen and the hall to bedroom 2', 'Limestone Ice on the walls you see. None behind the cupboards.'],
+]], ['Skirting in each room: corridor, laundry and bathrooms', [
+  ['corridor', 'Corridor', 'Limestone Ice on both sides, up to the door frames.'],
+  ['laundry', 'Laundry and pantry', 'Limestone Ice with grip, in 60 cm pieces like the floor.'],
+  ['bathroom', 'Bathrooms 1 and 2', 'A 15 cm strip of Cortina Stone, on the painted side walls only. It stands out 12 mm.'],
+  ['toilet', 'Toilets and bathroom 3', 'No skirting. The wall tiles go down to the floor.'],
+]]].map(([title, rooms]) => `<h2 class="page">${title}</h2>
+<div class="cols rooms">${rooms.map(([view, room, text]) => `<figure class="render"><img src="images/render-skirting-${view}.jpg" alt="Computer render of the foot of the wall: ${room.toLowerCase()}"><figcaption><strong>${room}.</strong> ${text}</figcaption></figure>`).join('')}</div>`).join('\n\n')}
 
 <h2 class="page">How many tiles to buy</h2>
 <p>First come the tiles that are laid or cut, with offcuts reused where they fit. Then <strong>${share(tiling.extra)} more is added in whole tiles</strong> for breakage and spares, and the order is rounded up to whole boxes. Offcuts never count as spares.</p>

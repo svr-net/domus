@@ -34,7 +34,9 @@ SILL, PATIO = 0.50, 2.30  # windows to the patios
 draft = '--draft' in sys.argv
 EDGE = ('fence', 'corner', 'gate', 'parking')  # the wall, the gate and the parking at the edge of the plot
 PERGOLA = ('pergola', 'pergola-room', 'pergola-under', 'parasol')  # the shade outside, on a July afternoon
-views = [a for a in sys.argv[1:] if not a.startswith('--')] or ['living', 'dining', 'entry', 'hall', 'kitchen', 'bedroom', 'wardrobe', 'bathroom', 'night', 'learning', 'bathroom3', 'box', 'pool', 'terrace', 'deck', 'west', 'front', *EDGE, *technical.VIEWS, *samples]
+views = [a for a in sys.argv[1:] if not a.startswith('--')] or ['living', 'dining', 'entry', 'hall', 'kitchen', 'bedroom', 'wardrobe', 'bathroom', 'night', 'learning', 'bathroom3', 'box', 'pool', 'terrace', 'deck', 'west', 'front', *EDGE, *technical.VIEWS, *SKIRTING, *samples]
+PAINTED = ('wall', 'sage', 'beige')
+SKIRTING = tuple(f'skirting-{r}' for r in ('bedroom', 'learning', 'living', 'kitchen', 'corridor', 'laundry', 'bathroom', 'toilet'))  # the foot of the walls in each room
 STAIRS = ('stairs-main', 'stairs-west', 'stairs-small', 'stairs-upper', 'stairs-lower')
 CHANNELS = ('channel', 'channel-both')
 OUTSIDE = ('pool', 'terrace', 'deck', 'west', 'front', 'front-day', *CHANNELS, *STAIRS, *EDGE, *PERGOLA)
@@ -157,7 +159,12 @@ def mesh_box(a, b, m, bevel=0.0):
     return o
 
 
+standing = []  # the painted walls of this view, for their skirting
+
+
 def box(x0, y0, x1, y1, z0, z1, m, bevel=0.0):
+    if z0 <= 0.01 and z1 > 0.4 and m.name in PAINTED:
+        standing.append([sorted(c) for c in zip(P(x0, y0)[:2], P(x1, y1)[:2])])
     return mesh_box(P(x0, y0, z0), P(x1, y1, z1), m, bevel)
 
 
@@ -482,6 +489,93 @@ def lay(x0, y0, x1, y1, axes=(0, 1, 2), kinds=None, loose=False):
         me.materials.append(tile_mat(kind))
         bpy.context.collection.objects.link(bpy.data.objects.new(f'tiles {kind}', me))
     return sum(len(m[1]) for m in made.values())
+
+
+def skirting():
+    """Skirting cut from the floor tiles along every painted wall: 7 cm high and level with the wall, or 15 cm high and 12 mm proud in the bathrooms.
+
+    It stops at doors, windows and furniture that touches the wall. Its joints follow those of the floor, in pieces of up to 1.2 m.
+    """
+    bpy.context.view_layer.update()
+    deps, sc = bpy.context.evaluated_depsgraph_get(), bpy.context.scene
+    lines = [[(x * U, -y * U) for x, y, *_ in points] for _, axis, _, at, points in tiling['tiles'] if axis == 2 and abs(at) < 0.05]
+
+    def look(axis, side, plane, t):
+        """The floor tile and the exact place of the wall at this point, or None where there is no free painted wall."""
+        p, toward = [0, 0, 0.035], [0, 0, 0]
+        p[axis], p[1 - axis], toward[axis] = plane + side * 0.03, t, -side
+        hit, at, _, _, o, _ = sc.ray_cast(deps, Vector(p), Vector((0, 0, -1)), distance=0.06)
+        if not hit or not o.name.startswith('tiles '):
+            return None
+        kind, base = o.data.materials[0].name.removeprefix('tile '), at.z
+        hit, at, _, _, o, _ = sc.ray_cast(deps, Vector(p), Vector(toward), distance=0.032)
+        m = o.data.materials[0].name if hit and o.data.materials else ''
+        return (kind, round(at[axis], 4), base) if m in PAINTED or m.startswith(('forest', 'jungle')) else None
+
+    step, seen = 0.02, {}
+    for wall_ in standing:
+        for axis in (0, 1):
+            for side in (-1, 1):
+                plane, (a, b) = wall_[axis][side > 0], wall_[1 - axis]
+                for k in range(math.ceil(a / step), math.floor(b / step) + 1):
+                    found = look(axis, side, plane, k * step)
+                    if found:
+                        seen.setdefault((axis, side, found[1], found[2] > 0.008, found[0].startswith('marble')), {})[k] = (found, plane)
+    for (axis, side, at, _, bath), ks in seen.items():
+        runs = []
+        for k in sorted(ks):
+            if runs and k == runs[-1][-1] + 1:
+                runs[-1].append(k)
+            else:
+                runs.append([k])
+        for run in runs:
+            (kind, _, base), plane = ks[run[len(run) // 2]]
+
+            def end(k, way):
+                near, far = k * step, (k + way) * step
+                for _ in range(6):
+                    mid = (near + far) / 2
+                    near, far = (mid, far) if look(axis, side, plane, mid) else (near, mid)
+                return near
+            a, b = end(run[0], -1), end(run[-1], 1)
+            if b - a < 0.03:
+                continue
+            row, cuts, joints = at + side * 0.02, [a], set()
+            for v in lines:
+                for p, q in zip(v, v[1:] + v[:1]):
+                    if (p[axis] - row) * (q[axis] - row) < 0:
+                        joints.add(round(p[1 - axis] + (q[1 - axis] - p[1 - axis]) * (row - p[axis]) / (q[axis] - p[axis]), 4))
+            long = 0.61 if kind == 'grip60' else 1.222
+            while b - cuts[-1] > long + 0.003:
+                near = [j for j in joints if long / 4 < j - cuts[-1] <= long + 0.003 and b - j > 0.1]
+                cuts.append(max(near) if near else cuts[-1] + long)
+            cuts.append(b)
+            high, out = (0.15, 0.012) if bath else (0.07, 0.0008)
+            back = mat(f'joint {kind}', linear(tiling['kinds'][kind]['rgb'], 0.85 if bath else 0.4), 0.9)
+
+            def face(s0, s1, z0, z1, off, m, uv=None):
+                me = bpy.data.meshes.new('skirting')
+                corners = []
+                for s, z in ((s0, z0), (s1, z0), (s1, z1), (s0, z1)):
+                    c = [0, 0, z]
+                    c[axis], c[1 - axis] = at + side * off, s
+                    corners.append(tuple(c))
+                me.from_pydata(corners, [], [(0, 1, 2, 3)])
+                if uv:
+                    for loop, w in zip(me.uv_layers.new().data, uv):
+                        loop.uv = w
+                me.materials.append(m)
+                bpy.context.collection.objects.link(bpy.data.objects.new('skirting', me))
+            if bath:  # the strip stands on the wall
+                lo, hi = [0, 0, base], [0, 0, base + high]
+                lo[axis], hi[axis], lo[1 - axis], hi[1 - axis] = at, at + side * out, a, b
+                mesh_box(Vector(lo), Vector(hi), back, 0.001)
+            else:
+                face(a, b, base, base + high + 0.0025, out / 2, back)
+            wide = 0.202 if kind == 'plank' else 1.222 if kind == 'stone120' else 0.61
+            for n, (s0, s1) in enumerate(zip(cuts, cuts[1:])):
+                u, v = min(1, (s1 - s0) / long), (0.08 + 0.27 * n + 0.11 * len(run)) % (1 - min(0.9, high / wide))
+                face(s0 + 0.001, s1 - 0.001, base + 0.003, base + high, out + 0.0003, tile_mat('marbleskirt' if bath else kind), ((0, v), (u, v), (u, v + high / wide), (0, v + high / wide)))
 
 
 def slabs(name, color, w, h, wall=False, rough=0.35):
@@ -1203,6 +1297,49 @@ def bathroom3():
         line(c, 0.9)
 
 
+def laundry():
+    """The laundry, seen only at its east end."""
+    shell(428, 662, 677, 746, grout('grip60'))
+    box(421, 655, 684, 662, 0, H, wall)
+    box(677, 655, 684, 753, 0, H, wall)
+    box(421, 655, 428, 753, 0, H, wall)
+    box(421, 746, 601, 753, 0, H, wall)
+    box(637, 746, 684, 753, 0, H, wall)
+    box(601, 746, 637, 753, 0, 1.2, wall)
+    window(601, 749, 637, 749, 1.2, 2.3)
+    lay(421, 655, 684, 753, (2,), ('grip60', 'stone120x60'))
+    for x in (586, 616):  # washing machine and dryer
+        box(x, 662.8, x + 28.3, 691, 0.01, 0.85, white, 0.006)
+        cyl(P(x + 14.1, 691.2, 0.45), 0.17, 0.02, steel, 'Y')
+        cyl(P(x + 14.1, 691.8, 0.45), 0.145, 0.03, dark, 'Y')
+        box(x + 1, 690.8, x + 27.3, 691.3, 0.74, 0.83, ceramic, 0.002)
+    box(584, 662, 646, 692, 0.87, 0.90, walnut, 0.003)
+    turned(P(662, 676), [(0, 0), (0.15, 0), (0.19, 0.46), (0.175, 0.46), (0.14, 0.03), (0, 0.03)], cream)
+    bpy.ops.object.light_add(type='AREA', location=P(590, 706, H - 0.05))
+    bpy.context.object.data.size, bpy.context.object.data.energy, bpy.context.object.data.color = 1.2, 5, (1, 0.93, 0.84)
+
+
+def toilet1():
+    """Toilet 1: tiled walls down to the floor, a hanging bowl, and no hole in the floor."""
+    tile = grout('marblewall', 0.85)
+    shell(339, 675, 419, 746, grout('marblefloor'))
+    box(332, 668, 426, 674.6, 0, H, tile)
+    box(332, 745.4, 426, 753, 0, 1.5, tile)
+    box(332, 745.4, 375.6, 753, 1.5, H, tile)
+    box(395.8, 745.4, 426, 753, 1.5, H, tile)
+    window(375.6, 750, 395.8, 750, 1.5, 2.6)
+    box(419.4, 668, 426, 753, 0, H, tile)
+    box(415.7, 674.6, 426, 745.4, 0, 1.265, tile)
+    box(332, 668, 339.4, 753, 0, H, tile)
+    lay(332, 668, 426, 753)
+    doorset('y', 692, 728, 339.4, 1)
+    toilet('y', 711, 415.2, -1)
+    rods([(P(415, 731, 0.72), P(409, 731, 0.72)), (P(409, 731, 0.72), P(409, 737, 0.72))], 0.006, chrome)
+    cyl(P(409, 734.3, 0.72), 0.05, 0.1, white, 'Y')
+    bpy.ops.object.light_add(type='AREA', location=P(375, 711, H - 0.05))
+    bpy.context.object.data.size, bpy.context.object.data.energy, bpy.context.object.data.color = 0.8, 2.5, (1, 0.94, 0.86)
+
+
 def suite(mirrored):
     """Bedroom and bathroom 1, or their mirror image, bedroom and bathroom 2."""
     global flip
@@ -1284,7 +1421,7 @@ def suite(mirrored):
     tile = grout('marblewall', 0.85)
     box(134, 662, 333, 822, 0, 0.004, grout('marblefloor'))
     box(134, 661.8, 333, 662.4, 0, H, tile)
-    # The side walls are painted, with only a skirting tile set flush
+    # The side walls are painted, with only a skirting tile on them
     box(332.6, 662, 333.2, 822, 0, H, wall)
     box(127, 662, 134, 696, 0, H, wall)
     box(127, 724.4, 134, 829, 0, H, wall)
@@ -1305,7 +1442,7 @@ def suite(mirrored):
     # Two panes of fixed glass on it, up to the ceiling, without metal
     for a, b in ((184, 229.9), (230.1, 276)):
         box(a, 762.8, b, 763.27, 1.165, H, glass())
-    lay(*((1300, 655, 1515, 832) if flip else (125, 655, 340, 832)), kinds=('marblefloor', 'marblewall', 'marbleskirt', 'pattern'))
+    lay(*((1300, 655, 1515, 832) if flip else (125, 655, 340, 832)), kinds=('marblefloor', 'marblewall', 'pattern'))
     doorset('x', 212, 255, 662.4, 1, -1)
     for a, b in ((136.6, 199.4), (269.1, 331.9)):
         vanity('x', a + 2, b - 2, 662.8, 1)
@@ -2256,6 +2393,14 @@ CAMERAS = {  # position, target (plan units and metres), lens, and a downward sh
     'stairs-small': ((1490, 22, 0.95), (1612, 320, -0.6), 24),
     'stairs-upper': ((-124, -80, 1.8), (-100, 150, -0.75), 22),
     'stairs-lower': ((159, -84, -2.1), (64.5, -84, -3.12), 17),
+    'skirting-bedroom': ((1372, 596, 0.5), (1330, 652, 0.14), 20),
+    'skirting-learning': ((640, 548, 0.5), (694, 496, 0.13), 20),
+    'skirting-living': ((1108, 650, 0.62), (1166, 560, 0.24), 20),
+    'skirting-kitchen': ((1136, 640, 0.6), (1176, 668, 0.28), 17),
+    'skirting-corridor': ((620, 640, 0.62), (548, 606, 0.16), 18),
+    'skirting-laundry': ((598, 738, 0.8), (672, 668, 0.2), 20),
+    'skirting-bathroom': ((1452, 700, 0.75), (1506, 748, 0.12), 20),
+    'skirting-toilet': ((348, 741, 1.1), (412, 700, 0.3), 17),
     'front': ((1215, 950, 1.65), (590, 868, 1.4), 18),
     'front-day': ((1235, 872, 1.6), (820, 985, 1.2), 18),
 }
@@ -2263,6 +2408,7 @@ CAMERAS = {  # position, target (plan units and metres), lens, and a downward sh
 
 def setup(view):
     global outside, evening, night
+    standing.clear()
     outside = view in OUTSIDE
     evening = outside or view in ('living', 'dining')
     night = view == 'night'
@@ -2297,19 +2443,25 @@ def setup(view):
             entrance_side()
         elif outside:
             exterior(view)
-        elif view in ('living', 'dining', 'entry', 'hall', 'kitchen'):
+        elif view in ('living', 'dining', 'entry', 'hall', 'kitchen', 'skirting-living', 'skirting-kitchen', 'skirting-corridor'):
             living_kitchen()
-        elif view == 'learning':
+        elif view == 'skirting-laundry':
+            laundry()
+        elif view == 'skirting-toilet':
+            toilet1()
+        elif view in ('learning', 'skirting-learning'):
             learning()
         elif view == 'bathroom3':
             bathroom3()
         else:
             suite(True)
+        if not outside:
+            skirting()
         a, b, cam.lens, *shift = CAMERAS[view]
         cam.shift_y = sum(shift)
         pos, aim = P(*a), P(*b)
         sky, power = (0.10, 0.20, 0.45), 0.018
-        sc.view_settings.exposure = 2.5 if view in ('bathroom', 'bathroom3') else 4.3 if night else 4.4 if evening else 3.2
+        sc.view_settings.exposure = 2.5 if view in ('bathroom', 'bathroom3') else 4.3 if night else 4.4 if evening or view == 'skirting-corridor' else 3.2
         if not outside:  # as a camera would, take part of the yellow out of the warm light
             sc.view_settings.use_white_balance = True
             sc.view_settings.white_balance_temperature = 5600 if evening else 5200
@@ -2350,7 +2502,7 @@ def setup(view):
     sc.view_settings.view_transform = 'Standard' if view in samples else 'AgX'
     if view not in samples:
         sc.view_settings.look = 'AgX - Medium High Contrast'
-    r.resolution_x, r.resolution_y = (640, 400) if draft or view in samples else (1080, 675) if view in (*STAIRS, *PERGOLA, 'skirting', 'skirting-flush') else (1920, 1200) if view == 'pool' else (1440, 900)
+    r.resolution_x, r.resolution_y = (640, 400) if draft or view in samples else (1080, 675) if view in (*STAIRS, *PERGOLA, *SKIRTING, 'skirting', 'skirting-flush') else (1920, 1200) if view == 'pool' else (1440, 900)
     r.image_settings.file_format = 'JPEG'
     r.image_settings.quality = 88
     r.filepath = f'/tmp/draft-{view}.jpg' if draft else os.path.abspath(f'docs/images/{view}.jpg' if view in samples else f'docs/images/render-{view}.jpg')
