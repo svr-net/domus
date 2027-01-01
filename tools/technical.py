@@ -1,4 +1,4 @@
-"""Three technical views for render-rooms.py: the pool plant room, the hot water tank and the roof collectors.
+"""Technical views for render-rooms.py: the pool plant room, the hot water tank, the roof collectors and two kinds of skirting.
 
 Room sizes come from the drawings. The place of each part is a proposal and is kept in config/pool.json
 and config/hot-water.json, which the specifications also use for their plans. Pipes and parts are simplified.
@@ -7,14 +7,14 @@ import json, math
 import bpy
 from mathutils import Vector
 
-VIEWS = ('plant', 'tank', 'collectors')
+VIEWS = ('plant', 'tank', 'collectors', 'skirting', 'skirting-flush')
 
 
 def view(name, k):
     """Builds the scene with the tools of render-rooms.py (k). Returns camera, target, lens and the numbered points."""
     global K
     K = k
-    return {'plant': plant, 'tank': tank, 'collectors': collectors}[name]()
+    return {'plant': plant, 'tank': tank, 'collectors': collectors, 'skirting': skirting, 'skirting-flush': lambda: skirting(True)}[name]()
 
 
 def V(x, y, z=0.0):
@@ -344,9 +344,6 @@ def collectors():
                 continue
             field = any(inside(q, x, y) for q in layout['areas'])
             K.box(x0, y0, x1, y1, -3.75, 0 if field else 0.30, gravel if field else plaster)
-    sky0 = place['skylight']
-    K.box(*sky0, 0, 0.45, plaster)
-    K.box(sky0[0] + 9, sky0[1] + 9, sky0[2] - 9, sky0[3] - 9, 0.45, 0.47, K.glass())
     for i in range(8):  # beams over the open terrace
         K.box(152 + i * 23, 328, 158 + i * 23, 407, 0.02, 0.22, m('timber', (0.40, 0.25, 0.14), 0.6))
     # Ground, deck and pool
@@ -394,3 +391,44 @@ def collectors():
     bpy.context.object.data.energy, bpy.context.object.data.angle, bpy.context.object.data.color = 3.4, 0.01, (1, 0.93, 0.84)
     centre = Vector(((x0 * U + right) / 2, -(y0 * U + back) / 2, high / 2 + 0.2))
     return P(500, 420, 5.6), P(276, 640, 0.0), 27, {1: centre, 2: V(332 * U, run, 0.36), 3: V(dx, run, 0.18)}
+
+
+def skirting(flush=False):
+    """A corner with the plank tiles and a 7 cm skirting of the same tile, on the plaster or level with it."""
+    k, high, gap, out = K, 0.07, 0.003, 0 if flush else 0.012
+    wall = k.mat('wall', (0.70, 0.66, 0.59), 0.95)
+    tile = k.mat('skirting', k.linear((197, 192, 177), 1), 0.45)
+    joint = k.mat('joint', k.linear((197, 192, 177), 0.45), 0.9)
+    u = k.U
+    x0, y0 = 471, 433  # a corner of the learning space, so that the planks are those of the model
+    k.box(x0 - 20, y0 - 20, x0 + 150, y0 + 150, -0.05, 0, joint)
+    k.lay(x0 - 11, y0 - 18, 712, 602, (2,), ('plank',))
+    low = high + gap if flush else 0
+    k.box(x0 - 20, y0 - 20, x0 + 150, y0, low, 1.6, wall)
+    k.box(x0 - 20, y0, x0, y0 + 150, low, 1.6, wall)
+    if flush:  # the joints around the tile
+        k.box(x0 - 20, y0 - 20, x0 + 150, y0 - 0.003 / u, 0, low, joint)
+        k.box(x0 - 20, y0, x0 - 0.003 / u, y0 + 150, 0, low, joint)
+    d, seam, back, edge, face = out / u, 0.0015 / u, 0.012 / u if flush else 0, 0 if flush else 0.0012, k.tile_mat('plank')
+
+    def front(a, b, at, side, part):
+        """The face of one piece, with the wood pattern of the floor tile."""
+        me = bpy.data.meshes.new('face')
+        z0, z1 = gap + edge, high - edge
+        ends = [(x0 + s, y0 + at) if side else (x0 + at, y0 + s) for s in (a, b)]
+        me.from_pydata([tuple(k.P(*ends[e], z)) for e, z in ((0, z0), (1, z0), (1, z1), (0, z1))], [], [(0, 1, 2, 3)])
+        uv = me.uv_layers.new()
+        for loop, c in zip(uv.data, ((0, part), (min(1, (b - a) / 57.7), part), (min(1, (b - a) / 57.7), part + 0.23), (0, part + 0.23))):
+            loop.uv = c
+        me.materials.append(face)
+        bpy.context.collection.objects.link(bpy.data.objects.new('face', me))
+
+    for side, cuts in ((True, (0, 34, 91.7, 149.4)), (False, (0, 48, 105.7, 150))):
+        for n, (a, b) in enumerate(zip(cuts, cuts[1:])):
+            a, b = a + seam, b - seam
+            k.box(*((x0 + a, y0 - back, x0 + b, y0 + d) if side else (x0 - back, y0 + a, x0 + d, y0 + b)), gap, high, tile, edge)
+            front(a + edge / u, b - edge / u, d + 0.0002 / u, side, 0.1 + 0.3 * n)
+    bpy.ops.object.light_add(type='AREA', location=k.P(x0 + 95, y0 + 25, 1.5), rotation=(0, math.radians(48), math.radians(20)))
+    o = bpy.context.object
+    o.data.size, o.data.energy, o.data.color = 0.5, 32, (1, 0.97, 0.92)
+    return k.P(x0 + 38, y0 + 45, 0.29), k.P(x0 + 9, y0 + 4, 0.06), 32, {}

@@ -75,7 +75,7 @@
     { "group": "indoor", "place": "Laundry and pantry", "tile": "Limestone Ice 60×60", "area": 14.3, "laying": "fine floor", "system": "dry floor", "pattern": "Straight grid" },
     { "group": "indoor", "place": "Bathrooms 1 and 2, floor", "tile": "Cortina Stone Avorio 120×120", "area": 29.3, "laying": "floor", "system": "wet floor", "pattern": "Straight grid, smaller pieces in the showers" },
     { "group": "indoor", "place": "Bathroom 3 and toilets, floor", "tile": "Cortina Stone Avorio 60×60", "area": 10.7, "laying": "floor", "system": "wet floor", "pattern": "Whole tiles, straight grid" },
-    { "group": "indoor", "place": "Bathrooms 1 and 2, skirting", "tile": "Cortina Stone Avorio 120×120", "area": 2.3, "laying": "wall", "system": "dry wall", "pattern": "Skirting cut to about 15 cm high, set flush" },
+    { "group": "indoor", "place": "Bathrooms 1 and 2, skirting", "tile": "Cortina Stone Avorio 120×120", "area": 2.3, "laying": "wall", "system": "dry wall", "pattern": "Skirting cut to about 15 cm high, on the wall" },
     { "group": "indoor", "place": "Bathroom 3 and toilets, skirting", "tile": "Cortina Stone Avorio 60×60", "area": 1.1, "laying": "wall", "system": "dry wall", "pattern": "Skirting cut to about 15 cm high" },
     { "group": "indoor", "place": "Bathrooms 1 and 2, shower wall and half-height wall", "tile": "Cortina Stone Millerighe Avorio 60×120", "area": 30.3, "laying": "wall", "system": "wet wall", "pattern": "Upright, ribs vertical" },
     { "group": "indoor", "place": "Bathrooms 1 and 2, entrance wall", "tile": "Cortina Stone Millerighe Avorio 60×120", "area": 8.7, "laying": "wall", "system": "dry wall", "pattern": "The same" },

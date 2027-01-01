@@ -21,8 +21,7 @@
   },
   "place": {
     "tank": [446, 681],
-    "collectors": [186, 592],
-    "skylight": [201, 712, 267, 779]
+    "collectors": [186, 592]
   },
   "pipes": {
     "corridor": 640,

@@ -360,7 +360,8 @@ const CSS = `
 
 await publish('tiling-spec', `<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Tiling specification</title>
-<style>${STYLE}${CSS}</style></head><body>
+<style>${STYLE}${CSS}.rooms { grid-template-columns: 1fr 1fr; gap: 3mm 8mm; } .rooms figure { margin: 0; } .rooms img { width: 100%; height: 73mm; object-fit: cover; }
+</style></head><body>
 <h1>Tiling specification</h1>
 <p class="meta">Indoor floors and walls, terraces and pool. Positions, sizes and patterns follow your SketchUp model (December 2026), except the end of the west terrace. For pricing and for the tiler.</p>
 <p>All tiles are porcelain by ${tiling.maker}. The names come from your short list, matched to the tile pictures in the model. Tiles on the list but not in the model are left out. Each tile has a code, T1 to T${order.length}, and each collection a colour. The tile pictures are computer renders, not photos, so compare real samples before ordering. All size drawings are at one scale. Areas are net, without waste.</p>
@@ -479,19 +480,36 @@ ${table(['Floor', 'Where it starts in the model', 'Smallest pieces', 'Change'], 
 ], 'tight')}
 <p class="note">The strip at bedroom 2 comes from centring the pattern on the entry door, which matters more. Run it under the door up to the planks, so that it is about 24 cm wide.</p>
 
-<h2>Skirting set flush into the wall</h2>
-<p><strong>Possible, but it is the expensive way now that the walls are plastered.</strong> The tile is 9 mm thick, so with adhesive the plaster must come out about 14 mm deep and 15 cm high.</p>
-${table(['Skirting', 'What it takes', 'Extra per metre', 'About 105 m, whole house', 'Bathrooms 1 and 2 only, 15 m'], [
-  ['Flush with the plaster', 'Two straight cuts, plaster removed, base primed, tile fixed, edge filled', '€20 to €30', '€2,100 to €3,200', '€300 to €450'],
-  ['On the wall, as usual', 'Tile stands out about 12 mm', 'None', 'None', 'None'],
+<h2 class="page">Skirting: level with the wall</h2>
+<div class="cols" style="grid-template-columns: 1fr 1fr; gap: 6mm"><figure class="render"><img src="images/render-skirting-flush.jpg" alt="Computer render of a room corner with a 7 cm skirting of the floor tile set into the plaster, level with the wall"><figcaption><strong>Chosen: level with the wall.</strong> Only a thin line shows. This is in the budget.</figcaption></figure><figure class="render"><img src="images/render-skirting.jpg" alt="Computer render of the same corner with the skirting on top of the plaster"><figcaption><strong>Not chosen: on the wall.</strong> It stands out about 12 mm, and its cut edge shows.</figcaption></figure></div>
+${table(['Skirting', 'How', 'Extra per metre', 'Extra for 85 m'], [
+  ['Level with the wall', 'Two straight cuts, plaster removed about 14 mm deep, base primed, tile fixed, edge filled', '€20 to €30', '€1,700 to €2,550'],
 ], 'tight')}
-<ul class="tight">
-<li><strong>Do it before painting,</strong> and after the floor is laid. A thin metal edge strip along the top gives a clean line.</li>
+<div class="cols" style="grid-template-columns: 1fr 1fr; gap: 6mm"><ul class="tight">
+<li><strong>Which tile:</strong> strips of about 7 cm, cut from the floor tile of the same room. Order about 6 m² more for them.</li>
+<li><strong>To look fine:</strong> long pieces, joints in line with the floor joints, thin grout in the colour of the tile, and corners cut at 45°.</li>
+<li><strong>One straight line</strong> along the top. The factory edge of the tile goes up where possible.</li>
+<li><strong>Try one wall first.</strong> Go on only when you like it.</li>
+</ul><ul class="tight">
+<li><strong>When:</strong> after the floor is laid, and before the walls are painted.</li>
 <li><strong>Check first:</strong> plaster at least 15 to 20 mm thick, cables and pipes near the floor, and no cutting into concrete columns.</li>
-<li><strong>Bathrooms:</strong> the cut must not go through the waterproofing at the foot of the wall. If it does, repair it with the same product.</li>
-<li><strong>A lower skirting is cheaper to set in.</strong> The maker sells matching skirting only 6.5 cm high.</li>
-<li>The rates are estimates, not quotes. Flush work is not in the budget. Skirting on the wall in the other rooms is counted under building work.</li>
-</ul>
+<li><strong>Toilets and bathroom 3</strong> need none, because the wall tiles go down to the floor.</li>
+<li><strong>Bathrooms 1 and 2:</strong> only the painted side walls have a strip, on the wall. The waterproofing goes up the foot of the wall, and a cut would open it.</li>
+<li>The rate is an estimate, not a quote. It is counted under building work.</li>
+</ul></div>
+
+${[['Skirting in each room: bedrooms and living area', [
+  ['bedroom', 'Bedrooms 1 and 2', 'Wood-look planks, Skyline Native. The joints follow those of the floor.'],
+  ['learning', 'Learning space', 'The same planks, along the green walls.'],
+  ['living', 'Living and entrance', 'Limestone Ice, also round the corners of the walls.'],
+  ['kitchen', 'Kitchen and the hall to bedroom 2', 'Limestone Ice on the walls you see. None behind the cupboards.'],
+]], ['Skirting in each room: corridor, laundry and bathrooms', [
+  ['corridor', 'Corridor', 'Limestone Ice on both sides, up to the door frames.'],
+  ['laundry', 'Laundry and pantry', 'Limestone Ice with grip, in 60 cm pieces like the floor.'],
+  ['bathroom', 'Bathrooms 1 and 2', 'A 15 cm strip of Cortina Stone, on the painted side walls only. It stands out 12 mm.'],
+  ['toilet', 'Toilets and bathroom 3', 'No skirting. The wall tiles go down to the floor.'],
+]]].map(([title, rooms]) => `<h2 class="page">${title}</h2>
+<div class="cols rooms">${rooms.map(([view, room, text]) => `<figure class="render"><img src="images/render-skirting-${view}.jpg" alt="Computer render of the foot of the wall: ${room.toLowerCase()}"><figcaption><strong>${room}.</strong> ${text}</figcaption></figure>`).join('')}</div>`).join('\n\n')}
 
 <h2 class="page">How many tiles to buy</h2>
 <p>First come the tiles that are laid or cut, with offcuts reused where they fit. Then <strong>${share(tiling.extra)} more is added in whole tiles</strong> for breakage and spares, and the order is rounded up to whole boxes. Offcuts never count as spares.</p>
@@ -596,7 +614,7 @@ ${table(['Summary', 'Indoor', 'Terraces', 'Pool', 'Basis'], [
 <li>Tile prices are rounded estimates for one Greek dealer supplying all 13 tiles, with 24% VAT. <strong>The dealer still has to confirm them.</strong> An ${link('https://www.grexpo.it/?s=tuscania', 'Italian online shop')} asks €26 to €50 per m². Delivery is not included, so ask for a delivered price.</li>
 <li>Laying rates are rounded estimates with 24% VAT, in the range of a Heraklion price guide. Large tiles often cost more, so agree the rate for 120×120 and 80×160 cm before work starts.</li>
 <li>The pool, bathroom floors and showers are already waterproofed, so that is not included. The terraces get none, because there are no rooms below them. Take off the bathroom levelling if the floor heating is already covered.</li>
-<li>Removing old tiles, new screed, levelling outside the bathrooms and toilets, repair of the existing waterproofing, setting skirting flush, step edges, trims and mosaics are not included.</li>
+<li>Removing old tiles, new screed, levelling outside the bathrooms and toilets, repair of the existing waterproofing, step edges, trims and mosaics are not included.</li>
 </ul>
 
 <h2 class="page">Confirm before ordering</h2>

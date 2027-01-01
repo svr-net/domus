@@ -182,7 +182,7 @@ ${table(['Budget, VAT and installation included', 'Expected', 'Likely range'], [
 ${roof}
 <p class="key"><b style="background:#1f3f66"></b>Solar panel<b style="background:#d9d6cc"></b>Low roof wall<b style="background:#e2ecdf"></b>Open to below</p>
 <ul class="tight">
-<li><strong>Drawn on roof plan A2.2.</strong> Low walls divide the roof into separate areas, so the panels sit in three groups: ${layout.groups.map((g) => g.columns * g.rows).join(', ')}. All of them fit without using the bedroom roofs. The plan also shows a skylight over each main bathroom. This design leaves them out.</li>
+<li><strong>Drawn on roof plan A2.2.</strong> Low walls divide the roof into separate areas, so the panels sit in three groups: ${layout.groups.map((g) => g.columns * g.rows).join(', ')}. All of them fit without using the bedroom roofs.</li>
 <li><strong>The permit drawing shows 10 panels, not ${system.panels}.</strong> They have no label or power on them, and are turned to face due south on the living space roof. The engineer must say whether ${system.panels} panels need a change to the permit.</li>
 <li><strong>Direction.</strong> The elevations confirm that the pool side faces south-east. The panels follow the building and tilt that way. Turning them due south, as drawn, would fit fewer panels.</li>
 <li><strong>Height.</strong> The walls stand about 30 cm above the gravel. At ${system.tilt}° the panels rise about 20 cm above their frames, so the walls mostly hide them. A frame base about 10 cm high also keeps the panels out of the wall’s shade.</li>
