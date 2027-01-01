@@ -62,7 +62,7 @@ const right = cx + (system.collectors * w + (system.collectors - 1) * system.col
 const back = cy + deep * m;
 const run = back + 0.45 * m;
 const [tx, ty] = place.tank;
-if (back + 0.6 * m > place.skylight[1] || right > 333 - 0.4 * m) throw new Error('The collectors do not fit on the roof of bedroom 1');
+if (back + 0.6 * m > 790 || right > 333 - 0.4 * m) throw new Error('The collectors do not fit on the roof of bedroom 1');
 const pv = (() => {
   const { corner, offset, columns, rows } = layout.groups[1];
   const [pl, ps] = panels.panelSize;
@@ -72,11 +72,10 @@ const pv = (() => {
 const label = ([x, y], text, cls = '') => `<text class="${cls}" x="${x}" y="${y}">${text}</text>`;
 const roof = `<svg class="roof" viewBox="70 296 640 560" role="img" aria-label="Roof plan with the two collectors and the pipe route">
 ${poly([layout.outline], 'wall')}${poly(layout.areas, 'gravel')}${poly(layout.open, 'void')}${pv}
-<rect class="sky" x="${place.skylight[0]}" y="${place.skylight[1]}" width="${place.skylight[2] - place.skylight[0]}" height="${place.skylight[3] - place.skylight[1]}"/>
 <g class="panels">${Array.from({ length: system.collectors }, (_, i) => `<rect x="${cx + i * step}" y="${cy}" width="${w * m}" height="${deep * m}"/>`).join('')}</g>
 <path class="tube" d="M${right} ${back - 4} H${right + 5} V${run - 3} H${tx}"/><path class="tube" d="M${cx} ${cy + 4} H${cx - 6} V${run + 3} H${tx}"/>
 <circle class="tankmark" cx="${tx}" cy="${ty}" r="${(system.tankDiameter / 2) * m}"/><rect class="collar" x="${tx - 7}" y="${run - 7}" width="14" height="14"/>
-<g class="lab">${label([234, 480], 'Bedroom 1 roof')}${label([402, 625], 'Corridor')}${label([402, 641], 'and toilet 1')}${label([584, 412], 'Learning space roof')}${label([390, 312], 'Pool side, south-east')}${label([234, 806], 'Skylight')}</g></svg>`;
+<g class="lab">${label([234, 480], 'Bedroom 1 roof')}${label([402, 625], 'Corridor')}${label([402, 641], 'and toilet 1')}${label([584, 412], 'Learning space roof')}${label([390, 312], 'Pool side, south-east')}</g></svg>`;
 
 // House plan with the route of the hot water.
 const wet = new Set(taps.map((t) => t.room));
@@ -139,7 +138,7 @@ ${WIRING}
 .wiring .sol { stroke: #d9480f; stroke-width: 3.5; } .wiring .hot { stroke: #c92a2a; stroke-width: 3.5; } .wiring .cold { stroke: #257de0; stroke-width: 3.5; } .wiring .back { stroke: #c92a2a; stroke-width: 2.5; stroke-dasharray: 7 5; }
 .panels rect { fill: #1f3f66; stroke: #fff; stroke-width: 1; }
 .roof { width: 100%; display: block; } .roof .wall { fill: #d9d6cc; stroke: #1d2630; stroke-width: 2; } .roof .gravel { fill: #f7f6f2; stroke: #8a97a5; } .roof .void { fill: #e2ecdf; stroke: #8a97a5; } .roof .lab text { font-size: 14px; fill: #1d2630; text-anchor: middle; }
-.roof .pv { fill: none; stroke: #8a97a5; stroke-width: 1.5; stroke-dasharray: 5 4; } .roof .sky { fill: #d5dade; stroke: #8a97a5; } .roof .tube { fill: none; stroke: #d9480f; stroke-width: 3; } .roof .tankmark { fill: none; stroke: #c92a2a; stroke-width: 2.5; stroke-dasharray: 5 3; } .roof .collar { fill: #1d2630; }
+.roof .pv { fill: none; stroke: #8a97a5; stroke-width: 1.5; stroke-dasharray: 5 4; } .roof .tube { fill: none; stroke: #d9480f; stroke-width: 3; } .roof .tankmark { fill: none; stroke: #c92a2a; stroke-width: 2.5; stroke-dasharray: 5 3; } .roof .collar { fill: #1d2630; }
 .plan .wet { fill: #fff3dc; } .plan .hot { fill: none; stroke: #c92a2a; stroke-width: 5; stroke-linejoin: round; } .plan .ret { fill: none; stroke: #c92a2a; stroke-width: 2.5; stroke-dasharray: 9 7; } .plan .tap { fill: #c92a2a; stroke: #fff; stroke-width: 2; } .plan .tankmark { fill: #fff3dc; stroke: #c92a2a; stroke-width: 4; }
 .plan .spot { font-size: 19px; fill: #1d2630; text-anchor: middle; } .plan .spot.strong { font-weight: 700; }
 .boxed.big { grid-template-columns: 172mm 1fr; } .boxed.big.roofs { grid-template-columns: 138mm 1fr; }
@@ -190,7 +189,7 @@ ${table(['Part', 'Proposal', 'Quantity'], [
 <div class="boxed big roofs"><figure class="plain">${numbered('collectors', 'Computer render of the two collectors on the roof of bedroom 1', ROOF_POINTS)}<figcaption class="meta">Computer render, to scale, not a photo. 1: collectors. 2: insulated pipes over the low wall. 3: sealed opening above the laundry.</figcaption></figure>
 <figure class="plain">${roof}<figcaption class="meta">Blue: collectors. Orange: pipes. Red circle: the tank below. Dashed: solar electricity panels, if ordered. They do not overlap.</figcaption></figure></div>
 <ul class="tight">
-<li><strong>Place:</strong> ${((right - cx) * U).toFixed(2)} m wide and ${deep.toFixed(2)} m deep, ${((place.skylight[1] - back) * U).toFixed(1)} m in front of the place where the roof plan draws a skylight over bathroom 1, and ${((cy - 422) * U).toFixed(1)} m behind the front roof wall.</li>
+<li><strong>Place:</strong> ${((right - cx) * U).toFixed(2)} m wide and ${deep.toFixed(2)} m deep, ${((cy - 422) * U).toFixed(1)} m behind the front roof wall.</li>
 <li><strong>Height:</strong> the top edge is about ${(0.16 + long * Math.sin(tilt)).toFixed(1)} m above the gravel, and the roof wall is about 0.3 m. This far back, the roof edge should hide them from the pool deck. They can be seen from the sides and from higher ground.</li>
 <li><strong>Weight:</strong> about ${system.collectors * system.collectorWeight} kg for the collectors, plus about 600 to 900 kg of concrete blocks against the wind, because at ${system.tilt}° they catch more of it than flat panels. The Greek rules give 33 m/s for the islands, or gusts of about 160 km/h at this roof. Bolting the frame to small concrete bases, made before the roof is finished, is the stronger choice. The roof insulation lies on top of the concrete, so the blocks need wide pads that do not crush it. The structural engineer must approve this.</li>
 <li><strong>No screws through the waterproofing.</strong> The only opening is the one for the pipes.</li>

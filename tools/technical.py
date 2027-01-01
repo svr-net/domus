@@ -344,9 +344,6 @@ def collectors():
                 continue
             field = any(inside(q, x, y) for q in layout['areas'])
             K.box(x0, y0, x1, y1, -3.75, 0 if field else 0.30, gravel if field else plaster)
-    sky0 = place['skylight']
-    K.box(*sky0, 0, 0.45, plaster)
-    K.box(sky0[0] + 9, sky0[1] + 9, sky0[2] - 9, sky0[3] - 9, 0.45, 0.47, K.glass())
     for i in range(8):  # beams over the open terrace
         K.box(152 + i * 23, 328, 158 + i * 23, 407, 0.02, 0.22, m('timber', (0.40, 0.25, 0.14), 0.6))
     # Ground, deck and pool
