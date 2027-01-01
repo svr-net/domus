@@ -218,37 +218,45 @@ ${groupTable(pergola)}
 <p class="meta" style="max-width:none">The estimates are to be replaced with a quote from a local carpenter. For comparison, ${link('https://ctx.gr/xsilines-pergkoles-kioskia/ksulines-pergkoles/pergkola-me-tentopano/', 'a 4 × 6 m kit with cloth strips')} costs €1,799, without stain and fitting, but this pergola is almost twice as large.</p>
 
 <h2 class="page">The bathrooms and toilets</h2>
-<div class="cols edge" style="grid-template-columns: 1fr 1fr 1.45fr"><figure class="render"><img src="images/render-bathroom.jpg" alt="Computer render of bathroom 2: oval white bath with raised ends beside the small wall, and clear glass on that wall up to the ceiling"><figcaption><strong>Bathrooms 1 and 2.</strong> The bath, and clear glass from the small wall to the ceiling.</figcaption></figure><figure class="render"><img src="images/render-bathroom3.jpg" alt="Computer render of bathroom 3 with fixed glass beside the shower"><figcaption><strong>Bathroom 3.</strong> One fixed glass, 110 cm wide and about 2.15 m high, below the light in the ceiling.</figcaption></figure><div>
-<h3 style="margin-top:0">The bath</h3>
-<ul class="tight">
-<li><strong>Size:</strong> 160 × 98 cm, 62 cm high at the ends. The 180 cm version is 110 cm wide, and the door would hit it.</li>
-<li><strong>Place:</strong> 12 cm from the small wall, to leave room for the tap. The door then passes it by about 8 cm.</li>
-<li><strong>Drain and tap:</strong> ask the shop for a drawing before tiling, and compare it with the pipes in the floor.</li>
-<li><strong>Weight:</strong> 160 kg. Plan four people to carry it in, and do it before the glass is fitted.</li>
-</ul>
-</div></div>
-<div class="cols"><div>
+<div class="cols edge" style="grid-template-columns: 2fr 1.3fr"><div>
+<div class="cols edge" style="grid-template-columns: 1fr 1fr"><figure class="render"><img src="images/render-bathroom.jpg" alt="Computer render of bathroom 2: oval white bath beside the small wall, and clear glass on that wall up to the ceiling"><figcaption><strong>Bathrooms 1 and 2.</strong> The bath, and clear glass from the small wall to the ceiling.</figcaption></figure><figure class="render"><img src="images/render-bathroom3.jpg" alt="Computer render of bathroom 3 with fixed glass beside the shower"><figcaption><strong>Bathroom 3.</strong> Fixed glass, 1.10 m wide and about 2.15 m high, below the ceiling light.</figcaption></figure></div>
+<div class="cols edge" style="grid-template-columns: 1fr 1fr"><div>
 <h3>Basins</h3>
 <ul class="tight">
-<li><strong>Two in each of bathrooms 1 and 2, one in bathroom 3.</strong> Made to order in Greece. Choose the colour from the maker’s chart.</li>
+<li><strong>Two each in bathrooms 1 and 2, one in 3.</strong> Choose the colour from the maker’s chart.</li>
 <li><strong>Taps:</strong> for taps that come out of the wall, order the top without a hole.</li>
 </ul>
+</div><div>
 <h3>Fans and toilets</h3>
 <ul class="tight">
-<li><strong>Fans:</strong> one in each bathroom and toilet, with a pipe to the outside. Plan the pipe and check the cable before the ceilings are closed.</li>
-<li><strong>Toilet bowls:</strong> check that the bolts of the frames are 18 cm apart.</li>
-</ul>
-</div><div>
-<h3>Glass without metal</h3>
-<ul class="tight">
-<li><strong>On the small wall:</strong> two panes side by side, together 1.95 m wide and about 1.85 m high, in each of bathrooms 1 and 2.</li>
-<li><strong>Before the ceilings are closed:</strong> leave a slot above the wall for the glass. It stands in a groove in the top of the wall.</li>
-<li><strong>Measure</strong> only after the tiles and the ceiling are finished.</li>
-<li><strong>Cheaper:</strong> glass that ends at about 2 m needs no slot, and saves roughly €350.</li>
+<li><strong>Fans:</strong> one in each room. Plan the pipe to the outside and check the cable before the ceilings are closed.</li>
+<li><strong>Toilets:</strong> check that the bolts are 18 cm apart.</li>
 </ul>
 </div></div>
+</div><div>
+<h3 style="margin-top:0">The bath</h3>
+<ul class="tight">
+<li><strong>Size:</strong> 165 × 85 cm, 55 cm high. The drain is in the middle and the valve is included.</li>
+<li><strong>Place:</strong> 12 cm from the small wall, to leave room for the tap. The door passes it by about 19 cm.</li>
+</ul>
+<div class="check"><strong>To check with the shop before paying for the baths</strong>
+<ol class="tight" style="margin: 2pt 0 0">
+<li><strong>Material:</strong> solid surface all through, code CUS16585-301. The page says cast marble, which has a coat that hard scrubbing wears. ${link('https://goldenbath.gr/product/baniera-sirene-cusco-cast-marble/', 'Another shop')} sells it as solid surface for €2,220, which adds €1,220 for two.</li>
+<li><strong>VAT</strong> inside the €1,610, and the price of <strong>delivery</strong> to the house.</li>
+<li><strong>Guarantee:</strong> 10 years, in writing, and which company gives it in Greece.</li>
+<li><strong>Weight</strong> and a <strong>drawing of the drain</strong>, to compare with the floor pipes before tiling.</li>
+</ol></div>
+</div></div>
+<h3>Glass without metal</h3>
+<div class="cols edge" style="grid-template-columns: 1fr 1fr"><ul class="tight">
+<li><strong>On the small wall:</strong> two panes, together 1.95 m wide and about 1.85 m high.</li>
+<li><strong>Cheaper:</strong> glass that ends at about 2 m needs no slot, and saves roughly €350.</li>
+</ul><ul class="tight">
+<li><strong>Before the ceilings are closed:</strong> leave a slot for the glass above the wall.</li>
+<li><strong>Measure</strong> only after the tiles and the ceiling are finished.</li>
+</ul></div>
 ${groupTable(bathrooms)}
-<p class="meta" style="max-width:none">Prices seen on 1 January 2027, without delivery to Crete. The bath shop shows €1,545 on one page and €1,895 on another. For comparison, ${link('https://www.melidisglass.gr/showerglasspanel/', 'one glass of 95 × 210 cm')} costs €150 plus VAT.</p>
+<p class="meta" style="max-width:none">Prices seen on 1 January 2027, without delivery to Crete. ${link('https://www.melidisglass.gr/showerglasspanel/', 'One glass of 95 × 210 cm')} costs €150 plus VAT.</p>
 
 <h2 class="page">Not counted</h2>
 <div class="cols edge"><div>
