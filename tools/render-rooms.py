@@ -33,7 +33,7 @@ OPENING = HEAD = 2.49  # top of the terrace windows
 SILL, PATIO = 0.50, 2.30  # windows to the patios
 draft = '--draft' in sys.argv
 EDGE = ('fence', 'corner', 'gate', 'parking')  # the wall, the gate and the parking at the edge of the plot
-PERGOLA = ('pergola', 'pergola-room', 'pergola-under')  # at bedroom 1, on a July afternoon
+PERGOLA = ('pergola', 'pergola-room', 'pergola-under', 'parasol')  # the shade outside, on a July afternoon
 views = [a for a in sys.argv[1:] if not a.startswith('--')] or ['living', 'dining', 'entry', 'hall', 'kitchen', 'bedroom', 'wardrobe', 'bathroom', 'night', 'learning', 'bathroom3', 'box', 'pool', 'terrace', 'deck', 'west', 'front', *EDGE, *technical.VIEWS, *samples]
 STAIRS = ('stairs-main', 'stairs-west', 'stairs-small', 'stairs-upper', 'stairs-lower')
 CHANNELS = ('channel', 'channel-both')
@@ -1925,6 +1925,27 @@ def west_side(plaster, pave):
     bpy.context.collection.objects.link(bpy.data.objects.new('slope', me))
 
 
+def parasol():
+    """White parasol on a side post at the BBQ, 3.5 m wide with eight sides, on a granite base with wheels."""
+    cloth, steel, granite = mat('parasol', (0.80, 0.77, 0.70), 0.9), mat('parasol frame', (0.045, 0.05, 0.055), 0.45, metal=0.3), mat('granite', (0.10, 0.10, 0.105), 0.5)
+    cx, cy, py, rim, top = 1574, 138, 231, DECK + 2.2, DECK + 2.72
+    r = 1.75 / U
+    ring = [(cx + r * math.cos(math.radians(22.5 + 45 * k)), cy + r * math.sin(math.radians(22.5 + 45 * k))) for k in range(8)]
+    me = bpy.data.meshes.new('parasol')
+    v = [tuple(P(cx, cy, top)), *(tuple(P(x, y, rim)) for x, y in ring), *(tuple(P(x, y, rim - 0.10)) for x, y in ring)]
+    me.from_pydata(v, [], [(0, 1 + k, 1 + (k + 1) % 8) for k in range(8)] + [(1 + k, 9 + k, 9 + (k + 1) % 8, 1 + (k + 1) % 8) for k in range(8)])
+    me.materials.append(cloth)
+    bpy.context.collection.objects.link(bpy.data.objects.new('parasol', me))
+    rods([(P(cx, cy, top - 0.03), P(x, y, rim - 0.02)) for x, y in ring], 0.012, steel)
+    rods([(P(cx, py, DECK + 0.1), P(cx, py, top + 0.28))], 0.035, steel)
+    rods([(P(cx, py, top + 0.24), P(cx, cy, top + 0.10)), (P(cx, cy, top + 0.12), P(cx, cy, top - 0.06))], 0.03, steel)
+    rods([(P(cx, py, DECK + 1.35), P(cx, py - 30, top + 0.19))], 0.02, steel)
+    half = 0.45 / U
+    box(cx - half, py - half, cx + half, py + half, DECK + 0.06, DECK + 0.13, granite, 0.01)
+    for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1)):
+        box(cx + sx * (half - 4) - 1.2, py + sy * (half - 4) - 1.2, cx + sx * (half - 4) + 1.2, py + sy * (half - 4) + 1.2, DECK, DECK + 0.06, steel)
+
+
 def exterior(view):
     plaster = mat('plaster', (0.62, 0.57, 0.49), 0.95)  # the two renders of the model
     lime = mat('lime', (0.68, 0.64, 0.55), 0.95)
@@ -2064,6 +2085,8 @@ def exterior(view):
     rain_channels()
     if view != 'channel-both':  # there it would hide the channel
         pergola.build(sys.modules[__name__], seats=view in PERGOLA)
+    if view == 'parasol':
+        parasol()
     # Furniture on the deck
     for x in (582, 661, 739, 1254, 1357):
         lounger(x)
@@ -2227,6 +2250,7 @@ CAMERAS = {  # position, target (plan units and metres), lens, and a downward sh
     'pergola': ((575, 92, 0.85), (205, 232, 1.75), 18),
     'pergola-room': ((235, 424, 1.6), (235, 0, 1.6), 14, 0.13),  # up to the concrete beam, which the timber touches
     'pergola-under': ((-76, 200, 1.5), (330, 250, 2.35), 15),
+    'parasol': ((1400, -48, 1.35), (1572, 200, 0.28), 18),
     'stairs-main': ((800, 126, 0.55), (930, 280, -0.52), 20),
     'stairs-west': ((655, 246, 1.55), (455, 176, -0.62), 21),
     'stairs-small': ((1490, 22, 0.95), (1612, 320, -0.6), 24),
@@ -2326,7 +2350,7 @@ def setup(view):
     sc.view_settings.view_transform = 'Standard' if view in samples else 'AgX'
     if view not in samples:
         sc.view_settings.look = 'AgX - Medium High Contrast'
-    r.resolution_x, r.resolution_y = (640, 400) if draft or view in samples else (1080, 675) if view in (*STAIRS, *PERGOLA) else (1920, 1200) if view == 'pool' else (1440, 900)
+    r.resolution_x, r.resolution_y = (640, 400) if draft or view in samples else (1080, 675) if view in (*STAIRS, *PERGOLA, 'skirting', 'skirting-flush') else (1920, 1200) if view == 'pool' else (1440, 900)
     r.image_settings.file_format = 'JPEG'
     r.image_settings.quality = 88
     r.filepath = f'/tmp/draft-{view}.jpg' if draft else os.path.abspath(f'docs/images/{view}.jpg' if view in samples else f'docs/images/render-{view}.jpg')

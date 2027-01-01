@@ -49,7 +49,8 @@ const electrician = [
   ['Test all cables, earthing, papers', 'Label every cable, measure the earthing, papers for the grid connection', here('Find, label and test all cables') + here('Tests, drawings and papers'), HERE],
 ];
 const yourselves = [
-  ['Alarm and cameras', 'Buy a set and connect it to the cables', here('Alarm') + here('Cameras with recorder'), HERE],
+  ['Burglar alarm and cameras', 'Buy a set of each and connect them to the cables', here('Burglar alarm') + here('Cameras with recorder'), HERE],
+  ['Smoke and heat alarms, fire extinguisher', 'Screw them on after painting. They need no cables', here('Smoke and heat alarms') + here('Fire extinguisher'), HERE],
   ['Door video', 'Buy a set. The electrician only brings the power', here('Door video'), HERE],
   ['Internet and TV', 'Cabinet, router, plugs and aerial', here('Network cabinet, router and data plugs') + here('TV aerial and plugs'), HERE],
   ['Set-up of the Shelly devices', 'The electrician wires them in. If you set them up yourselves, about €500 falls away', '', 'Indoor lighting'],
@@ -57,13 +58,13 @@ const yourselves = [
 const dropped = [
   ['Ceiling spots', 'Replaced by the light lines'],
   ['Low garden lamps, and lamps on the engine room stairs', 'Replaced by light lines and solar lamps'],
-  ['Emergency lights', 'No rule found that asks for them in a private house. Ask the electrician to confirm'],
+  ['Emergency lights', 'The fire rule asks for them in blocks of flats, not in a private house'],
   ['Smart switches of another make', 'Replaced by the Shelly devices'],
 ];
 const plumber = [
   ['Water and drain pipes in the house', 'In place, and connected to the sewer', '', 'Nothing to pay'],
   ['Drains of the air conditioning', 'Still to do, before the ceilings close', airPart('Drains'), 'Air conditioning'],
-  ['Baths, basins, toilets, showers, sinks, tank', 'Connect them after tiling', here('Connect the fittings'), HERE],
+  ['Baths, basins, toilets, showers, sinks, tank', 'Close the floor holes in the toilets before tiling. Connect everything after it', here('Connect the fittings'), HERE],
   ['Solar water heater', 'Fit and connect the tank and the collectors', cost(water.labour, 'Plumber'), 'Hot water'],
   ['Water tank, pressure pump, softener', 'Buy them. Needed for the house, because there is no town water yet', here('Water tank') + here('Pressure pump') + here('Water softener'), HERE],
   ['BBQ basin and tap', 'Buy them and connect them to the pipes that are there', here('BBQ basin, tap and top'), HERE],
@@ -102,6 +103,26 @@ const pergolaSide = (() => {
 ${box('beam', 88.7, 95.3, 250, 286)}${box('beam', 318.8, 325.4, 317.5, 341.5)}${box('wood', 88.7, 95.3, 0, 250)}${box('wood', 318.8, 325.4, 0, 317.5)}
 ${height(-32, 250, '2.50 m')}${height(440, 317.5, '3.17 m')}<text x="${at(457)}" y="-110">Bedroom 1</text><text x="${at(379)}" y="-352" class="in">Concrete</text><text x="-60" y="27">Pool side</text></svg>`;
 })();
+// Alarms, in plan units. The openings are those of the electrical plan. Windows that do not open have no contact.
+const guard = {
+  smoke: [[280, 610], [1360, 610], [584, 540], [560, 630], [1005, 552]],
+  heat: [[1078, 735], [553, 705]],
+  motion: [[118, 445], [1522, 445], [483, 446], [1156, 446], [853, 776], [351, 617], [1290, 617]],
+  doors: [[233, 426, 1], [583, 426, 1], [1005, 426, 1], [1407, 426, 1], [893, 794, 1], [516, 753, 1]],
+  windows: [[340, 470], [129, 711], [385, 753, 1], [574, 753, 1], [619, 753, 1], [742, 753, 1], [464, 550], [768, 540, 1], [1175, 553], [1300, 470], [1064, 819, 1], [1262, 828, 1], [1511, 715]],
+};
+const { rooms } = read('house');
+const guardPlan = (() => {
+  const inside = rooms.filter((r) => !['veranda', 'westterrace', 'pooldeck'].includes(r.id));
+  const dot = (cls, letter) => ([x, y]) => `<circle class="${cls}" cx="${x}" cy="${y}" r="11.5"/><text class="in" x="${x}" y="${y + 5}">${letter}</text>`;
+  const contact = ([x, y, flat]) => `<rect class="contact" x="${x - (flat ? 9 : 4)}" y="${y - (flat ? 4 : 9)}" width="${flat ? 18 : 8}" height="${flat ? 8 : 18}"/>`;
+  const names = { bed1: [200, 520], bath1: [234, 745], learning: [584, 500], utility: [610, 690], bath3: [748, 710], living: [1005, 500], kitchen: [1140, 700], bed2: [1440, 520], bath2: [1406, 745], wc1: [378, 716], wc2: [1254, 792], pantry: [1245, 710] };
+  return `<svg class="plan guard" viewBox="85 408 1470 430" role="img" aria-label="Plan of the house with the smoke and heat alarms, the motion detectors, and the contacts on doors and windows">
+${inside.map((r) => `<polygon points="${r.outline.map((p) => p.join(',')).join(' ')}"/>`).join('')}
+${[...guard.doors, ...guard.windows].map(contact).join('')}${guard.smoke.map(dot('smoke', 'S')).join('')}${guard.heat.map(dot('heat', 'H')).join('')}${guard.motion.map(dot('motion', 'M')).join('')}
+<rect class="panel" x="352" y="655" width="46" height="13"/><text x="404" y="650" style="text-anchor:start">Panel</text><rect class="panel" x="843" y="712" width="8" height="18"/><text x="856" y="726" style="text-anchor:start">Keypad</text><rect class="out" x="962" y="664" width="18" height="22"/><text x="986" y="681" style="text-anchor:start">Extinguisher</text>
+${Object.entries(names).map(([id, [x, y]]) => `<text x="${x}" y="${y}">${id === 'living' ? 'Living space' : rooms.find((r) => r.id === id).name}</text>`).join('')}</svg>`;
+})();
 const split = (title, rows) => [[`<strong>${title}</strong>`, '', '', ''], ...rows.map(([name, what, value = '', where = '']) => [name, what, value === '' ? '' : about(value), where])];
 const basis = ([, , parts, hours, shop]) => [hours ? [parts ? euro(parts) : '', `${hours} h`].filter(Boolean).join(' + ') : '', priceFrom('Estimate', shop)];
 const groupTable = (g) => table(['Work', 'What is counted', 'Parts and hours', 'Price from', 'Cost'], [
@@ -116,6 +137,9 @@ await publish('building-work', `<!doctype html><html lang="en"><head><meta chars
 .plan.site path { fill: none; stroke-linejoin: round; } .plan.site .way { stroke: #c9d1d9; stroke-width: 5; } .plan.site .old { stroke: #a99a88; stroke-width: .5; stroke-dasharray: 1.4 .9; } .plan.site .new { stroke: #b5824a; stroke-width: 1.1; } .plan.site .leaf { stroke: #1d2630; stroke-width: .9; } .plan.site .deck { fill: #e6f1f8; stroke: #8a97a5; stroke-width: .15; } .plan.site .block { fill: #fbfaf6; stroke: #8a97a5; stroke-width: .25; } .plan.site .canopy { fill: #6b7885; } .plan.site text { font-size: 2.5px; fill: #1d2630; text-anchor: middle; } .plan.site .b { font-weight: 700; }
 .plan.perg text { font-size: 12.5px; fill: #1d2630; text-anchor: middle; } .plan.perg .floor { fill: #f7f8f9; stroke: #c9d1d9; } .plan.perg .solid { fill: #d5dade; } .plan.perg .slide { fill: #e6f1f8; } .plan.perg .channel { fill: none; stroke: #257de0; stroke-width: 2.5; } .plan.perg text.blue { fill: #257de0; } .plan.perg .cloth { fill: #e9dfc8; } .plan.perg .rafter { fill: #b5824a; } .plan.perg .beam { fill: #8a4f2a; } .plan.perg .pillar { fill: #55616d; } .plan.perg .post { fill: #d9480f; } .cols.sketch { grid-template-columns: 1fr 1.9fr; margin-bottom: 2mm; } .cols.sketch svg.side { max-height: 56mm; } .cols.sketch .plan.perg:not(.side) text { font-size: 15.5px; } .plan.perg .wood { fill: #d9480f; } .plan.perg .weave { stroke: #e9dfc8; stroke-width: 7; } .plan.perg.side text { font-size: 23px; } .plan.perg.side path.dim { stroke-width: 2; }
 .plan.perg path.dim { fill: none; stroke: #1d2630; stroke-width: 1.2; } .plan.perg path.ask { fill: none; stroke: #c92a2a; stroke-width: 2; } .plan.perg text.ask { fill: #c92a2a; font-weight: 700; }
+.plan.guard text { font-size: 15px; fill: #1d2630; text-anchor: middle; } .plan.guard text.in { fill: white; font-weight: 700; } .plan.guard .smoke { fill: #257de0; } .plan.guard .heat { fill: #d9480f; } .plan.guard .motion { fill: #2b8a3e; } .plan.guard .contact { fill: #2b8a3e; } .plan.guard .panel { fill: #1d2630; } .plan.guard .out { fill: #c92a2a; }
+.key { display: inline-block; min-width: 11pt; padding: 0 2pt; border-radius: 6pt; color: #fff; font-weight: 700; text-align: center; } .key.smoke { background: #257de0; } .key.heat { background: #d9480f; } .key.motion, .key.contact { background: #2b8a3e; }
+.check.big { font-size: 11pt; padding: 9pt 13pt; margin-bottom: 8pt; } .check.big > strong:first-child { font-size: 13.5pt; }
 .park { grid-template-columns: 1.2fr 1fr; gap: 8mm; margin-bottom: 4mm; } .park h3:first-child { margin-top: 0; }
 </style></head><body>
 <h1>Building work and whole budget</h1>
@@ -131,11 +155,32 @@ ${table(['Work', 'What is left', 'Cost', 'Counted in'], [...split('Electrician',
 <p class="note"><strong>Before the ceilings and the paving are closed,</strong> have every cable found, labelled and tested. Photos show empty conduits at the roof openings for the air conditioning, so check those first.</p>
 
 <h2 class="page">Plumbing: what is left</h2>
+<div class="check big"><strong>For the plumber: close the floor holes in the two toilets before tiling</strong>
+<div class="cols edge" style="grid-template-columns: 1fr 1fr; margin-top: 4pt"><ul class="tight">
+<li><strong>Where:</strong> in the floor of the toilet of bathroom 1 and the toilet of bathroom 2, just in front of the wall with the hanging frame.</li>
+<li><strong>Why:</strong> the bowl drains through the wall, and there is no basin or shower. A drain without water dries out, and smells and insects come up.</li>
+<li><strong>Until then</strong> keep them covered, so that nothing falls in.</li>
+</ul><ul class="tight">
+<li><strong>First check</strong> that no other drain runs through them.</li>
+<li><strong>Then</strong> close the pipe with a sealed plug, fill the hole, and repair the waterproofing over it with the same product.</li>
+<li><strong>Bathroom 3</strong> has the same hole beside the shower. Close it too, unless the basin drains through it. Then fit a siphon that also closes when dry.</li>
+</ul></div></div>
 ${table(['Work', 'What is left', 'Cost', 'Counted in'], split('', plumber).slice(1), 'dense who')}
 
 <h2>Cost of the building work: about ${hundred(work)}</h2>
-<p class="meta" style="max-width:none">Only work that is in no other document. Hours are at €${rate.toFixed(2)} with VAT. A shop’s name links to the price seen online on ${checked}, without delivery to Crete. Estimates are rounded and have to be replaced with quotes. The parking roof, the pergola and the bathrooms are in this sum too, and have their own tables further on.</p>
+<p class="meta" style="max-width:none">Only work that is in no other document. Hours are at €${rate.toFixed(2)} with VAT. A shop’s name links to the price seen online from ${checked}, without delivery to Crete. Estimates have to be replaced with quotes. The parking roof, the pergola and the bathrooms are in this sum, with their own tables further on.</p>
 ${groups.filter((g) => ![parking, pergola, bathrooms].includes(g)).map((g) => `<div class="keep"><h3>${g.name}</h3>\n${groupTable(g)}</div>`).join('\n')}
+
+<div class="keep"><h2>The parasol at the BBQ</h2>
+<div class="cols edge" style="grid-template-columns: .84fr 1fr 1fr"><figure class="render" style="margin:0"><img src="images/render-parasol.jpg" alt="Computer render of the BBQ on the pool deck, with a white eight-sided parasol on a side post beside it"></figure><ul class="tight" style="margin-top:0">
+<li><strong>It moves:</strong> the base has wheels, so it can also shade the sunbeds. The parasol turns all the way round and tilts up to 45°, left and right.</li>
+<li><strong>No post in the way:</strong> the post stands at the side.</li>
+<li><strong>The cloth</strong> lets air and water through, and has a guarantee of 5 years.</li>
+</ul><ul class="tight" style="margin-top:0">
+<li><strong>Base:</strong> before you buy, ask the shop if 90 kg is enough for this parasol.</li>
+<li><strong>Wind:</strong> the shop gives no limit. Close it when it blows, or when nobody is there.</li>
+<li><strong>Fire:</strong> turn the cloth away from the grill while it burns.</li>
+</ul></div>
 
 <h2 class="page">How the gate and the stone wall are built</h2>
 <div class="cols edge four"><figure class="render">${sitePlan}<figcaption><strong>The plan.</strong> The pool side is up. The old walls are not measured.</figcaption></figure><figure class="render"><img src="images/render-fence.jpg" alt="Computer render from the road, with the stone wall and the house above"><figcaption><strong>From the road.</strong> Only the stones of the plot, 1.5 m high.</figcaption></figure><figure class="render"><img src="images/render-corner.jpg" alt="Computer render of the round corner with the tree and the stone wall on both sides"><figcaption><strong>The corner.</strong> The tree stays. The same wall goes up the lane to the gate.</figcaption></figure><figure class="render"><img src="images/render-gate.jpg" alt="Computer render of the closed grey car gate beside the stone wall and the meter box"><figcaption><strong>The gate.</strong> Closed grey aluminium, beside a wall of the same stones.</figcaption></figure></div>
@@ -230,7 +275,7 @@ ${groupTable(pergola)}
 <h3>Fans and toilets</h3>
 <ul class="tight">
 <li><strong>Fans:</strong> one in each room. Plan the pipe to the outside and check the cable before the ceilings are closed.</li>
-<li><strong>Toilets:</strong> check that the bolts are 18 cm apart. The hole in the floor needs its siphon and lid before tiling.</li>
+<li><strong>Toilets:</strong> no rim inside, and the water turns round the whole bowl. The seat lifts off for cleaning. Check that the bolts are 18 cm apart.</li>
 </ul>
 </div></div>
 </div><div>
@@ -259,13 +304,42 @@ ${groupTable(pergola)}
 ${groupTable(bathrooms)}
 <p class="meta" style="max-width:none">Prices seen on 1 January 2027, without delivery to Crete. ${link('https://www.melidisglass.gr/showerglasspanel/', 'One glass of 95 × 210 cm')} costs €150 plus VAT.</p>
 
+<h2 class="page">Smoke, fire and burglar alarms</h2>
+${guardPlan}
+<div class="cols edge" style="margin-top: 5pt"><div>
+<h3 style="margin-top:0">What the rule asks</h3>
+<ul class="tight">
+<li><strong>Fire alarms</strong> in every new house. Up to three floors, separate alarms are enough, in each bedroom and the kitchen at least.</li>
+<li><strong>One fire extinguisher</strong> in every private house.</li>
+<li>Source: ${link('https://osh.demokritos.gr/wp-content/uploads/2026/02/PD-41_2018_80A_18.pdf', 'Presidential Decree 41/2018')}, chapter B, article 1.7. The engineer should confirm it for this house.</li>
+<li><strong>A burglar alarm</strong> is your choice. No rule asks for it.</li>
+</ul>
+</div><div>
+<h3 style="margin-top:0">Smoke and heat</h3>
+<ul class="tight">
+<li><span class="key smoke">S</span> <strong>Five smoke alarms,</strong> X-Sense XS01-M Link+ Pro.</li>
+<li><span class="key heat">H</span> <strong>Two ${link('https://www.skroutz.gr/c/1394/fire_detection/f/1277426/anichneytis-thermokrasias.html', 'heat alarms')},</strong> XH02-M Link+ Pro. In the kitchen and laundry, steam would set off a smoke alarm.</li>
+<li><strong>All sound together</strong> by radio, so you hear the kitchen in the bedroom. A message on the phone needs the maker’s hub, not counted.</li>
+<li><strong>Place:</strong> on the ceiling, 30 cm or more from walls and lamps, 1 m from fans and air slots.</li>
+</ul>
+</div><div>
+<h3 style="margin-top:0">Burglar alarm</h3>
+<ul class="tight">
+<li><span class="key contact">&nbsp;</span> <strong>19 contacts:</strong> 6 outside doors and 13 windows that open. The set has 20.</li>
+<li><span class="key motion">M</span> <strong>7 motion detectors.</strong> They also cover the large panes that do not open.</li>
+<li><strong>Cables:</strong> the film of the house shows one at the top corner of the windows and doors. Count them and find where they end before you buy.</li>
+<li><strong>At night</strong> only the contacts are on. When you leave, all of it.</li>
+<li><strong>On the phone</strong> with the ${link('https://psihogios.com/product/paradox-ip150/', 'internet module')}. Ask the shop if it fits this panel.</li>
+</ul>
+</div></div>
+
 <h2 class="page">Not counted</h2>
 <div class="cols edge"><div>
 <h3>Later, with the furniture</h3>
 <ul class="tight">
 <li>Furniture, wardrobes, kitchen, inside doors</li>
 <li>Bathroom mirrors and tall cupboards</li>
-<li>Shade at the BBQ, not decided yet</li>
+<li>Flush plates, €60 to €90 each, if none came with the frames in the wall</li>
 </ul>
 <h3>Not wanted</h3>
 <ul class="tight">
