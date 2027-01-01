@@ -1,7 +1,8 @@
 """The timber pergola on the terrace at bedroom 1, in plan units (metres for heights).
 
-The back beam is in two pieces: one between the two concrete pillars, one from the corner pillar to the outer end. One deep beam in front
-needs no post in the middle. The two rafters in line with the pillars end on them, and the others lie on the back beam.
+The back beam is in two pieces: one between the two concrete pillars, tight under the concrete beam, and one from the corner pillar to the
+outer end at the same height. The roof slopes down from there to one deep beam in front, which needs no post in the middle. The rafters hang
+in steel shoes between the two beams. The two in line with the pillars end on them.
 """
 import math
 
@@ -12,7 +13,10 @@ PILLARS = (123.6, 136), (333.8, 346.2)
 FACE = 316  # front of the pillars
 FRONT, BACK = 92, 322.1  # middle of the two lines of beams
 OUTER, RIGHT = -64.5, 340  # middle of the posts at both ends
-CLEAR = 2.50  # height to walk under, level with the top of the sliding doors
+CLEAR = 2.50  # height to walk under in front, level with the top of the sliding doors
+TOP = 3.415  # of the back beam. The concrete beam above it starts at 3.42
+LOW = TOP - 0.24  # underside of the back beam
+START, END = FRONT + 3.3, BACK - 3.3  # the rafters run between the beams
 RAFTERS = [OUTER + (129.8 - OUTER) / 7 * k for k in range(7)] + [129.8 + (RIGHT - 129.8) / 7 * k for k in range(8)]
 RAFTERS[0] -= 3.5
 STRIPS, WIDE = 6, 34.3  # cloth strips, 73 cm wide
@@ -43,13 +47,18 @@ def cloth():
     return m
 
 
-def mesh(r, name, v, f, m):
+def mesh(r, name, v, f, m, smooth=True):
     me = bpy.data.meshes.new(name)
     me.from_pydata([tuple(r.P(*p)) for p in v], [], f)
     me.materials.append(m)
     for p in me.polygons:
-        p.use_smooth = True
+        p.use_smooth = smooth
     bpy.context.collection.objects.link(bpy.data.objects.new(name, me))
+
+
+def high(y):
+    """Top of the rafters: from just under the top of the front beam to just under the top of the back beam."""
+    return CLEAR + 0.355 + (TOP - 0.005 - CLEAR - 0.355) * (y - START) / (END - START)
 
 
 def rod(r, a, b, radius, m):
@@ -63,35 +72,36 @@ def rod(r, a, b, radius, m):
 def build(r, seats=False):
     along, across, up = (wood(r, a) for a in 'xyz')
     box, plate = r.box, r.mat('pergola steel', (0.02, 0.018, 0.016), 0.5, 0.6)
-    top = CLEAR + 0.24  # of the back beam
-    low, high, half = top - 0.03, top + 0.13, 1.9  # rafters 8 x 16 cm, cut 3 cm over the beam
-    for x, y in ((OUTER, FRONT), (RIGHT, FRONT), (OUTER, BACK)):
-        box(x - 3.3, y - 3.3, x + 3.3, y + 3.3, 0.012, CLEAR, up, 0.008)
+    half = 1.9  # rafters 8 x 16 cm
+    for x, y, z in ((OUTER, FRONT, CLEAR), (RIGHT, FRONT, CLEAR), (OUTER, BACK, LOW)):
+        box(x - 3.3, y - 3.3, x + 3.3, y + 3.3, 0.012, z, up, 0.008)
         box(x - 5.5, y - 5.5, x + 5.5, y + 5.5, 0, 0.012, plate)
     box(X0, FRONT - 3.3, X1, FRONT + 3.3, CLEAR, CLEAR + 0.36, along, 0.008)
     for a, b in ((X0, PILLARS[0][0]), (PILLARS[0][1], PILLARS[1][0])):
-        box(a, BACK - 3.3, b, BACK + 3.3, CLEAR, top, along, 0.008)
+        box(a, BACK - 3.3, b, BACK + 3.3, LOW, TOP, along, 0.008)
     for x, side in ((PILLARS[0][0], -1), (PILLARS[0][1], 1), (PILLARS[1][0], -1)):  # steel shoes on the sides of the pillars
-        box(min(x, x + side * 0.5), BACK - 4.2, max(x, x + side * 0.5), BACK + 8, CLEAR - 0.01, top + 0.01, plate)
+        box(min(x, x + side * 0.5), BACK - 4.2, max(x, x + side * 0.5), BACK + 8, LOW - 0.01, TOP, plate)
     for k, x in enumerate(RAFTERS):
-        end = FACE if k in (7, 14) else BACK + 3.3
-        box(x - half, FRONT + 3.3, x + half, end, low, high, across, 0.006)
-        if end == FACE:
-            box(x - half - 0.5, FACE - 5, x + half + 0.5, FACE, low - 0.006, low + 0.10, plate)
-    for a, b in ((129.8, 336), (RIGHT, 134)):  # a cross of thin steel rods on top of the rafters
-        rod(r, (a, FRONT + 4, high + 0.012), (b, FACE - 1, high + 0.012), 0.006, plate)
+        end = FACE if k in (7, 14) else END
+        v = [(x + s * half, y, high(y) - d) for y in (START, end) for d in (0, 0.16) for s in (-1, 1)]
+        mesh(r, 'rafter', v, [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)], across, False)
+        for a, b in ((START, START + 4), (end - 4, end)):
+            z = min(high(a), high(b)) - 0.166
+            box(x - half - 0.3, a, x + half + 0.3, b, z, z + 0.10, plate)
+    for a, b in ((129.8, 336), (RIGHT, 134), (OUTER, 126), (129.8, OUTER)):  # two crosses of thin steel rods on top of the rafters
+        rod(r, (a, FRONT + 4, high(FRONT + 4) + 0.012), (b, FACE - 1, high(FACE - 1) + 0.008), 0.006, plate)
     m = cloth()
     for s in range(STRIPS):
         y, pts = FRONT + 5 + s * (WIDE + 1.9), []
         for k, x in enumerate(RAFTERS):
-            z = high + 0.006 if (k + s) % 2 else low - 0.006
+            z = 0.006 if (k + s) % 2 else -0.166  # over or under the rafter, from its top
             if pts:
                 xp, zp = pts[-1]
                 for i in range(1, 8):
                     f = i / 8
                     pts.append((xp + (x - half - 0.3 - xp) * f, zp + (z - zp) * f - 0.02 * 4 * f * (1 - f)))
             pts += [(x - half - 0.3, z), (x + half + 0.3, z)]
-        v = [(x, y + WIDE * c / 4, z - 0.006 * math.sin(c * math.pi / 4) * (0 < i < len(pts) - 1)) for i, (x, z) in enumerate(pts) for c in range(5)]
+        v = [(x, y + WIDE * c / 4, high(y + WIDE * c / 4) + z - 0.006 * math.sin(c * math.pi / 4) * (0 < i < len(pts) - 1)) for i, (x, z) in enumerate(pts) for c in range(5)]
         mesh(r, 'strip', v, [(i * 5 + c, i * 5 + c + 1, i * 5 + c + 6, i * 5 + c + 5) for i in range(len(pts) - 1) for c in range(4)], m)
     if seats:  # an example, at the outer end, clear of the view from the bedroom
         base, pad, dark = r.mat('seat base', (0.50, 0.49, 0.46), 0.8), r.mat('seat cushion', (0.72, 0.70, 0.65), 0.95), plate

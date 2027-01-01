@@ -2165,7 +2165,7 @@ CAMERAS = {  # position, target (plan units and metres), lens, and a downward sh
     'gate': ((-1000, 640, 1.5), (-705, 738, 1.05), 21),
     'parking': ((-150, 440, 1.7), (-425, 850, 1.15), 26),
     'pergola': ((575, 92, 0.85), (205, 232, 1.75), 18),
-    'pergola-room': ((235, 424, 1.6), (235, 0, 1.45), 16),
+    'pergola-room': ((235, 424, 1.6), (235, 0, 1.6), 14, 0.13),  # up to the concrete beam, which the timber touches
     'pergola-under': ((-76, 200, 1.5), (330, 250, 2.35), 15),
     'stairs-main': ((800, 126, 0.55), (930, 280, -0.52), 20),
     'stairs-west': ((655, 246, 1.55), (455, 176, -0.62), 21),
