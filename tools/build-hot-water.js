@@ -89,7 +89,7 @@ ${inside.map((r) => `<polygon class="${wet.has(r.id) ? 'wet' : ''}" points="${r.
 <path class="hot" d="M${tx} ${ty} V${pipes.corridor} M${ends[0]} ${pipes.corridor} H${ends[1]} ${branch}"/>
 <path class="ret" d="M${tx + 14} ${ty} V${pipes.corridor + 11} H${ends[1] - 12} V${far.at[1] - 24}"/>
 <circle class="tankmark" cx="${tx}" cy="${ty}" r="${(system.tankDiameter / 2) * m}"/>${taps.map((t) => `<circle class="tap" cx="${t.at[0]}" cy="${t.at[1]}" r="8"/>`).join('')}
-${inside.filter((r) => wet.has(r.id) || ['bed1', 'bed2', 'living', 'learning'].includes(r.id)).map((r) => { const [x, y] = box(r); const at = { utility: [560, 734], wc1: [378, 738], wc2: [1255, 812], kitchen: [1078, 790], bath1: [234, 800], bath2: [1406, 800], bath3: [748, 736], living: [1005, 540] }[r.id] ?? [x, y]; return `<text class="spot" x="${at[0]}" y="${at[1]}">${r.id === 'living' ? 'Living space' : r.name}</text>`; }).join('')}
+${inside.filter((r) => wet.has(r.id) || ['bed1', 'bed2', 'living', 'learning'].includes(r.id)).map((r) => { const [x, y] = box(r); const at = { utility: [560, 734], kitchen: [1078, 790], bath1: [234, 800], bath2: [1406, 800], bath3: [748, 736], living: [1005, 540] }[r.id] ?? [x, y]; return `<text class="spot" x="${at[0]}" y="${at[1]}">${r.id === 'living' ? 'Living space' : r.name}</text>`; }).join('')}
 <text class="spot strong" x="${tx + 24}" y="${ty + 26}" style="text-anchor:start">Tank</text></svg>`;
 
 // How it works.
@@ -106,7 +106,7 @@ ${cell(230, 112, 150, 'Controller', ['Starts the pump when the', 'roof is hotter
 ${cell(470, 10, 190, `Tank, ${system.tank} L`, ['Hot water at the top,', 'solar coil at the bottom.', `Electric element, ${system.elementKw} kW: heats`, 'the upper half when there', 'is not enough sun. Returning', 'water comes in at the middle'], 'strong')}
 ${cell(10, 180, 160, 'Cold water supply', ['Softener if needed', 'Safety group, 6 bar'])}
 ${cell(730, 10, 150, 'Mixing valve', ['No more than 50 °C', 'at the taps'], 'strong')}
-${cell(790, 130, 160, 'Hot taps', ['Three bathrooms', 'Two toilets', 'Kitchen, laundry'], 'strong')}
+${cell(790, 130, 160, 'Hot taps', ['Three bathrooms', 'Kitchen', 'Laundry'], 'strong')}
 ${cell(500, 192, 160, 'Return pump', ['With a timer or button'])}
 </svg>`;
 
@@ -146,7 +146,7 @@ ${WIRING}
 .names td:first-child { white-space: nowrap; } .chart { width: 100%; display: block; } .chart text { font-size: 10px; fill: #566372; } .chart .grid { stroke: #d5dade; stroke-width: .6; } .chart .pc { font-size: 9px; }
 </style></head><body>
 <h1>Solar hot water: tank, collectors and cost</h1>
-<p class="meta">Hot water for all three bathrooms, both toilets, the kitchen and the laundry. For pricing by a plumber, and for review by the engineers before anything is ordered.</p>
+<p class="meta">Hot water for all three bathrooms, the kitchen and the laundry. For pricing by a plumber, and for review by the engineers before anything is ordered.</p>
 
 <h2>What it includes</h2>
 <ul class="tight">

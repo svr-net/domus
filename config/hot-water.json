@@ -30,13 +30,11 @@
     "litresPerMetre": 0.2,
     "litresPerMinute": 5,
     "taps": [
-      { "room": "wc1", "at": [378, 712], "use": "Basin" },
       { "room": "utility", "at": [600, 706], "use": "Sink. The washing machine uses cold water" },
-      { "room": "bath1", "at": [234, 742], "use": "Shower and basins" },
+      { "room": "bath1", "at": [234, 742], "use": "Bath, shower and basins" },
       { "room": "bath3", "at": [748, 704], "use": "Shower and basin" },
       { "room": "kitchen", "at": [1078, 734], "use": "Sink, and the dishwasher if its maker allows it" },
-      { "room": "wc2", "at": [1255, 786], "use": "Basin" },
-      { "room": "bath2", "at": [1406, 742], "use": "Shower and basins" }
+      { "room": "bath2", "at": [1406, 742], "use": "Bath, shower and basins" }
     ]
   },
   "costs": {

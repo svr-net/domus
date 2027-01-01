@@ -11,6 +11,7 @@ th { text-align: left; font-weight: 600; border-bottom: 1.2pt solid #1d2630; ver
 th, td { padding: 2.5pt 8pt 2.5pt 0; } td { border-bottom: .5pt solid #c9d1d9; vertical-align: top; }
 .keep, tr { break-inside: avoid; } thead { display: table-header-group; } .total td { font-weight: 600; border-bottom: 0; }
 .note { break-inside: avoid; background: #fff3dc; padding: 8pt 11pt; max-width: none; border-radius: 3pt; }
+.check { break-inside: avoid; border: 1.4pt solid #d9480f; padding: 6pt 10pt; max-width: none; border-radius: 3pt; } .check > strong:first-child { color: #b83a08; }
 .rooms td:first-child { white-space: nowrap; } .rooms th:nth-child(2) { width: 15%; }
 .tight { font-size: 9pt; } .tight th, .tight td { padding-top: 1.6pt; padding-bottom: 1.6pt; } .rooms th:last-child { width: 10%; }
 .page { break-before: page; }
@@ -45,7 +46,7 @@ a { color: #1d5f96; } .dense { font-size: 8.3pt; line-height: 1.22; margin: 0 0 
 .names td:first-child { white-space: nowrap; } .chart { width: 100%; display: block; } .chart text { font-size: 10px; fill: #566372; } .chart .grid { stroke: #d5dade; stroke-width: .6; } .chart .pc { font-size: 9px; }
 </style></head><body>
 <h1>Solar hot water: tank, collectors and cost</h1>
-<p class="meta">Hot water for all three bathrooms, both toilets, the kitchen and the laundry. For pricing by a plumber, and for review by the engineers before anything is ordered.</p>
+<p class="meta">Hot water for all three bathrooms, the kitchen and the laundry. For pricing by a plumber, and for review by the engineers before anything is ordered.</p>
 
 <h2>What it includes</h2>
 <ul class="tight">
@@ -107,7 +108,7 @@ a { color: #1d5f96; } .dense { font-size: 8.3pt; line-height: 1.22; margin: 0 0 
 <g class="strong"><rect x="470" y="10" width="190" height="108" rx="4"/><text class="t" x="479" y="27">Tank, 300 L</text><text x="479" y="42">Hot water at the top,</text><text x="479" y="56">solar coil at the bottom.</text><text x="479" y="70">Electric element, 4 kW: heats</text><text x="479" y="84">the upper half when there</text><text x="479" y="98">is not enough sun. Returning</text><text x="479" y="112">water comes in at the middle</text></g>
 <g class=""><rect x="10" y="180" width="160" height="52" rx="4"/><text class="t" x="19" y="197">Cold water supply</text><text x="19" y="212">Softener if needed</text><text x="19" y="226">Safety group, 6 bar</text></g>
 <g class="strong"><rect x="730" y="10" width="150" height="52" rx="4"/><text class="t" x="739" y="27">Mixing valve</text><text x="739" y="42">No more than 50 °C</text><text x="739" y="56">at the taps</text></g>
-<g class="strong"><rect x="790" y="130" width="160" height="66" rx="4"/><text class="t" x="799" y="147">Hot taps</text><text x="799" y="162">Three bathrooms</text><text x="799" y="176">Two toilets</text><text x="799" y="190">Kitchen, laundry</text></g>
+<g class="strong"><rect x="790" y="130" width="160" height="66" rx="4"/><text class="t" x="799" y="147">Hot taps</text><text x="799" y="162">Three bathrooms</text><text x="799" y="176">Kitchen</text><text x="799" y="190">Laundry</text></g>
 <g class=""><rect x="500" y="192" width="160" height="38" rx="4"/><text class="t" x="509" y="209">Return pump</text><text x="509" y="224">With a timer or button</text></g>
 </svg>
 <p class="key"><b style="background:#d9480f"></b>Solar circuit with antifreeze<b style="background:#c92a2a"></b>Hot water<b style="background:#257de0"></b>Cold water and sensors<b style="background:#c92a2a;height:2pt"></b>Return, dashed</p>
@@ -124,14 +125,14 @@ a { color: #1d5f96; } .dense { font-size: 8.3pt; line-height: 1.22; margin: 0 0 
 
 <h2 class="page">Hot water at every tap</h2>
 <figure class="plain"><svg class="plan" viewBox="85 405 1470 430" role="img" aria-label="Plan with the hot water route from the tank to every tap">
-<polygon class="" points="107,431 333,431 333,656 107,656"/><polygon class="wet" points="135,662 333,662 333,821 135,821"/><polygon class="wet" points="339,677 418,677 418,746 339,746"/><polygon class="wet" points="428,662 677,662 677,746 428,746"/><polygon class="" points="471,433 697,433 697,592 471,592"/><polygon class="wet" points="683,662 814,662 814,746 683,746"/><polygon class="" points="842,433 1168,433 1168,655 959,655 959,788 842,788"/><polygon class="wet" points="959,655 1197,655 1197,812 959,812"/><polygon class="" points="339,605 712,605 712,547 836,547 836,655 339,655"/><polygon class="" points="1174,605 1302,605 1302,655 1174,655"/><polygon class="" points="1203,664 1287,664 1287,746 1203,746"/><polygon class="wet" points="1208,752 1301,752 1301,821 1208,821"/><polygon class="wet" points="1307,662 1505,662 1505,821 1307,821"/><polygon class="" points="1307,432 1533,432 1533,656 1307,656"/>
-<path class="hot" d="M446 681 V640 M234 640 H1406 M378 640 V712 M600 640 V706 M234 640 V742 M748 640 V704 M1078 640 V734 M1255 640 V786 M1406 640 V742"/>
+<polygon class="" points="107,431 333,431 333,656 107,656"/><polygon class="wet" points="135,662 333,662 333,821 135,821"/><polygon class="" points="339,677 418,677 418,746 339,746"/><polygon class="wet" points="428,662 677,662 677,746 428,746"/><polygon class="" points="471,433 697,433 697,592 471,592"/><polygon class="wet" points="683,662 814,662 814,746 683,746"/><polygon class="" points="842,433 1168,433 1168,655 959,655 959,788 842,788"/><polygon class="wet" points="959,655 1197,655 1197,812 959,812"/><polygon class="" points="339,605 712,605 712,547 836,547 836,655 339,655"/><polygon class="" points="1174,605 1302,605 1302,655 1174,655"/><polygon class="" points="1203,664 1287,664 1287,746 1203,746"/><polygon class="" points="1208,752 1301,752 1301,821 1208,821"/><polygon class="wet" points="1307,662 1505,662 1505,821 1307,821"/><polygon class="" points="1307,432 1533,432 1533,656 1307,656"/>
+<path class="hot" d="M446 681 V640 M234 640 H1406 M600 640 V706 M234 640 V742 M748 640 V704 M1078 640 V734 M1406 640 V742"/>
 <path class="ret" d="M460 681 V651 H1394 V718"/>
-<circle class="tankmark" cx="446" cy="681" r="14.24387017527283"/><circle class="tap" cx="378" cy="712" r="8"/><circle class="tap" cx="600" cy="706" r="8"/><circle class="tap" cx="234" cy="742" r="8"/><circle class="tap" cx="748" cy="704" r="8"/><circle class="tap" cx="1078" cy="734" r="8"/><circle class="tap" cx="1255" cy="786" r="8"/><circle class="tap" cx="1406" cy="742" r="8"/>
-<text class="spot" x="220" y="543.5">Bedroom 1</text><text class="spot" x="234" y="800">Bathroom 1</text><text class="spot" x="378" y="738">Toilet 1</text><text class="spot" x="560" y="734">Laundry</text><text class="spot" x="584" y="512.5">Learning space</text><text class="spot" x="748" y="736">Bathroom 3</text><text class="spot" x="1005" y="540">Living space</text><text class="spot" x="1078" y="790">Kitchen</text><text class="spot" x="1255" y="812">Toilet 2</text><text class="spot" x="1406" y="800">Bathroom 2</text><text class="spot" x="1420" y="544">Bedroom 2</text>
+<circle class="tankmark" cx="446" cy="681" r="14.24387017527283"/><circle class="tap" cx="600" cy="706" r="8"/><circle class="tap" cx="234" cy="742" r="8"/><circle class="tap" cx="748" cy="704" r="8"/><circle class="tap" cx="1078" cy="734" r="8"/><circle class="tap" cx="1406" cy="742" r="8"/>
+<text class="spot" x="220" y="543.5">Bedroom 1</text><text class="spot" x="234" y="800">Bathroom 1</text><text class="spot" x="560" y="734">Laundry</text><text class="spot" x="584" y="512.5">Learning space</text><text class="spot" x="748" y="736">Bathroom 3</text><text class="spot" x="1005" y="540">Living space</text><text class="spot" x="1078" y="790">Kitchen</text><text class="spot" x="1406" y="800">Bathroom 2</text><text class="spot" x="1420" y="544">Bedroom 2</text>
 <text class="spot strong" x="470" y="707" style="text-anchor:start">Tank</text></svg><figcaption class="meta">Red: hot water. Dashed: return. The route is a proposal. If pipes are already in the walls, use those and mark their real route.</figcaption></figure>
 <div class="cols" style="margin-top:4mm"><div>
-<table class="tight names"><thead><tr><th>Room</th><th>Hot water for</th><th>Pipe</th><th>Wait without return</th></tr></thead><tbody><tr><td>Toilet 1</td><td>Basin</td><td>5&nbsp;m</td><td>about 10 s</td></tr><tr><td>Laundry</td><td>Sink. The washing machine uses cold water</td><td>7&nbsp;m</td><td>about 15 s</td></tr><tr><td>Bathroom 1</td><td>Shower and basins</td><td>9&nbsp;m</td><td>about 20 s</td></tr><tr><td>Bathroom 3</td><td>Shower and basin</td><td>10&nbsp;m</td><td>about 25 s</td></tr><tr><td>Kitchen</td><td>Sink, and the dishwasher if its maker allows it</td><td>17&nbsp;m</td><td>about 40 s</td></tr><tr><td>Toilet 2</td><td>Basin</td><td>22&nbsp;m</td><td>about 55 s</td></tr><tr><td>Bathroom 2</td><td>Shower and basins</td><td>25&nbsp;m</td><td>about 60 s</td></tr></tbody></table>
+<table class="tight names"><thead><tr><th>Room</th><th>Hot water for</th><th>Pipe</th><th>Wait without return</th></tr></thead><tbody><tr><td>Laundry</td><td>Sink. The washing machine uses cold water</td><td>7&nbsp;m</td><td>about 15 s</td></tr><tr><td>Bathroom 1</td><td>Bath, shower and basins</td><td>9&nbsp;m</td><td>about 20 s</td></tr><tr><td>Bathroom 3</td><td>Shower and basin</td><td>10&nbsp;m</td><td>about 25 s</td></tr><tr><td>Kitchen</td><td>Sink, and the dishwasher if its maker allows it</td><td>17&nbsp;m</td><td>about 40 s</td></tr><tr><td>Bathroom 2</td><td>Bath, shower and basins</td><td>25&nbsp;m</td><td>about 60 s</td></tr></tbody></table>
 </div><div>
 <ul class="tight">
 <li><strong>The return pipe</strong> runs beside the hot pipe back to the tank. Its pump fills the hot pipe before you need it, in the morning and evening or when you press a button.</li>
@@ -171,7 +172,7 @@ a { color: #1d5f96; } .dense { font-size: 8.3pt; line-height: 1.22; margin: 0 0 
 <ol class="tight">
 <li>On a sunny day the pump starts by itself, and the tank warms up.</li>
 <li>At night the pump stops, and the pipe to the roof stays cold.</li>
-<li>No tap gives more than 50 °C, measured at toilet 1 with the tank at its hottest.</li>
+<li>No tap gives more than 50 °C, measured at laundry with the tank at its hottest.</li>
 <li>With the return pump on, bathroom 2 has hot water within about 10 seconds.</li>
 <li>The element heats the upper half to 60 °C and stops by itself.</li>
 <li>No leaks in the roof opening after a water test.</li>
