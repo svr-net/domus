@@ -218,34 +218,34 @@ ${groupTable(pergola)}
 <p class="meta" style="max-width:none">The estimates are to be replaced with a quote from a local carpenter. For comparison, ${link('https://ctx.gr/xsilines-pergkoles-kioskia/ksulines-pergkoles/pergkola-me-tentopano/', 'a 4 × 6 m kit with cloth strips')} costs €1,799, without stain and fitting, but this pergola is almost twice as large.</p>
 
 <h2 class="page">The bathrooms and toilets</h2>
-<div class="cols edge" style="grid-template-columns: 2fr 1.3fr"><div>
-<div class="cols edge" style="grid-template-columns: 1fr 1fr"><figure class="render"><img src="images/render-bathroom.jpg" alt="Computer render of bathroom 2: oval white bath beside the small wall, and clear glass on that wall up to the ceiling"><figcaption><strong>Bathrooms 1 and 2.</strong> The bath, and clear glass from the small wall to the ceiling.</figcaption></figure><figure class="render"><img src="images/render-bathroom3.jpg" alt="Computer render of bathroom 3 with fixed glass beside the shower"><figcaption><strong>Bathroom 3.</strong> Fixed glass, 1.10 m wide and about 2.15 m high, below the ceiling light.</figcaption></figure></div>
+<div class="cols edge" style="grid-template-columns: 1.75fr 1.4fr"><div>
+<div class="cols edge" style="grid-template-columns: 1fr 1fr"><figure class="render"><img src="images/render-bathroom.jpg" alt="Computer render of bathroom 2: oval white bath beside the small wall, and clear glass on that wall up to the ceiling"><figcaption><strong>Bathrooms 1 and 2.</strong> The bath, and clear glass from the small wall to the ceiling.</figcaption></figure><figure class="render"><img src="images/render-bathroom3.jpg" alt="Computer render of bathroom 3 with fixed glass beside the shower"><figcaption><strong>Bathroom 3.</strong> Fixed glass, 1.10 m wide and about 2.15 m high.</figcaption></figure></div>
 <div class="cols edge" style="grid-template-columns: 1fr 1fr"><div>
 <h3>Basins and taps</h3>
 <ul class="tight">
-<li><strong>Two each in bathrooms 1 and 2, one in 3.</strong> Choose the colour from the maker’s chart.</li>
-<li><strong>Taps:</strong> Grohe BauEdge, from the wall. Order tops without a hole. Hidden parts: in for showers and baths, check for basins.</li>
+<li><strong>Two each in bathrooms 1 and 2, one in 3.</strong> The left pipe is the middle, 62 cm or more from the side wall.</li>
+<li><strong>Taps:</strong> Grohe BauEdge, from the wall. Order tops without a tap hole.</li>
 </ul>
 </div><div>
 <h3>Fans and toilets</h3>
 <ul class="tight">
 <li><strong>Fans:</strong> one in each room. Plan the pipe to the outside and check the cable before the ceilings are closed.</li>
-<li><strong>Toilets:</strong> check that the bolts are 18 cm apart.</li>
+<li><strong>Toilets:</strong> check that the bolts are 18 cm apart. The hole in the floor needs its siphon and lid before tiling.</li>
 </ul>
 </div></div>
 </div><div>
 <h3 style="margin-top:0">The bath</h3>
 <ul class="tight">
-<li><strong>Size:</strong> 165 × 85 cm, 55 cm high. The drain is in the middle and the valve is included.</li>
-<li><strong>Place:</strong> 15 cm from the small wall, to leave room for the tap. The door passes it by about 15 cm.</li>
-<li><strong>Measure on site,</strong> from the finished small wall to the middle of the tap’s floor part and of the drain. About 11 and 57 cm fit this drawing.</li>
+<li><strong>Size:</strong> 165 × 85 cm, 55 cm high, with the drain in the middle.</li>
+<li><strong>Place:</strong> over the drain pipe in the floor, so about 40 cm from the middle of the small wall, towards the tap. The door passes it by about 15 cm.</li>
+<li><strong>Measure on site.</strong> From photos, the tap pipes are 12 cm past the small wall’s end and 12 cm out. The drain is 44 cm along and 55 cm out.</li>
 </ul>
 <div class="check"><strong>To check with the shop before paying for the baths</strong>
 <ol class="tight" style="margin: 2pt 0 0">
-<li><strong>Material:</strong> solid surface all through, code CUS16585-301. The page says cast marble, which has a coat that hard scrubbing wears. ${link('https://goldenbath.gr/product/baniera-sirene-cusco-cast-marble/', 'Another shop')} sells it as solid surface for €2,220, which adds €1,220 for two.</li>
+<li><strong>Material:</strong> solid surface all through, code CUS16585-301. The page says cast marble, whose coat wears with scrubbing. ${link('https://goldenbath.gr/product/baniera-sirene-cusco-cast-marble/', 'Another shop')} has solid surface at €2,220, €1,220 more for two.</li>
 <li><strong>VAT</strong> inside the €1,610, and the price of <strong>delivery</strong>.</li>
-<li><strong>Guarantee:</strong> 10 years, in writing, and which company gives it in Greece.</li>
-<li><strong>Weight</strong> and a <strong>drawing of the drain</strong>.</li>
+<li><strong>Guarantee:</strong> 10 years in writing, and which company gives it.</li>
+<li><strong>Drain:</strong> get a drawing of the underside and the weight. The plumber must confirm that it fits the pipe in the floor.</li>
 </ol></div>
 </div></div>
 <h3>Glass without metal</h3>

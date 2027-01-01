@@ -561,6 +561,7 @@ def rods(pairs, r, m):
     """Many thin straight bars as one object."""
     c = bpy.data.curves.new('rods', 'CURVE')
     c.dimensions, c.bevel_depth, c.bevel_resolution = '3D', r, 2
+    c.use_fill_caps = True
     for a, b in pairs:
         s = c.splines.new('POLY')
         s.points.add(1)
@@ -764,7 +765,7 @@ def toilet(axis, along, at, out):
 
 
 def rain_shower(x, y, out):
-    """Chrome shower in the wall: a 25 cm head on an arm, a round plate of 20 cm with two knobs, and a hand shower on its left."""
+    """Chrome shower in the wall: a 25 cm head on an arm, a round plate of 20 cm with two knobs, and a hand shower on its right, where its pipe was built."""
     left = -right_of('x', out)
     cyl(P(x, y + 0.25 * out, 2.13), 0.030, 0.010, chrome, 'Y')
     cable([P(x, y, 2.13), P(x, y + 5 * out, 2.165), P(x, y + 12 * out, 2.213), P(x, y + 17 * out, 2.245), P(x, y + 18.3 * out, 2.245), P(x, y + 18.4 * out, 2.20), P(x, y + 18.4 * out, 2.13)], 0.011, chrome)
@@ -773,7 +774,7 @@ def rain_shower(x, y, out):
     for z in (1.0, 1.10):
         cyl(P(x, y + 1.7 * out, z), 0.0235, 0.052, chrome, 'Y')
         cyl(P(x, y + 2.2 * out, z + 0.027), 0.005, 0.012, chrome, 'Z', 16)
-    h = x + left * 0.24 / U
+    h = x - left * 0.19 / U
     cyl(P(h, y + 0.25 * out, 1.10), 0.027, 0.010, chrome, 'Y')
     cyl(P(h, y + 1.4 * out, 1.10), 0.013, 0.05, chrome, 'Y')
     cable([P(h, y + 2.6 * out, 1.05), P(h, y + 2.6 * out, 1.14), P(h, y + 2.6 * out, 1.22), P(h, y + 2.7 * out, 1.27)], 0.013, chrome)
@@ -781,15 +782,16 @@ def rain_shower(x, y, out):
     cable([P(h, y + 2.6 * out, 1.05), P(h, y + 2.6 * out, 0.80), P(h + left * 0.4, y + 2.4 * out, 0.36), P(h - left * 0.9, y + 2.0 * out, 0.31), P(h - left * 2.2, y + 1.6 * out, 0.36), P(h - left * 1.4, y + 1.0 * out, 0.85), P(h, y + 0.9 * out, 1.08)], 0.006, chrome)
 
 
-def bath_tap(x, y, out):
-    """Chrome tap standing on the floor, 1.16 m high. The spout reaches 20 cm, and the hand shower hangs on the side of the wall."""
-    at = lambda s, z: P(x, y + s / U * out, z)
+def bath_tap(x, y, toward):
+    """Chrome tap standing on the floor, 1.16 m high. The spout reaches 20 cm towards the given point, and the hand shower hangs on the other side."""
+    dx, dy = toward[0] - x, toward[1] - y
+    far = math.hypot(dx, dy) * U
+    at = lambda s, z: P(x + s / far * dx, y + s / far * dy, z)
     turned(P(x, y, 0.004), [(0, 0), (0.10, 0), (0.10, 0.047), (0.097, 0.05), (0, 0.05)], chrome, n=96)
     rods([(at(0, 0.04), at(0, 0.85))], 0.0225, chrome)
     rods([(at(0, 0.84), at(0, 1.05))], 0.015, chrome)
     cable([at(0, 1.02), at(0, 1.05)] + [at(0.0985 - 0.0985 * math.cos(k / 12 * math.pi), 1.045 + 0.100 * math.sin(k / 12 * math.pi)) for k in range(1, 12)] + [at(0.197, 1.045), at(0.197, 1.03)], 0.015, chrome)
-    cyl(at(0.0055, 0.867), 0.024, 0.141, chrome, 'Y')
-    cyl(at(0.0395, 0.79), 0.024, 0.079, chrome, 'Y')
+    rods([(at(-0.065, 0.867), at(0.076, 0.867)), (at(0, 0.79), at(0.079, 0.79))], 0.024, chrome)
     rods([(at(0.066, 0.88), at(0.066, 0.925)), (at(0.070, 0.78), at(0.070, 0.69))], 0.005, chrome)
     rods([(at(-0.041, 0.88), at(-0.041, 1.07))], 0.012, chrome)
     cable([at(-0.041, 0.85), at(-0.043, 0.55), at(-0.05, 0.24), at(-0.035, 0.19), at(0.0, 0.22), at(0.030, 0.55), at(0.022, 0.80)], 0.006, chrome)
@@ -1308,11 +1310,12 @@ def suite(mirrored):
     for a, b in ((136.6, 199.4), (269.1, 331.9)):
         vanity('x', a + 2, b - 2, 662.8, 1)
     # Free-standing bath against a half-height wall, with the shower behind it
-    # 165 x 85 cm and 55 cm high, 15 cm from the wall, which leaves room for the tap. Its foot is 101 cm long
-    oval_bath(P(230, 732.85, 0.004), [(0.505, 0.255, 0), (0.56, 0.284, 0.055), (0.633, 0.323, 0.14), (0.729, 0.374, 0.275), (0.787, 0.405, 0.41), (0.822, 0.4235, 0.535), (0.825, 0.425, 0.545), (0.821, 0.421, 0.55),
+    # 165 x 85 cm and 55 cm high, with a foot of 101 cm. As built, the tap pipes come up past the end of the wall, and the drain
+    # pipe 44 cm along it. The bath stands over that drain, so it is not in the middle of the wall.
+    oval_bath(P(209.5, 733, 0.004), [(0.505, 0.255, 0), (0.56, 0.284, 0.055), (0.633, 0.323, 0.14), (0.729, 0.374, 0.275), (0.787, 0.405, 0.41), (0.822, 0.4235, 0.535), (0.825, 0.425, 0.545), (0.821, 0.421, 0.55),
                                      (0.806, 0.406, 0.55), (0.802, 0.402, 0.545), (0.775, 0.385, 0.45), (0.715, 0.35, 0.30), (0.64, 0.30, 0.19), (0.55, 0.24, 0.14), (0.45, 0.17, 0.13), (0.10, 0.05, 0.126), (0.01, 0.01, 0.125)], ceramic)
-    turned(P(230, 732.85, 0.129), [(0, 0), (0.033, 0), (0.033, 0.006), (0, 0.009)], ceramic)
-    bath_tap(230, 754.9, -1)
+    turned(P(209.5, 733, 0.129), [(0, 0), (0.033, 0), (0.033, 0.006), (0, 0.009)], ceramic)
+    bath_tap(178.5, 754.1, (190.6, 733))
     rain_shower(235, 821.6, -1)
     box(205, 812, 262, 815, 0.006, 0.009, steel, 0.001)
     radiator('y', 778, 134, 1)

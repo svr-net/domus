@@ -58,7 +58,7 @@
       ["Engine room: door and tank shutters", "", 1500, 0],
       ["Engine room: floor grate and cover", "The stairs stay bare. Only smooth their sharp edges", 400, 0],
       ["Gravel on the roof", "5 cm, to hold the insulation down and keep the sun off it", 1500, 0],
-      ["Floor heating in three bathrooms", "Heating mats with thermostats. Lay them before the tiles", 2200, 0],
+      ["Floor heating in three bathrooms", "Mats and thermostats, laid before the tiles. The cable is in bathroom 2, check the others", 2200, 0],
       ["Pantry fans", "", 300, 0],
       ["BBQ basin, tap and top", "The top is tiled with spare terrace tiles", 500, 0]
     ] },
