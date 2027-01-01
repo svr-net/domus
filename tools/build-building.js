@@ -339,6 +339,7 @@ ${guardPlan}
 <ul class="tight">
 <li>Furniture, wardrobes, kitchen, inside doors</li>
 <li>Bathroom mirrors and tall cupboards</li>
+<li>Planters at the driveway, and a pool cover</li>
 <li>Flush plates, €60 to €90 each, if none came with the frames in the wall</li>
 </ul>
 <h3>Not wanted</h3>

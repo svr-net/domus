@@ -31,10 +31,10 @@ export function wholeBudget() {
     ['Air conditioning, drains and power', air, 'air', 'Air conditioning', 'Drains by the plumber. Breakers, roof switches and wall controllers by the electrician. The units and ducts are in the installer’s contract'],
     ['Solar hot water', water, 'water', 'Hot water', 'Tank, two collectors, pumps, fitted'],
     ['Pool plant room and robot', plant, 'plant', 'Pool plant', 'Pump, filter, salt unit, control panel, fans, robot, fitted'],
-    ['Entrance driveway and rock', entrance, 'path', 'Entrance', 'Concrete driveway, render on the rock, planters, solar lamps'],
+    ['Entrance driveway and rock', entrance, 'path', 'Entrance', 'Concrete driveway, render on the rock, solar lamps'],
     ['Solar panels and battery', solar[0], 'sun', 'Solar and heating', '24 panels, inverter and 16 kWh battery, fitted'],
     ['Air conditioning control', solar[1], 'sun', 'Solar and heating', 'Relays that let the app run the units on spare sun'],
-    ['Pool heating and cover', solar[2], 'sun', 'Solar and heating', 'Heat pump, bubble cover and roller, fitted'],
+    ['Pool heating', solar[2], 'sun', 'Solar and heating', 'Heat pump, pipes and supply cable, fitted. No cover'],
     ['Car charging point', solar[3], 'sun', 'Solar and heating', 'Charger, its cable, breaker and certificate'],
   ];
 }

@@ -162,8 +162,6 @@
       ["Pipes, valves and bypass", 1, 450, "Estimate", ""],
       ["Concrete base and rubber feet", 1, 200, "Estimate", ""],
       ["Supply cable, breaker and RCD", 1, 400, "Estimate", ""],
-      ["Insulating bubble cover, per m²", 80, 10.5, "Shop price", "Spain, VAT included", ["Todo en Piscinas", "https://www.todoenpiscinas.com/energy-guard-black-pool-cover"]],
-      ["Cover roller with two stands", 1, 990, "Shop price", "Greece. €595 and €394. Check the width", ["E-Ecopool", "https://e-ecopool.gr/home-decor/pisina/kalimmata/rolla-kai-baseis-kalummaton"]],
       ["Installer, hours", 24, 49.6, "Estimate", ""]
     ]
   }

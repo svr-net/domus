@@ -157,7 +157,7 @@ ${WIRING}
 <li><strong>${system.panels} panels on the rear roof, ${kwp.toFixed(1)} kWp, and a ${system.batterySize} kWh battery.</strong> The panels lie almost flat, away from the pool side. This is the largest size the simplified home procedure allows.</li>
 <li><strong>A charging point for an electric car, 11 kW.</strong> It charges on spare sun when the car is at home, and from the grid when you need it sooner.</li>
 <li><strong>Solar control for the four concealed air conditioners,</strong> which are already hung. The air conditioning specification lists them, and what is left to do.</li>
-<li><strong>A heat pump that keeps the pool at ${use.poolHeat.target} °C from April to October.</strong> It needs a cover on the pool when nobody is swimming.</li>
+<li><strong>A heat pump that keeps the pool at ${use.poolHeat.target} °C from April to October.</strong> It needs a cover on the pool when nobody is swimming. The cover is not in the budget for now.</li>
 <li><strong>The app runs the heat pumps on spare sun.</strong> Each room and the pool has three settings: Off, Solar and On.</li>
 <li><strong>About ${Math.round(base.covered * 100)}% of all this electricity comes from the roof</strong> over a year. That assumes ${kwh(base.year.use, 100)} kWh a year for the house, pool, heat pumps and car.</li>
 </ul>
@@ -172,7 +172,7 @@ ${table(['Part', 'Proposal', 'Quantity'], [
 ${table(['Budget, VAT and installation included', 'Expected', 'Likely range'], [
   ['Solar panels and battery', hundred(total), `${hundred(total * 0.8)} to ${hundred(total * 1.25)}`],
   ['Control of the air conditioning', hundred(airconCost), `${hundred(airconCost * 0.8)} to ${hundred(airconCost * 1.25)}`],
-  ['Pool heating and cover', hundred(poolCost), `${hundred(poolCost * 0.8)} to ${hundred(poolCost * 1.25)}`],
+  ['Pool heating, without a cover', hundred(poolCost), `${hundred(poolCost * 0.8)} to ${hundred(poolCost * 1.25)}`],
   ['Car charging point', hundred(carCost), `${hundred(carCost * 0.8)} to ${hundred(carCost * 1.25)}`],
   { total: ['All four', hundred(all), `${hundred(all * 0.8)} to ${hundred(all * 1.25)}`] },
 ], 'tight')}
@@ -270,7 +270,7 @@ ${table(['Electricity for the pool heat pump, kWh', ...use.poolHeat.months.map((
   ['Heat lost a day with the cover', ...use.poolHeat.months.map((i) => kwh(heated[i].daily)), ''],
   ['Heat lost a day without it', ...use.poolHeat.months.map((i) => kwh(open[i].daily)), ''],
 ], 'tight')}
-<div class="note"><strong>The cover matters more than the heat pump.</strong> Without it the pool needs about ${(electricity(open) / electricity(heated)).toFixed(1)} times the electricity. In April and October this heat pump could not hold ${use.poolHeat.target} °C at all, because it can give about ${Math.round((use.poolHeat.heatCapacity * (use.poolHeat.hours[1] - use.poolHeat.hours[0])) / 10) * 10} kWh of heat in a day.</div>
+<div class="note"><strong>No cover is in the budget for now, but the heating needs one.</strong> The other energy figures in this document assume that you add it, for about €1,800. Without it the pool needs about ${(electricity(open) / electricity(heated)).toFixed(1)} times the electricity. In April and October this heat pump could not hold ${use.poolHeat.target} °C at all, because it can give about ${Math.round((use.poolHeat.heatCapacity * (use.poolHeat.hours[1] - use.poolHeat.hours[0])) / 10) * 10} kWh of heat in a day.</div>
 ${table(['Item', 'Requirement'], [
   ['Pool', `About ${use.poolHeat.area} m² of water and ${use.poolHeat.volume} m³ with the overflow channel and tank, from the pool drawings. The water is 1.45 m deep, and 0.35 m over the bench. Kept at ${use.poolHeat.target} °C from April to October. The first warm-up in spring takes about two weeks`],
   ['Heat pump', 'Norsup ProX 26T or equal: inverter type, 400 V three-phase, made for 75 to 130 m³. The budget has a cheaper one from a Greek shop, the Inverpac 25T. Order it only if the seller confirms contacts for outside control. The Norsup gives up to 25 kW of heat at 27 °C outside and 18.5 kW at 15 °C. For each kWh of electricity it moves about 5 to 8 kWh of heat in spring and autumn'],
@@ -278,7 +278,7 @@ ${table(['Item', 'Requirement'], [
   ['Position', 'Outdoors only, with free air around it, on a concrete base. It contains propane (R290), so keep it out of the underground plant room and its sunken entrance, where leaking gas would collect, and away from openings, drains, pits and anything that can spark, at the distances in its manual. Up to 51 dB at 1 m, so not beside a bedroom or the veranda'],
   ['Pipes', 'After the filter and before the chlorine or salt unit, with a bypass and three valves. Water flow about 10.7 m³ an hour, which the plant room’s circulation pump gives at its quiet speed'],
   ['Electrical', 'Own circuit with the breaker and RCD given in the manual, at least 14.25 A per phase. Outside the pool’s electrical zones, with the metal parts bonded, to ELOT HD 60364-7-702'],
-  ['Cover', 'Insulating bubble cover, 500 micron, on a roller. An automatic slatted cover looks better and is safer, but costs far more. The pool has an overflow edge, so stop the overflow at night: falling water loses heat quickly. The cover does not reach the overflow channel, about 12 m² more water. Neither type replaces a safety fence'],
+  ['Cover, if you add one', 'Insulating bubble cover, 500 micron, on a roller. An automatic slatted cover looks better and is safer, but costs far more. The pool has an overflow edge, so stop the overflow at night: falling water loses heat quickly. The cover does not reach the overflow channel, about 12 m² more water. Neither type replaces a safety fence'],
 ], 'tight')}
 
 <h2 class="page">How the app follows the sun</h2>
@@ -405,7 +405,7 @@ ${costTable(costs.solar)}
 <h2 class="page">Cost: air conditioning control, and pool heating</h2>
 <h3>Control of the air conditioning</h3>
 ${costTable(costs.aircon)}
-<h3>Pool heating and cover</h3>
+<h3>Pool heating, without a cover</h3>
 ${costTable(costs.pool)}
 
 <h2 class="page">Cost: car charging point</h2>

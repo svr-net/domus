@@ -1615,51 +1615,6 @@ def bush(x, y, z, r, seed):
     leaves(at, r, 0.05, 1500, mat('bush', (0.10, 0.15, 0.06), 0.8), seed)
 
 
-def blades(rows, material, name):
-    """Narrow leaves, each a row of (centre, half width) from its base to its tip, folded along the middle."""
-    verts, faces = [], []
-    for row, side, fold in rows:
-        q = len(verts)
-        for c, half in row:
-            verts += [tuple(c - side * half + fold * half), tuple(c), tuple(c + side * half + fold * half)]
-        for j in range(len(row) - 1):
-            k = q + 3 * j
-            faces += [(k, k + 1, k + 4, k + 3), (k + 1, k + 2, k + 5, k + 4)]
-    me = bpy.data.meshes.new(name)
-    me.from_pydata(verts, [], faces)
-    me.materials.append(material)
-    for f in me.polygons:
-        f.use_smooth = True
-    bpy.context.collection.objects.link(bpy.data.objects.new(name, me))
-
-
-def agave(x, y, z, seed):
-    """A small rosette of broad, soft leaves."""
-    rnd, at, rows = random.Random(seed), P(x, y, z), []
-    for i in range(26):
-        a, up = i * 2.4 + rnd.uniform(-0.12, 0.12), 0.35 + 1.0 * i / 25  # the inner leaves stand up
-        u, k = Vector((math.cos(a), math.sin(a), 0)), rnd.uniform(0.24, 0.30)
-        row = [(at + u * k * t * math.cos(up) + Vector((0, 0, 0.03 + k * (t * math.sin(up) - 0.16 * t * t * (1.4 - up)))), 0.040 * (0.55 + 1.5 * t) * (1 - t ** 3) + 0.001) for t in (j / 9 for j in range(10))]
-        rows.append((row, Vector((-u.y, u.x, 0)), Vector((0, 0, 0.35))))
-    blades(rows, mat('agave', (0.23, 0.31, 0.16), 0.6), 'agave')
-
-
-def rosemary(x, y, z, seed):
-    """Upright stems with short needles."""
-    rnd, at, rows = random.Random(seed), P(x, y, z), []
-    for i in range(120):
-        a, lean, k = rnd.uniform(0, math.tau), rnd.uniform(0.05, 0.62), rnd.uniform(0.24, 0.40)
-        base = at + Vector((rnd.uniform(-0.10, 0.10), rnd.uniform(-0.05, 0.05), 0))
-        d = Vector((math.cos(a) * math.sin(lean), math.sin(a) * math.sin(lean), math.cos(lean)))
-        for j in range(46):
-            t, b = 0.12 + 0.88 * j / 45, j * 2.4
-            u = d.orthogonal().normalized()
-            out = (u * math.cos(b) + d.cross(u) * math.sin(b) + d * 0.9).normalized()
-            p, long = base + d * k * t, 0.030 * (1.15 - 0.5 * t)
-            rows.append(([(p, 0.0022), (p + out * long * 0.6, 0.0022), (p + out * long, 0.0006)], out.orthogonal().normalized(), Vector((0, 0, 0.1))))
-    blades(rows, mat('rosemary', (0.17, 0.25, 0.13), 0.7), 'rosemary')
-
-
 def tile_pool_steps():
     """The model has the bench 14 cm below the deck and steps of 21 to 40 cm. Move its tiles there to the bench and the steps as built."""
     drop = (BENCH - POOL) / 4
@@ -1872,16 +1827,6 @@ def garden():
     for u in boundary.LAMPS:
         x, y = 514 - u / U, 20.36 / U - 175
         solar(x, y, 1.79, (x, y - 14, 0), 5, 120)
-    steel, soil = mat('planter', (0.045, 0.045, 0.048), 0.5), mat('soil', (0.10, 0.07, 0.045), 1)
-    for x in (309, 687, 1065, 1443):  # planters of 1.80 × 0.30 × 0.59 m in front of the house, each with a small spot on the rock
-        near, far = foot - 19, foot - 4.8
-        for x0, y0, x1, y1 in ((-42.5, near, 42.5, near + 0.6), (-42.5, far - 0.6, 42.5, far), (-42.5, near, -41.9, far), (41.9, near, 42.5, far)):
-            box(x + x0, y0, x + x1, y1, -0.05, 0.59, steel)
-        box(x - 42, near + 0.5, x + 42, far - 0.5, 0, 0.54, soil)
-        for k, dx in enumerate((-32, -14, 14, 32)):  # rosemary and agave in turn
-            (agave if k % 2 else rosemary)(x + dx, foot - 12, 0.54, x + k)
-        box(x - 1.2, foot - 9.5, x + 1.2, foot - 7, 0.54, 0.66, black)
-        solar(x, foot - 7, 0.67, (x, foot + 9, 1.35), 3.5, 110)
     box(-1500, foot + 24, 3000, 2600, -0.3, 1.86, mat('ground', (0.30, 0.22, 0.14), 1))
     rnd = random.Random(4)
     for i in range(170):
