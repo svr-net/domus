@@ -15,6 +15,7 @@ import json, math, os, random, sys, tempfile
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bpy
 import boundary
+import pergola
 import technical
 import textures
 from bpy_extras.object_utils import world_to_camera_view
@@ -32,14 +33,16 @@ OPENING = HEAD = 2.49  # top of the terrace windows
 SILL, PATIO = 0.50, 2.30  # windows to the patios
 draft = '--draft' in sys.argv
 EDGE = ('fence', 'corner', 'gate', 'parking')  # the wall, the gate and the parking at the edge of the plot
+PERGOLA = ('pergola', 'pergola-room', 'pergola-under')  # at bedroom 1, on a July afternoon
 views = [a for a in sys.argv[1:] if not a.startswith('--')] or ['living', 'dining', 'entry', 'hall', 'kitchen', 'bedroom', 'wardrobe', 'bathroom', 'night', 'learning', 'bathroom3', 'box', 'pool', 'terrace', 'deck', 'west', 'front', *EDGE, *technical.VIEWS, *samples]
 STAIRS = ('stairs-main', 'stairs-west', 'stairs-small', 'stairs-upper', 'stairs-lower')
 CHANNELS = ('channel', 'channel-both')
-OUTSIDE = ('pool', 'terrace', 'deck', 'west', 'front', 'front-day', *CHANNELS, *STAIRS, *EDGE)
+OUTSIDE = ('pool', 'terrace', 'deck', 'west', 'front', 'front-day', *CHANNELS, *STAIRS, *EDGE, *PERGOLA)
 outside = False
 evening = False  # house lights dimmed for the evening
 night = False  # only the light under the basins
 DECK = -0.90
+WEST = -85  # outer end of the west terrace, 0.6 m further out than in the SketchUp model: measured in three drone photos, and to be checked on site
 FRONT, PORCH = 837.7, 767.7  # outer faces of the front wall and of the back wall of the laundry terrace
 # Bench, floor and steps of the pool as measured in the photo of the finished concrete: four equal drops of 29 cm below the bench
 WATER, BENCH, POOL = DECK - 0.15, DECK - 0.32, DECK - 1.47
@@ -1593,14 +1596,14 @@ def outdoor_lights(plaster, pool):
     box(1660, 80, 1660.6, 239, 1.14, 1.18, plaster)
     box(1662, 86, 1663, 228, 1.176, 1.18, lit('bbq', 840, 0.02, 0.2, WARMER))
     # West terrace edge, garden stairs and shower
-    box(-55, 77, 414, 77.4, 0.02, 0.035, steps)
-    box(-57, 79, -56.6, 290, 0.02, 0.035, steps)
+    box(WEST + 2, 77, 414, 77.4, 0.02, 0.035, steps)
+    box(WEST, 79, WEST + 0.4, 290, 0.02, 0.035, steps)
     for i in range(7):
         y, z = 194 - 18.92 * i, -0.28 - 0.217 * i - 0.03
-        box(-127, y - 0.3, -67, y, z - 0.003, z, steps)
+        box(WEST - 70, y - 0.3, WEST - 10, y, z - 0.003, z, steps)
     for i in range(0, 15, 2):
         z = -1.69 - 0.16 * i - 0.03
-        box(-66 + 14.17 * i, -108, -65.7 + 14.17 * i, -65, z - 0.003, z, steps)
+        box(WEST - 9 + 14.17 * i, -108, WEST - 8.7 + 14.17 * i, -65, z - 0.003, z, steps)
     box(1711, -66, 1711.6, -9, 1.27, 1.273, steps)
     wall_lights(0.35)
 
@@ -1842,21 +1845,21 @@ def entrance_side():
 
 def west_side(plaster, pave):
     """Side path and stairs from the house down to the plant room, as in the SketchUp model but for the lower flight."""
-    box(-128.5, 194, -66, 411, -2.6, -0.28, pave)
+    box(WEST - 71.5, 194, WEST - 9, 411, -2.6, -0.28, pave)
     for k in range(13):
-        box(-128.5, 194 - 9.46 * (k + 1), -66, 194 - 9.46 * k, -2.6, -0.28 - 0.1085 * (k + 1), pave)
-    box(-128.5, -109, -66, 71, -2.6, -1.691, pave)
+        box(WEST - 71.5, 194 - 9.46 * (k + 1), WEST - 9, 194 - 9.46 * k, -2.6, -0.28 - 0.1085 * (k + 1), pave)
+    box(WEST - 71.5, -109, WEST - 9, 71, -2.6, -1.691, pave)
     for k in range(15):  # down to the plant room, as in the permit drawing and the drone photo
-        box(-66 + 14.17 * k, -109, -51.83 + 14.17 * k, -59, -4.3, -1.69 - 0.16 * (k + 1), pave)
-    box(146.5, -109, 190, -59, -4.3, -4.09, pave)
-    box(-57, -59, 198, -49, -4.3, -3.4, plaster)
+        box(WEST - 9 + 14.17 * k, -109, WEST + 5.17 + 14.17 * k, -59, -4.3, -1.69 - 0.16 * (k + 1), pave)
+    box(WEST + 203.5, -109, 190, -59, -4.3, -4.09, pave)
+    box(WEST, -59, 198, -49, -4.3, -3.4, plaster)
     box(190, -118, 198, -59, -4.3, -3.4, plaster)
     # Outer wall, which slopes down beside the stairs
-    box(-138, 194, -128.5, 411, -2.6, 0.41, plaster)
-    box(-138, -118, -128.5, 71, -2.6, -1.12, plaster)
-    box(-128.5, -118, 190, -109, -4.3, -1.82, plaster)
+    box(WEST - 81, 194, WEST - 71.5, 411, -2.6, 0.41, plaster)
+    box(WEST - 81, -118, WEST - 71.5, 71, -2.6, -1.12, plaster)
+    box(WEST - 71.5, -118, 190, -109, -4.3, -1.82, plaster)
     me = bpy.data.meshes.new('slope')
-    v = [tuple(P(x, y, z)) for x in (-138, -128.5) for y, z in ((71, -2.6), (194, -2.6), (194, 0.41), (71, -1.12))]
+    v = [tuple(P(x, y, z)) for x in (WEST - 81, WEST - 71.5) for y, z in ((71, -2.6), (194, -2.6), (194, 0.41), (71, -1.12))]
     me.from_pydata(v, [], [(0, 1, 2, 3), (7, 6, 5, 4), (3, 2, 6, 7)])
     me.materials.append(plaster)
     bpy.context.collection.objects.link(bpy.data.objects.new('slope', me))
@@ -1914,9 +1917,9 @@ def exterior(view):
     box(85, 316, 1602, 600, -0.2, -0.005, pave)
     box(1602, 360, 1662, 600, -0.2, -0.005, pave)
     box(1602, 288, 1609, 360, DECK, -0.005, plaster)
-    box(-57, 77, 418, 316, -0.2, -0.005, pave)
-    box(-57, 316, 85, 411, -0.2, -0.005, pave)
-    box(-57, 77, 418, 290, -2.6, -0.2, plaster)
+    box(WEST, 77, 418, 316, -0.2, -0.005, pave)
+    box(WEST, 316, 85, 411, -0.2, -0.005, pave)
+    box(WEST, 77, 418, 290, -2.6, -0.2, plaster)
     west_side(plaster, pave)
     for col in house['plan']['columns']:
         (x0, y0), (x1, y1) = col[0], col[2]
@@ -1982,7 +1985,7 @@ def exterior(view):
     low = min(p[1] for p in ps)
     for k in range(1, 6):
         tiling['tiles'].append([kind, 2, 1, -0.15 * k, [[p, q - low + 359.1 - 12 * k, u, v] for p, q, u, v in ps]])
-    lay(-70, -185, 1720, 420, loose=True)
+    lay(WEST - 13, -185, 1720, 420, loose=True)
     lay(341, 400, 822, 600, (2,), ('sand120',))
     lay(1182, 400, 1295, 600, (2,), ('sand120',))
     w = water()
@@ -1993,12 +1996,14 @@ def exterior(view):
         o.data.materials.append(w)
     # Glass railings
     for k in range(5):
-        a = -56 + k * 118.5
-        box(a, 70, a + 116, 70.6, 0.06, 0.92, glass())
+        a = WEST + 1 + k * 124.1
+        box(a, 70, a + 121.6, 70.6, 0.06, 0.92, glass())
     for a in (72, 190):
-        box(-59, a, -58.4, a + 116, 0.06, 0.92, glass())
+        box(WEST - 2, a, WEST - 1.4, a + 116, 0.06, 0.92, glass())
     box(1428, -133, 1660, -132.4, DECK, DECK + 0.95, glass())
     rain_channels()
+    if view != 'channel-both':  # there it would hide the channel
+        pergola.build(sys.modules[__name__], seats=view in PERGOLA)
     # Furniture on the deck
     for x in (582, 661, 739, 1254, 1357):
         lounger(x)
@@ -2020,24 +2025,24 @@ def exterior(view):
     for a in ((1712, -76, 1720, 0), (1665, -76, 1712, -70), (1665, -6, 1712, 0)):
         box(*a, DECK, 1.31, plaster)
     # Concrete box and tray beside the pool, and the olive trees on the land around the plot
-    box(-57, -49, 505, 64, -3.4, -2.0, pave)  # an empty concrete box today, and its use is not decided yet
-    box(-66, 61, 514, 77, -3.4, 0.06, plaster)
-    box(-66, -59, -57, 61, -3.4, -1.39, plaster)
-    box(-66, 77, -57, 411, -3.4, 0.06, plaster)
+    box(WEST, -49, 505, 64, -3.4, -2.0, pave)  # an empty concrete box today, and its use is not decided yet
+    box(WEST - 9, 61, 514, 77, -3.4, 0.06, plaster)
+    box(WEST - 9, -59, WEST, 61, -3.4, -1.39, plaster)
+    box(WEST - 9, 77, WEST, 411, -3.4, 0.06, plaster)
     box(505, -140, 514, 77, -3.4, DECK, plaster)
     box(504, -170, 514, -140, -3.4, -1.39, plaster)  # closes the corner beside the pool wall
-    box(-57, -59, 505, -49, -3.4, -1.39, plaster)
+    box(WEST, -59, 505, -49, -3.4, -1.39, plaster)
     box(198, -128, 505, -59, -3.4, -2.06, pave)
     box(190, -138, 514, -128, -3.4, -1.82, plaster)
     box(190, -128, 198, -59, -3.4, -1.82, plaster)
-    if view in ('deck', 'channel-both', *EDGE):  # the views that show the edge of the plot
+    if view in ('deck', 'channel-both', *EDGE, *PERGOLA):  # the views that show the edge of the plot
         boundary.build(sys.modules[__name__])
     else:
-        for a in ((-6000, -9000, 9000, -118), (-6000, -49, 9000, 9000), (-6000, -118, -128.5, -49), (194, -118, 9000, -49)):  # open at the lower stairs
+        for a in ((-6000, -9000, 9000, -118), (-6000, -49, 9000, 9000), (-6000, -118, WEST - 71.5, -49), (194, -118, 9000, -49)):  # open at the lower stairs
             box(*a, -3.0, -2.6, soil)
-        box(-138, -3000, 2400, -181, -2.6, -1.94, mat('lawn', (0.07, 0.13, 0.04), 1))
-        box(-138, -181, 514, -138, -2.6, -1.94, mat('lawn', (0.07, 0.13, 0.04), 1))
-        box(-3000, -3000, -138, 411, -2.6, -2.2, mat('gravel', (0.34, 0.27, 0.22), 1))
+        box(WEST - 81, -3000, 2400, -181, -2.6, -1.94, mat('lawn', (0.07, 0.13, 0.04), 1))
+        box(WEST - 81, -181, 514, -138, -2.6, -1.94, mat('lawn', (0.07, 0.13, 0.04), 1))
+        box(-3000, -3000, WEST - 81, 411, -2.6, -2.2, mat('gravel', (0.34, 0.27, 0.22), 1))
         for a in ((-900, 411, 84, 1300), (1556, 440, 2400, 1300)):
             box(*a, -2.6, -0.04, mat('concrete', (0.42, 0.42, 0.41), 0.9))
         for i in range(6):
@@ -2159,11 +2164,14 @@ CAMERAS = {  # position, target (plan units and metres), lens, and a downward sh
     'corner': ((-941, -1681, -6.95), (-799, -1046, -6.95), 25, 0.03),
     'gate': ((-1000, 640, 1.5), (-705, 738, 1.05), 21),
     'parking': ((-150, 440, 1.7), (-425, 850, 1.15), 26),
+    'pergola': ((575, 92, 0.85), (205, 232, 1.75), 18),
+    'pergola-room': ((235, 424, 1.6), (235, 0, 1.6), 14, 0.13),  # up to the concrete beam, which the timber touches
+    'pergola-under': ((-76, 200, 1.5), (330, 250, 2.35), 15),
     'stairs-main': ((800, 126, 0.55), (930, 280, -0.52), 20),
     'stairs-west': ((655, 246, 1.55), (455, 176, -0.62), 21),
     'stairs-small': ((1490, 22, 0.95), (1612, 320, -0.6), 24),
-    'stairs-upper': ((-96, -80, 1.8), (-72, 150, -0.75), 22),
-    'stairs-lower': ((187, -84, -2.1), (92.5, -84, -3.12), 17),
+    'stairs-upper': ((-124, -80, 1.8), (-100, 150, -0.75), 22),
+    'stairs-lower': ((159, -84, -2.1), (64.5, -84, -3.12), 17),
     'front': ((1215, 950, 1.65), (590, 868, 1.4), 18),
     'front-day': ((1235, 872, 1.6), (820, 985, 1.2), 18),
 }
@@ -2229,7 +2237,7 @@ def setup(view):
     w.node_tree.nodes['Background'].inputs[0].default_value = (*sky, 1)
     w.node_tree.nodes['Background'].inputs[1].default_value = power
     sc.world = w
-    if view in ('front-day', *CHANNELS, *EDGE):  # by day: sun from the pool side, lamps off
+    if view in ('front-day', *CHANNELS, *EDGE, *PERGOLA):  # by day: sun from the pool side, lamps off
         for o in bpy.data.objects:
             if o.type == 'LIGHT':
                 o.data.energy = 0
@@ -2238,10 +2246,10 @@ def setup(view):
                 if 'Emission Strength' in n.inputs or n.type == 'EMISSION':
                     n.inputs['Strength' if n.type == 'EMISSION' else 'Emission Strength'].default_value = 0
         w.node_tree.nodes['Background'].inputs[0].default_value, w.node_tree.nodes['Background'].inputs[1].default_value = (0.42, 0.60, 0.92, 1), 0.9
-        bpy.ops.object.light_add(type='SUN', rotation=(math.radians(38), 0, math.radians(200)))
+        bpy.ops.object.light_add(type='SUN', rotation=(math.radians(29.6), 0, math.radians(64.7)) if view in PERGOLA else (math.radians(38), 0, math.radians(200)))
         bpy.context.object.data.energy, bpy.context.object.data.angle, bpy.context.object.data.color = 4.2, 0.01, (1, 0.93, 0.82)
         sc.view_settings.exposure = -0.35 if view in CHANNELS else -0.05  # pale tiles in full sun
-        if view in EDGE:
+        if view in (*EDGE, *PERGOLA):
             noon(w)
     elif outside:
         dusk(w)
@@ -2258,7 +2266,7 @@ def setup(view):
     sc.view_settings.view_transform = 'Standard' if view in samples else 'AgX'
     if view not in samples:
         sc.view_settings.look = 'AgX - Medium High Contrast'
-    r.resolution_x, r.resolution_y = (640, 400) if draft or view in samples else (1080, 675) if view in STAIRS else (1920, 1200) if view == 'pool' else (1440, 900)
+    r.resolution_x, r.resolution_y = (640, 400) if draft or view in samples else (1080, 675) if view in (*STAIRS, *PERGOLA) else (1920, 1200) if view == 'pool' else (1440, 900)
     r.image_settings.file_format = 'JPEG'
     r.image_settings.quality = 88
     r.filepath = f'/tmp/draft-{view}.jpg' if draft else os.path.abspath(f'docs/images/{view}.jpg' if view in samples else f'docs/images/render-{view}.jpg')

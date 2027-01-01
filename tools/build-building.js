@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { building, groupCost, rowCost, wholeBudget } from './budget.js';
 import { priceFrom } from './costs.js';
-import { STYLE, euro, link, publish, table } from './page.js';
+import { STYLE, euro, link, publish, table, terraceCheck } from './page.js';
 
 const { checked, rate, groups } = building;
 const read = (name) => JSON.parse(fs.readFileSync(path.join(import.meta.dirname, '..', 'config', `${name}.json`), 'utf8'));
@@ -11,6 +11,7 @@ const hundred = (v) => euro(Math.round(v / 100) * 100);
 const budget = wholeBudget();
 const total = budget.reduce((sum, [, cost]) => sum + cost, 0);
 const parking = groups.find((g) => g.name === 'Parking roof with screens');
+const pergola = groups.find((g) => g.name === 'Pergola at bedroom 1');
 const work = groups.reduce((sum, g) => sum + groupCost(g), 0);
 
 /** Cost of single rows in another document, found by the start of their name. */
@@ -75,6 +76,31 @@ const sitePlan = `<svg class="plan site" style="min-width:0" viewBox="-33.5 -31 
 <rect class="deck" x="-2" y="1" width="26.3" height="8.9"/><rect class="block" x="-8.8" y="12.8" width="30.5" height="8.6"/><rect class="canopy" x="-22.7" y="19.7" width="6.1" height="5.5"/>
 <path class="new" d="M31 -13.5 L23.8 -12.75 L15.2 -12.4 L4.4 -12.7 L0.13 -13.04 L-6.31 -14.24 L-9.06 -15.22 L-17.22 -18.1 L-25.66 -22.56 L-28.6 -23.65 Q-30.6 -24.3 -30.78 -20.8 L-30.46 -16.4 L-29.24 -8.91 L-28.5 -2.72 L-27.57 5.01 L-26.94 9.55 L-25.85 17.37"/><path class="leaf" d="M-25.85 17.37 L-25.3 21.34"/>
 <text x="14" y="-19.4">Road</text><text x="-29.4" y="2" transform="rotate(-82 -29.4 2)">Lane</text><text x="6.5" y="18.1">House</text><text x="11.2" y="6.4">Pool deck</text><text x="6" y="-9.2" class="b">New stone wall, 1.5 m high</text><text x="-15.6" y="24.2" style="text-anchor:start">Parking</text><text x="-23.9" y="17.4" style="text-anchor:start">Gate</text><text x="8" y="26.6">Old stone walls stay</text></svg>`;
+// The pergola from above, in plan units, with the pool side up. The same sizes as in tools/pergola.py.
+const pergolaPlan = (() => {
+  const [outer, right, front, back] = [-64.5, 340, 92, 322.1];
+  const rafters = [-68, ...Array.from({ length: 6 }, (_, k) => outer + (194.3 / 7) * (k + 1)), ...Array.from({ length: 8 }, (_, k) => 129.8 + (210.2 / 7) * k)];
+  const rect = (cls, x0, y0, x1, y1) => `<rect class="${cls}" x="${x0.toFixed(1)}" y="${y0.toFixed(1)}" width="${(x1 - x0).toFixed(1)}" height="${(y1 - y0).toFixed(1)}"/>`;
+  const wide = (cls, y, a, b, text, up = -5) => `<path class="${cls}" d="M${a} ${y}H${b}M${a} ${y - 5}v10M${b} ${y - 5}v10"/><text class="${cls}" x="${(a + b) / 2}" y="${y + up}">${text}</text>`;
+  return `<svg class="plan perg" style="min-width:0" viewBox="-104 36 540 404" role="img" aria-label="Plan of the pergola: front beam on two posts, back beam in two pieces on the concrete pillars, 15 rafters and six strips of cloth">
+<path class="floor" d="M-85 71H418V414H124V411H-85z"/>${rect('solid', -94, 71, -85, 411)}${rect('solid', 84, 414, 436, 440)}${rect('slide', 153, 414, 297, 421)}<path class="channel" d="M-85 173.65H418"/>
+${Array.from({ length: 6 }, (_, k) => rect('cloth', -71, 97 + k * 36.2, 344, 131.3 + k * 36.2)).join('')}${rafters.map((x, k) => rect('rafter', x - 1.65, 95.3, x + 1.65, k === 7 || k === 14 ? 316 : back - 3.3)).join('')}
+${rect('beam', -72, front - 3.3, 345, front + 3.3)}${rect('beam', -72, back - 3.3, 123.6, back + 3.3)}${rect('beam', 136, back - 3.3, 333.8, back + 3.3)}
+${[[123.6, 136], [333.8, 346.2]].map(([a, b]) => rect('pillar', a, 316, b, 344)).join('')}${[[outer, front], [right, front], [outer, back]].map(([x, y]) => rect('post', x - 6, y - 6, x + 6, y + 6)).join('')}
+${wide('dim', 60, -72, 345, '8.8 m')}${wide('dim', 352, 136, 333.8, 'Piece 1: 4.2 m', 15)}${wide('dim', 340, -72, 123.6, 'Piece 2: 4.1 m', 15)}<path class="dim" d="M364 88.7V325.4M359 88.7h10M359 325.4h10"/><text class="dim" x="385" y="212">5.0 m</text>
+${wide('ask', 386, -85, 123.6, 'About 4.4 m: measure it', 16)}<text x="225" y="434">Bedroom 1, sliding door</text><text x="396" y="168" class="blue">Channel</text></svg>`;
+})();
+// The same from the outer end, in centimetres, with the pool side on the left.
+const pergolaSide = (() => {
+  const at = (y) => (y - 92) * 2.1167;
+  const box = (cls, y0, y1, z0, z1) => `<rect class="${cls}" x="${at(y0).toFixed(1)}" y="${-z1}" width="${(at(y1) - at(y0)).toFixed(1)}" height="${z1 - z0}"/>`;
+  const height = (y, z, text) => `<path class="dim" d="M${y} 0V${-z}M${y - 9} 0h18M${y - 9} ${-z}h18"/><text class="dim" x="${y - 14}" y="${-z / 2}" style="text-anchor:end">${text}</text>`;
+  return `<svg class="plan perg side" style="min-width:0" viewBox="-130 -400 970 440" role="img" aria-label="Side view of the pergola: 2.50 m high in front, 3.17 m at the back, where the beam touches the concrete beam of the house">
+<rect class="floor" x="-130" y="0" width="970" height="40"/>${box('solid', 414, 500, 0, 372)}${box('slide', 411, 415, 0, 249)}${box('pillar', 316, 344, 0, 342)}${box('solid', 316, 414, 342, 372)}
+<path class="rafter" d="M${at(95.3)} -285.5L${at(318.8)} -341V-325L${at(95.3)} -269.5z"/><path class="weave" d="M${at(97)} -278L${at(314)} -333"/>
+${box('beam', 88.7, 95.3, 250, 286)}${box('beam', 318.8, 325.4, 317.5, 341.5)}${box('wood', 88.7, 95.3, 0, 250)}${box('wood', 318.8, 325.4, 0, 317.5)}
+${height(-32, 250, '2.50 m')}${height(440, 317.5, '3.17 m')}<text x="${at(457)}" y="-110">Bedroom 1</text><text x="${at(379)}" y="-352" class="in">Concrete</text><text x="-60" y="27">Pool side</text></svg>`;
+})();
 const split = (title, rows) => [[`<strong>${title}</strong>`, '', '', ''], ...rows.map(([name, what, value = '', where = '']) => [name, what, value === '' ? '' : about(value), where])];
 const basis = ([, , parts, hours, shop]) => [hours ? [parts ? euro(parts) : '', `${hours} h`].filter(Boolean).join(' + ') : '', priceFrom('Estimate', shop)];
 const groupTable = (g) => table(['Work', 'What is counted', 'Parts and hours', 'Price from', 'Cost'], [
@@ -87,6 +113,8 @@ await publish('building-work', `<!doctype html><html lang="en"><head><meta chars
 .keep h3 { margin-top: 8pt; }
 .edge { grid-template-columns: repeat(3, 1fr); gap: 6mm; } .edge.four { grid-template-columns: 1.45fr repeat(3, 1fr); align-items: start; }
 .plan.site path { fill: none; stroke-linejoin: round; } .plan.site .way { stroke: #c9d1d9; stroke-width: 5; } .plan.site .old { stroke: #a99a88; stroke-width: .5; stroke-dasharray: 1.4 .9; } .plan.site .new { stroke: #b5824a; stroke-width: 1.1; } .plan.site .leaf { stroke: #1d2630; stroke-width: .9; } .plan.site .deck { fill: #e6f1f8; stroke: #8a97a5; stroke-width: .15; } .plan.site .block { fill: #fbfaf6; stroke: #8a97a5; stroke-width: .25; } .plan.site .canopy { fill: #6b7885; } .plan.site text { font-size: 2.5px; fill: #1d2630; text-anchor: middle; } .plan.site .b { font-weight: 700; }
+.plan.perg text { font-size: 12.5px; fill: #1d2630; text-anchor: middle; } .plan.perg .floor { fill: #f7f8f9; stroke: #c9d1d9; } .plan.perg .solid { fill: #d5dade; } .plan.perg .slide { fill: #e6f1f8; } .plan.perg .channel { fill: none; stroke: #257de0; stroke-width: 2.5; } .plan.perg text.blue { fill: #257de0; } .plan.perg .cloth { fill: #e9dfc8; } .plan.perg .rafter { fill: #b5824a; } .plan.perg .beam { fill: #8a4f2a; } .plan.perg .pillar { fill: #55616d; } .plan.perg .post { fill: #d9480f; } .cols.sketch { grid-template-columns: 1fr 1.9fr; margin-bottom: 2mm; } .cols.sketch svg.side { max-height: 56mm; } .cols.sketch .plan.perg:not(.side) text { font-size: 15.5px; } .plan.perg .wood { fill: #d9480f; } .plan.perg .weave { stroke: #e9dfc8; stroke-width: 7; } .plan.perg.side text { font-size: 23px; } .plan.perg.side path.dim { stroke-width: 2; }
+.plan.perg path.dim { fill: none; stroke: #1d2630; stroke-width: 1.2; } .plan.perg path.ask { fill: none; stroke: #c92a2a; stroke-width: 2; } .plan.perg text.ask { fill: #c92a2a; font-weight: 700; }
 .park { grid-template-columns: 1.2fr 1fr; gap: 8mm; margin-bottom: 4mm; } .park h3:first-child { margin-top: 0; }
 </style></head><body>
 <h1>Building work and whole budget</h1>
@@ -105,8 +133,8 @@ ${table(['Work', 'What is left', 'Cost', 'Counted in'], [...split('Electrician',
 ${table(['Work', 'What is left', 'Cost', 'Counted in'], split('', plumber).slice(1), 'dense who')}
 
 <h2>Cost of the building work: about ${hundred(work)}</h2>
-<p class="meta" style="max-width:none">Only work that is in no other document. Hours are at €${rate.toFixed(2)} with VAT. A shop’s name links to the price seen online on ${checked}, without delivery to Crete. Estimates are rounded and have to be replaced with quotes. The parking roof is in this sum too, and has its own table under “The parking for two cars”.</p>
-${groups.filter((g) => g !== parking).map((g) => `<div class="keep"><h3>${g.name}</h3>\n${groupTable(g)}</div>`).join('\n')}
+<p class="meta" style="max-width:none">Only work that is in no other document. Hours are at €${rate.toFixed(2)} with VAT. A shop’s name links to the price seen online on ${checked}, without delivery to Crete. Estimates are rounded and have to be replaced with quotes. The parking roof and the pergola are in this sum too, and have their own tables further on.</p>
+${groups.filter((g) => g !== parking && g !== pergola).map((g) => `<div class="keep"><h3>${g.name}</h3>\n${groupTable(g)}</div>`).join('\n')}
 
 <h2 class="page">How the gate and the stone wall are built</h2>
 <div class="cols edge four"><figure class="render">${sitePlan}<figcaption><strong>The plan.</strong> The pool side is up. The old walls are not measured.</figcaption></figure><figure class="render"><img src="images/render-fence.jpg" alt="Computer render from the road, with the stone wall and the house above"><figcaption><strong>From the road.</strong> Only the stones of the plot, 1.5 m high.</figcaption></figure><figure class="render"><img src="images/render-corner.jpg" alt="Computer render of the round corner with the tree and the stone wall on both sides"><figcaption><strong>The corner.</strong> The tree stays. The same wall goes up the lane to the gate.</figcaption></figure><figure class="render"><img src="images/render-gate.jpg" alt="Computer render of the closed grey car gate beside the stone wall and the meter box"><figcaption><strong>The gate.</strong> Closed grey aluminium, beside a wall of the same stones.</figcaption></figure></div>
@@ -151,13 +179,49 @@ ${groupTable(parking)}
 <p class="meta" style="max-width:none">The roof is an estimate for a local steel workshop. For comparison, ${link('https://www.kottakis.com/shop/stegastra-fourousia/skiastra-aytokinitoubt/carportpanel/', 'a 6 × 5 m kit')} costs €3,348, with no wind limit given and a red roof.</p>
 <p class="meta" style="max-width:none">The screens are ${link('https://www.mytenta.gr/%CF%83%CF%85%CF%83%CF%84%CE%B7%CE%BC%CE%B1%CF%84%CE%B1-%CF%84%CE%B5%CE%BD%CF%84%CF%89%CE%BD/%CF%84%CE%B5%CE%BD%CF%84%CE%B5%CF%82-%CE%BA%CE%B1%CE%B8%CE%B5%CF%84%CE%B5%CF%82-%CF%80%CE%BB%CE%B1%CE%B9%CE%BD%CE%B5%CF%82/tenta-katheti-kasetina-me-odigoys-kai-kasoneto/', 'the crank model of an online shop')}. The shop does not say which size its price is for. Screens locked into the rails with a zip and moved by a motor cost about €2,500 more for all six.</p>
 
+<h2 class="page">The pergola at bedroom 1</h2>
+<div class="cols edge"><figure class="render"><img src="images/render-pergola.jpg" alt="Computer render by day from the pool steps: the dark timber pergola with woven cream cloth, in front of the pillars of bedroom 1"><figcaption><strong>From the pool steps.</strong> Dark timber with cream cloth strips. The roof rises towards the house.</figcaption></figure><figure class="render"><img src="images/render-pergola-room.jpg" alt="Computer render by day from the door of bedroom 1: the back beam sits between the pillars and touches the concrete beam, with no post in the middle of the view"><figcaption><strong>From bedroom 1.</strong> The timber closes against the concrete, with no post in the view.</figcaption></figure><figure class="render"><img src="images/render-pergola-under.jpg" alt="Computer render by day under the pergola, with the cloth strips woven over and under the rafters"><figcaption><strong>Under the cloth.</strong> A day in July, at about 15:20. The seats are only an example.</figcaption></figure></div>
+<div class="cols"><div>
+<h3>How it is built</h3>
+<ul class="tight">
+<li><strong>Back beam in two pieces:</strong> piece 1 sits between the two pillars, in front of the room. Piece 2 goes on from the corner pillar to the outer end, at the same height. Steel shoes on the pillars carry them.</li>
+<li><strong>No gap at the top:</strong> piece 1 touches the concrete beam. Close the 5 mm joint with dark sealing tape, so that no water stays in it.</li>
+<li><strong>Three posts only:</strong> two in front, and one at the outer end of the back beam.</li>
+<li><strong>One deep front beam:</strong> 14 × 36 cm, 8.8 m long, with no post in the middle.</li>
+<li><strong>Height:</strong> 2.50 m to walk under in front, and 3.17 m at the house. The roof slopes down to the pool side by about 7°.</li>
+<li><strong>Cloth:</strong> six strips, woven over and under the rafters. They stay on all year. Stainless pins through metal eyelets hold them: five at each end, and one at every third rafter.</li>
+</ul>
+</div><div>
+<h3>What makes it safe</h3>
+<ul class="tight">
+<li><strong>Feet:</strong> steel feet with four anchors in the concrete, not in the tiles or in the cement layer. Fix them before tiling, clear of the rain channel. The posts stand 1 to 2 cm above the floor, so that the timber stays dry.</li>
+<li><strong>Shoes on the pillars:</strong> four anchors each, in the concrete behind the render, at least 10 cm from its edges. Find the steel bars with a detector before drilling, because there are many near the top of a pillar.</li>
+<li><strong>Care:</strong> check the pins every autumn and after a storm. New stain about every two to three years. The shop gives five years of guarantee on the fabric.</li>
+</ul>
+</div></div>
+${terraceCheck('The pergola uses about 4.4 m from the corner pillar to the end wall. That comes from drone photos, to within about 20 cm. The SketchUp file has 3.82 m, and the plan about 6.1 m. Measure it before the timber is cut. Measure the height too, from the finished floor to the underside of the concrete beam: 3.42 m is used here.')}
+
+<h2 class="page">The pergola: plan, strength and cost</h2>
+<div class="cols sketch"><figure class="render">${pergolaPlan}<figcaption>The plan. Orange: the three posts.</figcaption></figure><figure class="render">${pergolaSide}<figcaption>From the outer end. The back beam touches the concrete beam.</figcaption></figure></div>
+<p style="max-width:none"><strong>Is it strong enough?</strong> By a first calculation, yes, with the cloth on all year. The engineer has to check and sign it before you order.</p>
+<div class="cols"><ul class="tight">
+<li><strong>Gusts up to 120 km/h:</strong> the frame holds with the full safety margin and the cloth on.</li>
+<li><strong>Feet and anchors:</strong> these matter most. In such a gust the wind can pull up with about 2,200 kg on each front post and on the corner pillar, and push the frame sideways with about 2,100 kg. Safety is included in these weights.</li>
+</ul><ul class="tight">
+<li><strong>Stronger storms:</strong> the pins and the cloth should give way before the timber. They are the cheapest parts to replace.</li>
+<li><strong>Against moving sideways:</strong> two crosses of thin steel rods on top of the rafters, one in each half.</li>
+<li><strong>Front beam:</strong> it sinks by 6 mm, and by about 2 cm after many years.</li>
+<li><strong>Wind figures:</strong> from ${link('https://structuraldynamics.ulb.be/DOS/en.1991.1.4.2005.pdf', 'the European standard')}, table 7.6.</li>
+</ul></div>
+${groupTable(pergola)}
+<p class="meta" style="max-width:none">The estimates are to be replaced with a quote from a local carpenter. For comparison, ${link('https://ctx.gr/xsilines-pergkoles-kioskia/ksulines-pergkoles/pergkola-me-tentopano/', 'a 4 × 6 m kit with cloth strips')} costs €1,799, without stain and fitting, but this pergola is almost twice as large.</p>
+
 <h2 class="page">Not counted</h2>
 <div class="cols edge"><div>
 <h3>Later, with the furniture</h3>
 <ul class="tight">
-<li>Furniture, wardrobes and kitchen</li>
+<li>Furniture, wardrobes, kitchen, inside doors</li>
 <li>Baths, basins, toilets, showers, mirrors and bathroom furniture</li>
-<li>Inside doors</li>
 <li>Shade at the BBQ, not decided yet</li>
 </ul>
 <h3>Not wanted</h3>
@@ -195,10 +259,12 @@ ${groupTable(parking)}
 <li><strong>Final meter:</strong> whether it stays in the pillar that is there. The engineer applies for it, with a new certificate from the electrician. The paid connection needs enough power (kVA) for the car charger and the heat pumps.</li>
 <li><strong>Floor height:</strong> about 2 cm from the cement layer to the door frames, for tile and glue. If more, another layer is needed.</li>
 <li><strong>Car gate:</strong> the approved plan has an opening of only 1.5 m on the lane. The engineer has to widen it to 4 m before the gate is ordered, and say whether the approved entrance from the road can be left out.</li>
-<li><strong>Parking roof:</strong> the approved plan has a pergola of this size here. By law a ${link('https://www.cityengineering.gr/texnikes_eidhseis/%CE%BF%CF%81%CE%B9%CF%83%CE%BC%CF%8C%CF%82-%CF%84%CE%B7%CF%82-%CF%80%CE%AD%CF%81%CE%B3%CE%BA%CE%BF%CE%BB%CE%B1%CF%82-%CE%AC%CF%81%CE%B8%CF%81%CE%BF-2-%CF%80%CE%B1%CF%81-60-%CF%84%CE%BF%CF%85/', 'pergola has no solid roof')}, so the engineer has to change the licence and agree to the screens first.</li>
+<li><strong>Parking roof:</strong> the approved plan has a pergola of this size here. By law a ${link('https://www.cityengineering.gr/texnikes_eidhseis/%CE%BF%CF%81%CE%B9%CF%83%CE%BC%CF%8C%CF%82-%CF%84%CE%B7%CF%82-%CF%80%CE%AD%CF%81%CE%B3%CE%BA%CE%BF%CE%BB%CE%B1%CF%82-%CE%AC%CF%81%CE%B8%CF%81%CE%BF-2-%CF%80%CE%B1%CF%81-60-%CF%84%CE%BF%CF%85/', 'pergola has no solid roof')}, so the engineer has to change the licence and agree to the screens.</li>
 <li><strong>Stone wall:</strong> the approval for the car entrance allows a fence of up to 1.5 m along the road, and the approved plan shows the wall there and up the first 6 m of the lane. The engineer has to confirm 1.5 m for the rest of the lane, because a stone wall above 1 m needs a building permit here (${link('https://landcheck.gr/el/odigos/perifraxi-oikopedou', 'a guide to the rules')}). Also ask about the thickness and the view at the corner.</li>
+<li><strong>Terrace at bedroom 1:</strong> the 4.4 m from the corner pillar to the end wall. The pergola, tiles, channel covers, glass railing and a light line depend on it.</li>
+<li><strong>Pergola at bedroom 1:</strong> the approved plan shows none in this place. The engineer has to add it, 44 m², confirm its strength, and say which wind the official calculation needs.</li>
 <li><strong>Glass railings:</strong> the length on site, and the height that the engineer asks for.</li>
-<li><strong>Roof insulation:</strong> proof that the 10 cm boards lie under the waterproof coat. The height of the low walls fits, but no photo shows them. If they are missing, add about €5,000.</li>
+<li><strong>Roof insulation:</strong> proof that the 10 cm boards lie under the waterproof coat. No photo shows them. If they are missing, add about €5,000.</li>
 <li><strong>A fixed price for each line</strong> from the electrician, the plumber, the painter and the ceiling builder.</li>
 </ol>
 </body></html>`);

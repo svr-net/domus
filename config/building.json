@@ -23,7 +23,7 @@
       ["Low garden walls", "Fill and smooth the bare concrete before painting. No render", 1000, 0]
     ] },
     { "name": "Railings, gate and fence", "what": "Glass railings, car gate with motor, stone walls along the road and up the lane", "bar": "Railings, gate and fence", "rows": [
-      ["Glass railings with marble tops", "26.4 m, as in the SketchUp model", 5900, 0],
+      ["Glass railings with marble tops", "27 m. That is 0.6 m more than in the SketchUp model, at the end of the west terrace", 6030, 0],
       ["Car gate with motor", "Sliding, 4 m, closed grey aluminium, two remote controls. Without posts", 1239, 0, ["Casanoov", "https://www.casanoov.gr/hlektrikh-syromenh-porta-4m-eiger-400c160-mhxanokinhto-ranger-c300/"]],
       ["Posts, base and fitting for the gate", "Concrete base for the rail, two posts, render on the meter box", 600, 0],
       ["Stone walls along the road and up the lane", "96 m, taken down and built again 1.5 m high with the stones on the plot. About 22 days for a mason and a helper, and a small digger", 8980, 0],
@@ -33,6 +33,15 @@
       ["Steel frame and solid roof", "6.1 × 5.5 m. Galvanised and painted steel, insulated roof panels, gutter, concrete feet. Made and fitted by a local workshop", 6300, 0],
       ["Stronger posts and feet", "So that the frame can take the wind on the screens", 700, 0],
       ["Six screens", "Mesh fabric in side rails, with a crank. Two at the front, two at the rock, one on each side. About €690 each in the shop, and the fitting", 5200, 0]
+    ] },
+    { "name": "Pergola at bedroom 1", "what": "Dark timber frame, 8.8 × 5 m, with cloth strips woven through the rafters, on the terrace at bedroom 1", "bar": "Pergola at bedroom 1", "rows": [
+      ["Rafters", "15 beams of treated pine, 7 × 14.5 cm and 5.1 m long, €61.26 each", 919, 0, ["Showood", "https://showood.gr/en/products/treated_pine_wood/pressure-treated-timber--beams-posts/5480/beam-impregnated-planed-7-x-145-x-510cm-09685"]],
+      ["Posts", "Glued treated pine, 14 × 14 cm: one of 6 m makes two posts, and one of 3 m", 345, 0, ["Showood", "https://showood.gr/en/products/treated_pine_wood/pressure-treated-timber-laminated/62001/Glue-laminated_treated_post_14_x_14cm"]],
+      ["Front and back beams", "Glued timber, made to order: 14 × 36 cm in front, 14 × 24 cm at the back. At the shop’s price per m³", 1420, 0],
+      ["Cloth strips", "Six rolls of ecru fabric, 75 cm × 10 m, €163 each", 978, 0, ["Showood", "https://showood.gr/en/products/shade_sail/shade_net_stripes/4779/pergola-awning-fabric-ecru-75-cm-x-10-m"]],
+      ["Steel feet, shoes, rods and pins", "Hot-dip galvanised, with stainless pins for the cloth", 850, 0],
+      ["Dark stain and transport", "Two coats before building, and delivery to the site", 500, 0],
+      ["Building it", "Two people for four days", 1050, 0]
     ] },
     { "name": "Engine room, roof and small works", "what": "Paint, door and shutters of the engine room, gravel on the roof, bathroom floor heating, pantry fans, BBQ basin", "bar": "Engine room, roof and small works", "rows": [
       ["Engine room: walls and ceiling", "Damp-proof paint", 900, 0],

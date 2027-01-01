@@ -2,7 +2,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { budget, prices, priceTable, unitEuro } from './costs.js';
-import { STYLE, euro, link, publish, table } from './page.js';
+import { STYLE, euro, link, publish, table, terraceCheck } from './page.js';
 
 const read = (file) => JSON.parse(fs.readFileSync(path.join(import.meta.dirname, '..', 'config', file), 'utf8'));
 const [tiling, model, house] = ['tiling.json', 'tiles.json', 'house.json'].map(read);
@@ -160,19 +160,21 @@ const marks = [
 const plan = (view, extra, label) => `<svg class="plan" viewBox="${view.join(' ')}" role="img" aria-label="${label}">${Object.entries(floors).map(([name, d]) => `<path d="${d.join('')}" style="fill:${COLOURS[name]};stroke:#fff;stroke-width:1"/>`).join('')}${house.rooms.map((r) => `<polygon points="${r.outline.map((p) => p.join(',')).join(' ')}" style="fill:none;stroke:#1d2630;stroke-width:2"/>`).join('')}${wallLines}${extra}</svg>`;
 const key = (names) => `<p class="key">${names.map((name) => `<b class="${/Millerighe|Provence/.test(name) ? '' : 'dot'}" style="background:${COLOURS[name]}"></b>${name}${/Millerighe|Provence/.test(name) ? ' on walls' : ''}`).join('')}</p>`;
 const housePlan = plan([85, 374, 1470, 466], marks.join(''), 'Floor plan with every floor tile, coloured by collection');
+// The strip of the west terrace that the SketchUp model does not have: 0.593 m wide, in square metres.
+const extraEnd = (28 * (405.2 - 71.1)) * house.plan.metresPerUnit ** 2;
 // The open rain channels in the concrete of the pool deck and the west terrace, placed from the aerial photos: about 10 cm accurate.
 const line = (d, colour, width) => `<path d="${d}" style="fill:none;stroke:${colour};stroke-width:${width}"/>`;
-const CHANNELS = ['M514,173.1 H1536.35 V-133', 'M-56.6,173.65 H419.3'].map((d) => line(d, '#fff', 9) + line(d, '#1668c7', 5)).join('');
+const CHANNELS = ['M514,173.1 H1536.35 V-133', `M${channel.lines[2].from},173.65 H419.3`].map((d) => line(d, '#fff', 9) + line(d, '#1668c7', 5)).join('');
 // The same, measured from edges of the model, for SketchUp and the tiler.
 const say = (text, x, y, anchor = 'start') => `<text x="${x}" y="${y}" style="font-size:25px;font-weight:700;fill:#1d2630;stroke:#fff;stroke-width:7;paint-order:stroke;text-anchor:${anchor}">${text}</text>`;
 const upright = (x, a, b) => line(`M${x},${a} V${b} M${x - 9},${a} h18 M${x - 9},${b} h18`, '#c92a2a', 3.5);
 const across = (y, a, b) => line(`M${a},${y} H${b} M${a},${y - 9} v18 M${b},${y - 9} v18`, '#c92a2a', 3.5);
 const tick = ([a, b], [c, d]) => line(`M${n(a)},${n(b)} L${n(c)},${n(d)}`, '#1d2630', 2.5);
 const coverMarks = coverJoints.flatMap((list, i) => list.map((v) => (i === 1 ? tick([1529, v], [1544, v]) : tick([v, 166], [v, 181])))).join('');
-const channelPlan = plan([-75, -145, 1800, 480], [
+const channelPlan = plan([-103, -145, 1828, 480], [
   CHANNELS, coverMarks, upright(130, 71.1, 173.65), upright(1300, 68.8, 173.1), across(-60, 1428.1, 1536.35),
   say('2.17 m', 142, 132), say('2.21 m', 1288, 132, 'end'), say('2.29 m', 1482, -72, 'middle'),
-  say(`West terrace: ${n(tiling.channel.metres[2])} m`, 181, 212, 'middle'), say(`Long part: ${n(tiling.channel.metres[0])} m`, 640, 212, 'middle'), say(`Short: ${n(tiling.channel.metres[1])} m`, 1550, 60),
+  say(`West terrace: ${n(tiling.channel.metres[2])} m`, 167, 212, 'middle'), say(`Long part: ${n(tiling.channel.metres[0])} m`, 640, 212, 'middle'), say(`Short: ${n(tiling.channel.metres[1])} m`, 1550, 60),
 ].join(''), 'Plan of the two rain channels, measured from the tile edges');
 // The cover of the channels: a section in millimetres, and the steel from below.
 const box = (x, y, w, h, fill) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" style="fill:${fill};stroke:#1d2630;stroke-width:0.6"/>`;
@@ -202,7 +204,8 @@ ${box(20, 16, 280, 23.3, '#9db6cf')}${[0, 1, 2, 3, 4, 5].map((i) => box(20 + 23.
 ${span('M43.3,8 h46.7 M43.3,5 v6 M90,5 v6')}${word('20 cm', 95, 11)}
 ${span('M20,50 h280 M20,47 v6 M300,47 v6')}${word('1.22 m, like the tile', 160, 60, 'middle')}
 </svg>`;
-const outsidePlan = plan([-145, -190, 1880, 790], [row([BEIGE60], 240, 180), row([BEIGE60], 1560, 0), row([BEIGE120], 584, 370), row([BEIGE120], 1240, 480), row([BEIGE120], 404, 480), row([BEIGE120], 765, 470), row([ASH, ICE80], 988, -40), CHANNELS].join(''), 'Plan of the terraces and pool with every floor tile, coloured by collection');
+const wallEnd = channel.lines[2].from;
+const outsidePlan = plan([-145, -190, 1880, 790], [across(232, wallEnd, 123.6), say('4.4 m?', (wallEnd + 123.6) / 2, 268, 'middle'), row([BEIGE60], 240, 130), row([BEIGE60], 1560, 0), row([BEIGE120], 584, 370), row([BEIGE120], 1240, 480), row([BEIGE120], 404, 480), row([BEIGE120], 765, 470), row([ASH, ICE80], 988, -40), CHANNELS].join(''), 'Plan of the terraces and pool with every floor tile, coloured by collection');
 
 // Rows of planks along a wall of 4.75 m, by the position of the first joint.
 const PLANK = 1.224;
@@ -359,7 +362,7 @@ await publish('tiling-spec', `<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Tiling specification</title>
 <style>${STYLE}${CSS}</style></head><body>
 <h1>Tiling specification</h1>
-<p class="meta">Indoor floors and walls, terraces and pool. Positions, sizes and patterns follow your SketchUp model (December 2026). For pricing and for the tiler.</p>
+<p class="meta">Indoor floors and walls, terraces and pool. Positions, sizes and patterns follow your SketchUp model (December 2026), except the end of the west terrace. For pricing and for the tiler.</p>
 <p>All tiles are porcelain by ${tiling.maker}. The names come from your short list, matched to the tile pictures in the model. Tiles on the list but not in the model are left out. Each tile has a code, T1 to T${order.length}, and each collection a colour. The tile pictures are computer renders, not photos, so compare real samples before ordering. All size drawings are at one scale. Areas are net, without waste.</p>
 <p class="note"><strong>Budget: about ${hundred(tileTotal)}, tiles, laying and VAT included.</strong> ${hundred(tileCost.indoor.total)} indoors, ${hundred(tileCost.terraces.total)} for the terraces and ${hundred(tileCost.pool.total)} for the pool. Likely range ${hundred(tileTotal - tileMargin)} to ${hundred(tileTotal + tileMargin)}.</p>
 
@@ -371,12 +374,13 @@ ${key(['Skyline', 'Limestone Ice', 'Limestone Beige', 'Cortina Stone Avorio', 'C
 ${outsidePlan}
 ${key(['Limestone Beige', 'Limestone Ash', 'Limestone Ice'])}
 <p class="meta">T13 is on the pool walls and step fronts, which the plan shows only from above. The house is shown for orientation. <strong style="color:#1668c7">Blue lines: the open rain channels in the pool deck and the west terrace,</strong> ${n(channelLength, 0)} m together. They get loose covers with the same tile on top. Do not tile over the channels themselves.</p>
+${terraceCheck(`From the corner pillar to the end wall (red) this plan uses about 4.4 m, as measured in three drone photos, to within about 20 cm. The SketchUp file has 3.82 m. The longer terrace needs ${n(extraEnd)} m² more tiles, and they are in the order. At the wall the rows end with a piece of 1.13 m, and every second row with one of about 30 cm. Measure with a tape, then order, and cut these end pieces last. If the short ones come out under 20 cm, share the cut with the other end of the row.`)}
 
 <h2 class="page">Rain channels: exact position</h2>
 ${channelPlan}
 <p class="meta" style="margin-top:4mm">Red: distance from the tile edge to the middle of the channel. Both long channels are on one line, on a tile joint. Placed from the aerial photos, to about 10 cm, so measure on site before tiling. Small dark marks: joints between the covers, in line with the tiles.</p>
 ${table(['Channel', 'Measure from', 'To its middle', 'Which joint', 'Length'], [
-  ['West terrace', 'Edge of the terrace on the pool side', '2.17 m', 'The fourth joint: after one narrow row and three full rows', `${n(channel.metres[2])} m, from the end wall to the top step`],
+  ['West terrace', 'Edge of the terrace on the pool side', '2.17 m', 'The fourth joint: after one narrow row and three full rows', `${n(channel.metres[2])} m, from the end wall to the top step. Check it with the terrace`],
   ['Pool deck, long part', 'Line between the grey pool border and the beige tiles, on the house side', '2.21 m', 'The same joint', `${n(channel.metres[0])} m, from the foot of the west steps to the corner`],
   ['Pool deck, short part', 'Line between grey and beige tiles, at the barbecue end of the pool', '2.29 m', 'An upright joint in every second row', `${n(channel.metres[1])} m, from the corner to the outer edge of the deck`],
 ], 'tight')}
@@ -385,7 +389,7 @@ ${table(['Channel', 'Measure from', 'To its middle', 'Which joint', 'Length'], [
 
 <h2 class="page">Rain channels with their tile covers</h2>
 <div class="channel-views">
-<figure class="render"><img src="images/render-channel-both.jpg" alt="Computer render by day from above the west terrace, with the tile covers of both rain channels in one line"><figcaption><strong>Both rain channels, by day</strong>From above bedroom 1, on one line. The west terrace is in front, and the pool deck is below the steps.</figcaption></figure>
+<figure class="render"><img src="images/render-channel-both.jpg" alt="Computer render by day from above the west terrace, with the tile covers of both rain channels in one line"><figcaption><strong>Both rain channels, by day</strong>From above bedroom 1, on one line. The west terrace is in front, and the pool deck is below the steps. The pergola is left out here.</figcaption></figure>
 <figure class="render"><img src="images/render-channel.jpg" alt="Computer render by day of the pool deck, with a cover of the same tile over the rain channel and a thin gap on each side"><figcaption><strong>Corner of the rain channel</strong>At the barbecue end of the pool. Only two thin lines show.</figcaption></figure>
 </div>
 <div class="channel-views"><div class="drawing"><strong>Cut through the channel</strong>${section}</div><div class="drawing"><strong>Steel of one cover, from below</strong>${below}
@@ -406,7 +410,7 @@ ${table(['Code', 'Place', 'Tile', 'Finish', 'Pattern', 'Area'], TILE_GROUPS.flat
   ...tiling.areas.filter((a) => a.group === group).map((a) => [badge(a.tile), a.place, a.tile.replace(' outdoor', ''), tiling.tiles[a.tile].finish, a.pattern, `${n(a.area)} m²`]),
   { total: ['', { indoor: 'Indoor', terraces: 'Terraces', pool: 'Pool' }[group], '', '', '', `${n(tileCost[group].area)} m²`] },
 ]), 'tight dense')}
-<p class="meta">Areas are measured from the SketchUp model, without waste. Outdoor steps have tiles on the treads only, and the uprights are plaster. The seat in front of the veranda is plaster too. Skirting outside the bathrooms, the garden stairs and the side path have no tiles in the model and are not counted.</p>
+<p class="meta">Areas are measured from the SketchUp model, without waste. Only the end of the west terrace comes from the drone photos. Outdoor steps have tiles on the treads only, and the uprights are plaster. The seat in front of the veranda is plaster too. Skirting outside the bathrooms, the garden stairs and the side path have no tiles in the model and are not counted.</p>
 
 <h2 class="page">Joints and grout colour in each room</h2>
 <p><strong>2 mm is right for the bedrooms and indoor walls, but not everywhere.</strong> The maker allows each tile side to be up to 1 mm longer or shorter, so on floors with large or mixed tiles 3 mm looks more even than 2 mm. Outdoors and in the whole pool use 5 mm.</p>
@@ -604,6 +608,7 @@ ${table(['Summary', 'Indoor', 'Terraces', 'Pool', 'Basis'], [
 <li><strong>Veranda finish.</strong> Decide whether the open parts should have the R11 finish. Limestone Beige has it only in 60×120.</li>
 <li><strong>Bathroom and toilet walls.</strong> The model tiles them to 3.20 m above the finished floor. About 3.05 m is expected on site, so the bottom row is 60 cm high instead of 75, and 4 to 5 m² less is needed. Do not reduce the order until the height is measured from the cement layer that is there. On the patterned walls, then leave out the 15 cm floor strip or cut one row.</li>
 <li><strong>Bathroom waterproofing.</strong> It lies on top of the cement layer, with a mesh, and goes a little up the walls. A photo shows the name Kerakoll on it, the maker of the adhesive and grout used here. Ask for the product name.</li>
+<li><strong>End of the west terrace.</strong> Measure from the corner pillar to the end wall. About 4.4 m is used here, and 3.82 m in the SketchUp file. The tiles, the covers of the channel, the pergola and the glass railing depend on it.</li>
 <li><strong>Rain channels.</strong> Measure the line, width and depth along the whole length, and check where each one empties. In the photos they look about 12 cm wide, with rough edges. The sizes of the covers are for that width.</li>
 <li><strong>Channel covers.</strong> The price is an estimate, so get a quote from a stainless steel workshop. Order one cover first, and the rest when the tile rows are set out, so that the joints line up. Put it in place, stand on it and pour water beside it. Ask for AISI 316, because pool salt can leave rust spots on the usual AISI 304.</li>
 <li><strong>Areas and batch.</strong> The areas come from the model, so measure on site first. Order each tile from one production batch, with the spares included.</li>
