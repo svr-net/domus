@@ -27,7 +27,7 @@ code{overflow-wrap:anywhere}p,ul,ol{margin:0 0 14px;max-width:68ch}li{margin-bot
 .hero{background:linear-gradient(#26345f,#4a5c91 78%)}
 .hero .t{padding-block:clamp(28px,5vw,60px) 8px;color:#fff}.hero>div{margin-inline:max(4vw,16px)}@media(min-width:1348px){.hero>div{margin-inline:auto}}.hero .t p{font-size:18px;margin:12px 0 0;color:#e6eaf7}
 .hero img{width:100%;max-height:78vh;object-fit:cover;object-position:50% 80%;-webkit-mask:linear-gradient(transparent,#000 22%);mask:linear-gradient(transparent,#000 22%)}
-.hero figure{margin:0}.hero figcaption,.shots figcaption span{display:none}.hero button{padding:0;border:0;background:none;cursor:zoom-in;width:100%;display:block}
+.hero figure{margin:0}.hero figcaption,.shots:not(.album) figcaption span{display:none}.hero button{padding:0;border:0;background:none;cursor:zoom-in;width:100%;display:block}
 .shots{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:36px 28px}.shots figure,.products figure{margin:0}.group{grid-column:1/-1}.group.half{grid-column:auto}.group h3{margin:0 0 12px}
 .set{display:grid;gap:16px;align-items:start}.lead .set,.four .set{grid-template-columns:repeat(4,minmax(0,1fr))}.half .set{grid-template-columns:repeat(2,minmax(0,1fr))}.strip .set{grid-template-columns:repeat(6,minmax(0,1fr))}.three .set{grid-template-columns:repeat(3,minmax(0,1fr))}.third .set{grid-template-columns:repeat(3,minmax(0,1fr))}.cols.edge{grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}.cols.edge.four{grid-template-columns:minmax(0,1.6fr) repeat(3,minmax(0,1fr))}.edge figure{margin:0}
 .lead figure:first-child{grid-column:span 2;grid-row:span 2}.half figure:first-child{grid-column:1/-1}.set img{width:100%;height:auto;display:block}.set figcaption{font-size:14px;margin-top:6px}
@@ -53,7 +53,7 @@ main .key{max-width:none;font-size:14.5px;background:#141c38;border-radius:4px;p
 dialog{border:0;padding:0;background:#0c1226;color:#fff;width:100vw;height:100vh;max-width:none;max-height:none}dialog::backdrop{background:#0c1226}
 dialog[open]{display:grid;grid-template-rows:minmax(0,1fr) auto}dialog img{width:100%;height:100%;object-fit:contain}dialog div{display:flex;gap:10px;align-items:center;padding:12px 16px}dialog p{flex:1;margin:0;font-size:15px;max-width:none}dialog p strong{display:block}
 dialog button{min-height:44px;padding:0 16px;font:inherit;color:#fff;background:#33436f;border:0;border-radius:4px;cursor:pointer}
-@media(max-width:1000px){.strip .set{grid-template-columns:repeat(3,minmax(0,1fr))}.spec{display:block}.toc{position:static;display:flex;overflow-x:auto;max-height:none;margin-bottom:28px;background:var(--raise)}.toc a{flex:none;padding:12px}}
+@media(max-width:700px){.album .three .set{grid-template-columns:repeat(2,minmax(0,1fr))!important}}@media(max-width:1000px){.strip .set{grid-template-columns:repeat(3,minmax(0,1fr))}.spec{display:block}.toc{position:static;display:flex;overflow-x:auto;max-height:none;margin-bottom:28px;background:var(--raise)}.toc a{flex:none;padding:12px}}
 @media(max-width:700px){.lead .set,.four .set,.strip .set{grid-template-columns:repeat(2,minmax(0,1fr))}.three .set{grid-template-columns:minmax(0,1fr)}.third .set{grid-template-columns:minmax(0,1fr)}.shots{gap:28px}.shots,.cols,.boxed,.boxed.big:not(.roofs),.go{grid-template-columns:minmax(0,1fr)!important}.cost{grid-template-columns:minmax(0,1fr) auto}.cost i{grid-column:1/-1;height:16px;margin-bottom:8px}.tabs a{padding-inline:9px}.hero img{object-position:62% 80%;min-height:46vh}
 table{font-size:13.5px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0 3px 8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--soft)}.stack td:empty{display:none}
 .wide .name{position:sticky;inset-inline-start:0;width:34vw;background:var(--bg)}dialog div{flex-wrap:wrap}dialog p{flex-basis:100%}}
@@ -64,7 +64,7 @@ table{font-size:13.5px}.stack thead{display:none}.stack tr{display:grid;padding-
 </style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
-<nav class="tabs" aria-label="Pages"><div class="w"><a href="#overview">Overview</a><a href="#building">Budget</a><a href="#app">App</a><a href="#lighting">Lighting</a><a href="#tiling">Tiling</a><a href="#air">Air conditioning</a><a href="#water">Hot water</a><a href="#plant">Pool plant</a><a href="#entrance">Entrance</a><a href="#solar">Solar and heating</a></div></nav>
+<nav class="tabs" aria-label="Pages"><div class="w"><a href="#overview">Overview</a><a href="#photos">Photos</a><a href="#building">Budget</a><a href="#app">App</a><a href="#lighting">Lighting</a><a href="#tiling">Tiling</a><a href="#air">Air conditioning</a><a href="#water">Hot water</a><a href="#plant">Pool plant</a><a href="#entrance">Entrance</a><a href="#solar">Solar and heating</a></div></nav>
 <main>
 <div data-view="overview" id="overview">
 <div class="hero"><div class="w t"><h1>Light, sun and water, run from one app</h1><p>@@INTRO@@</p></div>@@HERO@@</div>
@@ -92,6 +92,7 @@ table{font-size:13.5px}.stack thead{display:none}.stack tr{display:grid;padding-
 <li>Whether 24 solar panels need a change to the building permit, which shows 10.</li></ul>
 <p class="meta">Printable versions: <a href="https://github.com/svr-net/domus/blob/main/docs/building-work.pdf">budget PDF</a>, <a href="https://github.com/svr-net/domus/blob/main/docs/lighting-spec.pdf">lighting PDF</a>, <a href="https://github.com/svr-net/domus/blob/main/docs/tiling-spec.pdf">tiling PDF</a>, <a href="https://github.com/svr-net/domus/blob/main/docs/solar-extension.pdf">solar PDF</a>, <a href="https://github.com/svr-net/domus/blob/main/docs/air-conditioning.pdf">air conditioning PDF</a>, <a href="https://github.com/svr-net/domus/blob/main/docs/hot-water.pdf">hot water PDF</a>, <a href="https://github.com/svr-net/domus/blob/main/docs/pool-plant-room.pdf">pool plant PDF</a> and <a href="https://github.com/svr-net/domus/blob/main/docs/entrance-path.pdf">entrance PDF</a>, on GitHub.</p></div></div>
 </div>
+<div data-view="photos" id="photos" hidden><div class="band"><div class="w"><h1>The house today</h1><p style="margin-top:12px">@@PHOTONOTE@@</p><div class="shots album" style="margin-top:32px">@@PHOTOS@@</div></div></div></div>
 <div data-view="building" id="building" hidden><div class="band"><div class="w"><h1>Building work and whole budget</h1>@@BUILDING@@</div></div></div>
 <div data-view="app" id="app" hidden><div class="band"><div class="w"><h1>The house app</h1>
 <p style="margin-top:12px">This is the real app with simulated devices, so nothing in a house will change. Time runs fast: one second is one minute, starting on a June morning, so the Energy page moves through the day. Changes are lost when you reload.</p>
@@ -104,7 +105,7 @@ table{font-size:13.5px}.stack thead{display:none}.stack tr{display:grid;padding-
 <div data-view="entrance" id="entrance" hidden><div class="band"><div class="w"><h1>Entrance driveway and rock</h1>@@ENTRANCE@@</div></div></div>
 <div data-view="solar" id="solar" hidden><div class="band"><div class="w"><h1>Solar, battery, car charging and pool heating</h1>@@SOLAR@@</div></div></div>
 </main>
-<dialog id="big" aria-label="Render"><img alt=""><div><p></p><button data-step="-1">Previous</button><button data-step="1">Next</button><button data-close>Close</button></div></dialog>
+<dialog id="big" aria-label="Picture"><img alt=""><div><p></p><button data-step="-1">Previous</button><button data-step="1">Next</button><button data-close>Close</button></div></dialog>
 <script>
 {
   const DEMO = @@DEMO@@;
@@ -121,7 +122,9 @@ table{font-size:13.5px}.stack thead{display:none}.stack tr{display:grid;padding-
   addEventListener('hashchange', show);
   show();
 
-  const shots = [...document.querySelectorAll('.hero figure, .shots figure')];
+  // Previous and next stay on the same page.
+  const figures = [...document.querySelectorAll('.hero figure, .shots figure')];
+  let shots = figures;
   const big = document.getElementById('big');
   let at = 0;
   const open = (i) => {
@@ -132,7 +135,7 @@ table{font-size:13.5px}.stack thead{display:none}.stack tr{display:grid;padding-
     big.querySelector('p').innerHTML = shots[at].querySelector('figcaption').innerHTML;
     if (!big.open) big.showModal();
   };
-  shots.forEach((f, i) => f.querySelector('button').addEventListener('click', () => open(i)));
+  for (const f of figures) f.querySelector('button').addEventListener('click', () => { shots = figures.filter((g) => g.closest('[data-view]') === f.closest('[data-view]')); open(shots.indexOf(f)); });
   big.addEventListener('click', (e) => { if (e.target.dataset.step) open(at + Number(e.target.dataset.step)); else if ('close' in e.target.dataset) big.close(); });
   big.addEventListener('keydown', (e) => { if (e.key === 'ArrowLeft') open(at - 1); if (e.key === 'ArrowRight') open(at + 1); });
 }

@@ -1,0 +1,30 @@
+{
+  "intro": "Photos of the house as it is now. The inside photos are from September 2026. The outside photos are older, before the windows went in. Click a photo to see it large.",
+  "groups": [
+    ["Outside", "lead", [
+      ["front", "The house and the pool", "The whole house from the pool side, with the long veranda."],
+      ["pool", "Pool and steps", "Wide steps lead from the deck into the pool."],
+      ["veranda", "Veranda and deck", "The veranda runs along all the rooms, with steps down to the deck."],
+      ["stone", "Stone walls", "Natural stone in red and grey on both ends of the house."],
+      ["above", "From above", "The roof, the veranda, the deck and the pool."]
+    ]],
+    ["Sea view", "three", [
+      ["sea", "Living space", "The sea from the large sliding windows."],
+      ["bed", "Bedroom 1", "The terrace and the sea in front of the bedroom."],
+      ["patio", "Patio", "The open patio between the learning space and bedroom 1."]
+    ]],
+    ["Inside", "three", [
+      ["door", "Front door", "The entrance, with a view through the house to the sea."],
+      ["living", "Living space", "The entrance side of the living space. The cables are on the concrete, above the new ceiling."],
+      ["kitchen", "Kitchen", "The water and drain pipes for the sink are under the window."],
+      ["glass", "Glass wall", "The glass wall between the learning space and the corridor."],
+      ["study", "Learning space", "Two large windows and the opening to the living space."],
+      ["cables", "Cables", "Most cables end in the corridor, where the fuse board goes."]
+    ]],
+    ["Bathrooms", "three", [
+      ["bath2", "Bathroom 2", "The small wall between the bath and the shower. The pipes for the bath are in the floor."],
+      ["shower", "Bathroom 1", "The shower with its long floor drain, and the hidden part of the tap."],
+      ["bath3", "Bathroom 3", "The shower corner, waterproofed and ready for tiles."]
+    ]]
+  ]
+}

@@ -410,7 +410,7 @@ ${table(['Code', 'Place', 'Tile', 'Finish', 'Pattern', 'Area'], TILE_GROUPS.flat
   ...tiling.areas.filter((a) => a.group === group).map((a) => [badge(a.tile), a.place, a.tile.replace(' outdoor', ''), tiling.tiles[a.tile].finish, a.pattern, `${n(a.area)} m²`]),
   { total: ['', { indoor: 'Indoor', terraces: 'Terraces', pool: 'Pool' }[group], '', '', '', `${n(tileCost[group].area)} m²`] },
 ]), 'tight dense')}
-<p class="meta">Areas are measured from the SketchUp model, without waste. Only the end of the west terrace comes from the drone photos. Outdoor steps have tiles on the treads only, and the uprights are plaster. The seat in front of the veranda is plaster too. Skirting outside the bathrooms, the garden stairs and the side path have no tiles in the model and are not counted.</p>
+<p class="meta">Areas are measured from the SketchUp model, without waste. Only the end of the west terrace comes from the drone photos. Outdoor steps have tiles on the treads only, and the uprights are plaster. The seat in front of the veranda is plaster too. The garden stairs and the side path have no tiles in the model and are not counted. Skirting in the other rooms is counted under building work.</p>
 
 <h2 class="page">Joints and grout colour in each room</h2>
 <p><strong>2 mm is right for the bedrooms and indoor walls, but not everywhere.</strong> The maker allows each tile side to be up to 1 mm longer or shorter, so on floors with large or mixed tiles 3 mm looks more even than 2 mm. Outdoors and in the whole pool use 5 mm.</p>
@@ -490,7 +490,7 @@ ${table(['Skirting', 'What it takes', 'Extra per metre', 'About 105 m, whole hou
 <li><strong>Check first:</strong> plaster at least 15 to 20 mm thick, cables and pipes near the floor, and no cutting into concrete columns.</li>
 <li><strong>Bathrooms:</strong> the cut must not go through the waterproofing at the foot of the wall. If it does, repair it with the same product.</li>
 <li><strong>A lower skirting is cheaper to set in.</strong> The maker sells matching skirting only 6.5 cm high.</li>
-<li>The rates are estimates, not quotes. Flush work, and skirting outside the bathrooms, are not in the budget.</li>
+<li>The rates are estimates, not quotes. Flush work is not in the budget. Skirting on the wall in the other rooms is counted under building work.</li>
 </ul>
 
 <h2 class="page">How many tiles to buy</h2>
@@ -596,7 +596,7 @@ ${table(['Summary', 'Indoor', 'Terraces', 'Pool', 'Basis'], [
 <li>Tile prices are rounded estimates for one Greek dealer supplying all 13 tiles, with 24% VAT. <strong>The dealer still has to confirm them.</strong> An ${link('https://www.grexpo.it/?s=tuscania', 'Italian online shop')} asks €26 to €50 per m². Delivery is not included, so ask for a delivered price.</li>
 <li>Laying rates are rounded estimates with 24% VAT, in the range of a Heraklion price guide. Large tiles often cost more, so agree the rate for 120×120 and 80×160 cm before work starts.</li>
 <li>The pool, bathroom floors and showers are already waterproofed, so that is not included. The terraces get none, because there are no rooms below them. Take off the bathroom levelling if the floor heating is already covered.</li>
-<li>Removing old tiles, new screed, levelling outside the bathrooms and toilets, repair of the existing waterproofing, skirting outside the bathrooms, setting skirting flush, step edges, trims and mosaics are not included.</li>
+<li>Removing old tiles, new screed, levelling outside the bathrooms and toilets, repair of the existing waterproofing, setting skirting flush, step edges, trims and mosaics are not included.</li>
 </ul>
 
 <h2 class="page">Confirm before ordering</h2>
