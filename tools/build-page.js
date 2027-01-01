@@ -89,6 +89,10 @@ const shot = (key) => {
   return `<figure><button aria-label="Enlarge: ${title}"><img src="${src}" alt="${alt}" width="1440" height="900" loading="${key === 'pool' ? 'eager' : 'lazy'}"></button><figcaption><strong>${title}</strong><span>${caption}</span></figcaption></figure>`;
 };
 
+// Photos of the real house. The ones from outside are wide, the ones from inside tall.
+const album = JSON.parse(read('config/photos.json'));
+const photo = (size) => ([name, title, caption]) => `<figure><button aria-label="Enlarge: ${title}"><img src="images/photo-${name}.jpg" alt="Photo: ${caption}" ${size === 'lead' ? 'width="1440" height="900"' : 'width="880" height="1100"'} loading="lazy"></button><figcaption><strong>${title}</strong><span>${caption}</span></figcaption></figure>`;
+
 const costs = wholeBudget();
 const most = Math.max(...costs.map((c) => c[1]));
 const saving = need(read('docs/solar-extension.html').match(/save about (€[\d,]+) a year/), 'the yearly saving')[1];
@@ -103,6 +107,8 @@ const fill = {
   BARS: costs.map(([name, value, cls]) => `<span>${name}</span><b>${hundreds(value)}</b><i class="${cls}" style="width:${((value / most) * 100).toFixed(1)}%"></i>`).join(''),
   HERO: shot('pool'),
   SHOTS: GROUPS.map(([title, size, names]) => `<div class="group ${size}"><h3>${title}</h3><div class="set">${names.map(shot).join('')}</div></div>`).join(''),
+  PHOTONOTE: album.intro,
+  PHOTOS: album.groups.map(([title, size, list]) => `<div class="group ${size}"><h3>${title}</h3><div class="set">${list.map(photo(size)).join('')}</div></div>`).join(''),
   RENDERNOTE: need(renderNote, 'the note about the renders'),
   LIGHT: view(light),
   TILING: view(tiling),
