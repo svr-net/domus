@@ -250,7 +250,7 @@ const lightTasks = work([
 ]);
 const fanTasks = work([['Anchor the fans to the concrete, wire and set up', fans.length, hours.fan]]);
 const outdoorTasks = work([
-  ['Find and test the outdoor cables, connect the supply', 1, hours['outdoor supply']],
+  ['Connect the supply of the outdoor cables. Their test is in the building work', 1, hours['outdoor supply']],
   ['Fit and wire the cabinets', cabinets.length, hours['outdoor cabinet']],
   ['Lay and connect the strip, per metre', round(outMetres, 1), hours['outdoor strip metre']],
   ['Trace the lamp cables of the entrance side and give them a permanent supply', 1, hours['permanent supply']],
@@ -754,7 +754,7 @@ ${driverTable(cabinets, outside)}
 <ul class="tight">
 <li><strong>Control:</strong> one new Shelly BLU Wall Switch 4 indoors, beside the terrace window. Its buttons switch the pillar lamps (E1, E2), steps and edges (E3, E4, E5, E7, E10, E11), BBQ and shower (E6, E12), and the pool (E8). The “Evening outside” scene sets the steps to 10%.</li>
 <li><strong>Supply:</strong> a new circuit with its own 30 mA RCD and surge protection. The long cables are taken as in place. <strong>Test every one before the paving is laid,</strong> because a missing cable needs a duct below it. Protect the cable ends.</li>
-<li><strong>Light cables already in place:</strong> in the veranda seat wall and along the house side of the pool. Use the first for the seat line (E7) and the second for the pool line (E8). Both lines run on 24 V, so each cable must be connected only to its 24 V driver at the other end, and never share a cable with the 230 V lamps. Test the length and thickness of each first.</li>
+<li><strong>Light cables already in place:</strong> in the veranda seat wall and along the house side of the pool. Use the first for the seat line (E7) and the second for the pool line (E8). Both lines run on 24 V, so each cable must be connected only to its 24 V driver at the other end, and never share a cable with the 230 V lamps. Test the length and thickness of each first. There are also cable ends along the edge of the west terrace (E10), on the wall of the garden stairs (E11) and beside the shower (E12). Use these too, so that no new cable is paid for.</li>
 <li><strong>Cabinets:</strong> IP65, plastic, in the shade: one near the living veranda, one behind the BBQ wall, one at the west terrace and one in the pool plant room. Check the Wi-Fi signal inside each.</li>
 <li><strong>Cable:</strong> 2.5 mm² for the 24 V side, with runs of at most 15 m from cabinet to strip. The pool has its own rule.</li>
 <li><strong>All flush:</strong> every strip lies in a groove. The tiler makes the grooves while the steps and edges are laid.</li>

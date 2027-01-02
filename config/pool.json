@@ -39,6 +39,7 @@
       ["Filter, Astral Ivory, 90 cm", 1, 905, "Shop price", "Greece. Ask for at least 30 m³ an hour", ["Pools.gr", "https://pools.gr/en/shop/vasikos-exoplismos-pisinas/filtra-pisinas/astral-pool-filtra/filtro-astral-ivory-diametroy-f-900/"]],
       ["Filter glass, 25 kg", 16, 18.35, "Shop price", "Greece. 400 kg fill the filter", ["E-Ecopool", "https://e-ecopool.gr/home-decor/michanostasio/ammos-filtron/GYALINH-AMMOS-PISINAS-0-5-1MM-25KG-ASTRALPOOL-1902-2"]],
       ["Pipes, valves, unions and non-return valves, 63 mm PVC", 1, 1000, "Estimate", "Inside the plant room only. With the 6-way valve of the filter"],
+      ["Floor inlets, AstralPool, 50 mm, grey, adjustable", 10, 17.36, "Shop price", "Greece, before discount. One for each floor pipe", ["Pool-services", "https://pool-services.gr/el/leuka-inox-eksartimata/1465-stomio-eisagogis-pythmena-mpetoy-2-%CF%8650mm-abs-astral.html"]],
       ["Balance tank level controller with probes", 1, 300, "Estimate", "Fills the tank, and stops the pump when the tank is low"],
       ["Filling valve, strainer, bypass and air gap", 1, 150, "Estimate", ""]
     ],
@@ -72,7 +73,7 @@
       ["Outdoor socket on the veranda wall, fitted", 1, 150, "Estimate", "On an outdoor cable that is there, with a 30 mA RCD"]
     ],
     "labour": [
-      ["Pool technician, hours", 40, 49.6, "Estimate", "Fit, connect, fill, test and set the water"],
+      ["Pool technician, hours", 44, 49.6, "Estimate", "Seal the inlets before the tiles, connect, fill, test"],
       ["Electrician, hours", 21, 49.6, "Estimate", "Panel, wiring, bonding, room lights and app setup"],
       ["Electrical certificate", 1, 200, "Estimate", "For the plant room"]
     ]
