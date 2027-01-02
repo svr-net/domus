@@ -152,7 +152,7 @@ ${table(['Room', 'On the drawing', 'What does not fit yet', 'What to do'], [
 <ul class="tight">
 <li><strong>Slot type:</strong> the drawing names C2020/30. Ask for its data sheet: length, visible width, air and noise. The slots are drawn 3.5 m long but labelled 3 m, and the corridor slot 2.3 m but labelled 1 m.</li>
 <li><strong>Fan pressure:</strong> the small units give 30 Pa as delivered and can be set up to 150 Pa. More pressure helps with long ducts but makes more noise.</li>
-<li><strong>Bathrooms:</strong> the drawing also shows electric towel radiators and heating mats. They need their own circuits and thermostats. They are not in any budget here.</li>
+<li><strong>Bathrooms:</strong> the drawing also shows electric towel radiators and heating mats. They need their own circuits and thermostats. The mats are in the building work budget. The radiators are in no budget.</li>
 </ul>
 
 <h2 class="page">What is missing</h2>

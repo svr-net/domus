@@ -166,12 +166,12 @@ const lightItems = priced([
   ['Motion sensor, 24 V, recessed, with daylight setting', sensors.length, '', 'motion sensor', 'Corridor (2), bedroom 2 hall and pantry'],
   ['Small 24 V relay with a dry contact', new Set(sensors.map((x) => x.controls.join())).size, '', 'sensor relay', 'One per light with a sensor'],
   ...['XLG-75-24', 'XLG-150-24', 'XLG-200-24'].map((d) => [`MEAN WELL ${d}`, drivers(d), '', d, '24 V driver']),
-  ...[['IP20', 'Dry rooms, 2700 K and 4000 K. Similar strip, 1200 lm/m'], ['IP44', 'Wall cabinets 3000 K, island 2700 K'], ['IP65', 'Bathrooms 1 and 2 and toilets, 3000 K'], ['IP67', 'Showers, bathroom 3 and under the basins, 3000 K']].map(([ip, where]) => [`COB strip, ${ip}`, order(metresOf(ip)), 'm', `strip ${ip}`, `${where}, ${n(metresOf(ip))} m net`]),
+  ...[['IP20', 'Dry rooms, 2700 K and 4000 K. Similar strip, 1200 lm/m'], ['IP44', 'Wall cabinets 3000 K, island 2700 K'], ['IP65', 'Bathrooms 1 and 2 and toilets, 3000 K. Rolls of 5 m, 11 W and 1400 lm per metre', 5], ['IP67', 'Showers, bathroom 3 and under the basins, 3000 K']].map(([ip, where, roll = 1]) => [`COB strip, ${ip}`, order(metresOf(ip) / roll) * roll, 'm', `strip ${ip}`, `${where}, ${n(metresOf(ip))} m net`]),
   ...[['IP20', 'Kitchen, learning space, pantry ceiling and bedroom 2 hall'], ['IP44', 'Laundry, two strips side by side']].map(([ip, where]) => [`COB strip, 14.4 W/m, ${ip}`, order(metresOf(ip, true)), 'm', `strip ${ip} strong`, `${where}, ${n(metresOf(ip, true))} m net`]),
   ['Flush plasterboard profile with opal cover', order(sum(narrowLines, (c) => c.length)), 'm', 'flush profile', `All ceiling lines but the laundry and toilets, ${n(sum(narrowLines, (c) => c.length))} m net. €9.00 and €1.00 per 2 m`],
   ['The same, wide enough for two strips', order(sum(wideLines, (c) => c.length)), 'm', 'flush profile wide', `Laundry and toilets, ${n(sum(wideLines, (c) => c.length))} m net`],
   ['Fitting the profile: cut, fix and fill', Math.ceil(sum(flush, (c) => c.length)), 'm', 'flush fitting', 'By the ceiling builder, before painting'],
-  ['Recessed profile with opal cover', order(sum(grooved, (c) => c.length)), 'm', 'profile recessed', `Wall cabinets, sideboard, hall shelf and pantry shelf, ${n(sum(grooved, (c) => c.length))} m net`],
+  ['Recessed profile with opal cover', order(sum(grooved, (c) => c.length) / 2) * 2, 'm', 'profile recessed', `€5.21 per 2 m. Wall cabinets, sideboard, hall shelf and pantry shelf, ${n(sum(grooved, (c) => c.length))} m net`],
   ['Cutting the grooves for it', Math.ceil(sum(grooved, (c) => c.length)), 'm', 'flush fitting', 'By the joiner'],
   ['Small profile, island and under the basins', order(sum([...existing, ...basins], (c) => c.length)), 'm', 'profile small', `${n(sum(basins, (c) => c.length))} m net for the basins. At the island, reuse what is installed where possible`],
   ['Short new cable, from light point to driver', lightCable, 'm', 'ceiling cable', `With ${n(sum(basins, (c) => c.hiddenCable))} m in the walls to the basins, 8 m to the television side, 9 m to the sensors`],
@@ -180,8 +180,7 @@ const lightItems = priced([
   ['Service hatches, 30 × 30 cm', hatches.length - damp.length, '', 'hatch', 'Aluminium frame, plasterboard door'],
   ['The same, moisture-resistant', damp.length, '', 'hatch damp', 'Bathrooms and toilets'],
   ['Fitting the hatches', hatches.length, '', 'hatch fitting', 'By the ceiling builder'],
-  ['Double push buttons, 250 V', modules230, '', 'button module', `Insert €17.28 and ${link('https://www.elektro-wandelt.de/GIRA-329503-Wippe-2f-System-55-Reinweiss.html', 'rocker')} €4.98, two buttons each`],
-  ['Frames', wiredCount, '', 'frame', ''],
+  ['Double push buttons, 250 V', modules230, '', 'button module', `${link('https://desikos.gr/el/mpouton-diplo-metagogiko-lefko-valenatm-774218-legrand', 'Legrand Valena 774218')}, two buttons each. It fits the frames of the sockets`],
   ['Wi-Fi access points', 3, '', 'access point', 'Two may be enough'],
   ['Small UPS for the network', 1, '', 'ups', ''],
   ['Raspberry Pi or similar', 1, '', 'app computer', 'Runs the Domus app'],
@@ -253,7 +252,7 @@ const fanTasks = work([['Anchor the fans to the concrete, wire and set up', fans
 const outdoorTasks = work([
   ['Find and test the outdoor cables, connect the supply', 1, hours['outdoor supply']],
   ['Fit and wire the cabinets', cabinets.length, hours['outdoor cabinet']],
-  ['Fit strip and profile, per metre', round(outMetres, 1), hours['outdoor strip metre']],
+  ['Lay and connect the strip, per metre', round(outMetres, 1), hours['outdoor strip metre']],
   ['Trace the lamp cables of the entrance side and give them a permanent supply', 1, hours['permanent supply']],
   ['Fit the up and down lamps', lampCount + sensorCount, hours['wall lamp']],
   ['Fit the pool line, with the pool empty', 1, hours['pool line']],
@@ -311,7 +310,7 @@ const PRODUCTS = [
   ['1-mini-gen4', 'Shelly 1 Mini Gen4', `Switches a ceiling fan or the mirror lights of a bathroom. ${count('1 Mini Gen4')} pieces`],
 ];
 const SWITCHES = [
-  ['push-button', 'Push button, 250 V', `Recommended for the wired positions. ${modules230} double buttons. Example: Gira 315500 insert with 329503 rocker, frame not shown`],
+  ['push-button', 'Push button, 250 V', `For the wired positions. ${modules230} double buttons. Example: Legrand Valena 774218. The photo shows a similar one`],
   ['i4-gen4', 'Shelly i4 Gen4', `Sits in the wall box behind the push buttons. ${i4.length} pieces`],
   ['blu-wall-switch-4', 'Shelly BLU Wall Switch 4', `Battery switch with four buttons, for positions without a socket. ${blu.length} pieces`],
   ['blu-in-use', 'BLU Wall Switch 4, for size', 'It sticks or screws to the wall and needs no cable'],
@@ -909,7 +908,7 @@ ${table(['Summary', 'Indoor lighting', 'Pendants and lamp', 'Fans', 'Outdoor pro
 <li>Shelly guides: ${link('https://shelly.guide/en/application-guide/led-strip-control/', 'LED strip control')}, ${link('https://shelly-api-docs.shelly.cloud/gen2/ComponentsAndServices/HTTP', 'passwords in addresses')}</li>
 <li>Motion sensors: ${link('https://www.rayzeek.com/products/rz038-12v-24v', 'Rayzeek RZ038')}, ${link('https://shelly.pt/wp-content/uploads/2024/06/Shelly-Plus-RGBW-PM-multilingual-printed-user-and-safety-guide.pdf', 'Shelly guide with the input wiring')}, ${link('https://shelly-api-docs.shelly.cloud/gen2/ComponentsAndServices/Webhook', 'actions with hours')}</li>
 <li>Strip and profiles: ${link('https://ledtek.fi/en/product/cri90-cob-led-nauha-3000k-12w-24v-luxus-2/', 'Ledtek COB strip')}, ${link('https://ledokosmos.gr/profil-alouminiou/trimless-choneeta/profil-yepsosanithas-2m-cubalux.html', 'Cubalux flush profile')}, ${link('https://www.kanlux.com/en/product/39136/EXIN-LED-PIR-O-B-NW', 'Kanlux sensor stair lamp')} and ${link('https://www.led-lumino.sk/produkt/svietidla/interierove/nastenne-interierove/schodiskove-svietidlo-exin-led-pir-230v-2-5w-50lm-4000k-cierne', 'its price')}</li>
-<li>Push buttons: ${link('https://www.elektro-wandelt.de/GIRA-315500-Wipptaster-Wechsler-2f-Einsatz.html', 'Gira 315500 insert')}, ${link('https://www.elektro-wandelt.de/GIRA-329503-Wippe-2f-System-55-Reinweiss.html', 'Gira 329503 rocker')}. Fans: ${link(prices.shops['fan Climate IV 132'][1], 'Climate IV price')}, ${link('https://pyrostia.gr/anemistiras-orofis-climate-iv-white-lucci-air', 'Climate IV data')}, ${link(prices.shops['fan Whitehaven 142'][1], 'Whitehaven price')}, ${link('https://www.beacon.gr/en/xoris-fota/lucci-air-Whitehaven%20-dc-white-nl.html', 'the same fan at another shop, €329')}, ${link('https://beaconlighting-europe.com/collections/lucci-air-deckenventilator', 'Beacon Lighting Europe')}, ${link('https://www.meerdanlicht.nl/media/user_manuals/510523_IM.pdf', 'Lucci Air DC manual')}</li>
+<li>Push buttons: ${link('https://desikos.gr/el/mpouton-diplo-metagogiko-lefko-valenatm-774218-legrand', 'Legrand Valena 774218')}, read only as a search result, so check it before ordering. In the photo: ${link('https://www.elektro-wandelt.de/GIRA-315500-Wipptaster-Wechsler-2f-Einsatz.html', 'Gira 315500')}. Fans: ${link(prices.shops['fan Climate IV 132'][1], 'Climate IV price')}, ${link('https://pyrostia.gr/anemistiras-orofis-climate-iv-white-lucci-air', 'Climate IV data')}, ${link(prices.shops['fan Whitehaven 142'][1], 'Whitehaven price')}, ${link('https://www.beacon.gr/en/xoris-fota/lucci-air-Whitehaven%20-dc-white-nl.html', 'the same fan at another shop, €329')}, ${link('https://beaconlighting-europe.com/collections/lucci-air-deckenventilator', 'Beacon Lighting Europe')}, ${link('https://www.meerdanlicht.nl/media/user_manuals/510523_IM.pdf', 'Lucci Air DC manual')}</li>
 <li>Drivers: ${['XLG-75', 'XLG-150', 'XLG-200', 'HLG-480H'].map((w) => link(`https://www.meanwell.com/Upload/PDF/${w}/${w}-SPEC.PDF`, w)).join(', ')}, ${link('https://www.longlife-led.de/Mean-Well-XLG-75-24-A-LED-Netzteil-74.4W-24V-3.1A-IP67-Schaltnetzteil-CV/4336', 'XLG-75-24-A price')}</li>
 <li>Outside lamps: ${link('https://toled.gr/shop/aplika-up-down-2xgu10-exoterikou-xorou-mavro-plastiko-ip65-sl8211gu10b/', 'ACA SL8211GU10B')}, ${link('https://toled.gr/shop/laba-led-gu10-dimmable-65w-120-2700k-575lm-44122573/', 'Radium GU10, 120°')}, ${link('https://toled.gr/shop/laba-led-gu10-dimmable-65w-36-2700k-575lm-43922570/', 'Radium GU10, 36°')}, ${link('https://www.shelly.com/products/shelly-dimmer-gen3', 'Dimmer Gen3 and Bypass')}</li>
 <li>Lamps with a sensor, read as search summaries: ${link('https://www.hornbach.de/p/prios-tetje-mit-bewegungsmelder-modern-in-schwarz-aus-aluminium-2-flammig-gu10/12340775/', 'Prios Tetje')}, ${link('https://into-led.com/en/blenda-with-sensor-black-2700k-5446276.html', 'Blenda')}, ${link('https://www.obi.de/p/7213598/steinel-led-aussenleuchte-l-810-sc-anthrazit', 'Steinel L 810 SC')} and ${link('https://www.galaxus.de/en/s14/product/steinel-l-810-sc-679-lm-ip44-outdoor-wall-lamp-37314786', 'its wireless groups')}</li>

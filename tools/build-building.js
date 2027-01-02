@@ -120,7 +120,7 @@ const guardPlan = (() => {
   return `<svg class="plan guard" viewBox="85 408 1470 430" role="img" aria-label="Plan of the house with the smoke and heat alarms, the motion detectors, and the contacts on doors and windows">
 ${inside.map((r) => `<polygon points="${r.outline.map((p) => p.join(',')).join(' ')}"/>`).join('')}
 ${[...guard.doors, ...guard.windows].map(contact).join('')}${guard.smoke.map(dot('smoke', 'S')).join('')}${guard.heat.map(dot('heat', 'H')).join('')}${guard.motion.map(dot('motion', 'M')).join('')}
-<rect class="panel" x="352" y="655" width="46" height="13"/><text x="404" y="650" style="text-anchor:start">Panel</text><rect class="panel" x="843" y="712" width="8" height="18"/><text x="856" y="726" style="text-anchor:start">Keypad</text><rect class="out" x="962" y="664" width="18" height="22"/><text x="986" y="681" style="text-anchor:start">Extinguisher</text>
+<rect class="panel" x="352" y="655" width="46" height="13"/><text x="404" y="650" style="text-anchor:start">Panel</text><rect class="panel" x="843" y="712" width="8" height="18"/><text x="856" y="726" style="text-anchor:start">Keypad</text>
 ${Object.entries(names).map(([id, [x, y]]) => `<text x="${x}" y="${y}">${id === 'living' ? 'Living space' : rooms.find((r) => r.id === id).name}</text>`).join('')}</svg>`;
 })();
 const split = (title, rows) => [[`<strong>${title}</strong>`, '', '', ''], ...rows.map(([name, what, value = '', where = '']) => [name, what, value === '' ? '' : about(value), where])];
@@ -137,7 +137,7 @@ await publish('building-work', `<!doctype html><html lang="en"><head><meta chars
 .plan.site path { fill: none; stroke-linejoin: round; } .plan.site .way { stroke: #c9d1d9; stroke-width: 5; } .plan.site .old { stroke: #a99a88; stroke-width: .5; stroke-dasharray: 1.4 .9; } .plan.site .new { stroke: #b5824a; stroke-width: 1.1; } .plan.site .leaf { stroke: #1d2630; stroke-width: .9; } .plan.site .deck { fill: #e6f1f8; stroke: #8a97a5; stroke-width: .15; } .plan.site .block { fill: #fbfaf6; stroke: #8a97a5; stroke-width: .25; } .plan.site .canopy { fill: #6b7885; } .plan.site text { font-size: 2.5px; fill: #1d2630; text-anchor: middle; } .plan.site .b { font-weight: 700; }
 .plan.perg text { font-size: 12.5px; fill: #1d2630; text-anchor: middle; } .plan.perg .floor { fill: #f7f8f9; stroke: #c9d1d9; } .plan.perg .solid { fill: #d5dade; } .plan.perg .slide { fill: #e6f1f8; } .plan.perg .channel { fill: none; stroke: #257de0; stroke-width: 2.5; } .plan.perg text.blue { fill: #257de0; } .plan.perg .cloth { fill: #e9dfc8; } .plan.perg .rafter { fill: #b5824a; } .plan.perg .beam { fill: #8a4f2a; } .plan.perg .pillar { fill: #55616d; } .plan.perg .post { fill: #d9480f; } .cols.sketch { grid-template-columns: 1fr 1.9fr; margin-bottom: 2mm; } .cols.sketch svg.side { max-height: 56mm; } .cols.sketch .plan.perg:not(.side) text { font-size: 15.5px; } .plan.perg .wood { fill: #d9480f; } .plan.perg .weave { stroke: #e9dfc8; stroke-width: 7; } .plan.perg.side text { font-size: 23px; } .plan.perg.side path.dim { stroke-width: 2; }
 .plan.perg path.dim { fill: none; stroke: #1d2630; stroke-width: 1.2; } .plan.perg path.ask { fill: none; stroke: #c92a2a; stroke-width: 2; } .plan.perg text.ask { fill: #c92a2a; font-weight: 700; }
-.plan.guard text { font-size: 15px; fill: #1d2630; text-anchor: middle; } .plan.guard text.in { fill: white; font-weight: 700; } .plan.guard .smoke { fill: #257de0; } .plan.guard .heat { fill: #d9480f; } .plan.guard .motion { fill: #2b8a3e; } .plan.guard .contact { fill: #2b8a3e; } .plan.guard .panel { fill: #1d2630; } .plan.guard .out { fill: #c92a2a; }
+.plan.guard text { font-size: 15px; fill: #1d2630; text-anchor: middle; } .plan.guard text.in { fill: white; font-weight: 700; } .plan.guard .smoke { fill: #257de0; } .plan.guard .heat { fill: #d9480f; } .plan.guard .motion { fill: #2b8a3e; } .plan.guard .contact { fill: #2b8a3e; } .plan.guard .panel { fill: #1d2630; }
 .key { display: inline-block; min-width: 11pt; padding: 0 2pt; border-radius: 6pt; color: #fff; font-weight: 700; text-align: center; } .key.smoke { background: #257de0; } .key.heat { background: #d9480f; } .key.motion, .key.contact { background: #2b8a3e; }
 .check.big { font-size: 11pt; padding: 9pt 13pt; margin-bottom: 8pt; } .check.big > strong:first-child { font-size: 13.5pt; }
 .park { grid-template-columns: 1.2fr 1fr; gap: 8mm; margin-bottom: 4mm; } .park h3:first-child { margin-top: 0; }
@@ -310,7 +310,7 @@ ${guardPlan}
 <h3 style="margin-top:0">What the rule asks</h3>
 <ul class="tight">
 <li><strong>Fire alarms</strong> in every new house. Up to three floors, separate alarms are enough, in each bedroom and the kitchen at least.</li>
-<li><strong>One fire extinguisher</strong> in every private house.</li>
+<li><strong>One fire extinguisher</strong> in every private house. Here it hangs in the engine room, which is below this plan.</li>
 <li>Source: ${link('https://osh.demokritos.gr/wp-content/uploads/2026/02/PD-41_2018_80A_18.pdf', 'Presidential Decree 41/2018')}, chapter B, article 1.7. The engineer should confirm it for this house.</li>
 <li><strong>A burglar alarm</strong> is your choice. No rule asks for it.</li>
 </ul>
