@@ -310,7 +310,7 @@ ${guardPlan}
 <h3 style="margin-top:0">What the rule asks</h3>
 <ul class="tight">
 <li><strong>Fire alarms</strong> in every new house. Up to three floors, separate alarms are enough, in each bedroom and the kitchen at least.</li>
-<li><strong>One fire extinguisher</strong> in every private house.</li>
+<li><strong>One fire extinguisher</strong> in every private house. Here it hangs in the engine room.</li>
 <li>Source: ${link('https://osh.demokritos.gr/wp-content/uploads/2026/02/PD-41_2018_80A_18.pdf', 'Presidential Decree 41/2018')}, chapter B, article 1.7. The engineer should confirm it for this house.</li>
 <li><strong>A burglar alarm</strong> is your choice. No rule asks for it.</li>
 </ul>

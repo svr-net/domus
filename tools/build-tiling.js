@@ -13,6 +13,7 @@ const sum = (list, f) => list.reduce((a, x) => a + f(x), 0);
 const { products, systems } = tiling;
 const perKg = (name) => products[name].price / products[name].pack;
 const systemOf = (a) => systems[a.system] ?? (() => { throw new Error(`No system for ${a.place}`); })();
+const heated = (a) => a.area - (a['no heating'] ?? 0);
 const fixing = (s) => [s.adhesive, s.grout].reduce((v, [name, kg]) => v + kg * perKg(name), s.extras);
 
 // What to buy of a tile, in whole tiles: those laid or cut, with offcuts reused, then the extra on top, in whole boxes.
@@ -58,7 +59,7 @@ const tileCost = Object.fromEntries(TILE_GROUPS.map(([group]) => {
   if (group === 'terraces') {
     items.push({ item: 'Steel for the channel covers', other: true, quantity: n(channelLength), unit: 'm', price: channel.steel, listed: false, total: channelLength * channel.steel, note: `${covers} covers for a strip of tile, AISI 316. Needs a workshop quote` });
     const { name, price, packs, shop } = channel.glue;
-    items.push({ item: name, other: true, quantity: packs, unit: 'packs', price, listed: true, shop, total: packs * price, note: 'Adhesive that holds tile on steel, for the covers' });
+    items.push({ item: name, other: true, quantity: packs, unit: packs === 1 ? 'pack' : 'packs', price, listed: true, shop, total: packs * price, note: 'Adhesive that holds tile on steel, for the covers' });
   }
   const area = sum(rows, (a) => a.area);
   const tasks = [...new Set(rows.map((a) => a.laying))].map((key) => {
@@ -69,8 +70,8 @@ const tileCost = Object.fromEntries(TILE_GROUPS.map(([group]) => {
   for (const [task, metres, each] of tiling.edges[group]) tasks.push({ task, quantity: metres, unit: 'm', each, total: metres * each });
   const glue = sum(rows, (a) => a.area * fixing(systemOf(a)));
   tasks.push({ task: 'Adhesive, grout, clips and sealant', quantity: area, each: glue / area, total: glue });
-  const levelled = sum(rows.filter((a) => systemOf(a).level), (a) => a.area);
-  if (levelled) tasks.push({ task: 'Levelling the bathroom and toilet floors', quantity: levelled, each: tiling.level.price, total: levelled * tiling.level.price });
+  const levelled = sum(rows.filter((a) => systemOf(a).level), heated);
+  if (levelled) tasks.push({ task: 'Levelling the bathroom floors over the heating', quantity: levelled, each: tiling.level.price, total: levelled * tiling.level.price });
   return [group, { area, items, tasks, ...budget(items, tasks, 0) }];
 }));
 const tileTotal = sum(Object.values(tileCost), (b) => b.total);
@@ -82,17 +83,19 @@ const rangeOf = (b) => `${hundred(b.total - b.margin)} to ${hundred(b.total + b.
 const amounts = {};
 for (const a of tiling.areas) {
   const s = systemOf(a);
-  for (const [name, kg] of [s.adhesive, s.grout, ...(s.level ? [[tiling.level.product, tiling.level.kg]] : [])]) amounts[name] = (amounts[name] ?? 0) + a.area * kg;
+  for (const [name, kg] of [s.adhesive, s.grout]) amounts[name] = (amounts[name] ?? 0) + a.area * kg;
+  if (s.level) amounts[tiling.level.product] = (amounts[tiling.level.product] ?? 0) + heated(a) * tiling.level.kg;
 }
+// Leveller goes only over the new floor heating, and the toilets have none.
 const areaOf = (key) => sum(tiling.areas.filter((a) => a.system === key), (a) => a.area);
 
 // The layers under the tiles, from the top down.
 const LAYER = { tile: '#c9b08a', epoxy: '#d9774a', cement: '#b9b2a6', glue: '#8fb0c9', fast: '#5f8fb8', membrane: '#4fa39a', level: '#cdbfe0', base: '#a7adb5' };
 const stack = (title, layers) => `<div class="tile-stack"><strong>${title}</strong>${layers.map(([kind, name, note]) => `<div class="tile-layer" style="background:${LAYER[kind]}"><b>${name}</b><br>${note}</div>`).join('')}</div>`;
 const stacks = [
-  stack('Dry floors', [['cement', 'Fugabella Color', 'Cement grout, 2 or 3 mm joints'], ['tile', 'Tile', 'Wood look or pale stone'], ['glue', 'H40 Gel', 'About 5 mm, on floor and tile'], ['level', 'Planogel Rheo', 'Only where the floor is not flat'], ['base', 'Screed', 'Dry and cured']]),
+  stack('Dry floors', [['cement', 'Fugabella Color', 'Cement grout, 2 or 3 mm joints'], ['tile', 'Tile', 'Wood look or pale stone'], ['glue', 'Durostick Gold', 'About 5 mm, on floor and tile'], ['level', 'Planogel Rheo', 'Only where the floor is not flat'], ['base', 'Screed', 'Dry and cured']]),
   stack('Bathroom floors and showers', [['epoxy', 'Fugalite Color', 'Epoxy grout, 2 or 3 mm joints'], ['tile', 'Tile', 'Ivory stone, patterned in showers'], ['glue', 'H40 Gel', 'About 5 mm, 4 mm on walls'], ['level', 'Planogel Rheo', 'Only over new heating, not in showers'], ['membrane', 'Existing waterproofing', 'Already done, check before tiling'], ['base', 'Screed or cement plaster', 'With the fall to the drain']]),
-  stack('Terraces and steps', [['cement', 'Fugabella Color', 'Cement grout, 5 mm joints'], ['tile', 'Tile', 'Beige or pale stone'], ['glue', 'H40 Gel', 'About 6 mm, no gaps'], ['level', 'Keralevel', 'If needed. Outdoor type, up to 10 mm'], ['base', 'Concrete or screed', 'With a fall of 1.5 to 2%']]),
+  stack('Terraces and steps', [['cement', 'Fugabella Color', 'Cement grout, 5 mm joints'], ['tile', 'Tile', 'Beige or pale stone'], ['glue', 'Durostick Gold', 'About 6 mm, no gaps'], ['level', 'Keralevel', 'If needed. Outdoor type, up to 10 mm'], ['base', 'Concrete or screed', 'With a fall of 1.5 to 2%']]),
   stack('Pool, coping and bench', [['epoxy', 'Fugalite Color', 'Epoxy grout, 5 mm joints'], ['tile', 'Tile', 'Grey floor, pale walls'], ['fast', 'H40 Advanced', 'About 6 mm, no gaps'], ['membrane', 'Existing waterproofing', 'Already done, water-test it first'], ['base', 'Concrete shell', 'Already prepared']]),
 ];
 
@@ -539,7 +542,7 @@ ${table(['Tile', 'Maker’s code', 'Size', 'Finish', 'Tiles per box', 'Boxes', '
 </ul>
 
 <h2 class="page">Adhesive, grout and levelling</h2>
-<p>These are chosen to last: every tile is on flexible adhesive, and bathroom floors, showers and pool have epoxy grout. The pool, bathroom floors and showers are already waterproofed. The terraces need no waterproofing, because there are no rooms below them. All products are from one maker, Kerakoll, so that the layers work together. Another maker is fine if the whole system changes and each class stays the same.</p>
+<p>These are chosen to last: every tile is on flexible adhesive, and bathroom floors, showers and pool have epoxy grout. The pool, bathroom floors and showers are already waterproofed. The terraces need no waterproofing, because there are no rooms below them. Wherever there is waterproofing, adhesive and grout are from one maker, Kerakoll, so that the layers work together. Dry floors, dry walls and terraces have a cheaper adhesive of the same class, Durostick Gold.</p>
 <div class="tile-stacks">${stacks.join('\n')}</div>
 <p class="meta">Layers from top to bottom, not to scale.</p>
 ${table(['Area', 'Adhesive', 'Grout', 'Under the tiles', 'Net area'], Object.entries(systems).map(([key, s]) => [s.name, `${s.adhesive[0]}, ${products[s.adhesive[0]].class}`, `${s.grout[0]}, ${products[s.grout[0]].class}`, `${s.waterproofed ? `Existing waterproofing${s.level ? ', leveller over new heating' : ''}` : 'Levelling if needed'}`, `${n(areaOf(key))} m²`]), 'tight')}
@@ -593,7 +596,7 @@ ${table(['Area', 'Adhesive', 'Grout', 'Under the tiles', 'Net area'], Object.ent
 
 <h2 class="page">Adhesive and grout to order</h2>
 ${table(['Product', 'Use', 'Class', 'Quantity', 'Pack price', 'Price from'], Object.entries(products).map(([name, x]) => [name, x.what, x.class, `${Math.ceil(amounts[name] / x.pack)} ${x.unit}s of ${x.pack} kg`, unitEuro(x.price), link(x.address, x.shop)]), 'tight')}
-<p class="meta">Without extra for waste. Keralevel, primer, tape, clips and sealant depend on the site, so the tiler should count them. Planogel Rheo is only for covering new floor heating in the bathrooms and toilets, 8 mm on average. The Aggelakis prices were seen on 28 December 2026. The others come from saved search pages and may have changed. Delivery is not included. Shops: Lemonakis Home, Heraklion, 2810 299217, and Ioannis Aggelakis, Chania, 28210 92108.</p>
+<p class="meta">Without extra for waste. Keralevel, primer, tape, clips and sealant depend on the site, so the tiler should count them. Planogel Rheo is only for covering new floor heating in the bathrooms, 8 mm on average. The grout is counted from the tile size, the joint width and tiles 9 mm thick, and rounded up because each colour comes in whole packs. The Aggelakis prices were seen on 28 December 2026, the Toolspot price on 1 January 2027. The others come from saved search pages and may have changed. Delivery is not included. Shops: Lemonakis Home, Heraklion, 2810 299217, and Ioannis Aggelakis, Chania, 28210 92108.</p>
 ${table(['Area', 'Adhesive', 'Grout', 'Clips and sealant', 'Material per m²'], Object.values(systems).map((s) => [s.name, `${s.adhesive[1]} kg/m²`, `${s.grout[1]} kg/m²`, unitEuro(s.extras), unitEuro(fixing(s))]), 'tight')}
 <p><strong>If a floor is not flat,</strong> allow about €2 per m² of leveller for each millimetre indoors, plus labour and primer. This is not in the budget, because the floors have not been measured.</p>
 <p class="note"><strong>Before ordering for the pool:</strong> ask Kerakoll to confirm in writing that the adhesive and grout suit your existing waterproofing and a salt-water pool with about 4 g of salt per litre. The data sheets cover swimming pools but do not mention salt.</p>
@@ -614,7 +617,7 @@ ${table(['Summary', 'Indoor', 'Terraces', 'Pool', 'Basis'], [
 <li>Tile prices are rounded estimates for one Greek dealer supplying all 13 tiles, with 24% VAT. <strong>The dealer still has to confirm them.</strong> An ${link('https://www.grexpo.it/?s=tuscania', 'Italian online shop')} asks €26 to €50 per m². Delivery is not included, so ask for a delivered price.</li>
 <li>Laying rates are rounded estimates with 24% VAT, in the range of a Heraklion price guide. Large tiles often cost more, so agree the rate for 120×120 and 80×160 cm before work starts.</li>
 <li>The pool, bathroom floors and showers are already waterproofed, so that is not included. The terraces get none, because there are no rooms below them. Take off the bathroom levelling if the floor heating is already covered.</li>
-<li>Removing old tiles, new screed, levelling outside the bathrooms and toilets, repair of the existing waterproofing, step edges, trims and mosaics are not included.</li>
+<li>Removing old tiles, new screed, levelling outside the bathrooms, repair of the existing waterproofing, trims and mosaics are not included.</li>
 </ul>
 
 <h2 class="page">Confirm before ordering</h2>
@@ -625,7 +628,7 @@ ${table(['Summary', 'Indoor', 'Terraces', 'Pool', 'Basis'], [
 <li><strong>Edges of the outdoor steps.</strong> The maker makes step treads of 34 × 122.2 cm with a 4 cm front edge, to order, in at least 20 working days. The treads here are about 39 cm deep, so ask what fits, or use the normal tile with a metal edge strip.</li>
 <li><strong>Veranda finish.</strong> Decide whether the open parts should have the R11 finish. Limestone Beige has it only in 60×120.</li>
 <li><strong>Bathroom and toilet walls.</strong> The model tiles them to 3.20 m above the finished floor. About 3.05 m is expected on site, so the bottom row is 60 cm high instead of 75, and 4 to 5 m² less is needed. Do not reduce the order until the height is measured from the cement layer that is there. On the patterned walls, then leave out the 15 cm floor strip or cut one row.</li>
-<li><strong>Bathroom waterproofing.</strong> It lies on top of the cement layer, with a mesh, and goes a little up the walls. A photo shows the name Kerakoll on it, the maker of the adhesive and grout used here. Ask for the product name.</li>
+<li><strong>Bathroom waterproofing.</strong> It lies on top of the cement layer, with a mesh, and goes a little up the walls. A photo shows the name Kerakoll on it, the maker of the adhesive and grout used on it. Ask for the product name.</li>
 <li><strong>End of the west terrace.</strong> Measure from the corner pillar to the end wall. About 4.4 m is used here, and 3.82 m in the SketchUp file. The tiles, the covers of the channel, the pergola and the glass railing depend on it.</li>
 <li><strong>Rain channels.</strong> Measure the line, width and depth along the whole length, and check where each one empties. In the photos they look about 12 cm wide, with rough edges. The sizes of the covers are for that width.</li>
 <li><strong>Channel covers.</strong> The price is an estimate, so get a quote from a stainless steel workshop. Order one cover first, and the rest when the tile rows are set out, so that the joints line up. Put it in place, stand on it and pour water beside it. Ask for AISI 316, because pool salt can leave rust spots on the usual AISI 304.</li>
@@ -636,7 +639,7 @@ ${table(['Summary', 'Indoor', 'Terraces', 'Pool', 'Basis'], [
 <ul class="tight">
 <li>Tiles: ${[['limestone', 'Limestone'], ['cortina-stone', 'Cortina Stone'], ['skyline', 'Skyline'], ['universal', 'Universal']].map(([q, t]) => link(`https://tuscaniagres.it/en/collezioni/${q}/`, t)).join(', ')}</li>
 <li>Prices: ${[['limestone', 'Limestone'], ['cortina', 'Cortina Stone'], ['skyline', 'Skyline'], ['universal', 'Universal']].map(([q, t]) => link(`https://www.grexpo.it/?s=${q}+tuscania`, `Grexpo, ${t}`)).join(', ')}</li>
-<li>Kerakoll data sheets: ${[['UK_Nordics_NL/KK_UK/Tiling_system/3_Posa_Ceramica/H40%20Gel_UK-EN_2026.pdf', 'H40 Gel'], ['International/3_Posa_ceramica/H40%20Advanced_2025_en.pdf', 'H40 Advanced'], ['International/3_Posa_ceramica/H40%20Extreme_2026_en.pdf', 'H40 Extreme'], ['International/3_Posa_ceramica/Fugabella%20Color_2026_en.pdf', 'Fugabella Color'], ['Apac/KK_India/3_Posa_Ceramica/Fugalite%20Color_IN_2026.pdf', 'Fugalite Color'], ['International/3_Posa_ceramica/Silicone%20Color_2026_en.pdf', 'Silicone Color'], ['International/1_Preparazione_Fondi_di_posa/Planogel%20Rheo_2026_en.pdf', 'Planogel Rheo'], ['International/1_Preparazione_Fondi_di_posa/Keralevel_2026_en.pdf', 'Keralevel']].map(([q, t]) => link(`https://media.kerakoll.com/Sito_Web/techSheet/${q}`, t)).join(', ')}, and the ${link('https://media.kerakoll.com/Sito_Web/techSiteGuide/International/Guida_Posa_2025_EN-pw.pdf', 'laying guide')}</li>
+<li>Kerakoll data sheets: ${[['UK_Nordics_NL/KK_UK/Tiling_system/3_Posa_Ceramica/H40%20Gel_UK-EN_2026.pdf', 'H40 Gel'], ['International/3_Posa_ceramica/H40%20Advanced_2025_en.pdf', 'H40 Advanced'], ['International/3_Posa_ceramica/H40%20Extreme_2026_en.pdf', 'H40 Extreme'], ['International/3_Posa_ceramica/Fugabella%20Color_2026_en.pdf', 'Fugabella Color'], ['Apac/KK_India/3_Posa_Ceramica/Fugalite%20Color_IN_2026.pdf', 'Fugalite Color'], ['International/3_Posa_ceramica/Silicone%20Color_2026_en.pdf', 'Silicone Color'], ['International/1_Preparazione_Fondi_di_posa/Planogel%20Rheo_2026_en.pdf', 'Planogel Rheo'], ['International/1_Preparazione_Fondi_di_posa/Keralevel_2026_en.pdf', 'Keralevel']].map(([q, t]) => link(`https://media.kerakoll.com/Sito_Web/techSheet/${q}`, t)).join(', ')}, and the ${link('https://media.kerakoll.com/Sito_Web/techSiteGuide/International/Guida_Posa_2025_EN-pw.pdf', 'laying guide')}. Durostick Gold: ${link(products['Durostick Gold'].address, 'description and price')}</li>
 <li>Glue for tile on steel: ${link('https://cdnmedia.mapei.com/docs/librariesprovider12/products-documents/1_02717_keralastic-t_en-gb_b09ef7bb85e443b084f016d5972b54a6.pdf?sfvrsn=965d65b_0', 'Mapei, Keralastic T')}. Steel per kilo: ${link('https://quotebuddy.therness.com/en/blog/stainless-steel-price-per-kg', 'QuoteBuddy')}</li>
 <li>Prices in Crete: ${[['https://www.iaggelakis.gr/p/524/kolla-h-40-eco-rapid-kerakoll-25kg.html', 'Aggelakis, adhesives'], ['https://lemonakishome.gr/en/brand/kerakoll-en/', 'Lemonakis, Kerakoll'], ['https://ktizosimera.eu/plakakia-kata-periochi/plakakia-dapedoy-sto-irakleio-topikes-lyseis', 'laying in Heraklion']].map(([q, t]) => link(q, t)).join(', ')}. National: ${link('https://www.anakainisis-spitiou.gr/topothetisi-plakidion-timi-ana-tetrag/', 'laying large tiles')}. Italy: ${link('https://www.comedilgrazioli.it/malte-pronte-sabbie/9054-kerakoll-planogel-rheo-25-kg-gel-autolivellante.html', 'Planogel Rheo')}</li>
 <li>Slip and wear ratings: ${[['2026/08/LIMESTONE.pdf', 'Limestone'], ['2026/08/CORTINA-STONE.pdf', 'Cortina Stone'], ['2026/09/SKYLINE.pdf', 'Skyline'], ['2026/09/UNIVERSAL.pdf', 'Universal']].map(([q, t]) => link(`https://tuscaniagres.it/wp-content/uploads/${q}`, t)).join(', ')}. Codes, boxes, weights and stagger: catalogues of ${[['LIMESTONE', 'Limestone'], ['CORTINA_STONE', 'Cortina Stone'], ['SKYLINE', 'Skyline'], ['UNIVERSAL', 'Universal']].map(([q, t]) => link(`https://tuscaniagres.it/wp-content/uploads/2026/05/TUSCANIA_CATALOGO_${q}_04_26.pdf`, t)).join(', ')}. Barefoot classes by area: ${link('https://vorschriften.bgn-branchenwissen.de/daten/dguv/207_006/3.htm', 'DGUV 207-006')}</li>

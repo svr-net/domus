@@ -104,7 +104,7 @@ const PHOTOS = [
   ['pool-flow', 'Flow switch', 'Shows that water is moving. Similar model'],
   ['pool-fan', 'Extractor fans', 'Two S&amp;P TD-350/125. Similar model'],
   ['pool-drain', 'Drain pump', 'Pedrollo VXm 10/50. Starts with its own float'],
-  ['pool-robot', 'Pool robot', 'Zodiac RA 6900 iQ'],
+  ['pool-robot', 'Pool robot', 'Zodiac Alpha RA 6900 iQ Pro. The photo shows the iQ'],
   ['pro-2', 'Shelly Pro 2 (PP1)', 'Selects the pump speed'],
   ['pro-2pm', 'Shelly Pro 2PM (PP2)', 'Switches the salt unit and the fans'],
   ['plus-i4-dc', 'Shelly Plus i4 DC (PP3)', 'Reads the flow and water levels'],
@@ -144,7 +144,7 @@ ${table(['Part', 'Proposal', 'Quantity'], [
   ['Room', 'Two extractor fans, a drain pump, a control panel', '2 + 1 + 1'],
   ['Room lights', 'Two closed lights, 120 cm, about 4,000 lm each, on a motion sensor', '2 + 1'],
   ['App control', 'Shelly Pro 2, Pro 2PM, and Plus i4 DC with Plus Add-on', '1 of each'],
-  ['Pool robot', 'Zodiac RA 6900 iQ, with a 25 m cable, and an outdoor socket on the veranda wall', '1 + 1'],
+  ['Pool robot', 'Zodiac Alpha RA 6900 iQ Pro, with a 25 m cable, and an outdoor socket on the veranda wall', '1 + 1'],
 ], 'tight')}
 <p class="note"><strong>Budget: about ${hundred(total)} including VAT and installation.</strong> Likely range ${range}. It is separate from pool heating, the cover, the pool light and the tiles.</p>
 <p style="max-width:none"><strong>Not included:</strong> pipes and channels between the pool, tank and plant room, building work, waterproofing the tank, the power cable to the room, a second pump for a thicker fall of water, UV treatment, automatic filter rinsing and yearly service.</p>
@@ -195,7 +195,7 @@ ${table(['Part', 'Requirement'], [
 <h2 class="page">Pool robot</h2>
 <div class="boxed"><figure class="plain">${robotPlan}<figcaption class="meta">Orange dot: the socket. Dashed line: the farthest corner of the pool. Shaded: less than ${ROBOT.clearance} m from the water, so no control box here.</figcaption></figure><div>
 ${table(['Part', 'Requirement'], [
-  ['Robot', `Zodiac RA 6900 iQ or equal. For pools up to 20 × 10 m, because the pool floor is about 18.0 × 4.0 m, plus the bench. It does not clean the overflow channel. It cleans the floor, walls and waterline, or the floor only. About 150 W and 10 kg`],
+  ['Robot', `Zodiac Alpha RA 6900 iQ Pro or equal. For pools up to 20 m long, because the pool floor is about 18.0 × 4.0 m, plus the bench. It does not clean the overflow channel. It cleans the floor, walls and waterline, or the floor only. About 150 W and 10 kg`],
   ['Socket', `On the veranda wall beside the living space doors, on the learning space side, under the roof. Weatherproof, on its own circuit with a 30 mA RCD. Its place is ${edge.toFixed(1)} m from the water. The maker asks for at least ${ROBOT.clearance} m, shade, and no extension lead`],
   ['Cable reach', `${reach.toFixed(1)} m in a straight line to the farthest corner, and about ${ROBOT.down} m down to the floor: ${(reach + ROBOT.down).toFixed(0)} m of the ${ROBOT.cable} m cable. A socket near an end of the veranda could be too far away`],
   ['Water', '15 to 35 °C, pH 6.8 to 7.6 and chlorine below 3 mg a litre'],
@@ -205,7 +205,7 @@ ${table(['Part', 'Requirement'], [
 <div class="cols"><div>
 <h3>Using it</h3>
 <ul class="tight">
-<li><strong>Nobody in the water</strong> while the robot is in the pool. The pool cover must be open.</li>
+<li><strong>Nobody in the water</strong> while the robot is in the pool.</li>
 <li>Run it in the morning at the Filter setting, not in the evening when the edge overflows most. Start with two cleanings a week in summer.</li>
 <li>Someone should be at home. The maker says not to leave it unattended for long.</li>
 <li>Not during a shock dose of chlorine.</li>
@@ -219,6 +219,7 @@ ${table(['Part', 'Requirement'], [
 <li>Which brushes grip smooth porcelain tiles?</li>
 <li>Is it approved for salt water at 4 g a litre?</li>
 <li>How deep must the water be?</li>
+<li>Is it the Pro model, WR000296, with the trolley and 4 years of guarantee?</li>
 <li>Can it be tried in the pool, or returned?</li>
 </ol>
 </div></div>
@@ -269,6 +270,7 @@ ${table(['Unit', 'Terminal', 'Connect to', 'Note'], [
 <li><strong>Electrical.</strong> A separate breaker and RCD for the pump, of the type its manual gives, and for the salt unit. Bond all metal parts. Panel and devices IP65, or in a sealed box, above any possible water level.</li>
 <li><strong>Air.</strong> The room is underground, ${room.area} m² and ${room.height} m high. Salt units make a little hydrogen, and pool chemicals give off fumes. Exhaust from the ceiling to the open air, and fresh air at floor level. About 10 air changes an hour is proposed, about 450 m³ an hour, to be confirmed by the engineer. The two fans move 500 to 660 m³ before the losses in the ducts.</li>
 <li><strong>Chemicals.</strong> Keep pH reducer in a spill tray, away from metal and electrics. <strong>Never let acid touch any chlorine product</strong>, because this makes toxic gas. Gloves, eye protection and eyewash by the door.</li>
+<li><strong>Fire extinguisher.</strong> The one of the house, 6 kg of powder, hangs beside the door. Its cost is in the building work.</li>
 <li><strong>Water in the room.</strong> The pool is higher than the floor, so a broken pipe can flood it. The drain pump works by its own float. Everyone who uses the room must know the main shut-off valves.</li>
 <li><strong>Heat pump.</strong> It contains propane, so it must never stand in this room or by its sunken stairs.</li>
 <li><strong>Suction.</strong> Water comes from the balance tank. If the pool also has a floor drain, it needs an anti-trap cover, or two drains, to EN 13451-3.</li>
@@ -314,7 +316,7 @@ ${table(['Item', 'Number', 'Each', 'Cost', 'Price from', 'Note'], [
 <li><strong>Air and drain.</strong> Routes for the two air ducts, the size of the drain pit, and where drain and rinse water may go.</li>
 <li><strong>Signal.</strong> Wi-Fi or a network cable in the underground room.</li>
 <li><strong>Two or three quotes</strong> from pool contractors who work in Crete.</li>
-<li><strong>Pool robot.</strong> The shop’s answers to the five questions in its section.</li>
+<li><strong>Pool robot.</strong> The shop’s answers to the questions in its section.</li>
 </ol>
 
 <h2>Sources</h2>
@@ -324,7 +326,7 @@ ${table(['Item', 'Number', 'Each', 'Cost', 'Price from', 'Note'], [
 <li>Filter: ${link('https://pools.gr/en/shop/vasikos-exoplismos-pisinas/filtra-pisinas/astral-pool-filtra/filtro-astral-ivory-diametroy-f-900/', 'Astral Ivory, 90 cm*')}, ${link('https://e-ecopool.gr/home-decor/michanostasio/ammos-filtron/GYALINH-AMMOS-PISINAS-0-5-1MM-25KG-ASTRALPOOL-1902-2', 'filter glass*')}, ${link('https://www.pool.shop/p/weau-spo-900-polyester-side-mount-sand-filter/', 'filter in the photo')}</li>
 <li>Treatment: ${link('https://poolcomet.com/en/swimming-pool-salt-chlorinators/salt-chlorinator-astralpool-e-next/', 'AstralPool E-Next*')}, ${link('https://poolbros.gr/shop/eksoplismos-pisinas/automatismoi-pisinas/innowater-smc-30-30gr-h-150m3/', 'salt unit in the photo*')}, ${link('https://poolbros.gr/shop/eksoplismos-pisinas/automatismoi-pisinas/microdos-mp2-ht-ph-redox/', 'Microdos MP2-HT*')}, ${link('https://pisinaspa.gr/pisina/epexergasia-nerou/hlektrolysh-alatos/alati-pisinas-25kg/', 'salt*')}</li>
 <li>Overflow and balance tank: ${link('https://buildahottub.com/infinity-pool-design-considerations/', 'flow over the edge')}, ${link('https://www.artemispool.com/blog/en/pool/balance-tank-what-is.aspx', 'balance tank size*')}</li>
-<li>Pool robot, checked on 27 December 2026: ${link('https://www.dolphinpool.gr/el/product-page/robotic-pool-cleaner-6900-iq', 'price and size')}, ${link('https://eu.iaqualink.com/-/media/zodiac/global/downloads/euonly/h0655700_en_manual_-alpha-iq-_092019_a.pdf', 'maker’s manual, 2019')}, ${link('https://www.poolmarket.co.uk/user/products/large/User%20manual%20M550.pdf', 'another maker’s depth limit')}</li>
+<li>Pool robot: ${link('https://pisinaspa.gr/pisina/skoupes-pisinas/hlektrikes-skoupes-pisinas/skoupa-pisinas-zodiac-alpha-ra-6900-iq-pro/', 'price and size')}, ${link('https://eu.iaqualink.com/-/media/zodiac/global/downloads/euonly/h0655700_en_manual_-alpha-iq-_092019_a.pdf', 'maker’s manual of the iQ, 2019')}, ${link('https://www.poolmarket.co.uk/user/products/large/User%20manual%20M550.pdf', 'another maker’s depth limit')}</li>
 <li>Examples in the photos: ${link('https://www.osf.de/en/produkte/niveau-regelungen-wasserstandsregler/auffangbehaeltersteuerungen/nr-12-trs-2-auffangbehaeltersteuerung', 'level controller')}, ${link('https://www.ultimheat.com/products/types-r1s-r1f-paddle-flow-switches-reed-switch-contact-1-2-male-thread-long-paddle', 'flow switch')}, ${link('https://www.czvzduchotechnika.cz/td-500-150-t/', 'larger extractor fan')}, ${link('https://www.strefapartnera.pedrollopolska.pl/file/475/_.pdf', 'data sheet of the drain pump')}</li>
 <li>Shelly: ${link('https://www.shelly.com/products/shelly-pro-2', 'Pro 2*')}, ${link('https://www.shelly.com/products/shelly-pro-2pm', 'Pro 2PM*')}, ${link('https://www.galaxus.de/en/s4/product/shelly-plus-i4-dc-actuator-24119748', 'Plus i4 DC price*')}, ${link('https://shelly-api-docs.shelly.cloud/gen2/Addons/ShellySensorAddon', 'Plus Add-on and the devices that accept it')}, ${link('https://arvutitark.ee/en/smart-devices/smart-home/home-shelly-accessories-plus-add-on-zubehor-plus-relais-1255992', 'its price*')}, ${link('https://poolcomet.com/en/swimming-pool-salt-chlorinators/', 'flow switch*')}</li>
 </ul>

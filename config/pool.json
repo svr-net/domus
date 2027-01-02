@@ -33,7 +33,7 @@
     ]
   },
   "costs": {
-    "checked": "26, 28 and 30 December 2026",
+    "checked": "26, 28 and 30 December 2026 and 1 January 2027",
     "water": [
       ["Circulation pump, Speck BADU Delta Eco VS, 230 V", 1, 1389, "Shop price", "For pools up to 125 m³ and filters up to 900 mm", ["Pooldigital", "https://www.pooldigital.de/filterpumpen/filterpumpen-speck-badu/67/speck-badu-delta-eco-vs-1349"]],
       ["Filter, Astral Ivory, 90 cm", 1, 905, "Shop price", "Greece. Ask for at least 30 m³ an hour", ["Pools.gr", "https://pools.gr/en/shop/vasikos-exoplismos-pisinas/filtra-pisinas/astral-pool-filtra/filtro-astral-ivory-diametroy-f-900/"]],
@@ -68,7 +68,7 @@
       ["24 V DC supply for the sensors", 1, 25, "Estimate", ""]
     ],
     "robot": [
-      ["Pool robot, Zodiac RA 6900 iQ", 1, 2479, "Shop price", "Shop in Heraklion, 27 December 2026. For pools up to 20 × 10 m", ["Dolphinpool", "https://www.dolphinpool.gr/el/product-page/robotic-pool-cleaner-6900-iq"]],
+      ["Pool robot, Zodiac Alpha RA 6900 iQ Pro", 1, 2200, "Shop price", "Greece. For pools up to 20 m, with trolley and 4 years of guarantee", ["Pisinaspa", "https://pisinaspa.gr/pisina/skoupes-pisinas/hlektrikes-skoupes-pisinas/skoupa-pisinas-zodiac-alpha-ra-6900-iq-pro/"]],
       ["Outdoor socket on the veranda wall, fitted", 1, 150, "Estimate", "On an outdoor cable that is there, with a 30 mA RCD"]
     ],
     "labour": [

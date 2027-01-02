@@ -13,8 +13,8 @@
     { "name": "Plumbing and house water", "what": "Connecting all baths, basins, toilets, showers and sinks. Water tank, pressure pump and softener", "bar": "Plumbing and house water", "rows": [
       ["Connect the fittings", "Close two floor holes, then baths, basins, toilets, showers, sinks and the tank", 0, 26],
       ["Water tank", "Plastic, 10,000 litres. Stores water for the house, because there is no town water yet", 1600, 0],
-      ["Pressure pump", "Quiet pump with its own control, such as DAB E.SYBOX. Gives pressure at the taps", 1138, 0, ["BestPrice", "https://www.bestprice.gr/item/2155302897/dab-e-sybox.html"]],
-      ["Water softener", "Protects the water heater, taps and shower glass from lime", 1200, 0]
+      ["Pressure pump", "DAB E.SYBOX MINI 3, quiet, with its own control. About 80 litres a minute, enough for two showers and a tap together", 699, 0, ["Varelas", "https://www.varelas-shop.gr/-/31171-d-e-sybox-mini-3-inverter-hp-11.html"]],
+      ["Water softener", "Dayton, 30 litres, with bypass. Protects the water heater, taps and shower glass from lime", 890, 0, ["Waterwaves", "https://www.waterwaves.gr/filtra-oikiakis-khriseos/aposkliryntes/aposkliryntis-dayton-30-litron.html"]]
     ] },
     { "name": "Ceilings and painting", "what": "Plasterboard ceilings in all rooms, painting inside and outside, repair of the low garden walls", "bar": "Ceilings and painting", "rows": [
       ["Plasterboard ceilings", "All rooms, flat, moisture-resistant in the wet rooms. With curtain niches at the windows, access panels, and fitting the air slots", 7000, 0],
@@ -67,7 +67,7 @@
       ["Cameras with recorder", "Set for about €570, and a disk", 660, 0, ["Robicam", "https://www.robicam.gr/product/kompl-6-poe-bullet-8mp-4k-nvr/"]],
       ["Burglar alarm", "Wired Paradox set €639: panel, keypad, siren, 20 contacts, 7 motion detectors. Battery €23, internet module €179", 841, 0, ["Psihogios", "https://psihogios.com/product/paradox-sp7000-set/"]],
       ["Smoke and heat alarms", "Five for smoke, about €21 each, and two for heat, about €23 each. Linked by radio", 155, 0, ["BestPrice", "https://www.bestprice.gr/item/2159972171/x-sense-xs01-m-link-pro.html"]],
-      ["Fire extinguisher", "6 kg of powder, for the kitchen", 39, 0, ["Pirolisi", "https://www.pirolisi.gr/product/purosbestires/foritoi/purosbestiras-xiras-skonis-abc50-6kg"]],
+      ["Fire extinguisher", "6 kg of powder. It hangs in the engine room", 39, 0, ["Pirolisi", "https://www.pirolisi.gr/product/purosbestires/foritoi/purosbestiras-xiras-skonis-abc50-6kg"]],
       ["Door video", "Set with one indoor screen", 390, 0, ["Stathisnet", "https://www.stathisnet.gr/set-thyrotileorasis-ip-1-mpoyton-7-and-quot-afis-2mp-ip65-wi-fi-me-switch-poe-ds-kis602-b-hikvision"]],
       ["Network cabinet, router and data plugs", "The three Wi-Fi points are in the lighting budget", 250, 0],
       ["TV aerial and plugs", "", 100, 0]
