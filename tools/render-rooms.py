@@ -339,7 +339,8 @@ def window(x0, y0, x1, y1, z0=0.0, z1=OPENING, panes=1, door=(), frosted=()):
             else:
                 box(p[0], p[1], p[0] + t, p[1] + 2.6 * s, z0, z1, alugrey)
         for z, h in ((z0, 0.055), (z1 - 0.055, 0.055)):
-            box(a[0], a[1], b[0] if flat else a[0] + t, b[1] if not flat else a[1] + t, z, z + h, alugrey)
+            e = 0.04  # a little thinner than the posts: two faces in one plane come out black
+            box(a[0] + (0 if flat else e), a[1] + (e if flat else 0), b[0] if flat else a[0] + t - e, b[1] if not flat else a[1] + t - e, z, z + h, alugrey)
         g, w, m = (0.2, 1.2, alugrey) if i in door else (0.8, 0.05, frosted_glass() if i in frosted else glass())
         if flat:
             box(a[0], a[1] + g, b[0], a[1] + g + w, z0, z1, m)
