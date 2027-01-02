@@ -120,16 +120,14 @@ test('every room is bright enough, and fans are only where they belong', () => {
   assert.deepEqual(house.circuits.filter((c) => c.kind === 'fan').map((c) => c.room), ['bed1', 'bed2', 'living', 'living']);
   // One light colour for each purpose, and one for lights that are seen together.
   for (const c of house.circuits) assert.equal(Boolean(c.kelvin), ['linear', 'lamp'].includes(c.kind), c.id);
-  // Bathrooms 1 and 2 have two open corners on the ceiling, and bathroom 3 a closed frame. Each has lit mirrors and a night light under every basin, with its own button.
+  // Bathrooms 1 and 2 have two open corners on the ceiling, and bathroom 3 a closed frame. Each has lit mirrors, and no light under the basins.
   for (const id of ['bath1', 'bath2', 'bath3']) {
     const list = house.circuits.filter((c) => c.room === id);
     const [first, ...rest] = list.find((c) => /^Ceiling (corners|frame)$/.test(c.name)).fixtures;
     if (id === 'bath3') assert.ok(!rest.length && first.length === 5 && first[0].join() === first[4].join(), id);
     else assert.deepEqual([first.length, ...rest.map((f) => f.length)], [3, 3], id);
     const [mirror, ...others] = list.filter((c) => c.mount === 'mirror');
-    const basin = list.find((c) => c.mount === 'basin');
-    assert.ok(!others.length && basin.ip === 'IP67' && basin.fixtures.length === mirror.fixtures.length, id);
-    assert.ok(house.switchPoints.some((p) => p.room === id && p.buttons.some((b) => b.join() === basin.id)), id);
+    assert.ok(mirror && !others.length && !list.some((c) => c.mount === 'basin'), id);
   }
   // Both entrances have the same pair of short lines, on their own output and button. The corridor line ends where the corridor does.
   const pair = (id) => house.circuits.find((c) => c.id === id).fixtures.map(([a, b]) => [a[0] === b[0], (b[1] - a[1]).toFixed(1)].join());
@@ -295,7 +293,7 @@ test('commands use the documented Shelly methods and one dead device does not bl
   store.data.addresses = { DM524: '10.0.0.2', CU523: '10.0.0.9', CU541: '10.0.0.1' };
   await call('POST', '/api/off', { room: 'learning' }); // the wall light there has no address
   const { data } = await call('POST', '/api/off', { room: 'living' });
-  assert.deepEqual(data.failed.map((f) => f.id).sort(), ['52.1', '52.2', '52.3', '52.6', '52.7', '52.8', 'L1']);
+  assert.deepEqual(data.failed.map((f) => f.id).sort(), ['52.1', '52.2', '52.3', '52.6', '52.8', 'L1']);
   assert.deepEqual(sent.sort(), [['10.0.0.1', 'Light.Set', { id: 0, on: false }], ['10.0.0.1', 'Light.Set', { id: 1, on: false }], ['10.0.0.1', 'Light.Set', { id: 2, on: false }], ['10.0.0.2', 'Light.Set', { id: 0, on: false }]]);
   assert.equal(hub.state['54.1'].brightness, 20);
   assert.equal(hub.state['54.1'].watts, 5);

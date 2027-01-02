@@ -109,7 +109,7 @@ const roomRows = rooms.map((r) => {
 });
 
 // Nudges for labels that would sit on top of something: [dx, dy, anchor].
-const NUDGE = { 53.1: [70, 15, 'middle'], 53.2: [-42, 14, 'middle'], '53.8': [-10, -12, 'end'], '55.3': [34, 5, 'start'], '56.3': [34, 5, 'start'], '53.9': [26, 4, 'start'], '53.11': [9, 38, 'middle'], '53.4': [14, 17, 'middle'], '55.4': [0, 16, 'middle'], '56.4': [0, 16, 'middle'], '54.1': [-70, 15, 'middle'], '54.3': [8, 4, 'start'], '54.4': [40, -7, 'middle'], '51.3': [0, -6, 'middle'], E11: [0, 19, 'middle'], E12: [-6, 0, 'end'], 51.1: [-40, -7, 'middle'], 51.6: [6, -30, 'start'], 51.7: [50, -7, 'middle'], 53.3: [0, 33, 'middle'], 53.7: [26, 29, 'middle'], 55.6: [0, -6, 'middle'], 56.6: [0, -6, 'middle'], 55.8: [0, -7, 'middle'], 56.8: [0, -7, 'middle'], 51.4: [34, 19, 'middle'], 51.5: [-7, 0, 'end'], 52.2: [0, 16, 'middle'], 52.3: [8, -30, 'start'], 52.6: [-7, 44, 'end'], 52.7: [-16, 4, 'end'], 52.8: [8, 24, 'start'], L1: [12, 5, 'start'], E3: [0, -8, 'middle'], E7: [0, -8, 'middle'], E6: [-8, 4, 'end'], E8: [0, -10, 'middle'], E4: [-34, 4, 'end'], E5: [-36, 24, 'end'] };
+const NUDGE = { 53.1: [70, 15, 'middle'], 53.2: [-42, 14, 'middle'], '53.8': [-10, -12, 'end'], '55.3': [34, 5, 'start'], '56.3': [34, 5, 'start'], '53.9': [26, 4, 'start'], '53.4': [14, 17, 'middle'], '55.4': [0, 16, 'middle'], '56.4': [0, 16, 'middle'], '54.1': [-70, 15, 'middle'], '54.3': [8, 4, 'start'], '54.4': [40, -7, 'middle'], '51.3': [0, -6, 'middle'], E11: [0, 19, 'middle'], E12: [-6, 0, 'end'], 51.1: [-40, -7, 'middle'], 51.6: [6, -30, 'start'], 51.7: [50, -7, 'middle'], 53.3: [0, 33, 'middle'], 53.7: [26, 29, 'middle'], 55.6: [0, -6, 'middle'], 56.6: [0, -6, 'middle'], 55.8: [0, -7, 'middle'], 56.8: [0, -7, 'middle'], 51.4: [34, 19, 'middle'], 51.5: [-7, 0, 'end'], 52.2: [0, 16, 'middle'], 52.3: [8, -30, 'start'], 52.6: [-7, 44, 'end'], 52.8: [8, 24, 'start'], L1: [12, 5, 'start'], E3: [0, -8, 'middle'], E7: [0, -8, 'middle'], E6: [-8, 4, 'end'], E8: [0, -10, 'middle'], E4: [-34, 4, 'end'], E5: [-36, 24, 'end'] };
 const idLabels = (list) => list
   .map((c) => {
     if (c.mount === 'pillar') return c.fixtures.map(([x, y]) => `<text class="cid cnew" x="${x}" y="${y - 12}" style="text-anchor:middle">${c.id}</text>`).join('');
@@ -133,8 +133,7 @@ const damp = above.filter((d) => ['bath1', 'bath2', 'bath3', 'wc1', 'wc2'].inclu
 const existing = linear.filter((c) => c.existing);
 const flush = added.filter((c) => !c.mount);
 const [narrowLines, wideLines] = [false, true].map((two) => flush.filter((c) => Boolean(c.strips) === two));
-const basins = added.filter((c) => c.mount === 'basin'); // under the bathroom units, out of sight
-const grooved = added.filter((c) => c.mount && !basins.includes(c)); // set in a groove in furniture
+const grooved = added.filter((c) => c.mount); // set in a groove in furniture
 const doorLamps = walls.filter((c) => /^DM/.test(c.device));
 const pillarLamps = outside.filter((c) => c.kind === 'wall');
 const allLamps = [...walls, ...pillarLamps];
@@ -166,15 +165,15 @@ const lightItems = priced([
   ['Motion sensor, 24 V, recessed, with daylight setting', sensors.length, '', 'motion sensor', 'Corridor (2), bedroom 2 hall and pantry'],
   ['Small 24 V relay with a dry contact', new Set(sensors.map((x) => x.controls.join())).size, '', 'sensor relay', 'One per light with a sensor'],
   ...['XLG-75-24', 'XLG-150-24', 'XLG-200-24'].map((d) => [`MEAN WELL ${d}`, drivers(d), '', d, '24 V driver']),
-  ...[['IP20', 'Dry rooms, 2700 K and 4000 K. Similar strip, 1200 lm/m'], ['IP44', 'Wall cabinets 3000 K, island 2700 K'], ['IP65', 'Bathrooms 1 and 2 and toilets, 3000 K. Rolls of 5 m, 11 W and 1400 lm per metre', 5], ['IP67', 'Showers, bathroom 3 and under the basins, 3000 K']].map(([ip, where, roll = 1]) => [`COB strip, ${ip}`, order(metresOf(ip) / roll) * roll, 'm', `strip ${ip}`, `${where}, ${n(metresOf(ip))} m net`]),
+  ...[['IP20', 'Dry rooms, 2700 K and 4000 K. Similar strip, 1200 lm/m'], ['IP44', 'Wall cabinets 3000 K, island 2700 K'], ['IP65', 'Bathrooms 1 and 2 and toilets, 3000 K. Rolls of 5 m, 11 W and 1400 lm per metre', 5], ['IP67', 'Showers and bathroom 3, 3000 K']].map(([ip, where, roll = 1]) => [`COB strip, ${ip}`, order(metresOf(ip) / roll) * roll, 'm', `strip ${ip}`, `${where}, ${n(metresOf(ip))} m net`]),
   ...[['IP20', 'Kitchen, learning space, pantry ceiling and bedroom 2 hall'], ['IP44', 'Laundry, two strips side by side']].map(([ip, where]) => [`COB strip, 14.4 W/m, ${ip}`, order(metresOf(ip, true)), 'm', `strip ${ip} strong`, `${where}, ${n(metresOf(ip, true))} m net`]),
   ['Flush plasterboard profile with opal cover', order(sum(narrowLines, (c) => c.length)), 'm', 'flush profile', `All ceiling lines but the laundry and toilets, ${n(sum(narrowLines, (c) => c.length))} m net. €9.00 and €1.00 per 2 m`],
   ['The same, wide enough for two strips', order(sum(wideLines, (c) => c.length)), 'm', 'flush profile wide', `Laundry and toilets, ${n(sum(wideLines, (c) => c.length))} m net`],
   ['Fitting the profile: cut, fix and fill', Math.ceil(sum(flush, (c) => c.length)), 'm', 'flush fitting', 'By the ceiling builder, before painting'],
-  ['Recessed profile with opal cover', order(sum(grooved, (c) => c.length) / 2) * 2, 'm', 'profile recessed', `€5.21 per 2 m. Wall cabinets, sideboard, hall shelf and pantry shelf, ${n(sum(grooved, (c) => c.length))} m net`],
+  ['Recessed profile with opal cover', order(sum(grooved, (c) => c.length) / 2) * 2, 'm', 'profile recessed', `€5.21 per 2 m. Wall cabinets, hall shelf and pantry shelf, ${n(sum(grooved, (c) => c.length))} m net`],
   ['Cutting the grooves for it', Math.ceil(sum(grooved, (c) => c.length)), 'm', 'flush fitting', 'By the joiner'],
-  ['Small profile, island and under the basins', order(sum([...existing, ...basins], (c) => c.length)), 'm', 'profile small', `${n(sum(basins, (c) => c.length))} m net for the basins. At the island, reuse what is installed where possible`],
-  ['Short new cable, from light point to driver', lightCable, 'm', 'ceiling cable', `With ${n(sum(basins, (c) => c.hiddenCable))} m in the walls to the basins, 8 m to the television side, 9 m to the sensors`],
+  ['Small profile, island', order(sum(existing, (c) => c.length)), 'm', 'profile small', 'Reuse what is installed where possible'],
+  ['Short new cable, from light point to driver', lightCable, 'm', 'ceiling cable', '8 m to the television side, 9 m to the sensors, 3 m to the pantry shelf'],
   ['Plastic boxes for the controllers, above the ceiling', above.length - damp.length, '', 'box', 'Dry rooms'],
   ['The same, IP65', damp.length, '', 'box IP65', 'Bathrooms and toilets'],
   ['Service hatches, 30 × 30 cm', hatches.length - damp.length, '', 'hatch', 'Aluminium frame, plasterboard door'],
@@ -241,8 +240,7 @@ const lightTasks = work([
   ['Lines in the bedrooms, living room, kitchen and learning space: cable, driver, controller and strip', edge.length, hours['recess unit']],
   ['Other ceiling lines: the same', above.length - edge.length, hours['ceiling unit']],
   ['Mirror relays, and connecting the lit mirrors', mirrors.length, hours['mirror relay']],
-  ['Drivers and controllers at kitchen wall cabinet, island, sideboard and hall shelving', controllers.length - above.length, hours['other unit']],
-  ['Lights under the basins: cable in the wall, profile and strip', sum(basins, (c) => c.fixtures.length), hours['basin light']],
+  ['Drivers and controllers at kitchen wall cabinet, island and hall shelving', controllers.length - above.length, hours['other unit']],
   ['Convert wired switch positions', wiredCount, hours['wired switch position']],
   ['Fit battery switches and blank plates', blu.length, hours['battery switch position']],
   ['Fit, wire and set up the motion sensors', sensors.length, hours['motion sensor']],
@@ -250,7 +248,7 @@ const lightTasks = work([
 ]);
 const fanTasks = work([['Anchor the fans to the concrete, wire and set up', fans.length, hours.fan]]);
 const outdoorTasks = work([
-  ['Find and test the outdoor cables, connect the supply', 1, hours['outdoor supply']],
+  ['Connect the supply of the outdoor cables. Their test is in the building work', 1, hours['outdoor supply']],
   ['Fit and wire the cabinets', cabinets.length, hours['outdoor cabinet']],
   ['Lay and connect the strip, per metre', round(outMetres, 1), hours['outdoor strip metre']],
   ['Trace the lamp cables of the entrance side and give them a permanent supply', 1, hours['permanent supply']],
@@ -276,7 +274,7 @@ const PURPOSES = [
   ['Relaxing and dining', ['living'], 'Two open corners of light and lit walls, dimmed to about 25% in the evening'],
   ['Cooking and meeting', ['kitchen'], 'Warm like the living room, because they are one view. The strip under the wall cabinets is 3000 K, to see food clearly'],
   ['Study and play', ['learning'], 'Neutral and brighter, to stay alert. Add a desk lamp for 500 lx on the desk. Dim it before bedtime'],
-  ['Washing and grooming', ['bath1', 'bath2', 'bath3'], 'Soft white with CRI 90 for natural skin colours. Turn on the mirror lights for shaving and make-up. At night, the strip under the basins is enough'],
+  ['Washing and grooming', ['bath1', 'bath2', 'bath3'], 'Soft white with CRI 90 for natural skin colours. Turn on the mirror lights for shaving and make-up. At night, the ceiling light at 5% is enough'],
   ['Laundry and storage', ['utility', 'pantry'], 'Neutral white shows stains and labels best. The pantry also has a strip under its middle shelf'],
   ['Short visits', ['wc1', 'wc2'], 'The same colour as the bathrooms. The night scene dims them to 10%'],
   ['Passing through', ['corridor', 'hall2'], 'Warm, so that it joins the living room. Motion sensors turn it on when it is dark, and dim it at night'],
@@ -319,7 +317,7 @@ const SWITCHES = [
 const gallery = (list) => `<div class="products">${list.map(([file, name, text]) => `<figure><img src="images/product-${file}.jpg" alt="${name}"><figcaption><strong>${name}</strong>${text}</figcaption></figure>`).join('')}</div>`;
 const RENDERS = [
   ['Living, dining and kitchen', 'lead', [
-    ['living', 'Living and dining in the evening', 'The ceiling is flat, and the lines of warm light lie flush in it as two open corners that face each other. Here is the first one: along the sliding doors (A.52.2) and in front of the green television wall (A.52.6). The thin dark lines beside it are the air slot of the air conditioning. There is a glow under the sideboard (A.52.7). The arc lamp (L1) hangs over the dining table, and the fans are over the sofa (F4) and the dining table (F5).'],
+    ['living', 'Living and dining in the evening', 'The ceiling is flat, and the lines of warm light lie flush in it as two open corners that face each other. Here is the first one: along the sliding doors (A.52.2) and in front of the green television wall (A.52.6). The thin dark lines beside it are the air slot of the air conditioning. The arc lamp (L1) hangs over the dining table, and the fans are over the sofa (F4) and the dining table (F5).'],
     ['dining', 'Dining, kitchen and both entrances', 'The second corner (A.52.3) runs beside the dining table and towards the island. The kitchen repeats the same shape around its pendants. Behind are the pairs of short lines at the main entrance (A.52.1) and the pool-side entrance (A.53.9). The walnut hall shelving has its own light under the top shelf (A.52.8).'],
     ['kitchen', 'Kitchen', 'Two open corners surround the three pendants (A.51.4) over the island: the window side (A.51.1) with the cabinet side (A.51.6), and the living room side (A.51.7), which turns towards the entrance and stops before the air slot. There is a strip under the wall cabinets (A.51.5) and none at the window. The island strip (A.51.3) is under the top.'],
   ]],
@@ -334,8 +332,7 @@ const RENDERS = [
   ]],
   ['Bathrooms', 'lead', [
     ['bathroom', 'Bathroom 2', 'Two open corners of light (A.56.4), flush with the closed ceiling, are used instead of spots. Both round mirrors have LED built in (A.56.3). The shower line (A.56.5) is behind the half-height wall, which carries clear glass up to the ceiling. Bathroom 1 mirrors this room.'],
-    ['night', 'Bathroom 2 at night', 'Only the strip under the two basins is on (A.56.9). It lights the floor softly, so that you do not need the ceiling light at night. It has its own button and dimmer. Bathrooms 1 and 3 have the same.'],
-    ['bathroom3', 'Bathroom 3', 'A rectangular frame of light (A.53.4), flush with the ceiling, reaches over the shower screen. The round mirror has LED built in (A.53.8), and there is a night light under the basin (A.53.11).'],
+    ['bathroom3', 'Bathroom 3', 'A rectangular frame of light (A.53.4), flush with the ceiling, reaches over the shower screen. The round mirror has LED built in (A.53.8).'],
   ]],
 ];
 const OUTDOOR_RENDERS = [
@@ -482,7 +479,7 @@ const html = `<!doctype html>
 <li>${n(sum(suites, (s) => s.metres))} m of COB linear LED and three pendants, instead of the ${totalSpots} spots and ${totalCeiling} ceiling lights on the drawing.</li>
 <li><strong>Light for the purpose of each room.</strong> Warm where you rest, neutral white where you study and work. It works from wall buttons and the Domus web app, without a cloud account.</li>
 <li><strong>All ceilings are flat, and every line of light is flush.</strong> Only a 15 mm line of light shows. The bathrooms have no skylights, and their mirrors have LED built in.</li>
-<li><strong>Every line has its own button and dimmer.</strong> In the bedrooms, living room, kitchen and learning space, use one line, two or all three. In bathrooms 1 and 2, the ceiling light, the shower line and the light under the basins are separate.</li>
+<li><strong>Every line has its own button and dimmer.</strong> In the bedrooms, living room, kitchen and learning space, use one line, two or all three. In bathrooms 1 and 2, the ceiling light and the shower line are separate.</li>
 <li><strong>Motion sensors</strong> in the corridor, bedroom 2 hall and pantry, and in the lamps of the entrance side.</li>
 <li><strong>Four Lucci Air fans without lights:</strong> two in the living room and one in each bedroom, hung from the concrete.</li>
 <li><strong>No boxes show in the rooms.</strong> Drivers and controllers sit above the ceiling, behind ${hatches.length} small hatches and the openings of the air conditioners.</li>
@@ -501,7 +498,7 @@ ${table(['Function', 'Recommended product', 'Quantity'], [
 <h2 class="page">Indoor layout</h2>
 ${drawing}
 <p class="key"><b style="background:#d9480f"></b>New linear LED<b style="background:#3d7fb8"></b>LED strip already drawn<b class="dot" style="background:#1d2630"></b>Existing light point<b style="background:#7a3e9d"></b>Ceiling fan<b style="background:#5b6b7c"></b>Outside wall light<b class="dot" style="background:#d9480f"></b>Pendant, lamp or lit mirror</p>
-<p class="meta">Schematic, not for setting out. Numbers are circuit numbers without the “A.” prefix. 51.4 to 51.7, 52.6 to 52.8, 53.7 to 53.9, 53.11, 54.3, 54.4, 55.5 to 55.9 and 56.5 to 56.9 are new names, for new lights or for parts of the original circuits. F1, F2, F4 and F5 are the fans. L1 is the plug-in arc lamp.</p>
+<p class="meta">Schematic, not for setting out. Numbers are circuit numbers without the “A.” prefix. 51.4 to 51.7, 52.6, 52.8, 53.7 to 53.9, 54.3, 54.4, 55.5 to 55.8 and 56.5 to 56.8 are new names, for new lights or for parts of the original circuits. F1, F2, F4 and F5 are the fans. L1 is the plug-in arc lamp.</p>
 
 ${figures(RENDERS, 'These are computer renders, not photos. Tiles follow your SketchUp model, and furniture your interior design images. Brightness is approximate. The living and dining views are dimmed for the evening.')}
 
@@ -569,11 +566,10 @@ ${table(['Room', 'Line', 'Length', 'Average level alone', 'All together', 'Switc
 <li>Flush in moisture-resistant board. The strip itself is sealed (IP65 or IP67), and the driver is above the ceiling.</li>
 <li><strong>No skylights.</strong> The ceilings are flat and closed, and the roof has no openings there.</li>
 </ul>
-<h3>Night light under the basins</h3>
+<h3>At night</h3>
 <ul>
-<li>A sealed strip (IP67, 24 V, 5 W/m) in a small profile under each floating unit, about 15 cm from the wall, so that you see the light and not the strip.</li>
-<li>It has its own button and dimmer. The night scene sets it to 20%.</li>
-<li><strong>Lay its cable in the wall before tiling,</strong> from above the ceiling to about 45 cm above the floor.</li>
+<li>The ceiling light goes down to 5%. That is enough to find your way, so there is no light under the basins.</li>
+<li>One free button on the bathroom switch is set to this level, and the night scene uses it too.</li>
 </ul>
 <h3>Mirrors with LED built in</h3>
 <ul>
@@ -581,11 +577,10 @@ ${table(['Room', 'Line', 'Length', 'Average level alone', 'All together', 'Switc
 <li>One Shelly 1 Mini Gen4 per bathroom switches them on and off. It sits in a switch box outside, away from moisture. They do not dim from the app.</li>
 <li><strong>The mirrors themselves are not in this budget.</strong> The relays and their connection are.</li>
 </ul></div></div>
-${table(['Room', 'Ceiling light', 'Load', 'Under the basins', 'Lit mirrors', 'Relay', 'Light level'], ['bath1', 'bath2', 'bath3'].map((id) => {
+${table(['Room', 'Ceiling light', 'Load', 'Lit mirrors', 'Relay', 'Light level'], ['bath1', 'bath2', 'bath3'].map((id) => {
   const f = circuits.find((c) => c.room === id && /^Ceiling (corners|frame)$/.test(c.name));
-  const b = basins.find((c) => c.room === id);
   const m = mirrors.find((c) => c.room === id);
-  return [room(id).name, `A.${f.id}, ${n(f.length)} m, ${f.ip}`, `${n(watts(f), 0)} W`, `A.${b.id}, ${b.fixtures.length} × ${n(lineLength(b.fixtures[0]))} m, ${n(watts(b), 0)} W`, `A.${m.id}, ${m.fixtures.length} × about ${m.wattsEach} W`, m.device, `${round(light[id].lux, 5)} lx, target ${room(id).target} lx`];
+  return [room(id).name, `A.${f.id}, ${n(f.length)} m, ${f.ip}`, `${n(watts(f), 0)} W`, `A.${m.id}, ${m.fixtures.length} × about ${m.wattsEach} W`, m.device, `${round(light[id].lux, 5)} lx, target ${room(id).target} lx`];
 }), 'tight')}
 
 <h2 class="page">Pantry and toilets</h2>
@@ -627,7 +622,7 @@ ${table(['Sensor', 'Place on the ceiling', 'Switches', 'By day'], sensors.map((x
 </ul></div></div>
 ${table(['Light', 'What it does', 'Size', 'Load', 'Evening scene'], [
   ['A.52.3', 'Flush corner beside the dining table and towards the island'], ['A.52.2', 'Flush line along the sliding doors'],
-  ['A.52.6', 'Flush line in front of the television wall'], ['A.52.7', 'In a groove under the sideboard, facing the floor'], ['A.52.8', 'In a groove under the top shelf of the walnut hall shelving'], ['L1', 'Over the dining table, on a switched plug'],
+  ['A.52.6', 'Flush line in front of the television wall'], ['A.52.8', 'In a groove under the top shelf of the walnut hall shelving'], ['L1', 'Over the dining table, on a switched plug'],
 ].map(([label, text]) => {
   const c = circuits.find((x) => circuitLabel(x.id) === label);
   const s = defaults.scenes.find((x) => x.id === 'evening').settings[c.id];
@@ -722,9 +717,9 @@ ${flushPlan}
 ${table(['Item', 'Requirement'], [
   ['Strip', 'COB type, 24 V DC, single colour, 12 W/m with at least 1200 lm/m. In the kitchen, learning space, laundry, bedroom 2 hall and pantry ceiling: 14.4 W/m with at least 1440 lm/m. At most 12 mm wide with its seal. No dots show behind the cover'],
   ['Colour', '2700, 3000 or 4000 K as listed for each room, CRI 90 or higher, R9 50 or higher, one production batch per room (3-step MacAdam)'],
-  ['Protection', 'IP67 in showers, bathroom 3 and under the basins, IP65 in the other bathrooms and toilets, IP44 or better in the laundry, at the wall cabinets and on the island, IP20 in the other rooms'],
+  ['Protection', 'IP67 in showers and bathroom 3, IP65 in the other bathrooms and toilets, IP44 or better in the laundry, at the wall cabinets and on the island, IP20 in the other rooms'],
   ['Flush profile', 'Aluminium with wings for plasterboard and an opal cover, no deeper than the board, inside width at least 12.5 mm, rated for 14.4 W/m. In the laundry and toilets: inside width at least 25 mm, for two strips side by side, rated for 28.8 W/m'],
-  ['Other profiles', 'Recessed aluminium with an opal cover, set in a groove so that nothing sticks out: under the wall cabinets, sideboard, hall shelf and middle pantry shelf, and at the island. A small one under the basins'],
+  ['Other profiles', 'Recessed aluminium with an opal cover, set in a groove so that nothing sticks out: under the wall cabinets, hall shelf and middle pantry shelf, and at the island'],
   ['Feeding', 'No strip piece longer than 5 m from one feed point. Feed the island strip, the corridor line and the dining side corner (A.52.3) in two parts'],
   ['Above the ceiling', 'Driver on the concrete or a steel bracket, never lying on the board, with free air around it. Controller and joints in a closed plastic box, IP65 in bathrooms and toilets. Within arm’s reach of the opening'],
   ['Hatch', '30 × 30 cm clear opening, plasterboard door, no metal sheet, so that the Wi-Fi signal gets out. Moisture-resistant in bathrooms and toilets'],
@@ -754,7 +749,7 @@ ${driverTable(cabinets, outside)}
 <ul class="tight">
 <li><strong>Control:</strong> one new Shelly BLU Wall Switch 4 indoors, beside the terrace window. Its buttons switch the pillar lamps (E1, E2), steps and edges (E3, E4, E5, E7, E10, E11), BBQ and shower (E6, E12), and the pool (E8). The “Evening outside” scene sets the steps to 10%.</li>
 <li><strong>Supply:</strong> a new circuit with its own 30 mA RCD and surge protection. The long cables are taken as in place. <strong>Test every one before the paving is laid,</strong> because a missing cable needs a duct below it. Protect the cable ends.</li>
-<li><strong>Light cables already in place:</strong> in the veranda seat wall and along the house side of the pool. Use the first for the seat line (E7) and the second for the pool line (E8). Both lines run on 24 V, so each cable must be connected only to its 24 V driver at the other end, and never share a cable with the 230 V lamps. Test the length and thickness of each first.</li>
+<li><strong>Light cables already in place:</strong> in the veranda seat wall and along the house side of the pool. Use the first for the seat line (E7) and the second for the pool line (E8). Both lines run on 24 V, so each cable must be connected only to its 24 V driver at the other end, and never share a cable with the 230 V lamps. Test the length and thickness of each first. There are also cable ends along the edge of the west terrace (E10), on the wall of the garden stairs (E11) and beside the shower (E12). Use these too, so that no new cable is paid for.</li>
 <li><strong>Cabinets:</strong> IP65, plastic, in the shade: one near the living veranda, one behind the BBQ wall, one at the west terrace and one in the pool plant room. Check the Wi-Fi signal inside each.</li>
 <li><strong>Cable:</strong> 2.5 mm² for the 24 V side, with runs of at most 15 m from cabinet to strip. The pool has its own rule.</li>
 <li><strong>All flush:</strong> every strip lies in a groove. The tiler makes the grooves while the steps and edges are laid.</li>
@@ -829,7 +824,7 @@ ${table(['Item', 'Requirement'], [
 <li>Earth the metal driver housings and the fans. Keep the space around the Shelly devices below 40 °C, their limit. Do not cover drivers with insulation. Test the kitchen and learning space first, because the 200 W drivers give off the most heat.</li>
 <li>Protect the circuits with breakers of 16 A at most, type B or C. Check the breaker type against the inrush current at 230 V, 50 A for each XLG-75 or XLG-150 and 65 A for each XLG-200. Circuits A.52, A.53, A.55 and A.56 have several drivers each.</li>
 <li>The Plus RGBW PM accepts wires up to 1 mm².</li>
-<li>Lay every cable that runs above a ceiling before the boards go up, and the cables to the basins before the bathroom walls are tiled. Photograph the cables, drivers and channels before it is closed. Cut no spot holes. Use moisture-resistant board in the bathrooms and toilets.</li>
+<li>Lay every cable that runs above a ceiling before the boards go up. Photograph the cables, drivers and channels before it is closed. Cut no spot holes. Use moisture-resistant board in the bathrooms and toilets.</li>
 </ul>
 
 <h2 class="page">Network and app</h2>
@@ -847,7 +842,7 @@ ${table(['Item', 'Requirement'], [
 <ol>
 <li>Every button controls the right light or fan, with the internet disconnected and the app switched off.</li>
 <li>Every light and fan responds in the app, and the app shows changes made at the wall within a few seconds.</li>
-<li>The three lines in each bedroom, the living room, kitchen and learning space switch and dim one by one, and so do the ceiling light, the shower line and the light under the basins in the bathrooms.</li>
+<li>The three lines in each bedroom, the living room, kitchen and learning space switch and dim one by one, and so do the ceiling light and the shower line in the bathrooms.</li>
 <li>The motion sensors leave the corridor and hall dark in daylight, turn the light on dimmed at night, and always turn it on in the pantry.</li>
 <li>Every line dims to its lowest level without visible flicker, by eye and through a phone camera, with the fans running.</li>
 <li>The fans run without wobble or noise at every speed, and behave as agreed after the power has been off.</li>

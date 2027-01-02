@@ -119,7 +119,7 @@ ${WIRING}
 .plan .wall { stroke: #1d2630; stroke-width: 9; }
 .plan .reach { stroke: #d9480f; stroke-width: 4; stroke-dasharray: 14 9; }
 .plan .socket { fill: #d9480f; }
-.boxed.big { grid-template-columns: 158mm 1fr; } .two { columns: 2; column-gap: 6mm; } .plan .cap { font-size: 27px; fill: #1d2630; text-anchor: middle; } .plan .cap.strong { font-weight: 700; }
+.boxed.big { grid-template-columns: 158mm 1fr; } .dense th, .dense td { padding-top: .5pt; padding-bottom: .5pt; } .two { columns: 2; column-gap: 6mm; } .plan .cap { font-size: 27px; fill: #1d2630; text-anchor: middle; } .plan .cap.strong { font-weight: 700; }
 .plan .walls { fill: #d9d6cc; stroke: #8a97a5; } .plan .floor { fill: #f7f8f9; stroke: none; } .plan .swing { fill: none; stroke: #8a97a5; stroke-width: 1.5; } .plan .duct { fill: none; stroke: #c9d1d9; stroke-width: 16; } .plan .pvc { fill: none; stroke: #0b7285; stroke-width: 6; stroke-linejoin: round; } .plan .part { fill: #e2ecdf; stroke: #1d2630; stroke-width: 1.5; }
 .plan .lamp { fill: #f2b705; stroke: #1d2630; stroke-width: 1; } .plan .sensor { fill: #0f766e; stroke: #fff; stroke-width: 1.5; } .plan .mark { fill: #0f1b2d; stroke: #fff; stroke-width: 1.2; } .plan .num { font-size: 12px; font-weight: 700; fill: #fff; text-anchor: middle; } .plan.room-plan .cap { font-size: 14px; }
 .products.five { gap: 4mm 6mm; } .products.five img { height: 31mm; }
@@ -139,6 +139,7 @@ ${WIRING}
 ${table(['Part', 'Proposal', 'Quantity'], [
   ['Circulation pump', 'Speck BADU Delta Eco VS, 230 V, up to about 28 m³ an hour, with inputs for outside control', 1],
   ['Filter', 'Astral Ivory or equal, 90 cm wide, at least 30 m³ an hour, filled with 400 kg of filter glass', 1],
+  ['Floor inlets', 'Grey plastic covers on the ten pipes in the pool floor, level with the tiles. No steel, because of the salt', 10],
   ['Chlorine and pH', 'AstralPool E-Next 30 salt unit, for pools up to 140 m³, with a pH and redox controller', '1 + 1'],
   ['Balance tank', 'Level controller, filling valve, low-water stop', 1],
   ['Room', 'Two extractor fans, a drain pump, a control panel', '2 + 1 + 1'],

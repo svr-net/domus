@@ -563,7 +563,6 @@ ${table(['Area', 'Adhesive', 'Grout', 'Under the tiles', 'Net area'], Object.ent
 <ul class="tight">
 <li>Soft joint at least every 8 m in the long hall and living floor. Place it at a doorway or tile joint.</li>
 <li>Electric heating goes on top of the waterproofing. Ask Kerakoll how to lay it there. The floor then ends about 1 cm higher than in the next room, so plan the edge at the door. Cover it with at least 5 mm of leveller, and keep both out of the showers. Test the heating before and after covering it, and keep it off until the heating maker’s waiting time is over.</li>
-<li><strong>Bathroom walls:</strong> the electrician lays the cables for the night lights under the basins before you tile. See the lighting specification.</li>
 <li>Try epoxy grout on one ribbed and one patterned tile first. It must be washed off while fresh.</li>
 </ul>
 <h3>Do not mix</h3>

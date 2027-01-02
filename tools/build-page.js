@@ -79,7 +79,7 @@ const GROUPS = [
   ['Pergola at bedroom 1', 'three', ['pergola', 'pergola-room', 'pergola-under']],
   ['Living, dining, kitchen and entrances', 'lead', ['living', 'dining', 'kitchen', 'entry', 'hall']],
   ['Bedrooms and learning space', 'half', ['bedroom', 'wardrobe', 'learning']],
-  ['Bathrooms', 'half', ['bathroom', 'night', 'bathroom3']],
+  ['Bathrooms', 'half', ['bathroom', 'bathroom3']],
   ['Details: lit steps and rain channel', 'strip', ['stairs-main', 'stairs-west', 'stairs-small', 'stairs-upper', 'stairs-lower', 'channel']],
 ];
 const placed = ['pool', ...GROUPS.flatMap(([, , names]) => names)];

@@ -19,8 +19,8 @@
     { "name": "Ceilings and painting", "what": "Plasterboard ceilings in all rooms, painting inside and outside, repair of the low garden walls", "bar": "Ceilings and painting", "rows": [
       ["Plasterboard ceilings", "All rooms, flat, moisture-resistant in the wet rooms. With curtain niches at the windows, access panels, and fitting the air slots", 7000, 0],
       ["Painting inside", "Walls and ceilings, primer and two coats", 6500, 0],
-      ["Painting outside", "Beams and low walls. The insulated house walls are taken as finished", 2600, 0],
-      ["Low garden walls", "Fill and smooth the bare concrete before painting. No render", 1000, 0]
+      ["Painting outside", "Beams and low walls. Can wait until the second phase. Close holes and cracks before the first winter. The insulated house walls are taken as finished", 2600, 0],
+      ["Low garden walls", "Fill and smooth the bare concrete before the glass railings. No render", 1000, 0]
     ] },
     { "name": "Railings, gate and fence", "what": "Glass railings, car gate with motor, stone walls along the road and up the lane", "bar": "Railings, gate and fence", "rows": [
       ["Glass railings with marble tops", "27 m. That is 0.6 m more than in the SketchUp model, at the end of the west terrace", 6030, 0],
