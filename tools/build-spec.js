@@ -332,7 +332,6 @@ const RENDERS = [
   ]],
   ['Bathrooms', 'lead', [
     ['bathroom', 'Bathroom 2', 'Two open corners of light (A.56.4), flush with the closed ceiling, are used instead of spots. Both round mirrors have LED built in (A.56.3). The shower line (A.56.5) is behind the half-height wall, which carries clear glass up to the ceiling. Bathroom 1 mirrors this room.'],
-    ['night', 'Bathroom 2 at night', 'The ceiling light (A.56.4) at its lowest, 5%. It is enough to find your way at night, so no extra light is needed under the basins. The free button of the bathroom switch is set to this level. Bathrooms 1 and 3 have the same.'],
     ['bathroom3', 'Bathroom 3', 'A rectangular frame of light (A.53.4), flush with the ceiling, reaches over the shower screen. The round mirror has LED built in (A.53.8).'],
   ]],
 ];
