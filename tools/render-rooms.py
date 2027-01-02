@@ -42,7 +42,7 @@ CHANNELS = ('channel', 'channel-both')
 OUTSIDE = ('pool', 'terrace', 'deck', 'west', 'front', 'front-day', *CHANNELS, *STAIRS, *EDGE, *PERGOLA)
 outside = False
 evening = False  # house lights dimmed for the evening
-night = False  # only the light under the basins
+night = False  # only the ceiling corners of the bathroom, at their lowest
 DECK = -0.90
 WEST = -85  # outer end of the west terrace, 0.6 m further out than in the SketchUp model: measured in three drone photos, and to be checked on site
 FRONT, PORCH = 837.7, 767.7  # outer faces of the front wall and of the back wall of the laundry terrace
@@ -239,7 +239,7 @@ def line(circuit, dim):
     if evening:
         dim = min(dim, 0.15)
     if night:
-        dim = 1e-6
+        dim = 0.05 if circuit.endswith('.4') else 1e-6
     m = lit('line' + circuit, c['wattsPerMetre'] * 70, 0.015, dim, LIGHT[c['kelvin']])
     for path in c['fixtures']:
         for (x0, y0), (x1, y1) in zip(path, path[1:]):
@@ -802,10 +802,9 @@ def tap(axis, along, at, out, z=1.02):
 
 
 def vanity(axis, a, b, at, out):
-    """Floating white unit of 120 x 46 x 60 cm with two drawers and recessed grips, the basin in one piece with the top, a strip of light below, and a round mirror with LED built in."""
+    """Floating white unit of 120 x 46 x 60 cm with two drawers and recessed grips, the basin in one piece with the top, and a round mirror with LED built in."""
     m, d = (a + b) / 2, 0.46 / U * out
     a, b = m - 0.60 / U, m + 0.60 / U
-    upright(axis, a + 1, b - 1, at + 6.8 * out, at + 7.2 * out, 0.256, 0.261, lit('basin', 350, 0.008, 0.5 if night else 0.2, LIGHT[3000]))
     on = 1e-6 if night else 0.8
     front, side = d - 0.020 / U * out, 0.018 / U
     body = upright(axis, a + side, b - side, at, d + at - 0.055 / U * out, 0.262, 0.846, white)
@@ -1510,7 +1509,6 @@ def living_lights():
         cyl(at + Vector((0, 0, (z + 0.45 + H) / 2)), 0.002, H - z - 0.45, dark)
         cyl(at + Vector((0, 0, H - 0.012)), 0.05, 0.024, steel)
     box(n[0][0], n[0][1] - 0.4, n[-1][0], n[0][1] + 0.4, H - 0.01, H, white)
-    box(1149.6, 460, 1150.1, 549, 0.193, 0.197, lit('low', 600, 0.010, 0.6, WARMER))
     # Arc lamp over the dining table
     x, y = next(c for c in house['circuits'] if c['id'] == 'L1')['fixtures'][0]
     turned(P(853, 446), [(0, 0), (0.16, 0), (0.16, 0.05), (0, 0.055)], steel)
