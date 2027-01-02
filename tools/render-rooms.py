@@ -137,6 +137,29 @@ def glass():
     return m
 
 
+def frosted_glass():
+    """Milky glass: light comes through, shapes do not."""
+    if 'frosted' in mats:
+        return mats['frosted']
+    m = bpy.data.materials.new('frosted')
+    m.use_nodes = True
+    nt = m.node_tree
+    nt.nodes.clear()
+    out, a, b = nt.nodes.new('ShaderNodeOutputMaterial'), nt.nodes.new('ShaderNodeMixShader'), nt.nodes.new('ShaderNodeMixShader')
+    through, face, shine = (nt.nodes.new(n) for n in ('ShaderNodeBsdfTranslucent', 'ShaderNodeBsdfDiffuse', 'ShaderNodeBsdfGlossy'))
+    through.inputs['Color'].default_value = (0.78, 0.84, 0.81, 1)
+    face.inputs['Color'].default_value = (0.50, 0.55, 0.53, 1)
+    shine.inputs['Roughness'].default_value = 0.35
+    a.inputs[0].default_value, b.inputs[0].default_value = 0.45, 0.06
+    nt.links.new(through.outputs[0], a.inputs[1])
+    nt.links.new(face.outputs[0], a.inputs[2])
+    nt.links.new(a.outputs[0], b.inputs[1])
+    nt.links.new(shine.outputs[0], b.inputs[2])
+    nt.links.new(b.outputs[0], out.inputs[0])
+    mats['frosted'] = m
+    return m
+
+
 def mesh_box(a, b, m, bevel=0.0):
     """Box between two corners in metres."""
     lo = Vector(map(min, a, b))
@@ -206,11 +229,12 @@ def cable(points, r, m):
 
 
 def materials():
-    global wall, ceil, white, dark, walnut, stone, linen, steel, chrome, alu, ceramic, floor, timberfloor, sage, cream, brown, carpet, pillow, towel, leafy
+    global wall, ceil, white, dark, alugrey, walnut, stone, linen, steel, chrome, alu, ceramic, floor, timberfloor, sage, cream, brown, carpet, pillow, towel, leafy
     wall = mat('wall', (0.70, 0.66, 0.61), 0.9)
     ceil = mat('ceiling', (0.86, 0.85, 0.83), 0.95)
     white = mat('white', (0.80, 0.79, 0.77), 0.4)
     dark = mat('dark', (0.03, 0.03, 0.032), 0.35, 0.3)
+    alugrey = mat('alugrey', (0.178, 0.178, 0.186), 0.45)  # all aluminium doors and windows, measured on the site photos
     walnut = mat('walnut', (0.115, 0.055, 0.032), 0.4, tex='upright')
     stone = mat('stone', (0.70, 0.67, 0.62), 0.25)
     linen = mat('linen', (0.74, 0.70, 0.63), 0.95)
@@ -218,7 +242,7 @@ def materials():
     chrome = mat('chrome', (0.80, 0.81, 0.82), 0.06, 1.0)
     alu = mat('alu', (0.75, 0.75, 0.75), 0.35, 1.0)
     ceramic = mat('ceramic', (0.85, 0.85, 0.84), 0.12)
-    floor, timberfloor = grout('stone120'), grout('plank')
+    floor, timberfloor = grout('stone120', 0.95), grout('plank')
     sage = mat('sage', (0.40, 0.47, 0.35), 0.9)
     cream = mat('cream', (0.70, 0.65, 0.57), 0.9)
     brown = mat('brown', (0.055, 0.028, 0.018), 0.9)
@@ -296,10 +320,10 @@ def fan(circuit, turn=0.3):
         o.modifiers.new('thick', 'SOLIDIFY').thickness = 0.006
 
 
-def window(x0, y0, x1, y1, z0=0.0, z1=OPENING, panes=1, door=()):
+def window(x0, y0, x1, y1, z0=0.0, z1=OPENING, panes=1, door=(), frosted=()):
     """Frame and glass in the plane of the wall. The long side gives the direction.
 
-    panes is a number of equal panes or a list of their edges from 0 to 1. Panes listed in door are solid.
+    panes is a number of equal panes or a list of their edges from 0 to 1. Panes listed in door are solid, those in frosted have milky glass.
     """
     flat = abs(x1 - x0) > abs(y1 - y0)
     t = 1.6
@@ -311,12 +335,12 @@ def window(x0, y0, x1, y1, z0=0.0, z1=OPENING, panes=1, door=()):
         a, b = at(k0), at(k1)
         for p, s in ((a, 1), (b, -1)):
             if flat:
-                box(p[0], p[1], p[0] + 2.6 * s, p[1] + t, z0, z1, dark)
+                box(p[0], p[1], p[0] + 2.6 * s, p[1] + t, z0, z1, alugrey)
             else:
-                box(p[0], p[1], p[0] + t, p[1] + 2.6 * s, z0, z1, dark)
+                box(p[0], p[1], p[0] + t, p[1] + 2.6 * s, z0, z1, alugrey)
         for z, h in ((z0, 0.055), (z1 - 0.055, 0.055)):
-            box(a[0], a[1], b[0] if flat else a[0] + t, b[1] if not flat else a[1] + t, z, z + h, dark)
-        g, w, m = (0.2, 1.2, dark) if i in door else (0.8, 0.05, glass())
+            box(a[0], a[1], b[0] if flat else a[0] + t, b[1] if not flat else a[1] + t, z, z + h, alugrey)
+        g, w, m = (0.2, 1.2, alugrey) if i in door else (0.8, 0.05, frosted_glass() if i in frosted else glass())
         if flat:
             box(a[0], a[1] + g, b[0], a[1] + g + w, z0, z1, m)
         else:
@@ -324,6 +348,25 @@ def window(x0, y0, x1, y1, z0=0.0, z1=OPENING, panes=1, door=()):
     # Wall above
     a, b = at(0), at(1)
     box(a[0], a[1], b[0] if flat else a[0] + 6, a[1] + 6.5 if flat else b[1], z1, H, wall)
+
+
+def door_lines(hinge, edge, y0, y1, top):
+    """Raised lines and bar handle of the entrance door, on both faces, as on the site photos. hinge and edge are the two sides of the leaf."""
+    groove = mat('alugroove', (0.075, 0.075, 0.08), 0.5)
+    at = lambda u: hinge + (edge - hinge) * u
+    wide, lo, hi, left, right = abs(edge - hinge) * U, 0.18 * top, 0.85 * top, 0.15, 0.80
+    rise = math.tan(math.radians(36)) * wide  # of a line over the whole leaf
+    lines = [((left, lo), (left, hi)), ((right, lo), (right, hi)), ((left, lo), (right, lo)), ((left, hi), (right, hi))]
+    for start, way in [(z, 1) for z in (0.77, 0.71, 0.655, 0.60, 0.535, 0.475, 0.42)] + [(z, -1) for z in (0.63, 0.57, 0.515, 0.455, 0.395, 0.335, 0.275, 0.215)]:
+        z, limit = start * top, hi if way > 0 else lo
+        end = min(right, left + abs(limit - z) / rise)
+        lines.append(((left, z), (end, z + way * (end - left) * rise)))
+    lines += [((a, 0.07), (a, top - 0.13)) for a in (0.07, 0.93)] + [((0.07, z), (0.93, z)) for z in (0.07, top - 0.13)]
+    for y, out in ((y0, -1), (y1, 1)):
+        rods([(P(at(a), y, za), P(at(b), y, zb)) for (a, za), (b, zb) in lines], 0.003, groove)
+        u, face = at(0.83), y + out * 2.6
+        rods([(P(u, face, 0.30 * top), P(u, face, 0.67 * top))], 0.016, steel)
+        rods([(P(u, y, z * top), P(u, face, z * top)) for z in (0.35, 0.62)], 0.009, dark)
 
 
 def plate(x, y, gangs, face, z=1.1):
@@ -427,7 +470,11 @@ def tile_mat(kind):
 
 
 def grout(kind, k=0.62):
+    """What is under the tiles and shows where none lies."""
     return mat(f'grout {kind}', linear(tiling['kinds'][kind]['rgb'], k), 0.9)
+
+
+JOINTED = ('stone120', 'stone120x60', 'plank', 'sand120', 'grip60', 'marblefloor')
 
 
 def lay(x0, y0, x1, y1, axes=(0, 1, 2), kinds=None, loose=False):
@@ -460,30 +507,33 @@ def lay(x0, y0, x1, y1, axes=(0, 1, 2), kinds=None, loose=False):
             continue
         laid += 1
         shift += laid % 40 * 2e-5  # where tiles of the model overlap, they must not share a plane
-        # Draw the edges in by 1.2 mm for the joint
-        mid = sum(v, Vector()) / len(v)
+        # Draw the edges in by 1.2 mm for the joint. On floors a dark layer, 3 mm larger, lies under the tile so that the pattern can be seen
         a, b = [i for i in range(3) if i != axis]
         turn = sum(p[a] * q[b] - q[a] * p[b] for p, q in zip(v, v[1:] + v[:1]))
-        out = []
-        for i, p in enumerate(v):
-            q = p.copy()
-            for d in (p - v[i - 1], v[(i + 1) % len(v)] - p):
-                l = math.hypot(d[a], d[b]) or 1
-                s = 0.0012 if turn > 0 else -0.0012
-                q[a] -= s * d[b] / l
-                q[b] += s * d[a] / l
-            out.append(tuple(q + n * shift))
-        vs, fs, uv = made.setdefault(kind, ([], [], []))
-        k = len(vs)
-        vs += out
-        for t in order:
-            fs.append([k + i for i in t])
-            uv += [c for i in t for c in points[i][2:]]
+        layers = [(kind, 0.0012, shift)]
+        if axis == 2 and kind in JOINTED:
+            layers.append((f'seam {kind}', -0.003, shift - laid % 40 * 2e-5 - 0.0008))
+        for name, inwards, lift in layers:
+            out = []
+            for i, p in enumerate(v):
+                q = p.copy()
+                for d in (p - v[i - 1], v[(i + 1) % len(v)] - p):
+                    l = math.hypot(d[a], d[b]) or 1
+                    s = inwards if turn > 0 else -inwards
+                    q[a] -= s * d[b] / l
+                    q[b] += s * d[a] / l
+                out.append(tuple(q + n * lift))
+            vs, fs, uv = made.setdefault(name, ([], [], []))
+            k = len(vs)
+            vs += out
+            for t in order:
+                fs.append([k + i for i in t])
+                uv += [c for i in t for c in points[i][2:]]
     for kind, (vs, fs, uv) in made.items():
         me = bpy.data.meshes.new(f'tiles {kind}')
         me.from_pydata(vs, [], fs)
         me.uv_layers.new().data.foreach_set('uv', uv)
-        me.materials.append(tile_mat(kind))
+        me.materials.append(mat(kind, linear(tiling['kinds'][kind.removeprefix('seam ')]['rgb'], 0.30), 0.9) if kind.startswith('seam ') else tile_mat(kind))
         bpy.context.collection.objects.link(bpy.data.objects.new(f'tiles {kind}', me))
     return sum(len(m[1]) for m in made.values())
 
@@ -504,7 +554,7 @@ def skirting():
         hit, at, _, _, o, _ = sc.ray_cast(deps, Vector(p), Vector((0, 0, -1)), distance=0.06)
         if not hit or not o.name.startswith('tiles '):
             return None
-        kind, base = o.data.materials[0].name.removeprefix('tile '), at.z
+        kind, base = o.data.materials[0].name.removeprefix('tile ').removeprefix('seam '), at.z
         hit, at, _, _, o, _ = sc.ray_cast(deps, Vector(p), Vector(toward), distance=0.032)
         m = o.data.materials[0].name if hit and o.data.materials else ''
         return (kind, round(at[axis], 4), base) if m in PAINTED or m.startswith(('forest', 'jungle')) else None
@@ -923,8 +973,8 @@ def living_kitchen():
         box(337, 603, 821, 657, z0, z1, m)
         box(806, 657, 821, 750, z0, z1, m)
     # South: entrance glazing, column, kitchen wall with window over the worktop
-    window(835, 788, 942, 788, panes=[0, 0.26, 0.79, 1], door=(1,), z1=2.59)
-    box(911, 786, 912.5, 788, 0.75, 2.2, steel, 0.004)
+    window(835, 788, 942, 788, panes=[0, 0.26, 0.79, 1], door=(1,), z1=2.59, frosted=(0, 2))
+    door_lines(865.4, 916.9, 788.2, 789.4, 2.59)
     box(942, 760, 959, 820, 0, H, sage)
     lattice()
     box(959, 812, 1017, 820, 0, H, sage)
@@ -1908,15 +1958,15 @@ def entrance_side():
     stone, oak = rubble(), mat('lintel', (0.10, 0.075, 0.055), 0.75, tex='grain')
     plaster = mat('plaster', (0.62, 0.57, 0.49), 0.95)
     lime = mat('lime', (0.68, 0.64, 0.55), 0.95)
-    door = mat('door', (0.10, 0.10, 0.11), 0.45)
+    door = alugrey
     glow = mat('roomlight', (1.0, 0.78, 0.52), emit=0.010)
     # Behind the glass only a plain lit room, since hardly anything shows from the path
     box(822, 433, 1205, 822, -0.05, 0, grout('stone120x60', 0.9))
     box(822, 650, 1205, 655, 0, H, wall)
     box(822, 650, 1205, 782, H, H + 0.1, ceil)
     box(959, 782, 1205, 822, H, H + 0.1, ceil)  # not in the entrance recess
-    window(843, 788, 945, 788, panes=[0, 0.26, 0.79, 1], door=(1,), z1=2.55)
-    box(919, 789.6, 920.5, 791.4, 0.75, 2.2, steel, 0.004)
+    window(843, 788, 945, 788, panes=[0, 0.26, 0.79, 1], door=(1,), z1=2.55, frosted=(0, 2))
+    door_lines(872.1, 921, 788.2, 789.4, 2.55)
     window(1021, 814, 1116, 814, 1.30, 2.65, panes=2)
     for x in (895, 1068):
         bpy.ops.object.light_add(type='AREA', location=P(x, 735, H - 0.1))
@@ -1926,7 +1976,7 @@ def entrance_side():
     def slit(x0, x1, y, z0, z1):
         """Narrow window with a blind, and light behind it."""
         for a in ((x0, x0 + 1.4, z0, z1), (x1 - 1.4, x1, z0, z1), (x0, x1, z0, z0 + 0.03), (x0, x1, z1 - 0.03, z1)):
-            box(a[0], y - 6, a[1], y - 4, a[2], a[3], dark)
+            box(a[0], y - 6, a[1], y - 4, a[2], a[3], alugrey)
         box(x0, y - 5.2, x1, y - 5, z0, z1, glass())
         box(x0, y - 9, x1, y - 8.6, z0, z1, glow)
 
